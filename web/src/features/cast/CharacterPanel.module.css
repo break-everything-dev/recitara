@@ -11,8 +11,12 @@
     border-top: 6px solid var(--voice-edge, var(--ink));
   }
 
+  .pageTitle,
   .back {
     display: none;
+  }
+
+  .back {
     align-items: center;
     gap: var(--gap-2);
     width: fit-content;
@@ -146,6 +150,10 @@
       max-width: 44rem;
       margin: 0 auto;
       width: 100%;
+    }
+
+    .pageTitle {
+      display: block;
     }
 
     .back {

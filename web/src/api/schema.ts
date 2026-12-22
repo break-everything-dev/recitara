@@ -1687,6 +1687,12 @@ export interface components {
             /** Expected */
             expected: string;
             /**
+             * Accepted
+             * @description Somebody listened and found it fine
+             * @default false
+             */
+            accepted: boolean;
+            /**
              * Start S
              * @description Position in the finished chapter
              * @default 0
@@ -1710,12 +1716,6 @@ export interface components {
             take_id: string;
             audibility: components["schemas"]["AudibilityCheck"];
             transcript: components["schemas"]["TranscriptCheck"];
-            /**
-             * Accepted
-             * @description Somebody listened and found it fine
-             * @default false
-             */
-            accepted: boolean;
         };
         /**
          * ConfigUpdate

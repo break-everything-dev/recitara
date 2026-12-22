@@ -56,6 +56,8 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
       style={voiceStyle(colour)}
       aria-label={character.name}
     >
+      {/* Where the panel takes the place of the list, the page still needs its title. */}
+      <h1 className={`visually-hidden ${styles.pageTitle}`}>Cast</h1>
       <Link href={`/books/${id}/cast`} className={styles.back}>
         <ArrowLeft aria-hidden /> The whole cast
       </Link>
