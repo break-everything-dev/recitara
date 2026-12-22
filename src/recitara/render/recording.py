@@ -1,0 +1,213 @@
+"""Records one line: speak it, check it, try again if need be, keep the best take."""
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from threading import Lock
+
+import numpy as np
+
+from recitara import validation
+from recitara.audio.activity import trim_silence
+from recitara.audio.effects import apply_delivery
+from recitara.audio.levels import from_db
+from recitara.audio.loudness import integrated_loudness
+from recitara.audio.resample import WORKING_RATE, resample
+from recitara.audio.shaping import apply_shaping
+from recitara.audio.tone import high_pass
+from recitara.domain.clip import AudioClip
+from recitara.domain.delivery import Loudness
+from recitara.domain.report import AudibilityCheck, ClipReport, TranscriptCheck, Verdict
+from recitara.domain.settings import ProductionSettings
+from recitara.ports import (
+    CancelledByUserError,
+    EngineUnavailableError,
+    RecitaraError,
+    Recogniser,
+    SpeechEngine,
+    SpeechRequest,
+)
+from recitara.render.cache import TakeRecord
+from recitara.render.pauses import pause_inside
+from recitara.render.sentences import halve
+from recitara.render.timing import OverhearingRecogniser, anchors_for
+from recitara.render.utterances import Utterance
+
+_PEAK_DBFS = -1.0
+_SLOWER = 0.93
+
+
+class RenderError(RecitaraError):
+    """A chapter could not be finished."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Attempt:
+    """One way of getting a line spoken."""
+
+    seed: int
+    texts: tuple[str, ...]
+    pace: float = 1.0
+
+
+class Recorder:
+    """Gets lines out of one speech engine, for one production."""
+
+    def __init__(
+        self, engine: SpeechEngine, recogniser: Recogniser | None, settings: ProductionSettings
+    ) -> None:
+        self._engine = engine
+        self._recogniser = recogniser
+        self._settings = settings
+        self._checking = Lock()
+
+    @property
+    def check_identity(self) -> str:
+        """Names the way takes are checked; results of another way do not count."""
+        validation_settings = self._settings.validation
+        if not validation_settings.enabled:
+            return "off"
+        name = self._recogniser.name if self._recogniser else "none"
+        return f"{name}/{validation_settings.min_match}"
+
+    def record(
+        self, utterance: Utterance, written: str, request: SpeechRequest
+    ) -> tuple[AudioClip, TakeRecord]:
+        """Speak until a take passes or the attempts run out; return the best one."""
+        best: tuple[AudioClip, TakeRecord] | None = None
+        problem: RecitaraError | None = None
+        made = 0
+        for attempt in self._attempts(request):
+            made += 1
+            try:
+                clip = self._speak(request, attempt)
+            except (EngineUnavailableError, CancelledByUserError):
+                raise
+            except RecitaraError as error:
+                problem = error
+                continue
+            record = self.judge(utterance, written, clip)
+            if best is None or _quality(record.report) > _quality(best[1].report):
+                best = clip, record
+            if record.report.verdict is not Verdict.FAIL:
+                break
+        if best is None:
+            raise problem or RenderError("The speech engine returned nothing.")
+        clip, record = best
+        report = record.report.model_copy(update={"attempts": made})
+        return clip, record.model_copy(update={"report": report})
+
+    def judge(self, utterance: Utterance, written: str, clip: AudioClip) -> TakeRecord:
+        """Check a take against the page and note when each word is spoken."""
+        settings = self._settings
+        listener = OverhearingRecogniser(self._recogniser) if self._recogniser else None
+        if settings.validation.enabled:
+            # Recognisers are not promised to be thread-safe.
+            with self._checking:
+                report = validation.check_clip(
+                    clip,
+                    utterance_id=utterance.id,
+                    segment_ids=utterance.segment_ids,
+                    speaker=utterance.speaker,
+                    expected=written.strip(),
+                    recogniser=listener,
+                    settings=settings.validation,
+                    language=settings.language,
+                    quiet=utterance.delivery.loudness is Loudness.WHISPER,
+                )
+        else:
+            report = _unchecked(utterance, written.strip())
+        heard = listener.heard if listener else ()
+        return TakeRecord(
+            report=report.model_copy(update={"duration_s": clip.duration_s}),
+            checked_with=self.check_identity,
+            loudness_lufs=max(-100.0, integrated_loudness(clip.samples, clip.sample_rate)),
+            anchors=anchors_for(written, clip, heard, settings.language),
+        )
+
+    def _attempts(self, request: SpeechRequest) -> Iterator[_Attempt]:
+        """Yield the first attempt and what to try when it fails.
+
+        A new seed first, because most failures are bad luck; then shorter pieces, because
+        the rest are engines losing their way in a long sentence. An engine that always
+        gives the same answer skips the first remedy.
+        """
+        repeats = self._engine.info.capabilities.deterministic
+        texts: tuple[str, ...] = (request.text,)
+        pace = 1.0
+        yield _Attempt(request.seed, texts)
+        for retry in range(1, self._settings.validation.max_retries + 1):
+            if repeats or retry > 1:
+                shorter = tuple(half for text in texts for half in halve(text))
+                if shorter == texts:
+                    pace *= _SLOWER
+                texts = shorter
+            yield _Attempt(request.seed + 1009 * retry, texts, pace)
+
+    def _speak(self, request: SpeechRequest, attempt: _Attempt) -> AudioClip:
+        capabilities = self._engine.info.capabilities
+        delivery = request.delivery
+        if attempt.pace != 1.0:
+            slower = max(0.6, delivery.pace * attempt.pace)
+            delivery = delivery.model_copy(update={"pace": slower})
+        parts: list[AudioClip] = []
+        for index, text in enumerate(attempt.texts):
+            clip = self._engine.synthesise(
+                SpeechRequest(
+                    text=text.strip(),
+                    voice=request.voice,
+                    delivery=delivery,
+                    language=request.language,
+                    seed=attempt.seed,
+                    previous_text=" ".join(attempt.texts[:index]) or request.previous_text,
+                    next_text=" ".join(attempt.texts[index + 1 :]) or request.next_text,
+                )
+            )
+            parts.append(trim_silence(_prepared(clip)))
+        raw = _joined(parts, [pause_inside(t, self._settings.pauses) for t in attempt.texts])
+        shaped = apply_shaping(raw, request.voice.shaping)
+        return _without_overs(trim_silence(apply_delivery(shaped, delivery, capabilities)))
+
+
+def _prepared(clip: AudioClip) -> AudioClip:
+    """Bring what an engine returns to the working rate, centred on zero."""
+    samples = clip.samples if clip.samples.ndim == 1 else clip.samples.mean(axis=1)
+    mono = resample(AudioClip(np.nan_to_num(samples), clip.sample_rate), WORKING_RATE)
+    return AudioClip(high_pass(mono.samples, WORKING_RATE), WORKING_RATE)
+
+
+def _joined(parts: Sequence[AudioClip], pauses: Sequence[float]) -> AudioClip:
+    if len(parts) == 1:
+        return parts[0]
+    pieces = []
+    for index, part in enumerate(parts):
+        pieces.append(part.samples)
+        if index < len(parts) - 1:
+            pieces.append(np.zeros(round(pauses[index] * WORKING_RATE), dtype=np.float32))
+    return AudioClip(np.concatenate(pieces), WORKING_RATE)
+
+
+def _without_overs(clip: AudioClip) -> AudioClip:
+    """Turn a clip down if it would not fit into the file; its level is set later anyway."""
+    peak = float(np.max(np.abs(clip.samples), initial=0.0))
+    ceiling = from_db(_PEAK_DBFS)
+    if peak <= ceiling:
+        return clip
+    return AudioClip(clip.samples * np.float32(ceiling / peak), clip.sample_rate)
+
+
+def _quality(report: ClipReport) -> tuple[int, float]:
+    order = (Verdict.FAIL, Verdict.WARN, Verdict.SKIPPED, Verdict.PASS)
+    return order.index(report.verdict), report.transcript.match
+
+
+def _unchecked(utterance: Utterance, expected: str) -> ClipReport:
+    return ClipReport(
+        utterance_id=utterance.id,
+        segment_ids=utterance.segment_ids,
+        speaker=utterance.speaker,
+        expected=expected,
+        audibility=AudibilityCheck(
+            verdict=Verdict.SKIPPED, loudness_db=0, peak_db=0, clipped_share=0, silent_share=0
+        ),
+        transcript=TranscriptCheck(verdict=Verdict.SKIPPED, match=0),
+    )
