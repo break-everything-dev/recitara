@@ -1,6 +1,5 @@
 """What every use case shares: the projects, the configuration and the tools."""
 
-import gc
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -18,6 +17,7 @@ from recitara.project.config import NO_MODEL, ConfigStore
 from recitara.project.engines import EnginePool, SharedEngine
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
+from recitara.project.memory import give_back
 from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
 from recitara.soundscape import SoundscapeConfig
@@ -142,7 +142,7 @@ class Workspace:
         closed = self.engines.close(unused_for_s=_KEEP_LOADED_S)
         if closed or self._recognisers:
             self._recognisers.clear()
-            gc.collect()  # Models are often part of a cycle, which nothing else would end soon.
+            give_back()
 
     def close(self) -> None:
         """Release models and processes."""

@@ -8,6 +8,7 @@ from studio_fakes import ToneEngine
 from recitara.domain.cast import VoicePhase
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.voice import EngineVoice
+from recitara.project import workspace
 from recitara.project.errors import InvalidChangeError
 from recitara.project.studio import Studio
 
@@ -155,13 +156,16 @@ def test_what_is_around_the_voices_needs_no_new_recording(
 # --- Memory --------------------------------------------------
 
 
-def test_models_leave_the_memory_when_they_have_not_been_used(make_studio, book_file) -> None:
+def test_models_leave_the_memory_when_they_have_not_been_used(
+    make_studio, book_file, monkeypatch
+) -> None:
     engine = ToneEngine()
     studio = make_studio(engine)
     project_id = studio.intake.from_paths([book_file]).id
     studio.reading.analyse(project_id)
     studio.release_unused()
     assert engine.closed == 0  # Used a moment ago: somebody may be trying voices.
-    studio._workspace.engines.close(unused_for_s=0)
+    monkeypatch.setattr(workspace, "_KEEP_LOADED_S", 0.0)
+    studio.release_unused()
     assert engine.closed == 1
     assert studio.listening.audition(project_id, "tom").clip.duration_s > 0
