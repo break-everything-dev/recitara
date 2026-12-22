@@ -4411,6 +4411,12 @@
             "title": "Attempts",
             "default": 1
           },
+          "take_id": {
+            "type": "string",
+            "title": "Take Id",
+            "description": "Identifies this very recording: it changes when the line is recorded again",
+            "default": ""
+          },
           "audibility": {
             "$ref": "#/components/schemas/AudibilityCheck"
           },
@@ -4434,6 +4440,7 @@
           "start_s",
           "duration_s",
           "attempts",
+          "take_id",
           "audibility",
           "transcript",
           "accepted"

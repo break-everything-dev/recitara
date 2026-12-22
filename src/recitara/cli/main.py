@@ -6,7 +6,7 @@ from typing import Annotated
 import typer
 
 from recitara import __version__
-from recitara.cli import cast, config, engines, gutenberg, steps
+from recitara.cli import cast, config, engines, gutenberg, script, steps
 from recitara.cli.doctor import doctor
 from recitara.cli.make import make
 from recitara.cli.serve import run_server, serve
@@ -60,6 +60,7 @@ _COMMANDS: tuple[Callable[..., None], ...] = (
 for _command in _COMMANDS:
     app.command()(_command)
 app.add_typer(cast.app, name="cast")
+app.add_typer(script.app, name="script")
 app.add_typer(gutenberg.app, name="gutenberg")
 app.add_typer(engines.app, name="engines")
 app.add_typer(config.app, name="config")

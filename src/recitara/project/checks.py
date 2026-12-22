@@ -46,7 +46,9 @@ def keep_acceptance(before: ChapterReport | None, after: ChapterReport) -> Chapt
 
 
 def _take(clip: ClipReport) -> tuple[object, ...]:
-    # Another take of the same words never has the same length and the same levels to the
-    # last digit, and the same take is always measured alike.
+    if clip.take_id:
+        return (clip.take_id,)
+    # Recorded before takes had a name. Another take of the same words never has the same
+    # length and levels to the last digit, and the same take is always measured alike.
     sound = clip.audibility
     return clip.speaker, clip.expected, clip.duration_s, sound.loudness_db, sound.peak_db

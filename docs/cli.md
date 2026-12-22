@@ -50,6 +50,10 @@ time has the book read again; what you decided in the meantime stays.
 | `recitara cast show PROJECT` | the characters, with the source of every claim (below) |
 | `recitara cast export PROJECT [FILE]` | write the cast to a file for the next book |
 | `recitara cast import PROJECT SOURCE` | bring in a cast from a file or another project |
+| `recitara script show PROJECT --chapter N` | speakers, direction, scenes and sounds, with reasons |
+| `recitara script change-sound PROJECT SOUND` | `--to "owl hooting"`, `--level 30` (per cent) |
+| `recitara script remove-sound PROJECT SOUND` | take a sound out for good |
+| `recitara script scene PROJECT SCENE` | `--background "forest wind"`, `--silent`, `--room cave` |
 | `recitara render PROJECT` | record what is missing or out of date; `--force` records anew |
 | `recitara check PROJECT` | show every line that did not simply pass its check |
 | `recitara export PROJECT` | write the audio files |
@@ -81,6 +85,7 @@ Values that nobody chose are not listed.
 | Command | What it does |
 |---|---|
 | `recitara engines` | every engine, whether it is ready, and if not, what to do |
+| `recitara engines list --licences` | what you may do with the finished audio |
 | `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
 | `recitara engines test ID` | say a sentence and measure the speed on this computer |
 | `recitara config` | show the defaults for new projects |
