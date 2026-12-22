@@ -1,0 +1,10 @@
+/*
+ * Highlighter pens. An element with the class `voice` and the two custom properties from
+ * model/voiceColour.ts can use these colours. They keep ink at 7:1 or better on the tint,
+ * and the name colour at 6.5:1 or better on paper, in both themes.
+ */
+.voice {
+  --voice-tint: light-dark(oklch(0.93 0.05 var(--voice-hue)), oklch(0.38 0.07 var(--voice-hue)));
+  --voice-ink: light-dark(oklch(0.45 0.12 var(--voice-hue)), oklch(0.83 0.1 var(--voice-hue)));
+  --voice-edge: light-dark(oklch(0.62 0.13 var(--voice-hue)), oklch(0.68 0.11 var(--voice-hue)));
+}

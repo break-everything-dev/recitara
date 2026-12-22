@@ -1,0 +1,100 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-2);
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border: 1.5px solid transparent;
+    border-radius: var(--round);
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      background-color var(--quick),
+      border-color var(--quick);
+  }
+
+  .button svg {
+    flex: none;
+    width: 1.125em;
+    height: 1.125em;
+  }
+
+  .button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .small {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    font-size: var(--text-s);
+  }
+
+  .large {
+    min-height: 3.5rem;
+    padding: 0.625rem 1.75rem;
+    font-size: var(--text-l);
+  }
+
+  .go {
+    background: var(--go);
+    color: var(--on-go);
+  }
+
+  .go:hover:enabled {
+    background: color-mix(in oklab, var(--go) 88%, var(--ink));
+  }
+
+  .solid {
+    background: var(--ink);
+    color: var(--page);
+  }
+
+  .solid:hover:enabled {
+    background: color-mix(in oklab, var(--ink) 85%, var(--page));
+  }
+
+  .outline {
+    border-color: var(--edge);
+    background: var(--page);
+  }
+
+  .outline:hover:enabled {
+    border-color: var(--ink);
+  }
+
+  .quiet {
+    padding-inline: 0.625rem;
+    color: var(--ink);
+  }
+
+  .quiet:hover:enabled {
+    background: color-mix(in oklab, var(--ink) 9%, transparent);
+  }
+
+  .icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--round);
+    color: inherit;
+  }
+
+  .icon:hover:enabled {
+    background: color-mix(in oklab, currentcolor 12%, transparent);
+  }
+
+  .icon:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}

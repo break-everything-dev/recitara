@@ -1,0 +1,96 @@
+@layer components {
+  .prose {
+    font: 400 1.1875rem/1.72 var(--font-book);
+    font-optical-sizing: auto;
+    font-feature-settings: "kern", "liga", "onum";
+    hanging-punctuation: first;
+    text-wrap: pretty;
+  }
+
+  .heading {
+    margin: 0 0 2.25rem;
+    font: 700 var(--text-2xl) / 1.25 var(--font-title);
+    text-align: center;
+  }
+
+  .paragraph {
+    text-indent: 1.6em;
+  }
+
+  .paragraph + .paragraph {
+    margin-top: 0.3em;
+  }
+
+  /* The first paragraph after a heading or a break starts flush, as printers do. */
+  .heading + .paragraph,
+  .break + .paragraph {
+    text-indent: 0;
+  }
+
+  .paragraph[data-kind="verse"] {
+    margin: 1.2em 0 1.2em 2.5em;
+    text-indent: 0;
+    white-space: pre-line;
+    font-style: italic;
+  }
+
+  .paragraph[data-kind="letter"] {
+    margin: 1.2em 1.6em;
+    text-indent: 0;
+  }
+
+  .break {
+    margin: 1.6em auto;
+    width: 5rem;
+    border: 0;
+    border-top: 5px dotted var(--edge);
+  }
+
+  .line {
+    box-decoration-break: clone;
+  }
+
+  /*
+   * A stroke of a highlighter: a little lower than the line, so that strokes on two lines
+   * never touch. The kind of underline tells voices apart that share a hue.
+   */
+  .voiced {
+    padding-inline: 0.14em;
+    margin-inline: -0.14em;
+    background: linear-gradient(transparent 14%, var(--voice-tint) 14% 90%, transparent 90%);
+    text-decoration: underline 2px var(--voice-edge);
+    text-decoration-style: var(--voice-line);
+    text-decoration-skip-ink: none;
+    text-underline-offset: 0.34em;
+  }
+
+  /* A wave under the words that can be heard. */
+  .cue {
+    text-decoration: underline wavy 1.5px color-mix(in oklab, var(--ink) 55%, transparent);
+    text-underline-offset: 0.3em;
+    text-decoration-skip-ink: none;
+  }
+
+  .heard {
+    padding: 0.1em 0.12em;
+    margin-inline: -0.12em;
+    border-radius: 3px;
+    box-decoration-break: clone;
+    background: color-mix(in oklab, var(--go) 26%, var(--page));
+  }
+
+  @media (max-width: 40rem) {
+    .prose {
+      font-size: 1.0625rem;
+      line-height: 1.68;
+    }
+
+    .paragraph {
+      text-indent: 0;
+    }
+
+    .paragraph + .paragraph {
+      margin-top: 0.8em;
+    }
+  }
+}
