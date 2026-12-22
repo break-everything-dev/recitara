@@ -20,6 +20,8 @@ from recitara.render.soundstage import Layer, Soundstage
 from recitara.render.timeline import PlacedTake, Timeline
 
 BLOCK_S = 10.0
+_LINE_ABOVE_CHAPTER_DB = 0.4
+"""Pauses and soft lines take this much away from the loudness of a usual chapter."""
 _BOTH_SPEAKERS_DB = 3.01
 """A voice in the middle comes from two loudspeakers, which makes it this much louder."""
 
@@ -32,8 +34,17 @@ class _Sound:
     samples: Samples
 
 
+def voice_level_db(loudness_lufs: float, *, stereo: bool) -> float:
+    """Return the level of an ordinary line in each channel of a finished chapter."""
+    return loudness_lufs + _LINE_ABOVE_CHAPTER_DB - (_BOTH_SPEAKERS_DB if stereo else 0.0)
+
+
 class Mixer:
-    """Mixes one chapter to mono, or to stereo if anything in it is stereo."""
+    """Mixes one chapter, already at its final loudness.
+
+    The level is set by the voices, not by the chapter as a whole: an ordinary line is
+    equally loud in every chapter, even if one of them is whispered from end to end.
+    """
 
     def __init__(
         self,
@@ -41,17 +52,17 @@ class Mixer:
         rooms: Sequence[Room],
         stage: Soundstage,
         *,
+        stereo: bool,
         loudness_lufs: float,
         seed: int,
     ) -> None:
         self._timeline = timeline
         self._rooms = rooms
         self._stage = stage
-        self.channels = 2 if stage.layers or any(r is not Room.NONE for r in rooms) else 1
+        self.channels = 2 if stereo else 1
         self.length = round(timeline.duration_s * WORKING_RATE)
-        self._stage_gain = from_db(loudness_lufs)
-        spread = _BOTH_SPEAKERS_DB if self.channels == 2 else 0.0
-        self._voice_db = loudness_lufs - spread
+        self._stage_gain = from_db(loudness_lufs + _LINE_ABOVE_CHAPTER_DB)
+        self._voice_db = voice_level_db(loudness_lufs, stereo=stereo)
         self._air = room_tone(WORKING_RATE, seed=seed).samples
 
     def blocks(self) -> Iterator[Samples]:
