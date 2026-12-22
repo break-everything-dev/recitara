@@ -45,7 +45,7 @@ _NOT_IN_A_PERSON = (
     # Words that end a noun phrase, and nouns that belong to a person without being one.
     r"(?:in|with|as|who|whom|which|that|to|from|at|on|and|but|by|very|rather|quite|when|while|"
     r"the|an?|his|her|their|my|our|it|he|she|they|i|we|"
-    r"for|after|before|then|had|was|were|is|again|once|out|two|three|several|both|\w{3,}ly|"
+    r"for|after|before|then|had|was|were|is|again|once|only|also|just|still|out|two|three|several|both|\w{3,}ly|"
     r"\w{2,}ing|arms?|hands?|eyes?|face|voice|heads?|hearts?|lips|hair|feet|back|mind|tone|"
     r"words?|way|door|room|house)\b"
 )

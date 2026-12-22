@@ -4,7 +4,7 @@ The model labels numbered pieces. Whatever it leaves out, gets wrong or makes up
 in by the rules, which also overrule it where the text names the speaker outright.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from recitara.analysis.answers import LineKind, LineNote, LineNotes, NewSpeaker, Sex
@@ -60,8 +60,13 @@ class LineReader:
         self.problems: list[str] = []
         """Stretches that had to do without the model, for the user to know."""
 
-    def read(self, chapter: Chapter, pieces: Sequence[Piece]) -> tuple[Segment, ...]:
-        """Speaker, kind and delivery for every piece of a chapter."""
+    def read(
+        self, chapter: Chapter, pieces: Sequence[Piece], tick: Callable[[str], None]
+    ) -> tuple[Segment, ...]:
+        """Speaker, kind and delivery for every piece of a chapter.
+
+        ``tick`` is called before every question, so that the user can watch and stop.
+        """
         storyteller = self.cast.narrator_is or NARRATOR_ID
         guesses = SpeakerRules(Directory.of(self.cast), storyteller=storyteller).attribute(
             chapter, pieces
@@ -86,6 +91,7 @@ class LineReader:
             )
 
         for part in in_chunks(groups, size, self._budget.text_tokens):
+            tick(f"lines from paragraph {part[0].paragraph + 1}")
             if any(pieces[n].is_spoken for group in part for n in group.numbers) or len(part) > 1:
                 in_parts(part, ask, give_up)
         return self._segments(chapter, pieces, guesses, labels)

@@ -98,10 +98,14 @@ def _read_with_model(
     scripts: list[ChapterScript] = []
     chapters = [chapter for chapter in book.chapters if chapter.index in wanted]
     for done, chapter in enumerate(chapters):
-        progress.update("script", done, len(chapters), chapter.title)
+        name = chapter.title or f"Chapter {chapter.index + 1}"
+
+        def tick(what: str, done: int = done, name: str = name) -> None:
+            progress.update("script", done, len(chapters), f"{name}: {what}")
+
         own = pieces[chapter.index]
-        segments = lines.read(chapter, own)
-        chapter_scenes, cues = scenes.read(chapter, own)
+        segments = lines.read(chapter, own, tick)
+        chapter_scenes, cues = scenes.read(chapter, own, tick)
         scripts.append(
             ChapterScript(
                 chapter=chapter.index, segments=segments, scenes=chapter_scenes, cues=cues

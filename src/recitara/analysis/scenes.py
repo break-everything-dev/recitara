@@ -1,7 +1,7 @@
 """Pass 3: where a chapter takes place, what runs on behind it and what is heard."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from recitara.analysis.answers import BackgroundNote, CueNote, SceneNote, SceneNotes
 from recitara.analysis.evidence import locate
@@ -46,9 +46,12 @@ class SceneReader:
         """Chapters that had to do without the model, for the user to know."""
 
     def read(
-        self, chapter: Chapter, pieces: Sequence[Piece]
+        self, chapter: Chapter, pieces: Sequence[Piece], tick: Callable[[str], None]
     ) -> tuple[tuple[Scene, ...], tuple[SoundCue, ...]]:
-        """Scenes that cover the whole chapter, and the cues in it."""
+        """Scenes that cover the whole chapter, and the cues in it.
+
+        ``tick`` is called before every question, so that the user can watch and stop.
+        """
         passages = self._index.of_chapter(chapter)
         if not passages:
             return (), ()
@@ -81,6 +84,7 @@ class SceneReader:
         for part in in_chunks(
             passages, lambda p: estimate_tokens(p.text) + 4, self._budget.text_tokens
         ):
+            tick(f"sounds from paragraph {part[0].paragraph.index + 1}")
             in_parts(part, ask, lambda _, error: failed.append(error))
         if failed or not scenes:
             why = str(failed[0]) if failed else "the model found no scenes"

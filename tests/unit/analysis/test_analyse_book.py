@@ -1,5 +1,6 @@
 """Working with a model that is helpful, sloppy, wrong or silent."""
 
+import random
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from recitara.domain.delivery import Loudness
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.script import Segment, SegmentKind
 from recitara.domain.voice import Gender, Timbre, VoiceDesign
+from recitara.ports import CancelledByUserError
 
 STORY = (
     "Tom Hill was a boy of twelve with a hoarse voice.\n\n"
@@ -262,6 +264,66 @@ def test_a_part_that_is_too_much_is_asked_again_in_halves() -> None:
     analysis = analyse_book(book_of(STORY), model)
     assert len(model.prompts(LineNotes)) == 5  # everything, two halves, two quarters
     assert analysis.warnings == ()
+
+
+def test_no_answer_however_absurd_breaks_the_reading() -> None:
+    rng = random.Random(7)
+
+    def number() -> int:
+        return rng.choice([-3, 0, 1, 2, 3, 4, 5, 6, 99, 10**9])
+
+    def word() -> str:
+        return rng.choice(
+            ["", "Tom", "tom-hill", "narrator", "the crowd", "“", "door", "Mrs. Hill"]
+        )
+
+    def people(_: str) -> Any:
+        seen = {"about": word(), "learnt": word(), "quote": word(), "paragraph": number()}
+        entry = {"name": word(), "aliases": [word()], "is_group": rng.random() < 0.3}
+        return {"people": [{**entry, "observations": [seen]}] * 2, "storyteller": word()}
+
+    def voices(_: str) -> Any:
+        stage = {"paragraph": number(), "age": number(), "observations": [1], "pace": -4}
+        value = {"value": number(), "basis": "documented", "observations": [number()]}
+        return {"voices": [{"id": word(), "age": value, "pitch": value, "stages": [stage, stage]}]}
+
+    def lines(_: str) -> Any:
+        labels = [line(number(), word(), kind=rng.choice(["quoted", "speech", "?"])) for _ in "123"]
+        return {"new_speakers": [{"name": word(), "age": number()}], "lines": labels}
+
+    def scenes(_: str) -> Any:
+        places = [scene(number(), number(), word(), word()) for _ in "12"]
+        return {
+            "scenes": places,
+            "cues": [{"sound": word(), "quote": word(), "paragraph": number()}],
+        }
+
+    answers = {
+        PeopleNotes: [people],
+        VoiceNotes: [voices],
+        LineNotes: [lines],
+        SceneNotes: [scenes],
+    }
+    for _ in range(50):
+        analysis = analyse_book(book_of(STORY, STORY), ScriptedModel(answers))
+        ids = [c.id for c in analysis.cast.characters]
+        assert len(ids) == len(set(ids))
+        assert {s.speaker for script in analysis.scripts for s in script.segments} <= {
+            *ids,
+            "unknown",
+        }
+
+
+def test_the_user_can_stop_between_two_questions() -> None:
+    class Impatient:
+        def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+            if stage == "script":
+                raise CancelledByUserError("stopped")
+
+    model = ScriptedModel({PeopleNotes: [PEOPLE]})
+    with pytest.raises(CancelledByUserError):
+        analyse_book(book_of(STORY), model, progress=Impatient())
+    assert model.prompts(LineNotes) == []
 
 
 # --- Scenes -----------------------------------------------------------------------------------
