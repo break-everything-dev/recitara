@@ -9,6 +9,7 @@ from recitara.ingest.layout import is_break
 from recitara.ingest.options import IngestOptions
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 
 
 def _on(run: etree._Element, name: str) -> bool:
@@ -20,6 +21,8 @@ def _paragraph(node: etree._Element) -> tuple[str, list[tuple[int, int]]]:
     text = ""
     spans: list[tuple[int, int]] = []
     for run in node.iter(f"{_W}r"):
+        if next(run.iterancestors(f"{_W}p"), None) is not node:
+            continue  # a text box inside this paragraph has paragraphs of its own
         piece = ""
         for child in run:
             if child.tag == f"{_W}t":
@@ -48,6 +51,14 @@ def _level(node: etree._Element) -> int:
     return int(digits) if name.startswith("heading") and digits.isdigit() else 0
 
 
+def _drop_fallbacks(root: etree._Element) -> None:
+    """Word writes a text box twice, once more for older programs: keep one."""
+    for fallback in list(root.iter(f"{_MC}Fallback")):
+        parent = fallback.getparent()
+        if parent is not None and parent.find(f"{_MC}Choice") is not None:
+            parent.remove(fallback)
+
+
 class DocxReader:
     """Reads ``.docx`` files."""
 
@@ -59,6 +70,7 @@ class DocxReader:
         inner = f"{name}!/word/document.xml"
         with open_zip(data, name) as archive:
             root = xml(member(archive, "word/document.xml"), inner)
+            _drop_fallbacks(root)
             gap = 3
             for number, node in enumerate(root.iter(f"{_W}p"), 1):
                 text, spans = _paragraph(node)

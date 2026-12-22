@@ -65,6 +65,7 @@ _VOID = frozenset(
 )
 _EMPHASIS = frozenset(["i", "em", "b", "strong", "cite"])
 _SKIP = frozenset(["script", "style", "template", "svg", "head"])
+_IN_HEAD = frozenset(["base", "link", "meta", "noscript", "script", "style", "template", "title"])
 _SPACE = re.compile(r"[ \t\r\n\f]+")
 
 
@@ -105,6 +106,9 @@ class _Collector(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key: value or "" for key, value in attrs}
+        self._close_implied(tag)
+        if tag == "meta" and values.get("name", "").lower() == "author" and values.get("content"):
+            self.doc.metadata["author"] = " ".join(values["content"].split())
         if tag in _BLOCKS:
             self.flush()
         for anchor in (values.get("id"), values.get("name") if tag == "a" else None):
@@ -121,6 +125,14 @@ class _Collector(HTMLParser):
             reason = _omission(tag, values, self.options)
             italic = tag in _EMPHASIS and reason is None
             self._stack.append((tag, reason, italic, len(self._text)))
+
+    def _close_implied(self, tag: str) -> None:
+        """Close what HTML lets an author leave open: the head, and a paragraph."""
+        open_tags = {entry[0] for entry in self._stack}
+        if "head" in open_tags and tag not in _IN_HEAD:
+            self.handle_endtag("head")
+        if "p" in open_tags and tag in _BLOCKS:
+            self.handle_endtag("p")
 
     def handle_endtag(self, tag: str) -> None:
         self._title = False

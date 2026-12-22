@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from recitara.domain.book import Book, BookMetadata
+from recitara.domain.book import Book, BookMetadata, OmissionReason, SourceRef
 from recitara.ingest.assemble import build_chapter, split, split_by_unit
 from recitara.ingest.chapters import find_starts
 from recitara.ingest.checks import doubts, skipped_warnings
@@ -46,12 +46,17 @@ def load_book(
     options = options or IngestOptions()
     report = progress or NullProgress()
     _check_pattern(options.chapter_pattern)
-    sources = gather(paths)
+    sources, skipped = gather(paths)
     doc = Document()
+    for name in skipped:
+        _skip(doc, name, "not a format Recitara reads")
     for unit, source in enumerate(sources):
         report.update("read", unit, len(sources), source.name)
         part = reader_for(source).read(source.data, source.name, options)
+        if not part.blocks and len(sources) > 1:
+            _skip(doc, source.name, "no readable text")
         if len(sources) == 1:
+            part.omissions += doc.omissions
             doc = part
         else:
             doc.extend(part, unit)
@@ -92,6 +97,11 @@ def load_book(
         omissions=tuple(o for _, o in omissions),
         warnings=(*skipped_warnings(omissions), *doubts(chapters, entries)),
     )
+
+
+def _skip(doc: Document, name: str, why: str) -> None:
+    source = SourceRef(file=name, line=1)
+    doc.omit(source, f"{name}: {why}", OmissionReason.SKIPPED_FILE)
 
 
 def _check_pattern(pattern: str) -> None:

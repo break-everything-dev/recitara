@@ -1,7 +1,7 @@
 """From the paths the user gave to the files to read, and the reader for each."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -25,6 +25,8 @@ READERS: tuple[Reader, ...] = (
 )
 _BY_SUFFIX = {suffix: reader for reader in READERS for suffix in reader.suffixes}
 _KINDLE = (".mobi", ".azw", ".azw3", ".kf8", ".prc")
+_HIDDEN = re.compile(r"(^|/)(\.|__MACOSX/)")
+_ART = (".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".css")
 _IGNORED = re.compile(r"(^|/)(\.|__MACOSX/|(readme|licen[cs]e|copying|changelog)(\.|$))", re.I)
 
 
@@ -49,11 +51,23 @@ def _wanted(name: str) -> bool:
     return not _IGNORED.search(name) and PurePosixPath(name).suffix.lower() in _BY_SUFFIX
 
 
-def gather(paths: Sequence[Path]) -> list[Source]:
-    """Expand folders and zips; several files keep the order given."""
+def _missed(names: Iterable[str]) -> list[str]:
+    """The files that will not be read and might have held a chapter."""
+    return sorted(
+        (n for n in names if not (_wanted(n) or _HIDDEN.search(n) or n.lower().endswith(_ART))),
+        key=natural,
+    )
+
+
+def gather(paths: Sequence[Path]) -> tuple[list[Source], list[str]]:
+    """Expand folders and zips; several files keep the order given.
+
+    Also returns the names of the files inside them that are passed over.
+    """
     if not paths:
         raise RecitaraError("No file was given.")
     sources: list[Source] = []
+    skipped: list[str] = []
     for path in paths:
         if not path.exists():
             raise RecitaraError(f"{path.name} does not exist.")
@@ -63,19 +77,23 @@ def gather(paths: Sequence[Path]) -> list[Source]:
             if not names:
                 raise RecitaraError(f"The folder {path.name} has no readable text files.")
             sources += [Source(name, inside[name].read_bytes()) for name in names]
+            skipped += _missed(inside)
         elif path.suffix.lower() == ".zip":
-            sources += _unzip(path)
+            inner, passed_over = _unzip(path)
+            sources += inner
+            skipped += passed_over
         else:
             sources.append(Source(path.name, path.read_bytes()))
-    return sources
+    return sources, skipped
 
 
-def _unzip(path: Path) -> list[Source]:
+def _unzip(path: Path) -> tuple[list[Source], list[str]]:
     with open_zip(path.read_bytes(), path.name) as archive:
-        names = sorted(filter(_wanted, archive.namelist()), key=natural)
+        files = [name for name in archive.namelist() if not name.endswith("/")]
+        names = sorted(filter(_wanted, files), key=natural)
         if not names:
             raise RecitaraError(f"{path.name} has no readable text files in it.")
-        return [Source(name, member(archive, name)) for name in names]
+        return [Source(name, member(archive, name)) for name in names], _missed(files)
 
 
 def reader_for(source: Source) -> Reader:
