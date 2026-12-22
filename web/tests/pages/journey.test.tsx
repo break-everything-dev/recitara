@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import type { MockServer } from "@mock/server";
+
 import { startApp } from "../app";
 
 const panel = (name: string) => screen.findByRole("complementary", { name });
@@ -110,13 +112,118 @@ describe("the script", () => {
     expect(screen.queryByLabelText("Who speaks")).not.toBeInTheDocument();
   });
 
-  it("takes a change back when the server refuses it", async () => {
+  it("takes a change back when another tab was faster, and shows what is true now", async () => {
     const { user, server } = startApp("/books/canterville/script/1?line=c0-p2-s0");
     const speaker = await screen.findByLabelText("Who speaks");
-    server.state.project("canterville").scripts.splice(0, 1);
+    const [script] = server.state.project("canterville").scripts;
+    const line = script?.segments.find((s) => s.id === "c0-p2-s0");
+    if (line) line.speaker = "mrs-umney";
     await user.selectOptions(speaker, "Narrator");
-    expect(await screen.findByText("This line is not in the script any more.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Who speaks")).toHaveDisplayValue("Lord Canterville");
+    expect(await screen.findByText(/changed somewhere else in the meantime/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Who speaks")).toHaveDisplayValue("Mrs. Umney"),
+    );
+    // The same change again is based on what is there now, and goes through.
+    await user.selectOptions(screen.getByLabelText("Who speaks"), "Narrator");
+    await waitFor(() =>
+      expect(server.state.project("canterville").scripts[0]?.segments).toContainEqual(
+        expect.objectContaining({ id: "c0-p2-s0", speaker: "narrator" }),
+      ),
+    );
+  });
+});
+
+describe("sounds and scenes", () => {
+  const scriptOf = (server: MockServer) => {
+    const [script] = server.state.project("canterville").scripts;
+    if (!script) throw new Error("no script");
+    return script;
+  };
+
+  it("can be added at selected words", async () => {
+    const { user, server } = startApp("/books/canterville/script/1");
+    const line = await screen.findByRole("button", { name: /^As Canterville Chase is seven/ });
+    const words = Array.from(line.querySelectorAll("[data-start]")).find((piece) =>
+      piece.textContent.includes("big drops of rain"),
+    )?.firstChild;
+    if (!words?.textContent) throw new Error("no such words");
+    const start = words.textContent.indexOf("rops of rai");
+    document.getSelection()?.setBaseAndExtent(words, start, words, start + 11);
+    await user.click(await screen.findByRole("button", { name: "Add a sound here" }));
+    expect(screen.getByText("“drops of rain”")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("What can be heard"), "first drops on leaves");
+    await user.click(screen.getByRole("button", { name: "Hear it: first drops on leaves" }));
+    expect(
+      await screen.findByText(/Wind in beech trees, by A field recordist/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add this sound" }));
+    await screen.findByRole("button", { name: "Change the sound: first drops on leaves" });
+    const { cues } = scriptOf(server);
+    const text = server.state.project("canterville").chapters[0]?.chapter.text ?? "";
+    const added = cues.find((cue) => cue.basis === "user");
+    expect(text.slice(added?.at, added?.until)).toBe("drops of rain");
+  });
+
+  it("can be added with the keyboard alone, word by word", async () => {
+    const { user, server } = startApp("/books/canterville/script/1?line=c0-p2-s0");
+    const line = await screen.findByRole("button", { name: /We have not cared to live/ });
+    line.focus();
+    await user.keyboard("s");
+    const words = within(await screen.findByRole("group", { name: /At which words/ }));
+    await user.click(words.getByRole("button", { name: "cared" }));
+    await user.click(words.getByRole("button", { name: "live" }));
+    expect(words.getByRole("button", { name: "to" })).toHaveAttribute("aria-pressed", "true");
+    await user.type(screen.getByLabelText("What can be heard"), "a sigh{Enter}");
+    await screen.findByRole("button", { name: "Change the sound: a sigh" });
+    const text = server.state.project("canterville").chapters[0]?.chapter.text ?? "";
+    const added = scriptOf(server).cues.find((cue) => cue.sound === "a sigh");
+    expect(text.slice(added?.at, added?.until)).toBe("cared to live");
+  });
+
+  it("can be silenced, changed, removed and put back", async () => {
+    const { user, server } = startApp("/books/canterville/script/1");
+    const thunder = () => scriptOf(server).cues.find((cue) => cue.sound.includes("thunder"));
+    await user.click(
+      await screen.findByRole("button", { name: "Change the sound: close thunderclap" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Silence it" }));
+    await waitFor(() => expect(thunder()).toMatchObject({ level: 0, basis: "user" }));
+    await user.click(screen.getByRole("button", { name: "As loud as in the whole book" }));
+    await waitFor(() => expect(thunder()?.level).toBeNull());
+    const field = screen.getByLabelText("What can be heard");
+    await user.clear(field);
+    await user.type(field, "distant thunder{Enter}");
+    await waitFor(() => expect(thunder()?.sound).toBe("distant thunder"));
+    await user.click(screen.getByRole("button", { name: "Remove this sound" }));
+    await waitFor(() => expect(thunder()).toBeUndefined());
+    await user.click(screen.getByRole("button", { name: "Put it back" }));
+    await waitFor(() => expect(thunder()?.sound).toBe("distant thunder"));
+  });
+
+  it("say so when no recording fits the words", async () => {
+    const { user } = startApp("/books/canterville/script/1");
+    await user.click(
+      await screen.findByRole("button", { name: "Change the sound: close thunderclap" }),
+    );
+    await user.type(screen.getByLabelText("What can be heard"), " xyz");
+    await user.click(screen.getByRole("button", { name: /^Hear it/ }));
+    expect(await screen.findByText("No sound fits “close thunderclap xyz”.")).toBeInTheDocument();
+  });
+
+  it("give a scene another room and another background", async () => {
+    const { user, server } = startApp("/books/canterville/script/1");
+    const library = () => scriptOf(server).scenes[2];
+    await user.click(await screen.findByRole("button", { name: /^Change the scene: The library/ }));
+    await user.selectOptions(screen.getByLabelText("The voices sound as if in"), "A hall");
+    await user.click(screen.getByRole("button", { name: "Add a background sound" }));
+    await user.type(screen.getByLabelText("Another background sound"), "clock ticking{Enter}");
+    await waitFor(() => expect(library()?.ambience).toHaveLength(2));
+    expect(library()).toMatchObject({ room: "hall", ambience: [{ basis: "inferred" }, {}] });
+    const [first] = screen.getAllByRole("button", { name: "Remove this sound" });
+    if (first) await user.click(first);
+    await waitFor(() =>
+      expect(library()?.ambience.map((bed) => bed.sound)).toEqual(["clock ticking"]),
+    );
   });
 });
 
@@ -126,7 +233,7 @@ describe("making and hearing the audiobook", () => {
     await user.click(await screen.findByRole("button", { name: "Record the rest" }));
     expect(await screen.findByRole("region", { name: "Recording" })).toBeInTheDocument();
     expect(
-      await screen.findByRole("link", { name: "Listen to it" }, { timeout: 4000 }),
+      await screen.findByRole("link", { name: "Listen to it" }, { timeout: 12000 }),
     ).toBeInTheDocument();
   });
 

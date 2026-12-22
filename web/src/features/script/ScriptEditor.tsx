@@ -11,13 +11,16 @@ import { changeLine } from "@/model/scriptChanges";
 import type { VoiceColours } from "@/model/voiceColour";
 import { useBook } from "@/shell/BookContext";
 
-import { LineEditor } from "./LineEditor";
+import { AddSoundHere } from "./AddSoundHere";
+import { MarginEditor } from "./MarginEditor";
 import { MarginNames } from "./MarginNames";
 import { MarginNotes } from "./MarginNotes";
+import { lineAt, type OpenNote } from "./openNote";
 import { previewTrack } from "./preview";
 import styles from "./ScriptPage.module.css";
 import { ScriptToolbar } from "./ScriptToolbar";
 import { useScriptChange } from "./useScriptChange";
+import { useTextSelection } from "./useTextSelection";
 
 interface ScriptEditorProps {
   chapter: Chapter;
@@ -35,7 +38,9 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
   const { segments } = script;
   const [params] = useSearchParams();
   const [selected, setSelected] = useState(() => askedFor(segments, params));
-  const [editing, setEditing] = useState(selected !== null);
+  const [note, setNote] = useState<OpenNote | null>(() =>
+    selected ? { kind: "line", id: selected } : null,
+  );
   const change = useScriptChange(id, script.chapter);
 
   const text = useRef<HTMLDivElement>(null);
@@ -46,25 +51,26 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
   useMargin(text, notes, NOTE_GAP);
   useMargin(text, editor, 0);
 
-  const current = segments.find((s) => s.id === selected) ?? null;
+  const selection = useTextSelection(text, chapter.text);
+
   const nameOf = (speaker: string) =>
     cast.characters.find((c) => c.id === speaker)?.name ?? "Nobody yet";
 
   const element = (segment: string) =>
     text.current?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(segment)}"]`);
 
-  const visit = (segment: Segment | null | undefined, open = editing) => {
+  const visit = (segment: Segment | null | undefined, open = note !== null) => {
     if (!segment) return;
     setSelected(segment.id);
-    setEditing(open);
+    setNote(open ? { kind: "line", id: segment.id } : null);
     const line = element(segment.id);
     line?.focus({ preventScroll: true });
     line?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
   const close = () => {
-    setEditing(false);
-    if (selected) element(selected)?.focus();
+    setNote(null);
+    if (selected) element(selected)?.focus({ preventScroll: true });
   };
 
   // An address can point at a line, e.g. from a quotation on the cast page.
@@ -94,6 +100,7 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
       n: () => visit(neighbourToCheck(segments, segment.id, 1)),
       N: () => visit(neighbourToCheck(segments, segment.id, -1)),
       y: () => confirm(segment),
+      s: () => setNote({ kind: "new", line: segment.id, words: null }),
     };
     const action = event.ctrlKey || event.metaKey || event.altKey ? undefined : act[event.key];
     if (!action) return;
@@ -108,13 +115,15 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
     return {
       role: "button",
       tabIndex: segment.id === focusable ? 0 : -1,
-      "aria-pressed": segment.id === selected && editing,
+      "aria-pressed": segment.id === selected && note !== null,
       "aria-description": label,
       "data-selected": segment.id === selected || undefined,
       "data-check": needsCheck(segment) || undefined,
       onClick: () => {
+        // The end of a selection is no click on the line where the button was let go.
+        if (document.getSelection()?.isCollapsed === false) return;
         setSelected(segment.id);
-        setEditing(true);
+        setNote({ kind: "line", id: segment.id });
       },
       onKeyDown: (event) => keys(event, segment),
     };
@@ -130,32 +139,43 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
       />
       <div className={styles.sheet}>
         <MarginNames ref={names} {...{ script, colours, nameOf }} />
-        <Prose
-          ref={text}
-          {...{ chapter, script, colours, lineProps }}
-          before={(segment, previous) =>
-            colours.has(segment.speaker) &&
-            !goesOn(segment, previous) && (
-              <span className={styles.inlineName} aria-hidden>
-                {nameOf(segment.speaker)}
-              </span>
-            )
-          }
-        />
+        <div className={styles.text}>
+          <Prose
+            ref={text}
+            {...{ chapter, script, colours, lineProps }}
+            before={(segment, previous) =>
+              colours.has(segment.speaker) &&
+              !goesOn(segment, previous) && (
+                <span className={styles.inlineName} aria-hidden>
+                  {nameOf(segment.speaker)}
+                </span>
+              )
+            }
+          />
+          {selection && (
+            <AddSoundHere
+              selection={selection}
+              onAdd={({ start, end }) => {
+                document.getSelection()?.removeAllRanges();
+                const line = lineAt(script, start);
+                if (line) setNote({ kind: "new", line, words: { start, end } });
+              }}
+            />
+          )}
+        </div>
         <div className={styles.notes}>
-          <MarginNotes ref={notes} script={script} />
-          <div ref={editor}>
-            {current && editing && (
-              <LineEditor
-                key={current.id}
-                {...{ chapter, cast, script }}
-                segment={current}
-                onChange={(patch) => change.mutate(changeLine(current, patch))}
-                onConfirm={() => confirm(current)}
-                onClose={close}
-              />
-            )}
-          </div>
+          <MarginNotes ref={notes} script={script} onOpen={setNote} />
+          <MarginEditor
+            ref={editor}
+            {...{ chapter, cast, script, note }}
+            busy={change.isPending}
+            onChange={(wanted, done) =>
+              change.mutate(wanted, done ? { onSuccess: done } : undefined)
+            }
+            onConfirm={confirm}
+            onOpen={setNote}
+            onClose={close}
+          />
         </div>
       </div>
     </div>

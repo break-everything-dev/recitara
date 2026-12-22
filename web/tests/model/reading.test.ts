@@ -5,7 +5,8 @@ import { heardAt, sentences } from "@/model/following";
 import { liveLine } from "@/model/liveLine";
 import { stackNotes } from "@/model/margin";
 import { piecesOf } from "@/model/prose";
-import { typeset } from "@/model/typeset";
+import { wholeWords } from "@/model/sounds";
+import { plainOffset, typeset } from "@/model/typeset";
 import { chapters, scripts } from "@mock/data/text";
 
 import { segment } from "../builders";
@@ -58,6 +59,26 @@ describe("typeset", () => {
   it("changes no word and no letter of the book", () => {
     const words = (text: string) => text.replaceAll(/[^\p{L}\p{N}]+/gu, " ").trim();
     for (const { text } of chapters) expect(words(typeset(text))).toBe(words(text));
+  });
+});
+
+describe("selected words", () => {
+  const text = "He said--quite calmly--that the old door's hinge creaked.";
+  const pick = (part: string) => {
+    const start = text.indexOf(part);
+    const range = wholeWords(text, { start, end: start + part.length });
+    return range && text.slice(range.start, range.end);
+  };
+
+  it("grow to whole words and lose the blanks and commas around them", () => {
+    expect(pick("ld door's hin")).toBe("old door's hinge");
+    expect(pick(" creaked.")).toBe("creaked");
+    expect(pick("--")).toBeNull();
+  });
+
+  it("are found again behind dashes that are shown shorter than they are", () => {
+    const shown = typeset(text).indexOf("that");
+    expect(text.slice(plainOffset(text, shown))).toMatch(/^that the old/);
   });
 });
 

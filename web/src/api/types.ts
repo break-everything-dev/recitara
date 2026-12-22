@@ -55,7 +55,13 @@ export interface SoundChange {
   sound?: string;
   level?: number | null;
 }
-export type NewCue = Pick<Schemas["CueRequest"], "at" | "until" | "sound">;
+export interface NewCue {
+  /** Where the words that mention it begin and end. */
+  at: number;
+  until: number;
+  sound: string;
+  level?: number | null;
+}
 export interface SceneChange {
   setting?: string;
   mood?: string;

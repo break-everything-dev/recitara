@@ -11,7 +11,7 @@ export const soundRoutes: [Method, string, Handler][] = [
     "/projects/:id/script/:n/cues",
     async (call) => {
       const script = scriptOf(call);
-      const { level = null, ...wanted } = (await call.request.json()) as NewCue & SoundChange;
+      const { level = null, ...wanted } = (await call.request.json()) as NewCue;
       const cue: SoundCue = { id: `own-${script.cues.length}`, level, ...wanted, ...decided };
       script.cues = [...script.cues, cue].toSorted((a, b) => a.at - b.at);
       script.sounds_edited = true;

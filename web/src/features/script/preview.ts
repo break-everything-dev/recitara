@@ -12,11 +12,28 @@ export function previewTrack(projectId: string, chapter: number, segment: Segmen
   };
 }
 
-/** A sample of a background sound. */
-export function soundTrack(description: string, loop: boolean): Track {
+/** "Found: Rain on glass, by A. Recordist, CC0", from the headers of a sample. */
+function describeFind({ headers }: Response): string {
+  const read = (name: string) => decodeURIComponent(headers.get(`X-Sound-${name}`) ?? "");
+  const title = read("Title");
+  if (!title) return "";
+  if (read("Synthetic") === "true") return `${title}, made by Recitara itself.`;
+  return `${[title, read("Author") && `by ${read("Author")}`, read("Licence")].filter(Boolean).join(", ")}.`;
+}
+
+/** A sample of a background sound. `onFound` learns which recording the words led to. */
+export function soundTrack(
+  description: string,
+  loop: boolean,
+  onFound?: (find: string) => void,
+): Track {
   const query = new URLSearchParams({ description, loop: String(loop) });
   return {
     id: `sound ${description}`,
-    source: () => api.audio(`/sounds/preview?${query.toString()}`),
+    source: async () => {
+      const response = await api.audio(`/sounds/preview?${query.toString()}`);
+      onFound?.(describeFind(response));
+      return response;
+    },
   };
 }

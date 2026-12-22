@@ -1,5 +1,3 @@
-import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { Link } from "wouter";
 
 import type {
@@ -14,7 +12,7 @@ import type {
   Vocalisation,
 } from "@/api/types";
 import { BasisLabel, EvidenceNote } from "@/components/Basis";
-import { Button, IconButton } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { Select } from "@/components/Fields";
 import { PlayButton } from "@/components/PlayButton";
 import { Place } from "@/features/cast/Place";
@@ -26,6 +24,9 @@ import { useBook } from "@/shell/BookContext";
 
 import styles from "./LineEditor.module.css";
 import { LineNuances } from "./LineNuances";
+import { LineSounds } from "./LineSounds";
+import { NoteFrame } from "./NoteFrame";
+import type { OpenNote } from "./openNote";
 import { previewTrack } from "./preview";
 
 interface LineEditorProps {
@@ -36,6 +37,7 @@ interface LineEditorProps {
   onChange: (patch: SegmentPatch) => void;
   /** "Yes, it is them": settles an uncertain line and moves on. */
   onConfirm: () => void;
+  onOpen: (note: OpenNote) => void;
   onClose: () => void;
 }
 
@@ -44,40 +46,24 @@ const options = <T extends string>(words: Record<T, string>): [T, string][] =>
 
 /** A note at one line: who says it, how, and why we think so. */
 export function LineEditor(props: LineEditorProps) {
-  const { chapter, cast, script, segment, onChange, onConfirm, onClose } = props;
+  const { chapter, cast, script, segment, onChange, onConfirm, onOpen, onClose } = props;
   const { id } = useBook();
-  const box = useRef<HTMLElement>(null);
   const { delivery } = segment;
   const speaker = cast.characters.find((c) => c.id === segment.speaker);
   const direct = (changes: Partial<Delivery>) =>
     onChange({ delivery: { ...delivery, ...changes } });
 
-  // Lines near the bottom of the window would open their note below the edge.
-  useEffect(() => {
-    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, []);
-
-  useEffect(() => {
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [onClose]);
-
   return (
-    <section
-      ref={box}
-      data-note={segment.id}
-      className={styles.editor}
-      aria-label="Change this line"
-    >
-      <header>
+    <NoteFrame
+      anchor={segment.id}
+      label="Change this line"
+      onClose={onClose}
+      head={
         <PlayButton track={previewTrack(id, script.chapter, segment)} what="this line">
           Hear it
         </PlayButton>
-        <IconButton label="Close" icon={<X aria-hidden />} onClick={onClose} />
-      </header>
+      }
+    >
       <p className={styles.words}>{typeset(chapter.text.slice(segment.start, segment.end))}</p>
       {needsCheck(segment) && (
         <div className={styles.unsure}>
@@ -123,7 +109,8 @@ export function LineEditor(props: LineEditorProps) {
         states={options<Vocalisation>(VOCALISATIONS)}
         onChange={direct}
       />
-    </section>
+      <LineSounds script={script} segment={segment} onOpen={onOpen} />
+    </NoteFrame>
   );
 }
 

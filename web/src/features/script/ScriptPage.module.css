@@ -79,6 +79,52 @@
     color: var(--soft);
   }
 
+  .note:hover {
+    border-color: var(--ink);
+  }
+
+  /* The whole note answers to the pointer; only the play buttons keep their own press. */
+  .change {
+    font: inherit;
+    color: inherit;
+    text-align: left;
+  }
+
+  .change::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .change svg {
+    display: inline;
+    width: 0.8125rem;
+    height: 0.8125rem;
+    margin-left: 0.4em;
+    color: var(--soft);
+    vertical-align: -0.1em;
+  }
+
+  .note:hover .change svg {
+    color: var(--ink);
+  }
+
+  .sound > :first-child {
+    position: relative;
+    z-index: 1;
+  }
+
+  .text {
+    position: relative;
+    min-width: 0;
+  }
+
+  .selection {
+    position: absolute;
+    z-index: 6;
+    margin-top: var(--gap-2);
+  }
+
   .scene {
     border-left: 4px solid var(--cloth);
   }
@@ -147,7 +193,8 @@
     }
 
     .notes .note {
-      position: static;
+      position: relative;
+      top: auto;
     }
 
     .notes {

@@ -99,7 +99,7 @@ export function changeScene(scene: Scene, change: SceneChange): ScriptChange {
     ...scene,
     ...place,
     ...(ambience && {
-      ambience: ambience.map(({ sound, level = null }) => {
+      ambience: ambience.map(({ sound, level }) => {
         const bed = known.get(sound);
         const same = bed?.level === level;
         return bed && same ? bed : { sound, level, ...decided, evidence: [] };
