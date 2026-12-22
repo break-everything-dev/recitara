@@ -194,19 +194,16 @@ def assign_voices(
     for character in cast.characters:
         if (only is not None and character.id not in only) or character.voice_locked:
             continue
-        if name in character.voices and not force:
-            continue
         taken = [c.voices[name] for c in cast.characters if name in c.voices]
-        voice = engine.cast_voice(character.design, taken=taken, seed=seed)
-        phases = tuple(
-            p.model_copy(update={"voices": {**p.voices, name: engine.cast_voice(p.design)}})
-            for p in character.phases
-        )
-        cast = cast.replace(
-            character.model_copy(
-                update={"voices": {**character.voices, name: voice}, "phases": phases}
-            )
-        )
+
+        def dressed(wearer, others=()):
+            if name in wearer.voices and not force:
+                return wearer
+            voice = engine.cast_voice(wearer.design, taken=others, seed=seed)
+            return wearer.model_copy(update={"voices": {**wearer.voices, name: voice}})
+
+        phases = tuple(dressed(phase) for phase in character.phases)
+        cast = cast.replace(dressed(character, taken).model_copy(update={"phases": phases}))
     return cast
 
 

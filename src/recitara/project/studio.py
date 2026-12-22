@@ -44,6 +44,10 @@ class Studio:
         self.publishing = Publishing(self._workspace)
         self.services = Services(self._workspace)
 
+    def release_unused(self) -> None:
+        """Free the memory of models nobody needs right now."""
+        self._workspace.release_unused()
+
     def close(self) -> None:
         """Release models and helper processes."""
         self._workspace.close()

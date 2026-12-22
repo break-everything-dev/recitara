@@ -101,7 +101,7 @@ class Reading:
         )
         with project.changing() as changes:
             stored = project.cast()
-            cast = _with_edits_since(before, stored, cast)
+            cast = _with_edits_since(before, stored, _with_own_stages(stored, cast))
             ready = {}
             for script in scripts:
                 old = project.script(script.chapter)
@@ -116,6 +116,7 @@ class Reading:
                 checked(project.chapter(index), script, known)
             for script in ready.values():
                 project.save_script(script)
+            cast = with_line_counts(cast, _all_scripts(project))
             project.save_cast(cast)
             name = reader.name if reader else ""
             changes.set(analysis=AnalysisRecord(model=name, finished_at=now()))
@@ -136,15 +137,28 @@ _BY_RULES = (
 )
 
 
+def _with_own_stages(stored: Cast | None, found: Cast) -> Cast:
+    """Keep the stages of life of everybody for whom the user changed them."""
+    for character in stored.characters if stored else ():
+        fresh = found.get(character.id)
+        if character.phases_edited and fresh is not None:
+            own = {"phases": character.phases, "phases_edited": True}
+            found = found.replace(fresh.model_copy(update=own))
+    return found
+
+
+def _all_scripts(project: Project) -> list[ChapterScript]:
+    scripts = (project.script(chapter.index) for chapter in project.book().chapters)
+    return [script for script in scripts if script is not None]
+
+
 def _with_edits_since(before: Cast | None, now_stored: Cast | None, found: Cast) -> Cast:
     """Prefer characters that were edited while the analysis was running."""
     if now_stored is None or now_stored == before:
         return found
     for character in now_stored.characters:
         if before is None or before.get(character.id) != character:
-            fresh = found.get(character.id)
-            lines = fresh.line_count if fresh else character.line_count
-            found = found.replace(character.model_copy(update={"line_count": lines}))
+            found = found.replace(character)
     return found
 
 

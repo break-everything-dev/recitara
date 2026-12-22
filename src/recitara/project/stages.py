@@ -95,22 +95,30 @@ def _rendered(
 ) -> StageState:
     records = {c.index: project.render_record(c.index) for c in chapters}
     missing = [index for index, record in records.items() if record is None]
-    stale = [
-        chapter.index
-        for chapter in chapters
-        if (record := records[chapter.index]) is not None
-        and not is_current(project, manifest, chapter, cast, record)
-    ]
     if len(missing) == len(chapters):
         return StageState(pending=tuple(missing), message="Nothing has been recorded yet.")
+    stale: list[int] = []
+    remix: list[int] = []
+    for chapter in chapters:
+        record = records[chapter.index]
+        if record is None or is_current(project, manifest, chapter, cast, record):
+            continue
+        only_mixing = has_current_speech(project, manifest, chapter, cast, record)
+        (remix if only_mixing else stale).append(chapter.index)
     sentences = (
         _count(stale, "needs re-recording.", "need re-recording."),
+        _count(
+            remix,
+            "will be put together again (seconds).",
+            "will be put together again (seconds each).",
+        ),
         _count(missing, "has not been recorded yet.", "have not been recorded yet."),
     )
     return StageState(
         done=not missing,
-        stale=bool(stale),
-        pending=tuple(sorted((*stale, *missing))),
+        stale=bool(stale or remix),
+        pending=tuple(sorted((*stale, *remix, *missing))),
+        remix_only=tuple(remix),
         message=" ".join(s for s in sentences if s),
     )
 
@@ -121,6 +129,16 @@ def is_current(
     """Tell whether recording ``chapter`` again would give the same result."""
     script = project.script(chapter.index)
     return script is not None and record.fingerprint == render_fingerprint(
+        chapter, script, cast, manifest
+    )
+
+
+def has_current_speech(
+    project: "Project", manifest: Manifest, chapter: Chapter, cast: Cast, record: RenderRecord
+) -> bool:
+    """Tell whether every line can stay, and only what is around the voices changed."""
+    script = project.script(chapter.index)
+    return script is not None and record.speech == speech_fingerprint(
         chapter, script, cast, manifest
     )
 
@@ -187,6 +205,21 @@ def _pronunciations_in(chapter: Chapter, manifest: Manifest) -> dict[str, JsonVa
         # The first test is quick and rules out nearly all of them.
         if written.lower() in lowered and respell(text, {written: said}) != text
     }
+
+
+def speech_fingerprint(
+    chapter: Chapter, script: ChapterScript, cast: Cast, manifest: Manifest
+) -> str:
+    """Digest only what shapes the voices: no sounds, no pauses, no mastering."""
+    usual = ProductionSettings()
+    around = {"soundscape": usual.soundscape, "pauses": usual.pauses, "output": usual.output}
+    settings = manifest.settings.model_copy(update=around)
+    return render_fingerprint(
+        chapter,
+        script.model_copy(update={"scenes": (), "cues": ()}),
+        cast,
+        manifest.model_copy(update={"settings": settings}),
+    )
 
 
 def _audible(character: Character, engine: str) -> JsonValue:

@@ -10,7 +10,7 @@ from recitara.domain.report import ChapterReport, Verdict
 from recitara.domain.settings import AudioFormat, ProductionSettings
 from recitara.project.folder import Project
 from recitara.project.manifest import AnalysisRecord, Manifest, Stages
-from recitara.project.stages import is_current, lines_to_check
+from recitara.project.stages import has_current_speech, is_current, lines_to_check
 from recitara.project.store import ListedProject
 
 
@@ -69,6 +69,7 @@ class ChapterInfo(Model):
     has_script: bool
     has_audio: bool
     stale: bool = Field(description="There is audio, but something changed since")
+    remix_only: bool = Field(description="Stale, but the voices are fine; takes seconds")
     duration_s: float | None
     excluded: bool
     lines_to_check: int = Field(description="Lines with an uncertain speaker, unconfirmed")
@@ -148,13 +149,21 @@ def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
         and cast is not None
         and is_current(project, manifest, chapter, cast, record)
     )
+    stale = record is not None and not current
+    remix_only = (
+        stale
+        and record is not None
+        and cast is not None
+        and has_current_speech(project, manifest, chapter, cast, record)
+    )
     return ChapterInfo(
         index=index,
         title=chapter.title,
         words=len(chapter.text.split()),
         has_script=script is not None,
         has_audio=record is not None,
-        stale=record is not None and not current,
+        stale=stale,
+        remix_only=remix_only,
         duration_s=record.duration_s if record else None,
         excluded=index in manifest.excluded,
         lines_to_check=lines_to_check(script) if script else 0,

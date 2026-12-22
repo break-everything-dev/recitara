@@ -184,8 +184,16 @@ class Casts:
         project = self._ws.store.open(project_id)
         imported = self._ws.tools.import_cast(source, project.voices_dir)
         with project.changing():
-            merged, report = self._ws.tools.merge_cast(project.cast() or Cast(), imported)
-            designed = tuple(self._ws.tools.design_voice(c) for c in merged.characters)
+            current = project.cast() or Cast()
+            merged, report = self._ws.tools.merge_cast(current, imported)
+            designed = tuple(
+                # Whoever is new here comes without the stages they had in the other book, so
+                # there is nothing to protect from the analysis of this one.
+                self._ws.tools.design_voice(c)
+                if current.get(c.id)
+                else self._ws.tools.design_voice(c.model_copy(update={"phases_edited": False}))
+                for c in merged.characters
+            )
             project.save_cast(merged.model_copy(update={"characters": designed}))
         try:
             self.voice_everyone(project_id)

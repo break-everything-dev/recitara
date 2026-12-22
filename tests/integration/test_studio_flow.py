@@ -53,7 +53,7 @@ def test_a_book_goes_all_the_way_to_files(studio: Studio, book_file: Path) -> No
     outcome = studio.production.render(project.id)
     assert outcome.recorded == (0, 1, 2)
     assert (outcome.checks.passed, outcome.checks.failed) == (11, 1)
-    assert "1 line did not pass" in outcome.warnings[0]
+    assert "1 line may not say exactly" in outcome.warnings[0]
     assert soundfile.info(project.audio_path(0)).frames > 0
 
     exported = studio.publishing.export(project.id)

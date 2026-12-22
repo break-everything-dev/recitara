@@ -55,6 +55,8 @@ class Details:
         with project.changing() as changes:
             old = changes.manifest.settings
             new = _patched(old, settings or {})
+            if new.engine != old.engine:
+                self._require_engine(new.engine)
             book = project.book()
             if metadata:
                 described = _patched(book.metadata, metadata)
@@ -69,6 +71,13 @@ class Details:
         if new.engine != old.engine and project.cast() is not None:
             self._voice_everyone(project_id)
         return self.get(project_id)
+
+    def _require_engine(self, engine_id: str) -> None:
+        known = [info.id for info in self._ws.tools.list_engines()]
+        if engine_id != "auto" and engine_id not in known:
+            raise InvalidChangeError(
+                f"There is no speech engine “{engine_id}”. Choose from: auto, {', '.join(known)}."
+            )
 
     def _voice_everyone(self, project_id: str) -> None:
         try:

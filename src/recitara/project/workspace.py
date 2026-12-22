@@ -21,6 +21,7 @@ from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
 from recitara.soundscape import SoundscapeConfig
 
+_KEEP_LOADED_S = 60.0
 _WEEK_S = 7 * 24 * 3600.0
 """How long a person may take to answer by hand."""
 _SERVER_OF_YOUR_OWN = "openai-compatible"
@@ -131,6 +132,14 @@ class Workspace:
                 values["base_url"] = url
             self.tools.set_speech_keys(engine_id, values)
         return remote
+
+    def release_unused(self) -> None:
+        """Take models out of memory that have not been used for a minute.
+
+        Call it only while nothing is being recorded.
+        """
+        self.engines.close(unused_for_s=_KEEP_LOADED_S)
+        self._recognisers.clear()
 
     def close(self) -> None:
         """Release models and processes."""

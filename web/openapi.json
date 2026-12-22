@@ -3975,6 +3975,11 @@
             "title": "Stale",
             "description": "There is audio, but something changed since"
           },
+          "remix_only": {
+            "type": "boolean",
+            "title": "Remix Only",
+            "description": "Stale, but the voices are fine; takes seconds"
+          },
           "duration_s": {
             "anyOf": [
               {
@@ -4016,6 +4021,7 @@
           "has_script",
           "has_audio",
           "stale",
+          "remix_only",
           "duration_s",
           "excluded",
           "lines_to_check",
@@ -5980,30 +5986,35 @@
                 "done": false,
                 "message": "",
                 "pending": [],
+                "remix_only": [],
                 "stale": false
               },
               "analysed": {
                 "done": false,
                 "message": "",
                 "pending": [],
+                "remix_only": [],
                 "stale": false
               },
               "cast": {
                 "done": false,
                 "message": "",
                 "pending": [],
+                "remix_only": [],
                 "stale": false
               },
               "rendered": {
                 "done": false,
                 "message": "",
                 "pending": [],
+                "remix_only": [],
                 "stale": false
               },
               "exported": {
                 "done": false,
                 "message": "",
                 "pending": [],
+                "remix_only": [],
                 "stale": false
               }
             }
@@ -6623,6 +6634,15 @@
             "description": "Indexes of the chapters this step still has to (re)do",
             "default": []
           },
+          "remix_only": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Remix Only",
+            "description": "Those of `pending` whose voices are fine: the chapter is only put together again, which takes seconds",
+            "default": []
+          },
           "message": {
             "type": "string",
             "title": "Message",
@@ -6638,6 +6658,7 @@
           "done",
           "stale",
           "pending",
+          "remix_only",
           "message"
         ]
       },
@@ -6649,6 +6670,7 @@
               "done": false,
               "stale": false,
               "pending": [],
+              "remix_only": [],
               "message": ""
             }
           },
@@ -6658,6 +6680,7 @@
               "done": false,
               "stale": false,
               "pending": [],
+              "remix_only": [],
               "message": ""
             }
           },
@@ -6667,6 +6690,7 @@
               "done": false,
               "stale": false,
               "pending": [],
+              "remix_only": [],
               "message": ""
             }
           },
@@ -6676,6 +6700,7 @@
               "done": false,
               "stale": false,
               "pending": [],
+              "remix_only": [],
               "message": ""
             }
           },
@@ -6685,6 +6710,7 @@
               "done": false,
               "stale": false,
               "pending": [],
+              "remix_only": [],
               "message": ""
             }
           }
