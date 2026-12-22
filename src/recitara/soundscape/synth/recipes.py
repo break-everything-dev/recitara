@@ -8,6 +8,8 @@ from recitara.domain.clip import Samples
 from recitara.soundscape.synth import (
     fire_and_night,
     friction,
+    horns,
+    metal,
     moods,
     objects,
     places,
@@ -28,6 +30,7 @@ class Recipe:
     """First what is heard, in full; then other ways to ask for it."""
     loops: bool = True
     repeats_every_s: float | None = None
+    stroke_every_s: float | None = None
     has_moments: bool = True
 
 
@@ -43,6 +46,20 @@ BEDS = (
         "Howling wind",
         weather.howling_wind,
         ("howling wind", "wind", "eerie wind", "whistling wind", "strong wind", "storm"),
+    ),
+    Recipe(
+        "draught",
+        "Draught in old walls",
+        places.draught,
+        (
+            "soft wind in a stone hall",
+            "soft wind",
+            "soft wind in a house",
+            "soft wind from inside",
+            "wind in a cave",
+            "wind in a church",
+            "distant wind",
+        ),
     ),
     Recipe(
         "rustling-leaves",
@@ -210,16 +227,19 @@ EVENTS = (
     Recipe(
         "church-bell",
         "Church bell",
-        objects.church_bell,
+        objects.tower_bell,
         ("tolling church bell", "church bell", "bell", "tolling bell", "church clock striking"),
         loops=False,
+        repeats_every_s=26,
+        stroke_every_s=2.4,
     ),
     Recipe(
         "clock-striking",
         "Clock striking",
-        objects.clock_striking,
+        objects.clock_stroke,
         ("striking clock", "clock bell"),
         loops=False,
+        stroke_every_s=1.5,
     ),
     Recipe(
         "door-knock",
@@ -247,7 +267,7 @@ EVENTS = (
     Recipe(
         "chains",
         "Rattling chains",
-        objects.chains,
+        metal.chains,
         ("rattling chains", "chains", "ghostly chains"),
         loops=False,
         repeats_every_s=14,
@@ -266,5 +286,49 @@ EVENTS = (
         ),
         loops=False,
         repeats_every_s=11,
+    ),
+    Recipe(
+        "armour-crash",
+        "Suit of armour falling",
+        metal.armour_crash,
+        (
+            "falling armour on stone",
+            "armour",
+            "rattling armour",
+            "armour breaking",
+            "metal falling",
+        ),
+        loops=False,
+    ),
+    Recipe(
+        "scrubbing",
+        "Scrubbing a floor",
+        friction.scrubbing,
+        ("scrubbing wood", "scrubbing", "scrubbing stone"),
+        loops=False,
+        repeats_every_s=9,
+    ),
+    Recipe(
+        "rustling-cloth",
+        "Rustling cloth",
+        friction.rustling_cloth,
+        ("rustling cloth", "soft rustling cloth", "drawing a curtain"),
+        loops=False,
+        repeats_every_s=9,
+    ),
+    Recipe(
+        "hunting-horns",
+        "Hunting horns far away",
+        horns.hunting_horns,
+        ("distant hunting horn", "hunting horn", "hunt", "horn in a forest"),
+        loops=False,
+        repeats_every_s=24,
+    ),
+    Recipe(
+        "ethereal-music",
+        "Music from nowhere",
+        moods.ethereal_music,
+        ("dreamy music", "magical music", "eerie music", "dreamy distant music"),
+        loops=False,
     ),
 )

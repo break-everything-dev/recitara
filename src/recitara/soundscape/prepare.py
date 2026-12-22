@@ -27,12 +27,14 @@ _SPIKE_DB = 3.0  # how far a bed may rise above its own usual peaks
 _CONTROL_RATE = 100
 
 
-def finish_bed(loop: Samples, *, low_cut_hz: float = LOW_CUT_HZ) -> Samples:
+def finish_bed(
+    loop: Samples, *, low_cut_hz: float = LOW_CUT_HZ, high_cut_hz: float | None = None
+) -> Samples:
     """Prepare a stereo loop: no rumble, no startling peaks, reference loudness.
 
     Every step treats the end as leading back to the start, so a seamless loop stays one.
     """
-    return _at_reference(_tame(_low_cut(loop, low_cut_hz)), integrated_loudness)
+    return _at_reference(_tame(_filtered(loop, low_cut_hz, high_cut_hz)), integrated_loudness)
 
 
 def finish_event(
@@ -41,10 +43,11 @@ def finish_event(
     fade_in_s: float = 0.004,
     fade_out_s: float = 0.15,
     low_cut_hz: float = LOW_CUT_HZ,
+    high_cut_hz: float | None = None,
 ) -> Samples:
     """Prepare a stereo one-off: no rumble, soft edges, reference loudness."""
     padding = np.zeros((RATE // 5, event.shape[1]), np.float32)
-    clean = _low_cut(np.concatenate((event, padding)), low_cut_hz)[: len(event)]
+    clean = _filtered(np.concatenate((event, padding)), low_cut_hz, high_cut_hz)[: len(event)]
     faded = faded_edges(clean, fade_in_s=fade_in_s, fade_out_s=fade_out_s)
     return _at_reference(faded, peak_loudness)
 
@@ -78,10 +81,14 @@ def widened(mono: Samples, *, width: float, seed: int = 0) -> Samples:
     return np.stack((mono + side, mono - side), axis=1).astype(np.float32)
 
 
-def _low_cut(samples: Samples, hertz: float) -> Samples:
+def _filtered(samples: Samples, low_cut_hz: float, high_cut_hz: float | None) -> Samples:
     spectrum = np.fft.rfft(samples, axis=0)
-    ratio = np.fft.rfftfreq(len(samples), 1 / RATE) / hertz
+    hertz = np.fft.rfftfreq(len(samples), 1 / RATE)
+    ratio = hertz / low_cut_hz
     response = ratio**4 / np.sqrt(1 + ratio**8)
+    if high_cut_hz is not None:
+        # Gentle, because air and walls are.
+        response /= 1 + (hertz / high_cut_hz) ** 2
     return np.fft.irfft(spectrum * response[:, None], len(samples), axis=0).astype(np.float32)
 
 

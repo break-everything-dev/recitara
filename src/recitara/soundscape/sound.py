@@ -31,5 +31,14 @@ class Sound:
     """Added to the match score, so that better sources win when the match is similar."""
     repeats_every_s: float | None = None
     """An event with this set also makes a bed, in which it recurs at about this interval."""
+    strokes: int | None = None
+    """How often a clock or bell strikes in it, where that is fixed."""
+    stroke_every_s: float | None = None
+    """A single stroke with this set strikes as often as asked, at this interval."""
     has_moments: bool = True
     """A bed with this set also makes an event: a stretch that rises and falls away."""
+
+    @property
+    def strikes(self) -> bool:
+        """Whether this is a clock or bell whose strokes a listener might count."""
+        return self.strokes is not None or self.stroke_every_s is not None

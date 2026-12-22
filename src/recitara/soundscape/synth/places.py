@@ -44,6 +44,28 @@ def room_tone(rng: Rng, *, size: float = 0.3) -> Samples:
     return sculpt(source, response * alive, window=4096)
 
 
+def draught(rng: Rng) -> Samples:
+    """Air finding its way through old walls: a low sigh and a breath that is almost a note.
+
+    Indoors one does not hear the wind itself, only what it does to gaps and passages.
+    """
+    length = bed_length(56)
+    hertz = frame_hertz(4096)
+    gust = np.exp(0.55 * drift(rng, length, 9.0, roughness=0.45))
+    low = frames_of(gust) / (1 + (hertz / 170) ** 1.7)
+    response = low * (1 + 1.2 * band(rng.uniform(95, 130), 0.7)(hertz))
+    for pitch, narrow in ((rng.uniform(290, 340), 5.0), (rng.uniform(470, 560), 7.0)):
+        # Each gap has its own note, which rises a little as the wind presses harder.
+        press = drift(rng, length, 7.0, roughness=0.4)
+        note = frames_of(pitch * 2 ** (0.13 * press))
+        voice = frames_of(np.maximum(press + 0.7, 0) ** 1.6)
+        response += 0.28 * voice / np.sqrt(1 + (narrow * (hertz / note - note / hertz)) ** 2)
+    alive = texture(rng, length, 4096, seconds=0.35, octaves=0.6, depth_db=2.0)
+    source = noise(rng, length, slope(-0.5, above=100), togetherness=0.5)
+    passage = sculpt(source, response * alive, window=4096)
+    return in_room(rng, unit(passage), seconds=1.8, wet=0.35, damping_hz=900)
+
+
 def crowd_murmur(rng: Rng, *, speakers: int = 28) -> Samples:
     """A room full of talk without a single word in it.
 

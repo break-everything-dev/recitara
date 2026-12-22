@@ -34,6 +34,7 @@ _UNKNOWN_LIMIT = 1.0  # flowery prose must not drown the one word that matters
 _CONFLICT = 0.25
 _UNASKED_SOUND = 0.12
 _UNASKED_SHADE = 0.03
+_STAND_IN = 0.06  # any bird may answer for a nightingale, but a nightingale does it better
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +95,9 @@ def match(description: frozenset[str], tags: Tags) -> Match | None:
     for one, other in vocabulary.OPPOSITES:
         if (one in tags.heard and other in asked) or (other in tags.heard and one in asked):
             score -= _CONFLICT
+    named = frozenset().union(*tags.phrases)
+    stand_ins = [c for c in covered - named if c in vocabulary.BROADER]
+    score -= _STAND_IN * len(stand_ins)
     return Match(covered=frozenset(covered), coverage=coverage, score=score)
 
 

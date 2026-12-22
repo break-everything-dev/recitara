@@ -69,6 +69,17 @@ def dreamy(rng: Rng) -> Samples:
     return in_room(rng, pads + 0.35 * haze + 0.05 * air, seconds=4.0, wet=0.45)
 
 
+def ethereal_music(rng: Rng) -> Samples:
+    """Music from nowhere in particular: one pass of the haze, swelling and dying away.
+
+    For stories in which somebody hears "strange music". It is a colour, not a melody.
+    """
+    way = np.linspace(0, 1, 15 * RATE)
+    rise = np.sin(np.pi / 2 * np.minimum(way / 0.45, 1.0))
+    fall = np.cos(np.pi / 2 * np.clip((way - 0.45) / 0.55, 0, 1))
+    return np.asarray(dreamy(rng)[: len(way)] * (rise * fall**1.5)[:, None], np.float32)
+
+
 def melancholy(rng: Rng) -> Samples:
     """Grey light and an empty room: a low, dark minor colour under a tired wind."""
     length = bed_length(52)

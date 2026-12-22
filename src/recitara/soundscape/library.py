@@ -20,6 +20,7 @@ from recitara.soundscape.matching import (
 from recitara.soundscape.prepare import finish_bed, finish_event
 from recitara.soundscape.shelf import Shelf
 from recitara.soundscape.sound import Sound, SoundUnavailableError
+from recitara.soundscape.strokes import USUAL, strokes_in, struck
 
 _LOG = logging.getLogger(__name__)
 
@@ -45,17 +46,19 @@ class MatchingLibrary:
     def find(self, description: str, *, loop: bool, seed: int = 0) -> SoundAsset | None:
         """Return the best match, or ``None`` if nothing would fit."""
         unavailable: set[str] = set()
+        count = strokes_in(description)
         while parts := self.choose(description, loop=loop, seed=seed, without=unavailable):
             layers: list[Samples] = []
             for sound in parts:
                 try:
-                    layers.append(self._load(sound, loop=loop, seed=seed))
+                    layers.append(self._load(sound, loop=loop, seed=seed, strokes=count))
                 except SoundUnavailableError as error:
                     _LOG.info("Looking for another “%s”: %s", description, error)
                     unavailable.add(sound.id)
                     break
             else:
-                return self._asset(parts, layers, loop=loop)
+                counted = not loop and count is not None and parts[0].strikes
+                return self._asset(parts, layers, loop=loop, whole=counted)
         _LOG.info("No sound for “%s”", description)
         return None
 
@@ -68,6 +71,9 @@ class MatchingLibrary:
         be downloaded.
         """
         wanted = concepts(description)
+        count = strokes_in(description)
+        miscounting = {s.id for s in self._sounds if not loop and not _can_strike(s, count)}
+        without = miscounting.union(without)
         for offer in self._ranked(wanted, loop=loop, seed=seed, without=without):
             missing = wanted - offer.match.covered
             extra = self._second_layer(missing, seed=seed, without=without) if loop else None
@@ -112,7 +118,9 @@ class MatchingLibrary:
                 return offer
         return None
 
-    def _asset(self, parts: tuple[Sound, ...], layers: list[Samples], *, loop: bool) -> SoundAsset:
+    def _asset(
+        self, parts: tuple[Sound, ...], layers: list[Samples], *, loop: bool, whole: bool
+    ) -> SoundAsset:
         return SoundAsset(
             id="+".join(part.id for part in parts),
             title=" and ".join(part.title for part in parts),
@@ -122,6 +130,7 @@ class MatchingLibrary:
             author=_joined(part.author for part in parts),
             source_url=_joined(part.source_url for part in parts),
             synthetic=all(part.synthetic for part in parts),
+            whole=whole,
         )
 
     def _mixed(self, parts: tuple[Sound, ...], layers: list[Samples]) -> Samples:
@@ -134,8 +143,11 @@ class MatchingLibrary:
             lambda: finish_bed(layered(first, second)),
         )
 
-    def _load(self, sound: Sound, *, loop: bool, seed: int) -> Samples:
+    def _load(self, sound: Sound, *, loop: bool, seed: int, strokes: int | None) -> Samples:
         samples = sound.load(seed)
+        if sound.stroke_every_s is not None:
+            count = strokes or USUAL
+            samples = finish_event(struck(samples, count, every_s=sound.stroke_every_s, seed=seed))
         if sound.loops == loop:
             return samples
         every_s = sound.repeats_every_s
@@ -147,6 +159,11 @@ class MatchingLibrary:
             )
         moment = excerpt(samples, length_s=_MOMENT_S, seed=seed)
         return finish_event(moment)
+
+
+def _can_strike(sound: Sound, count: int | None) -> bool:
+    """Whether a sound has, or can be given, the number of strokes that is asked for."""
+    return count is None or not sound.strikes or sound.strokes in (None, count)
 
 
 def _joined(texts: Iterator[str]) -> str:
