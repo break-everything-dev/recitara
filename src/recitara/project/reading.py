@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from pydantic import Field
 
+from recitara.analysis import with_line_counts
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress

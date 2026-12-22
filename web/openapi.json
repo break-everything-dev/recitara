@@ -4104,6 +4104,15 @@
               }
             ],
             "title": "Peak Dbtp"
+          },
+          "remarks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remarks",
+            "description": "Sentences for the user about the chapter as a whole",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4114,7 +4123,8 @@
           "recogniser",
           "duration_s",
           "loudness_lufs",
-          "peak_dbtp"
+          "peak_dbtp",
+          "remarks"
         ],
         "title": "ChapterReport",
         "description": "Validation of one chapter."
@@ -5681,35 +5691,35 @@
             "maximum": 5.0,
             "minimum": 0.0,
             "title": "Sentence",
-            "default": 0.35
+            "default": 0.58
           },
           "paragraph": {
             "type": "number",
             "maximum": 5.0,
             "minimum": 0.0,
             "title": "Paragraph",
-            "default": 0.7
+            "default": 1.2
           },
           "speaker_change": {
             "type": "number",
             "maximum": 5.0,
             "minimum": 0.0,
             "title": "Speaker Change",
-            "default": 0.4
+            "default": 0.75
           },
           "scene_break": {
             "type": "number",
             "maximum": 10.0,
             "minimum": 0.0,
             "title": "Scene Break",
-            "default": 2.0
+            "default": 2.4
           },
           "after_heading": {
             "type": "number",
             "maximum": 10.0,
             "minimum": 0.0,
             "title": "After Heading",
-            "default": 1.4
+            "default": 1.6
           },
           "chapter_end": {
             "type": "number",
@@ -5722,7 +5732,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PauseSettings",
-        "description": "Silences in seconds, before being scaled by context.",
+        "description": "Silences in seconds, before being scaled by context.\n\nThe defaults follow people reading aloud; see ``docs/rendering.md``.",
         "required": [
           "sentence",
           "paragraph",
@@ -5758,6 +5768,14 @@
             "title": "Seed",
             "default": 7
           },
+          "variation": {
+            "type": "number",
+            "maximum": 1.5,
+            "minimum": 0.0,
+            "title": "Variation",
+            "description": "How much pitch, speed, loudness and pauses vary from line to line, as they do when people read. 0 leaves every line as the engine says it",
+            "default": 1.0
+          },
           "soundscape": {
             "$ref": "#/components/schemas/SoundscapeSettings",
             "default": {
@@ -5770,11 +5788,11 @@
           "pauses": {
             "$ref": "#/components/schemas/PauseSettings",
             "default": {
-              "sentence": 0.35,
-              "paragraph": 0.7,
-              "speaker_change": 0.4,
-              "scene_break": 2.0,
-              "after_heading": 1.4,
+              "sentence": 0.58,
+              "paragraph": 1.2,
+              "speaker_change": 0.75,
+              "scene_break": 2.4,
+              "after_heading": 1.6,
               "chapter_end": 2.5
             }
           },
@@ -5812,6 +5830,7 @@
           "engine",
           "language",
           "seed",
+          "variation",
           "soundscape",
           "pauses",
           "validation",

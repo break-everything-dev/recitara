@@ -7,68 +7,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from studio_fakes import BOOK, ToneEngine, render_chapter
-
-from recitara.domain.engine import EngineTier
-from recitara.domain.settings import PauseSettings
-from recitara.project.jobs import JobRunner
-from recitara.server.app import create_app
-
-UPLOAD = {"files": ("The House.txt", BOOK.encode(), "text/plain")}
-
-
-@pytest.fixture
-def make_client(make_studio, tmp_path: Path) -> Iterator:
-    """Start servers on the same data folder; closing one is stopping it."""
-    open_clients: list[TestClient] = []
-
-    def make(*engines: ToneEngine, host: str = "localhost:8000", **options) -> TestClient:
-        tools = options.pop("tools", {})
-        app = create_app(
-            make_studio(*engines, **tools), JobRunner(tmp_path / "home" / "jobs.json"), **options
-        )
-        client = TestClient(app, base_url=f"http://{host}", raise_server_exceptions=False)
-        client.__enter__()
-        open_clients.append(client)
-        return client
-
-    yield make
-    for client in open_clients:
-        client.__exit__(None, None, None)
-
-
-@pytest.fixture
-def client(make_client) -> TestClient:
-    return make_client(ToneEngine("tones"), ToneEngine("beeps", tier=EngineTier.REMOTE))
-
-
-def finish(client: TestClient, path: str, body: object = None) -> dict:
-    """Start a job, watch it to the end, and return its last state."""
-    response = client.post(path, json=body)
-    assert response.status_code == 202, response.text
-    return follow(client, response.json()["id"])[-1]
-
-
-def follow(client: TestClient, job_id: str) -> list[dict]:
-    with client.stream("GET", f"/api/jobs/{job_id}/events") as stream:
-        assert stream.headers["content-type"].startswith("text/event-stream")
-        return [json.loads(x[6:]) for x in stream.iter_lines() if x.startswith("data: ")]
-
-
-@pytest.fixture
-def project(client: TestClient) -> str:
-    created = client.post("/api/projects", files=UPLOAD)
-    assert created.status_code == 201, created.text
-    path = f"/api/projects/{created.json()['id']}"
-    assert finish(client, f"{path}/analyse", {"provider": "home"})["state"] == "succeeded"
-    return path
-
-
-@pytest.fixture
-def rendered(client: TestClient, project: str) -> str:
-    assert finish(client, f"{project}/render")["state"] == "succeeded"
-    return project
-
+from http_helpers import UPLOAD, finish, follow
+from studio_fakes import render_chapter
 
 from recitara.domain.settings import PauseSettings
 

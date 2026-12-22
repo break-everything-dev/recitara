@@ -20,6 +20,9 @@ from recitara.domain.script import ChapterScript
 from recitara.domain.settings import CastMode, OutputSettings, ProductionSettings
 from recitara.domain.voice import EngineVoice
 from recitara.project.manifest import Manifest, RenderRecord, Stages, StageState
+from recitara.render import SOUND_VERSION
+from recitara.speechtext.pronunciation import respell
+from recitara.speechtext.typography import tidy
 
 if TYPE_CHECKING:
     from recitara.project.folder import Project
@@ -184,9 +187,24 @@ def render_fingerprint(
             "cast": [_audible(c, manifest.engine) for c in cast.characters if c.id in speakers],
             "settings": _audible_settings(settings),
             "engine": manifest.engine,
-            "pronunciations": dict(manifest.pronunciations),
+            "pronunciations": _pronunciations_in(chapter, manifest),
+            "sound": SOUND_VERSION,
         }
     )
+
+
+def _pronunciations_in(chapter: Chapter, manifest: Manifest) -> dict[str, JsonValue]:
+    """Return the user's pronunciations that change how this chapter is read."""
+    if not manifest.pronunciations:
+        return {}
+    text = tidy(chapter.text)
+    lowered = text.lower()
+    return {
+        written: said
+        for written, said in manifest.pronunciations.items()
+        # The first test is quick and rules out nearly all of them.
+        if written.lower() in lowered and respell(text, {written: said}) != text
+    }
 
 
 def _audible(character: Character, engine: str) -> JsonValue:
