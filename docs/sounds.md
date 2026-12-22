@@ -172,10 +172,27 @@ uneasy: signs of something that cannot be placed.
 uses open fifths in a slow haze, *melancholy* a low minor colour under a tired wind,
 *magical* sparse high glints over a faint glow.
 
-### How the synthetic sounds were judged
+### How the sounds were judged
 
-Each was compared with recordings of the same thing: level per octave, strength of
-loudness changes from one every two seconds to 64 per second in three bands, and
-peakiness. Spectrograms were checked for clicks at the loop point, for steady lines that
-do not belong, and for identical channels. Finally an audio tagger trained on AudioSet
-was asked what it heard.
+Recordings were chosen by their human labels in FSD50K (nothing with speech, music or
+traffic where it does not belong), by level, noise floor, clipping and rumble, and by
+looking at their spectrograms.
+
+Synthetic sounds were compared with recordings of the same thing: level per octave,
+strength of loudness changes from one every two seconds to 64 per second in three bands,
+and peakiness. Spectrograms were checked for clicks at the loop point, for steady lines
+that do not belong, and for identical channels. Finally an audio tagger trained on
+AudioSet was asked what it heard. It is no perfect judge (it takes a real creaking chair
+for a zipper), but it is an impartial one:
+
+- recognised for what they are: light rain, rain on a window, stream, crickets, knock,
+  bells, clock, distant thunder;
+- plausible by measurement, but not recognised: waves, wind, footsteps, close thunder,
+  ship's timbers, creaking wood. Except for the ship there are good recordings of all of
+  these in the catalogue, and the synthetic version only plays offline.
+
+Both checks were needed: the labels gave away a voice behind a bee and a motorcycle behind
+the rain, the tagger found people talking in a farmyard. All were taken out.
+
+Nobody has listened to every sound with their own ears yet. If one bothers you, it is
+probably wrong: trim it, replace it, or change its generator.

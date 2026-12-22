@@ -53,7 +53,7 @@ BEDS = {
     "peaceful English countryside in summer": "skylark|birds-",
     "crows cawing over a churchyard": "crow",
     "an owl hooting in the distance": "owl",
-    "farmyard at dawn": "farmyard",
+    "farmyard at dawn": "sheep|rooster",
     # People and places
     "low murmur of voices in the next room": "audience-murmuring",
     "dinner party chatter": "audience-murmuring",

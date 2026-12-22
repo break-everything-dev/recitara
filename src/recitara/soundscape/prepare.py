@@ -20,8 +20,6 @@ from recitara.soundscape.loudness import (
     peak_loudness,
 )
 
-Curve = npt.NDArray[np.float64]
-
 _CEILING = 0.89  # -1 dBFS: leaves room for the overshoot of lossy encoders
 LOW_CUT_HZ = 40.0
 """Below this there is only rumble: wind on the microphone, traffic, footfall on the floor."""

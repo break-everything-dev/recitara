@@ -808,26 +808,6 @@
     "end_s": 2.5
   },
   {
-    "id": "farmyard",
-    "title": "Farmyard",
-    "kind": "bed",
-    "tags": [
-      "farm",
-      "birds on a farm",
-      "sheep on a farm",
-      "dog on a farm",
-      "farm in the morning"
-    ],
-    "source": "https://freesound.org/s/245666/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/245666.wav",
-    "sha256": "338c1cf3ca8bf8516aa5a31ff518bd82e5685174516686cb595d51eeeb09e728",
-    "licence": "CC0-1.0",
-    "author": "TicAshfield",
-    "start_s": 0.2,
-    "end_s": 29.4,
-    "low_cut_hz": 120.0
-  },
-  {
     "id": "fire-hearth",
     "title": "Open fire",
     "kind": "bed",
@@ -1702,7 +1682,8 @@
       "bleating sheep",
       "sheep",
       "sheep in a meadow",
-      "sheep on a farm"
+      "sheep on a farm",
+      "farm"
     ],
     "source": "https://freesound.org/s/362283/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/362283.wav",
