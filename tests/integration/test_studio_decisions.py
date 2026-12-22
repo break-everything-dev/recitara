@@ -118,13 +118,6 @@ def test_a_line_keeps_to_its_paragraph(studio: Studio, analysed: str) -> None:
         studio.scripts.replace(analysed, script.model_copy(update={"segments": (joined, *others)}))
 
 
-def test_lines_are_counted_over_the_whole_book(studio: Studio, analysed: str) -> None:
-    whole = [(c.id, c.line_count) for c in studio.casts.get(analysed).characters]
-    studio.reading.analyse(analysed, chapters=[0])
-    assert [(c.id, c.line_count) for c in studio.casts.get(analysed).characters] == whole
-    assert dict(whole)["alice"] == 2
-
-
 # --- Settings --------------------------------------------------
 
 

@@ -4,7 +4,6 @@ from collections.abc import Sequence
 
 from pydantic import Field
 
-from recitara.analysis import with_line_counts
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress
@@ -116,7 +115,6 @@ class Reading:
                 checked(project.chapter(index), script, known)
             for script in ready.values():
                 project.save_script(script)
-            cast = with_line_counts(cast, _all_scripts(project))
             project.save_cast(cast)
             name = reader.name if reader else ""
             changes.set(analysis=AnalysisRecord(model=name, finished_at=now()))
@@ -147,18 +145,15 @@ def _with_own_stages(stored: Cast | None, found: Cast) -> Cast:
     return found
 
 
-def _all_scripts(project: Project) -> list[ChapterScript]:
-    scripts = (project.script(chapter.index) for chapter in project.book().chapters)
-    return [script for script in scripts if script is not None]
-
-
 def _with_edits_since(before: Cast | None, now_stored: Cast | None, found: Cast) -> Cast:
     """Prefer characters that were edited while the analysis was running."""
     if now_stored is None or now_stored == before:
         return found
     for character in now_stored.characters:
         if before is None or before.get(character.id) != character:
-            found = found.replace(character)
+            fresh = found.get(character.id)
+            lines = fresh.line_count if fresh else character.line_count
+            found = found.replace(character.model_copy(update={"line_count": lines}))
     return found
 
 
