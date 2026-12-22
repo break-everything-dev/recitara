@@ -70,6 +70,8 @@ def rendered(client: TestClient, project: str) -> str:
     return project
 
 
+from recitara.domain.settings import PauseSettings
+
 # --- The whole way ------------------------------------------------------------------------
 
 
