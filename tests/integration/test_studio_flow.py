@@ -316,6 +316,19 @@ def test_impossible_merges_are_refused(
     assert studio.casts.get(analysed) == before
 
 
+def test_a_recast_tries_on_if_the_dice_fall_on_the_same_voice(make_studio, book_file) -> None:
+    class FewVoices(ToneEngine):
+        def cast_voice(self, design, *, taken=(), seed: int = 0) -> EngineVoice:
+            hertz = {7: 100, 8: 100, 9: 100, 10: 300}.get(seed, 200)
+            return EngineVoice(engine="tones", params={"hz": hertz})
+
+    studio = make_studio(FewVoices())
+    project_id = studio.intake.from_paths([book_file]).id
+    studio.reading.analyse(project_id)
+    assert hertz(studio.casts.recast(project_id, "tom")) == 300
+    assert hertz(studio.casts.recast(project_id, "tom")) == 200
+
+
 def test_somebody_with_lines_cannot_be_removed(studio: Studio, analysed: str) -> None:
     cast = studio.casts.get(analysed)
     without = tuple(c for c in cast.characters if c.id != "tom")

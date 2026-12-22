@@ -14,6 +14,8 @@ from recitara.project.folder import Project
 from recitara.project.stages import has_voices
 from recitara.project.workspace import Workspace
 
+_RECAST_TRIES = 5
+
 
 class Casts:
     """Use cases around the cast."""
@@ -117,13 +119,25 @@ class Casts:
                     )
                 cast = cast.replace(self._ws.tools.design_voice(character))
                 project.save_cast(cast)
-                # The same seed would give the same voice again.
-                count = changes.manifest.recasts.get(character_id, 0) + 1
+                manifest = changes.manifest
+            used = character.voices.get(engine.info.id)
+            count = manifest.recasts.get(character_id, 0)
+            for _ in range(_RECAST_TRIES):
+                # The same seed would give the same voice, and with few voices to choose
+                # from another seed may do so too.
+                count += 1
+                voiced = self._ws.tools.assign_voices(
+                    cast,
+                    engine,
+                    seed=manifest.settings.seed + count,
+                    only={character_id},
+                    force=True,
+                )
+                found = require_character(voiced, character_id)
+                if found.voices.get(engine.info.id) != used:
+                    break
+            with project.changing() as changes:
                 changes.set(recasts={**changes.manifest.recasts, character_id: count})
-                seed = changes.manifest.settings.seed + count
-            voiced = self._ws.tools.assign_voices(
-                cast, engine, seed=seed, only={character_id}, force=True
-            )
             adopted = self._adopt_voices(project, voiced, engine.info.id, only={character_id})
         return require_character(adopted, character_id)
 
