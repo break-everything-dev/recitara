@@ -51,39 +51,43 @@ def armour_crash(rng: Rng) -> Samples:
     The large plates land first and hardest. What follows are the small ones, each bouncing
     a few times, faster and softer, and at the very end one that rocks to a standstill.
     """
-    canvas = np.zeros((round(6.5 * RATE), 2), np.float32)
+    canvas = np.zeros((round(5.5 * RATE), 2), np.float32)
     for index in range(16):
         large = max(0.0, 1.0 - index / 9)
-        plate = _plate(rng, size=0.25 + 0.75 * large)
+        size, pan = 0.25 + 0.75 * large, rng.uniform(-0.6, 0.6)
+        tones = _tones(rng, size)
         moment = 0.03 + (0.0 if index == 0 else rng.uniform(0.0, 0.25 + 0.10 * index))
-        force, pan = 0.35 + 0.65 * large, rng.uniform(-0.6, 0.6)
-        gap = rng.uniform(0.10, 0.24)
+        force, gap = 0.35 + 0.65 * large, rng.uniform(0.10, 0.24)
         for _ in range(int(rng.integers(3, 8))):
-            place(canvas, [(moment * RATE, plate * force * rng.uniform(0.7, 1.0), pan)])
+            place(canvas, [(moment * RATE, _blow(rng, tones, size) * force, pan)])
             moment += gap
             force *= rng.uniform(0.45, 0.7)
             gap *= rng.uniform(0.62, 0.85)
-    helmet, moment, gap = _plate(rng, size=0.45), rng.uniform(1.5, 1.8), 0.23
-    for index in range(18):
-        place(canvas, [(moment * RATE, helmet * 0.30 * 0.88**index, 0.35)])
+    rim, moment, gap = _tones(rng, 0.4), rng.uniform(1.3, 1.6), 0.21
+    for index in range(16):
+        place(canvas, [(moment * RATE, _blow(rng, rim, 0.4) * 0.14 * 0.87**index, 0.35)])
         moment += gap
-        gap *= 0.88
-    thud = burst(rng, 0.25, attack_s=0.002)
-    thud = np.convolve(thud, np.hanning(160) / 12, "same")
+        gap *= 0.87
+    thud = np.convolve(burst(rng, 0.25, attack_s=0.002), np.hanning(160) / 12, "same")
     place(canvas, [(0.03 * RATE, thud, 0.0)])
-    return in_room(rng, unit(canvas), seconds=2.2, wet=0.35, damping_hz=3500)
+    return in_room(rng, unit(canvas), seconds=1.4, wet=0.22, damping_hz=4000)
 
 
-def _plate(rng: Rng, *, size: float) -> Curve:
-    """Sheet steel, beaten and curved: many crowded tones, damped by straps and rivets."""
-    count = 34
-    lowest = 260 / size**0.6
-    tones = lowest * (1 + np.sort(rng.random(count)) * 24)
-    tones = np.minimum(tones, 15_000)
-    decay = (0.05 + 0.22 * size) * (lowest / tones) ** 0.45 * rng.uniform(0.5, 1.4, count)
-    level = (lowest / tones) ** 0.15 * rng.uniform(0.3, 1.0, count)
-    sound = ring(rng, tones, decay, level, 1.0)
-    blow = burst(rng, 0.012, attack_s=0.0002)
-    sound[: len(blow)] += 2.5 * blow
-    sound *= np.minimum(np.arange(len(sound)) / 12, 1.0)
+def _tones(rng: Rng, size: float) -> Curve:
+    """Sheet steel, beaten and curved, has a crowd of tones and no pitch."""
+    return np.asarray(260 / size**0.6 * (1 + rng.random(110) * 40))
+
+
+def _blow(rng: Rng, tones: Curve, size: float) -> Curve:
+    """A plate hits stone. Every time on another edge, so other tones answer.
+
+    Straps and rivets leave them no time to sing; much of the sound is the scrape of the
+    edge itself.
+    """
+    pitch = np.minimum(tones, 16_000)
+    decay = (0.02 + 0.09 * size) * (pitch.min() / pitch) ** 0.35 * rng.uniform(0.5, 1.5, len(pitch))
+    level = rng.lognormal(0, 1.0, len(pitch)) * (1 + (pitch / 3000) ** 2) ** -0.25
+    sound = ring(rng, pitch, decay, level / level.sum(), 0.6)
+    scrape = np.diff(burst(rng, 0.09 + 0.1 * size, attack_s=0.0004), prepend=0.0)
+    sound[: len(scrape)] += 0.12 * scrape
     return np.asarray(sound / np.abs(sound).max())

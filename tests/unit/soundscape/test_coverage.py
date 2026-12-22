@@ -36,7 +36,7 @@ event glass bottle smashing on floor             | glass-breaking
 event hollow ghostly groan in corridor           | ghost-groaning|ghost-moaning
 event door flung open                            | panel-banging-open|door
 event pillow whooshing through the air           | whoosh-soft
-event suit of armour crashing onto stone         | armour-crash
+event suit of armour crashing onto stone         | metal-crash|armour-crash
 event demonic laugh echoing in vaulted hall      | laugh-evil
 event deep hollow ghostly groan                  | ghost-groaning|ghost-moaning
 event old clock striking midnight                | clock-stroke|clock-striking$
@@ -48,7 +48,7 @@ event distant rooster crowing once               | rooster
 event big splash of falling water                | splash|bucket
 event boys giggling, muffled by bedclothes       | children-giggling-muffled
 event tiny hunting horns, faint and distant      | hunting-horns
-event icy wind rushing through a cavern          | wind-howling|draught
+event icy wind rushing through a cavern          | wind-storm-corridor|wind-howling|draught
 event heavy wooden panel sliding shut            | panel-sliding-shut
 event small household bell ringing               | hand-bell|table-bell
 event pony galloping closer on road              | horse-galloping
@@ -66,7 +66,7 @@ bed   howling wind on the moor at night          | wind|howling-wind
 bed   gentle waves lapping on a pebble beach     | sea
 bed   stormy sea, waves crashing on rocks        | sea-rough
 bed   ship creaking at anchor, water lapping     | ship|boats
-bed   wind in the rigging of a sailing ship      | rigging|wind.*ship
+bed   wind in the rigging of a sailing ship      | wind.*ship|ship.*wind|flag
 bed   busy tavern with chatter and clinking mugs | audience|crowd|tavern
 bed   crackling log fire in a quiet study        | fire
 bed   campfire crackling at night, crickets      | fire
@@ -230,7 +230,7 @@ bed   waves breaking on the shore                | sea
 bed   stream running over stones                 | stream
 bed   birds in a garden                          | birds
 bed   people in a busy street                    | crowd|horse-cab
-bed   wind over open country                     | wind$|wind-howling
+bed   wind over open country                     | wind
 bed   wind in the leaves of old trees            | wind-in-leaves|rustling-leaves
 bed   murmuring crowd in a tavern                | crowd|audience
 bed   water dripping in a cave                   | cave

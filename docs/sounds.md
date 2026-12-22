@@ -79,7 +79,8 @@ need an account).
 | `notes` | What a colleague should know, such as why it was trimmed |
 
 Good recordings are longer than 12 s if they are beds, free of speech, music and traffic,
-and not clipped. If a word is missing from the library's vocabulary, add it to the right
+and not clipped. A bed must not have one feature that stands out: twelve seconds of wind
+with a whistle in it become a whistle every few seconds, which sounds like a bird. If a word is missing from the library's vocabulary, add it to the right
 group in `soundscape/vocabulary.py`; every sound profits.
 
 ## Your own sounds
@@ -216,13 +217,18 @@ AudioSet was asked what it heard. It is no perfect judge (it takes a real creaki
 for a zipper), but it is an impartial one:
 
 - recognised for what they are: light rain, rain on a window, stream, crickets, knock,
-  bells, clock, distant thunder;
+  bells, clock, distant thunder, hunting horns;
 - plausible by measurement, but not recognised: waves, wind, footsteps, close thunder,
   ship's timbers, creaking wood. Except for the ship there are good recordings of all of
   these in the catalogue, and the synthetic version only plays offline.
 
+- doubtful: the falling armour (struck metal, but closer to a cowbell than to a crash; a
+  recording of falling iron comes first), rustling cloth, scrubbing and the draught, for
+  which there are no recordings.
+
 Both checks were needed: the labels gave away a voice behind a bee and a motorcycle behind
-the rain, the tagger found people talking in a farmyard. All were taken out.
+the rain, the tagger found people talking in a farmyard and behind giggling children. All
+were taken out.
 
 Nobody has listened to every sound with their own ears yet. If one bothers you, it is
 probably wrong: trim it, replace it, or change its generator.

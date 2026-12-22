@@ -473,39 +473,39 @@
   },
   {
     "id": "children-giggling",
-    "title": "Children giggling",
+    "title": "Child giggling",
     "kind": "event",
     "tags": [
-      "giggling children",
+      "giggling child",
       "giggling",
-      "laughing children"
+      "laughing child"
     ],
-    "source": "https://freesound.org/s/416703/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/416703.wav",
-    "sha256": "437170a5f0e1769c540659f7790407b856c79139bcc8a9d58ff77d624125b21a",
+    "source": "https://freesound.org/s/365632/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/365632.wav",
+    "sha256": "b9a999f16594155b8f9a6c2367ff96ff0b1f5dd2380eb2b18d2a6f75f592e3bf",
     "licence": "CC0-1.0",
-    "author": "FunWithSound",
-    "start_s": 0.5,
-    "end_s": 6.6
+    "author": "OBXJohn",
+    "start_s": 0.2,
+    "end_s": 4.7
   },
   {
     "id": "children-giggling-muffled",
-    "title": "Children giggling under the bedclothes",
+    "title": "Child giggling under the bedclothes",
     "kind": "event",
     "tags": [
-      "soft giggling children",
+      "soft giggling child",
       "soft giggling",
-      "soft laughing children"
+      "soft laughing child"
     ],
-    "source": "https://freesound.org/s/416703/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/416703.wav",
-    "sha256": "437170a5f0e1769c540659f7790407b856c79139bcc8a9d58ff77d624125b21a",
+    "source": "https://freesound.org/s/365632/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/365632.wav",
+    "sha256": "b9a999f16594155b8f9a6c2367ff96ff0b1f5dd2380eb2b18d2a6f75f592e3bf",
     "licence": "CC0-1.0",
-    "author": "FunWithSound",
-    "start_s": 0.5,
-    "end_s": 6.6,
+    "author": "OBXJohn",
+    "start_s": 0.2,
+    "end_s": 4.7,
     "high_cut_hz": 600.0,
-    "notes": "The same children, as heard through a blanket or a door."
+    "notes": "The same child, as heard through a blanket or a door."
   },
   {
     "id": "church-bell",
@@ -1809,7 +1809,9 @@
       "falling metal",
       "clattering metal",
       "falling metal on stone",
-      "metal crash"
+      "metal crash",
+      "armour crash on stone",
+      "falling armour on stone"
     ],
     "source": "https://freesound.org/s/386218/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/386218.wav",
@@ -2274,25 +2276,6 @@
     "low_cut_hz": 400.0
   },
   {
-    "id": "rigging",
-    "title": "Rigging slapping against a mast",
-    "kind": "bed",
-    "tags": [
-      "rigging clattering against a mast",
-      "ship in the wind",
-      "ship in a harbour",
-      "sail and rigging",
-      "flapping rigging"
-    ],
-    "source": "https://freesound.org/s/181936/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/181936.wav",
-    "sha256": "814619e5094db58a95dff1dcb8f9826eea8677ebc4c9917b462fcde866bb0e47",
-    "licence": "CC0-1.0",
-    "author": "aerror",
-    "end_s": 18.0,
-    "low_cut_hz": 150.0
-  },
-  {
     "id": "rooster",
     "title": "Cock crowing",
     "kind": "event",
@@ -2514,14 +2497,14 @@
       "soft snoring",
       "snoring in a room"
     ],
-    "source": "https://freesound.org/s/432996/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/432996.wav",
-    "sha256": "f47508673ccfaa5033ee2c01885df29ca8cffe59cb2f6c2f7801d51c734b5311",
+    "source": "https://freesound.org/s/419783/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/419783.wav",
+    "sha256": "6fb21fe54f1c40b2f74a5c3ab402895930d8705798da1682f896cf70c29914a7",
     "licence": "CC0-1.0",
-    "author": "mattyharm",
-    "start_s": 0.2,
-    "end_s": 10.4,
-    "repeats_every_s": 11.0
+    "author": "14GPanskaMuzatko_Matej",
+    "start_s": 1.9,
+    "end_s": 12.4,
+    "repeats_every_s": 12.0
   },
   {
     "id": "splash",
@@ -3078,27 +3061,27 @@
   },
   {
     "id": "wind-howling",
-    "title": "Howling gusts at a window",
+    "title": "Wind howling round a house",
     "kind": "bed",
     "tags": [
       "howling wind",
-      "whistling wind",
+      "wind",
       "strong wind",
       "wind at a window",
-      "wind",
       "eerie wind",
       "stormy wind",
       "wind round a house",
       "winter wind",
-      "howling wind in a cave",
-      "wind in the mountains"
+      "wind in the mountains",
+      "wind from inside"
     ],
-    "source": "https://freesound.org/s/204347/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/204347.wav",
-    "sha256": "052f2aa3ab853f538df14b2446d9b2cbe57693a1d86556969cf77b59defb2fb8",
+    "source": "https://freesound.org/s/327771/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/327771.wav",
+    "sha256": "5a1aa014da4919b88d7f8a040ee8f1e7581a5c4c7a1b314293e98466b09424fa",
     "licence": "CC0-1.0",
-    "author": "junkfood2121",
-    "end_s": 14.4
+    "author": "Jeffreys2",
+    "start_s": 1.9,
+    "end_s": 24.4
   },
   {
     "id": "wind-in-leaves",
@@ -3122,6 +3105,29 @@
     "end_s": 14.0
   },
   {
+    "id": "wind-ruins",
+    "title": "Wind among ruins",
+    "kind": "bed",
+    "tags": [
+      "strong wind",
+      "wind",
+      "wind over a field",
+      "wind on a moor",
+      "wind in the mountains",
+      "stormy wind",
+      "winter wind",
+      "whistling wind",
+      "wind on a beach"
+    ],
+    "source": "https://freesound.org/s/69509/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/69509.wav",
+    "sha256": "d1da12c4b61b7cf30094a746daa256f02214874a2af08e622f5c747a5cad0114",
+    "licence": "CC0-1.0",
+    "author": "Zixem",
+    "start_s": 0.3,
+    "end_s": 9.7
+  },
+  {
     "id": "wind-storm-corridor",
     "title": "Storm wind from a corridor",
     "kind": "bed",
@@ -3135,7 +3141,11 @@
       "wind in a house",
       "wind from inside",
       "window rattling in a storm",
-      "rattling window"
+      "rattling window",
+      "wind in a cave",
+      "howling wind in a cave",
+      "winter wind",
+      "wind"
     ],
     "source": "https://freesound.org/s/352421/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/352421.wav",
