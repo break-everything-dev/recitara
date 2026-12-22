@@ -9,10 +9,10 @@ Development tool, not part of Recitara. Needs, in one folder:
     python scripts/build_voice_tables.py measurements/
 
 Where facts come from: pitch, pace and timbre are measured. Gender is the corpus's or the
-publisher's. Kokoro's quality is its publisher's grade; elsewhere it combines
-intelligibility, noise and liveliness. Ages are known for VCTK only. The others are guesses
-and tagged as such: for Kokoro and Pocket ours, for LibriTTS from the measurements. (A
-model that estimates age from recordings took VCTK's 23-year-olds for 36, so we use none.)
+publisher's. Quality combines grades and listening models for Kokoro, and intelligibility,
+noise and liveliness elsewhere. Ages are known for VCTK only. The others are guesses and
+tagged as such: for Kokoro and Pocket ours, for LibriTTS from the measurements. (A model that
+estimates age from recordings took VCTK's 23-year-olds for 36, so we use none.)
 """
 
 import json
@@ -30,38 +30,37 @@ BANDS = 10
 PER_BAND = 7
 """LibriTTS speakers to keep for each gender and tenth of the pitch range."""
 
-GRADES = {"A": 1.0, "A-": 0.95, "B-": 0.8, "C+": 0.7, "C": 0.6, "C-": 0.5, "D+": 0.45, "D": 0.4,
-          "D-": 0.3, "F+": 0.15}  # fmt: skip
-# Publisher's grade, our estimate of the perceived age, and timbre only an ear can judge.
-KOKORO: dict[str, tuple[str, int, tuple[str, ...]]] = {
-    "af_heart": ("A", 28, ("warm",)),
-    "af_bella": ("A-", 30, ("warm",)),
-    "af_nicole": ("B-", 28, ("breathy", "soft")),
-    "af_aoede": ("C+", 26, ()),
-    "af_kore": ("C+", 34, ()),
-    "af_sarah": ("C+", 27, ()),
-    "af_alloy": ("C", 36, ()),
-    "af_nova": ("C", 33, ()),
-    "af_sky": ("C-", 22, ()),
-    "af_jessica": ("D", 20, ()),
-    "af_river": ("D", 30, ()),
-    "am_fenrir": ("C+", 32, ()),
-    "am_michael": ("C+", 40, ("warm",)),
-    "am_puck": ("C+", 27, ()),
-    "am_echo": ("D", 33, ()),
-    "am_eric": ("D", 30, ()),
-    "am_liam": ("D", 24, ()),
-    "am_onyx": ("D", 45, ("booming",)),
-    "am_santa": ("D-", 66, ("gravelly",)),
-    "am_adam": ("F+", 36, ()),
-    "bf_emma": ("B-", 40, ("warm",)),
-    "bf_isabella": ("C", 35, ()),
-    "bf_alice": ("D", 26, ()),
-    "bf_lily": ("D", 22, ()),
-    "bm_george": ("C", 48, ("warm",)),
-    "bm_fable": ("C", 34, ()),
-    "bm_lewis": ("D+", 50, ("gravelly",)),
-    "bm_daniel": ("D", 42, ()),
+# Quality, our estimate of the perceived age, and timbre that measurements do not show. Quality is
+# half the publisher's grade and half what two listening models (UTMOS, NISQA) gave the voice.
+KOKORO: dict[str, tuple[float, int, tuple[str, ...]]] = {
+    "af_heart": (0.9, 28, ("warm",)),
+    "af_bella": (0.65, 30, ("warm",)),
+    "af_nicole": (0.5, 28, ("breathy", "soft")),
+    "af_aoede": (0.65, 26, ()),
+    "af_kore": (0.75, 34, ()),
+    "af_sarah": (0.75, 27, ()),
+    "af_alloy": (0.6, 36, ()),
+    "af_nova": (0.65, 33, ()),
+    "af_sky": (0.6, 22, ()),
+    "af_jessica": (0.6, 20, ()),
+    "af_river": (0.55, 30, ()),
+    "am_fenrir": (0.65, 32, ()),
+    "am_michael": (0.65, 40, ("warm",)),
+    "am_puck": (0.75, 27, ()),
+    "am_echo": (0.55, 33, ()),
+    "am_eric": (0.5, 30, ()),
+    "am_liam": (0.55, 24, ()),
+    "am_onyx": (0.5, 45, ("booming",)),
+    "am_santa": (0.35, 66, ("gravelly",)),
+    "am_adam": (0.45, 36, ()),
+    "bf_emma": (0.7, 40, ("warm",)),
+    "bf_isabella": (0.65, 35, ()),
+    "bf_alice": (0.55, 26, ()),
+    "bf_lily": (0.5, 22, ()),
+    "bm_george": (0.6, 48, ("warm",)),
+    "bm_fable": (0.65, 34, ()),
+    "bm_lewis": (0.4, 50, ("gravelly",)),
+    "bm_daniel": (0.45, 42, ()),
 }
 # Name of the VCTK speaker behind each preset, or what we hear: gender, age, accent. Not here:
 # cosette and jean, whose recordings may not be used commercially.
@@ -141,7 +140,7 @@ def kokoro(rows: list[dict[str, Any]]) -> list[Voice]:
     """All English voices."""
     voices = []
     for raw in rows:
-        grade, age, timbre = KOKORO[raw["id"]]
+        quality, age, timbre = KOKORO[raw["id"]]
         accent, gender = raw["id"][:2]
         facts = {
             "id": raw["id"],
@@ -150,7 +149,7 @@ def kokoro(rows: list[dict[str, Any]]) -> list[Voice]:
             "age": age,
             "accent": "en-GB" if accent == "b" else "en-US",
             "timbre": list(timbre),
-            "quality": GRADES[grade],
+            "quality": quality,
             "tags": GUESSED,
         }
         voices.append(measured(raw, **facts))

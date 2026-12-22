@@ -10,7 +10,7 @@ MAN = VoiceCard(id="m", name="m", gender=Gender.MALE, age=45, pitch_hz=112)
 
 def test_a_boy_sounds_like_a_child_and_not_like_a_small_man(design: Designer) -> None:
     ages = (6, 10, 13, 16, 30)
-    pitches = [target_pitch_hz(design(Gender.MALE, age=age)) for age in ages]
+    pitches = [target_pitch_hz(design(Gender.MALE, age=age), Gender.MALE) for age in ages]
     assert pitches == sorted(pitches, reverse=True)
     assert pitches[1] > 220
     assert pitches[-1] == pytest.approx(116)
@@ -18,7 +18,8 @@ def test_a_boy_sounds_like_a_child_and_not_like_a_small_man(design: Designer) ->
 
 def test_men_rise_and_women_fall_in_old_age(design: Designer) -> None:
     man, woman = (
-        target_pitch_hz(design(gender, age=85)) / target_pitch_hz(design(gender, age=40))
+        target_pitch_hz(design(gender, age=85), gender)
+        / target_pitch_hz(design(gender, age=40), gender)
         for gender in (Gender.MALE, Gender.FEMALE)
     )
     assert woman < 1 < man

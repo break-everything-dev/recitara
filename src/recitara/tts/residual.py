@@ -12,8 +12,12 @@ from recitara.domain.evidence import Basis
 from recitara.domain.voice import Gender, Timbre, VoiceCard, VoiceDesign, VoiceShaping
 
 _ADULT_HZ = {Gender.FEMALE: 200.0, Gender.MALE: 116.0, Gender.NEUTRAL: 158.0}
-_CHILD_HZ = 270.0
-"""An eight-year-old reading aloud; boys and girls hardly differ."""
+_YOUNG_AGES = (8, 11, 13, 15, 18)
+_YOUNG_HZ = {
+    Gender.MALE: (265.0, 240.0, 200.0, 135.0, 118.0),
+    Gender.FEMALE: (265.0, 240.0, 225.0, 212.0, 202.0),
+}
+"""Boys and girls hardly differ until about 12; then boys' voices break within three years."""
 _AGEING_ST = {Gender.FEMALE: -0.6, Gender.MALE: 0.5, Gender.NEUTRAL: 0.0}
 """Change of pitch in semitones for every ten years beyond 55."""
 _PITCH_RANGE_ST = 4.0
@@ -47,9 +51,14 @@ def semitones(target_hz: float, from_hz: float) -> float:
     return 12 * math.log2(target_hz / from_hz)
 
 
-def target_pitch_hz(design: VoiceDesign) -> float:
-    """The median pitch this character should have."""
-    typical = typical_pitch_hz(design.gender.value, design.age.value)
+def target_pitch_hz(design: VoiceDesign, reader: Gender) -> float:
+    """The median pitch this character should have.
+
+    If the gender is open, that of the ``reader`` counts: aiming halfway between men and
+    women would favour high men and low women, whoever they are.
+    """
+    gender = design.gender.value if design.gender.value is not Gender.NEUTRAL else reader
+    typical = typical_pitch_hz(gender, design.age.value)
     return float(typical * 2 ** (design.pitch.value * _PITCH_RANGE_ST / 12))
 
 
@@ -62,9 +71,10 @@ def typical_pitch_hz(gender: Gender, age: int) -> float:
     """Median pitch of an ordinary reader of this gender and age."""
     adult = _ADULT_HZ[gender]
     if age < ADULT_AGE:
-        # Falls slowly until puberty, then fast, and much further for boys.
-        youth = 1.0 if age <= 8 else ((ADULT_AGE - age) / (ADULT_AGE - 8)) ** 0.7
-        return float(adult * (_CHILD_HZ / adult) ** youth)
+        if gender is Gender.NEUTRAL:
+            both = (typical_pitch_hz(g, age) for g in (Gender.MALE, Gender.FEMALE))
+            return sum(both) / 2
+        return float(np.interp(age, _YOUNG_AGES, _YOUNG_HZ[gender]))
     # Men's voices rise a little in old age, women's fall.
     decades = max(0.0, (min(age, 90) - 55) / 10)
     return float(adult * 2 ** (_AGEING_ST[gender] * decades / 12))
@@ -91,7 +101,7 @@ def shaping_for(
 
 
 def _pitch_shift(design: VoiceDesign, card: VoiceCard) -> float:
-    gap = semitones(target_pitch_hz(design), pitch_of(card))
+    gap = semitones(target_pitch_hz(design, card.gender), pitch_of(card))
     if design.age.value < ADULT_AGE <= card.age:
         # A grown-up playing a child has to get all the way there.
         shift = max(-_MAX_SHIFT_ST, min(_MAX_CHILD_SHIFT_ST, gap))
@@ -110,7 +120,7 @@ def _formant_shift(design: VoiceDesign, card: VoiceCard, wanted: set[Timbre]) ->
         shift = max(0.0, shift)
     shift -= 1.0 * bool(wanted & {Timbre.BOOMING, Timbre.DARK})
     shift += 1.0 * bool(wanted & {Timbre.THIN, Timbre.SHRILL, Timbre.BRIGHT})
-    return max(-_MAX_FORMANT_ST, min(_MAX_FORMANT_ST, shift))
+    return max(-1.0, min(_MAX_FORMANT_ST, shift))
 
 
 def _tract_cm(gender: Gender, age: int) -> float:

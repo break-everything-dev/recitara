@@ -120,21 +120,16 @@ class EspeakEngine(CastFromCards):
 
     def _candidates(self, design: VoiceDesign) -> list[Candidate]:
         """Offer each variant at the wanted pitch, or as near to it as it can get."""
-        wanted = target_pitch_hz(design)
         low, high = _PITCH_LIMITS
-        return [
-            Candidate(
-                {variant.name: 1.0},
-                _card(variant, accent).model_copy(
-                    update={
-                        "pitch_hz": variant.pitch_hz
-                        * min(high, max(low, wanted / variant.pitch_hz))
-                    }
-                ),
-            )
-            for variant in _VARIANTS
-            for accent in _ACCENTS
-        ]
+        candidates = []
+        for variant in _VARIANTS:
+            factor = target_pitch_hz(design, variant.gender) / variant.pitch_hz
+            reached = {"pitch_hz": variant.pitch_hz * min(high, max(low, factor))}
+            candidates += [
+                Candidate({variant.name: 1.0}, _card(variant, accent).model_copy(update=reached))
+                for accent in _ACCENTS
+            ]
+        return candidates
 
     def _heard(self, voice: EngineVoice) -> HeardVoice:
         name = str(voice.params.get("variant"))

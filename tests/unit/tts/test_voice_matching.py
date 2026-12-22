@@ -44,6 +44,15 @@ def test_a_small_boy_is_played_by_a_woman_and_a_youth_by_a_man(design: Designer)
     assert best_match(design(Gender.MALE, age=16), options).card.id == "man"
 
 
+def test_an_unknown_narrator_may_be_an_ordinary_man_or_an_ordinary_woman(
+    design: Designer,
+) -> None:
+    """Halfway between the two lies a high man, who used to win every time."""
+    ordinary = card("man", Gender.MALE, pitch_hz=116, quality=0.8)
+    high = card("high man", Gender.MALE, pitch_hz=150, quality=0.7)
+    assert best_match(design(Gender.NEUTRAL), singles([high, ordinary])).card.id == "man"
+
+
 def test_a_voice_in_use_gives_way_to_a_slightly_worse_one(design: Designer) -> None:
     options = singles([card("first", quality=0.9), card("second", quality=0.7, age=40)])
     assert best_match(design(), options).card.id == "first"
