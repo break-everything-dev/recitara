@@ -19,7 +19,7 @@ from recitara.ports import RecitaraError
 
 _CAST_FILE = "cast.json"
 _RECORDINGS = "voices/"
-_REFERENCE = "reference_audio"
+REFERENCE = "reference_audio"
 _AUDIO = frozenset((".wav", ".flac", ".mp3", ".ogg", ".opus", ".m4a", ".aac"))
 _MOST_JSON_BYTES = 20_000_000
 _MOST_RECORDING_BYTES = 100_000_000
@@ -35,7 +35,7 @@ def export_cast(cast: Cast, target: Path) -> Path:
     names: dict[Path, str] = {}
 
     def pack(voice: EngineVoice) -> EngineVoice:
-        reference = voice.params.get(_REFERENCE)
+        reference = voice.params.get(REFERENCE)
         if not isinstance(reference, str) or not reference:
             return voice
         source = Path(reference)
@@ -45,9 +45,9 @@ def export_cast(cast: Cast, target: Path) -> Path:
                 f"{source.name}. Choose another recording or voice, then export again."
             )
         names.setdefault(source, f"{_RECORDINGS}{len(names) + 1:03d}{source.suffix.lower()}")
-        return _with_reference(voice, names[source])
+        return with_reference(voice, names[source])
 
-    portable = _map_voices(cast, pack)
+    portable = map_voices(cast, pack)
     target.parent.mkdir(parents=True, exist_ok=True)
     unfinished = target.with_name(target.name + ".part")
     try:
@@ -69,11 +69,11 @@ def import_cast(source: Path, voices_dir: Path) -> Cast:
     if not zipfile.is_zipfile(source):
         if source.stat().st_size > _MOST_JSON_BYTES:
             raise CastFileError(f"{source.name} is far too large to be a cast.")
-        return _map_voices(_parse(source.read_bytes(), source.name), _without_recording)
+        return map_voices(_parse(source.read_bytes(), source.name), _without_recording)
     try:
         with zipfile.ZipFile(source) as archive:
             cast = _parse(_read(archive, _CAST_FILE, _MOST_JSON_BYTES), source.name)
-            return _map_voices(cast, _Unpacker(archive, voices_dir))
+            return map_voices(cast, _Unpacker(archive, voices_dir))
     except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError, EOFError) as error:
         raise CastFileError(f"{source.name} is damaged or encrypted: {error}") from error
 
@@ -91,12 +91,12 @@ class _Unpacker:
         self._unpacked: dict[str, Path] = {}
 
     def __call__(self, voice: EngineVoice) -> EngineVoice:
-        reference = voice.params.get(_REFERENCE)
+        reference = voice.params.get(REFERENCE)
         if not isinstance(reference, str) or not reference:
             return voice
         if reference not in self._unpacked:
             self._unpacked[reference] = self._unpack(reference)
-        return _with_reference(voice, str(self._unpacked[reference]))
+        return with_reference(voice, str(self._unpacked[reference]))
 
     def _unpack(self, name: str) -> Path:
         suffix = Path(name).suffix.lower()
@@ -143,7 +143,7 @@ def _parse(content: bytes, name: str) -> Cast:
 
 
 def _without_recording(voice: EngineVoice) -> EngineVoice:
-    if voice.params.get(_REFERENCE):
+    if voice.params.get(REFERENCE):
         # A bare path would point into somebody else's computer, or be a trap in ours.
         raise CastFileError(
             "This cast uses recorded voices, and a plain cast.json does not contain the "
@@ -152,11 +152,12 @@ def _without_recording(voice: EngineVoice) -> EngineVoice:
     return voice
 
 
-def _with_reference(voice: EngineVoice, reference: str) -> EngineVoice:
-    return voice.model_copy(update={"params": {**voice.params, _REFERENCE: reference}})
+def with_reference(voice: EngineVoice, reference: str) -> EngineVoice:
+    """Return ``voice`` resting on another recording."""
+    return voice.model_copy(update={"params": {**voice.params, REFERENCE: reference}})
 
 
-def _map_voices(cast: Cast, change: Callable[[EngineVoice], EngineVoice]) -> Cast:
+def map_voices(cast: Cast, change: Callable[[EngineVoice], EngineVoice]) -> Cast:
     """Return ``cast`` with ``change`` applied to every voice, phases included."""
 
     def changed(voices: dict[str, EngineVoice]) -> dict[str, EngineVoice]:
