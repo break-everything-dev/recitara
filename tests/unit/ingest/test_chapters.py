@@ -79,6 +79,15 @@ def test_an_opening_without_a_heading_is_still_read(tmp_path: Path) -> None:
     assert titles(book) == ["Opening", "Chapter 1", "Chapter 2"]
 
 
+def test_a_short_unheaded_opening_in_the_users_own_file_is_read(tmp_path: Path) -> None:
+    opening = (
+        "Nobody in our family will tell this story, so I suppose that it falls to me to do it, "
+    )
+    opening += "and I mean to do it only once."
+    book = load(tmp_path, f"{opening}\n\n\n\n{chapters('Chapter 1', 'Chapter 2')}")
+    assert book.chapters[0].text.startswith("Nobody")
+
+
 def test_part_headings_join_the_chapter_that_follows(tmp_path: Path) -> None:
     text = f"BOOK ONE\n\n\n{chapters('CHAPTER I', 'CHAPTER II')}\n\n\n\nBOOK TWO\n\n\n" + chapters(
         "CHAPTER I"

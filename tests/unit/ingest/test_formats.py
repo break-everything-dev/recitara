@@ -118,6 +118,14 @@ def test_epub_drops_gutenbergs_boilerplate(tmp_path: Path) -> None:
     assert omitted(book, OmissionReason.LICENCE_BOILERPLATE) == "Licence words"
 
 
+def test_a_heading_drawn_as_a_picture_is_still_a_heading(tmp_path: Path) -> None:
+    drawn = '<h2><span id="img_a.jpg">PREFACE.</span></h2>'
+    body = f'{drawn}<p>{PROSE}<span id="img_b.jpg">A lamp</span></p><h2>Chapter I.</h2><p>Yes.</p>'
+    book = load_book([epub(tmp_path / "b.epub", {"one": body}, {})])
+    assert titles(book) == ["PREFACE.", "Chapter I."]
+    assert omitted(book, OmissionReason.ILLUSTRATION) == "A lamp"
+
+
 def test_docx(tmp_path: Path) -> None:
     def run(text: str, style: str = "") -> str:
         return f"<w:r><w:rPr>{style}</w:rPr><w:t xml:space='preserve'>{text}</w:t></w:r>"

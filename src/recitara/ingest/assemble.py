@@ -113,7 +113,9 @@ def _front(doc: Document, blocks: list[Block]) -> list[Section]:
         (i for i, b in enumerate(blocks) if b.text[:1] in '“"' and len(b.text.split()) >= 8), None
     )
     begin = epigraph
-    if sum(len(blocks[i].text.split()) for i in prose) >= 100:
+    # A Gutenberg title page can carry a long subtitle; in the user's own file, be readier.
+    enough = 100 if "gutenberg.org" in doc.metadata.get("source_url", "") else 25
+    if sum(len(blocks[i].text.split()) for i in prose) >= enough:
         begin = prose[0] if begin is None else min(begin, prose[0])
     if listed is not None and begin is not None:
         begin = min(begin, listed)

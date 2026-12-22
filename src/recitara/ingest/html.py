@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from recitara.domain.book import OmissionReason, ParagraphKind, SourceRef
 from recitara.ingest.document import Block, Document
 from recitara.ingest.encoding import decode
+from recitara.ingest.headings import KEYWORD_LINE, SPECIAL
 from recitara.ingest.options import IngestOptions
 
 _BLOCKS = frozenset(
@@ -131,8 +132,13 @@ class _Collector(HTMLParser):
             name, reason, italic, start = self._stack.pop()
             if reason and not any(entry[1] for entry in self._stack):
                 text = _SPACE.sub(" ", "".join(self._skipped)).strip()
-                self.doc.omit(self._here(), text, reason)
                 self._skipped.clear()
+                drawn = reason is OmissionReason.ILLUSTRATION
+                if drawn and (KEYWORD_LINE.fullmatch(text) or SPECIAL.fullmatch(text)):
+                    self._text += text  # a chapter heading that the printer drew as a picture
+                    self._line = self.getpos()[0]
+                else:
+                    self.doc.omit(self._here(), text, reason)
             if italic and len(self._text) > start:
                 self._spans.append((start, len(self._text)))
             if name == tag:
