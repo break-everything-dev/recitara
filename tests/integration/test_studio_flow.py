@@ -98,6 +98,23 @@ def test_single_chapters_can_be_analysed_and_the_rest_later(
     assert stage.message == "2 chapters have not been analysed yet."
 
 
+def test_lines_are_counted_over_all_chapters_that_will_be_heard(
+    studio: Studio, book_file: Path
+) -> None:
+    project_id = studio.intake.from_paths([book_file]).id
+
+    def counts() -> dict[str, int]:
+        return {c.id: c.line_count for c in studio.casts.get(project_id).characters}
+
+    studio.reading.analyse(project_id)
+    everything = counts()
+    studio.reading.analyse(project_id, chapters=[1])
+    assert counts() == everything
+    studio.details.update_chapter(project_id, 0, excluded=True)
+    studio.reading.analyse(project_id)
+    assert 0 < counts()["narrator"] < everything["narrator"]
+
+
 # --- What needs recording again --------------------------------------------------------------
 
 
