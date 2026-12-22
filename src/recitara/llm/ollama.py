@@ -54,8 +54,8 @@ class OllamaModel(ChatModel):
         reason = ""
         try:
             for piece in self._service.post_lines("/api/chat", payload):
-                if piece.get("error"):
-                    raise LanguageModelError(f"Ollama could not finish: {piece['error']}")
+                if problem := piece.get("error"):
+                    raise LanguageModelError(_stopped(str(problem)))
                 parts.append((piece.get("message") or {}).get("content") or "")
                 reason = piece.get("done_reason") or reason
         except RejectedRequestError as rejected:
@@ -76,6 +76,17 @@ class OllamaModel(ChatModel):
                 f"that {self.name} was given."
             )
         return rejected
+
+
+def _stopped(problem: str) -> str:
+    message = f"Ollama could not finish: {problem}."
+    if "EOF" in problem or "terminated" in problem:
+        # What it looks like from here when the system kills the model for want of memory.
+        message += (
+            " The model is probably too large for this computer's memory. Try a smaller model "
+            "or a smaller context window, and close other programs."
+        )
+    return message
 
 
 def installed_models(service: Service) -> list[str]:

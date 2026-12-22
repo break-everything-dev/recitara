@@ -108,7 +108,7 @@ class LineReader:
         numbers = [n for group in part for n in group.numbers]
         spoken = [n for n in numbers if pieces[n].is_spoken]
         shown = [
-            f"(earlier) {labels[n].speaker}: {_words(chapter, pieces[n])}"
+            f"(earlier) {labels[n].speaker or 'unknown'}: {_words(chapter, pieces[n])}"
             for n in sorted(labels)
             if n < numbers[0] and pieces[n].is_spoken
         ][-_EARLIER:]

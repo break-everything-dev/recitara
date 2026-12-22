@@ -183,6 +183,14 @@ def test_ollama_errors_say_what_to_type() -> None:
 
 
 @respx.mock
+def test_a_model_killed_for_want_of_memory_is_explained() -> None:
+    lines = '{"message": {"content": "{"}}\n{"error": "unexpected EOF"}'
+    respx.post("http://localhost:11434/api/chat").respond(text=lines)
+    with pytest.raises(LanguageModelError, match="too large for this computer's memory"):
+        ask(model("ollama"))
+
+
+@respx.mock
 def test_an_answer_that_ran_out_of_room_is_not_used() -> None:
     respx.post("http://localhost:11434/api/chat").mock(
         return_value=ollama_says('{"speaker": "virg', done_reason="length")
