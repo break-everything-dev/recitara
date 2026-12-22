@@ -1,0 +1,72 @@
+"""In-process engines: a Python package plus model files in the shared models folder."""
+
+from abc import abstractmethod
+from dataclasses import dataclass
+from importlib.util import find_spec
+from pathlib import Path
+
+from recitara.domain.engine import EngineStatus
+from recitara.fetch import fetch
+from recitara.paths import models_dir
+from recitara.ports import EngineUnavailableError, Progress
+from recitara.tts.base import Engine
+
+
+@dataclass(frozen=True, slots=True)
+class ModelFile:
+    """One downloadable file, pinned to the exact version we tested."""
+
+    name: str
+    url: str
+    sha256: str
+
+    @property
+    def path(self) -> Path:
+        """Where it lives once downloaded."""
+        return models_dir() / self.name
+
+
+class DownloadedEngine(Engine):
+    """An engine that is ready once a package is importable and its files are there."""
+
+    package: str
+    """Import name, e.g. ``kokoro_onnx``."""
+    files: tuple[ModelFile, ...]
+
+    def status(self) -> EngineStatus:
+        """Check for the package and the files without loading either."""
+        if find_spec(self.package) is None:
+            return EngineStatus(
+                available=False,
+                reason=f"The {self.info.name} package is not installed.",
+                fix=f'pip install "recitara[{self.info.id}]" '
+                f"&& recitara engines install {self.info.id}",
+            )
+        if not all(file.path.exists() for file in self.files):
+            return EngineStatus(
+                available=False,
+                reason=f"The {self.info.name} voices have not been downloaded "
+                f"({self.info.download_mb} MB).",
+                fix=f"recitara engines install {self.info.id}",
+            )
+        return EngineStatus(available=True)
+
+    def install(self, progress: Progress) -> None:
+        """Download the model files. The package itself is the user's to install."""
+        if find_spec(self.package) is None:
+            raise EngineUnavailableError(
+                f"{self.info.name} needs a Python package first. "
+                f'Run: pip install "recitara[{self.info.id}]"'
+            )
+        for file in self.files:
+            fetch(file.url, file.path, sha256=file.sha256, progress=progress)
+
+    def remove(self) -> None:
+        """Delete the model files."""
+        self.close()
+        for file in self.files:
+            file.path.unlink(missing_ok=True)
+
+    @abstractmethod
+    def close(self) -> None:
+        """Forget the loaded model."""

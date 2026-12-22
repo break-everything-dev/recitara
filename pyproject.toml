@@ -43,7 +43,7 @@ dependencies = [
 # Speech engines that are safe to install next to Recitara. Heavier engines with
 # conflicting pins live in their own environment: see `recitara engines install`.
 kokoro = ["kokoro-onnx>=0.5"]
-piper = ["piper-tts>=1.3"]
+piper = ["piper-tts>=1.9"]
 asr = ["faster-whisper>=1.1"]
 recommended = ["recitara[kokoro,asr]"]
 all = ["recitara[kokoro,piper,asr]"]
@@ -91,7 +91,11 @@ mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["soundfile.*", "kokoro_onnx.*", "piper.*", "faster_whisper.*", "espeakng_loader.*"]
+module = [
+  "soundfile.*", "kokoro_onnx.*", "piper_tts.*", "faster_whisper.*", "espeakng_loader.*",
+  # Installed only in the private environments of isolated engines.
+  "chatterbox.*", "huggingface_hub.*", "pocket_tts.*", "qwen_tts.*", "torch.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

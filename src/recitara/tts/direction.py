@@ -1,0 +1,110 @@
+"""Says in plain words what a casting director or a director would say.
+
+For engines that take instructions in English. The words come from our closed
+vocabularies; the text of the book never goes in here.
+"""
+
+from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
+from recitara.domain.voice import Gender, Timbre, VoiceDesign
+
+_PERSON = {Gender.FEMALE: "woman", Gender.MALE: "man", Gender.NEUTRAL: "person"}
+_CHILD = {Gender.FEMALE: "girl", Gender.MALE: "boy", Gender.NEUTRAL: "child"}
+
+_REGIONS = {
+    "GB": "British", "US": "American", "IE": "Irish", "AU": "Australian", "CA": "Canadian",
+    "NZ": "New Zealand", "ZA": "South African", "IN": "Indian",
+}  # fmt: skip
+_LANGUAGES = {
+    "fr": "French", "de": "German", "it": "Italian", "es": "Spanish", "pt": "Portuguese",
+    "nl": "Dutch", "ru": "Russian", "pl": "Polish", "sv": "Swedish", "ja": "Japanese",
+    "zh": "Chinese",
+}  # fmt: skip
+
+EMOTIONS = {
+    Emotion.HAPPY: "happy",
+    Emotion.SAD: "sad",
+    Emotion.ANGRY: "angry",
+    Emotion.AFRAID: "frightened",
+    Emotion.SURPRISED: "surprised",
+    Emotion.DISGUSTED: "disgusted",
+    Emotion.TENDER: "tender",
+    Emotion.AMUSED: "amused",
+    Emotion.SOLEMN: "solemn",
+    Emotion.TENSE: "tense",
+    Emotion.PLEADING: "pleading",
+    Emotion.SARCASTIC: "sarcastic",
+}
+_LOUDNESS = {
+    Loudness.WHISPER: "in a whisper",
+    Loudness.SOFT: "softly",
+    Loudness.LOUD: "in a loud voice",
+    Loudness.SHOUT: "shouting",
+}
+_STATES = {
+    Vocalisation.PANTING: "out of breath",
+    Vocalisation.LAUGHING: "laughing",
+    Vocalisation.SOBBING: "sobbing",
+    Vocalisation.SIGHING: "with a sigh",
+    Vocalisation.TREMBLING: "with a trembling voice",
+    Vocalisation.YAWNING: "yawning",
+    Vocalisation.COUGHING: "coughing",
+    Vocalisation.HOARSE: "hoarsely",
+    Vocalisation.MUFFLED: "muffled, as if through cloth",
+}
+
+
+def describe_voice(design: VoiceDesign) -> str:
+    """Describe who is speaking: ``A man of 63 with a low, gravelly voice, …``."""
+    age = design.age.value
+    who = (_CHILD if age < 16 else _PERSON)[design.gender.value]
+    qualities = [
+        *_scaled(design.pitch.value, 0.25, "low", "high"),
+        *(Timbre(timbre).value for timbre in design.timbre.value),
+    ]
+    voice = f"{_listed(qualities)} voice" if qualities else "natural voice"
+    manner = [
+        *_scaled(design.pace.value - 1, 0.07, "speaks slowly", "speaks quickly"),
+        *_scaled(design.energy.value - 0.5, 0.2, "calm and restrained", "lively and energetic"),
+    ]
+    sentences = [
+        f"A {who} of {age} with a {voice}",
+        *([accent] if (accent := describe_accent(design.accent.value)) else []),
+        *manner,
+    ]
+    return f"{', '.join(sentences)}. {design.description}".strip()
+
+
+def describe_accent(accent: str) -> str:
+    """Name an accent given as ``en-GB (Scottish)``; empty if there is nothing to say."""
+    tag, _, note = accent.partition("(")
+    language, _, region = tag.strip().partition("-")
+    name = note.strip(" )") or _REGIONS.get(region.upper(), "") or _LANGUAGES.get(language, "")
+    return f"{name} accent" if name else ""
+
+
+def describe_delivery(delivery: Delivery) -> str:
+    """Describe how a line is said: ``Very angry, shouting, quickly.``; may be empty."""
+    parts = []
+    if emotion := EMOTIONS.get(delivery.emotion):
+        parts.append(f"{_degree(delivery.intensity)}{emotion}")
+    if loudness := _LOUDNESS.get(delivery.loudness):
+        parts.append(loudness)
+    parts += [_STATES[state] for state in delivery.vocalisations]
+    parts += _scaled(delivery.pace - 1, 0.07, "slowly", "quickly")
+    words = ", ".join(parts)
+    sentence = f"{words[:1].upper()}{words[1:]}." if words else ""
+    return f"{sentence} {delivery.note}".strip()
+
+
+def _degree(intensity: float) -> str:
+    return "slightly " if intensity < 0.35 else "very " if intensity > 0.7 else ""
+
+
+def _scaled(value: float, threshold: float, below: str, above: str) -> list[str]:
+    if abs(value) < threshold:
+        return []
+    return [above if value > 0 else below]
+
+
+def _listed(words: list[str]) -> str:
+    return ", ".join(words[:-1]) + (" and " if len(words) > 1 else "") + words[-1]
