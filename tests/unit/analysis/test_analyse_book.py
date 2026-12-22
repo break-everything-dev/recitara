@@ -208,6 +208,7 @@ def test_a_stage_without_proof_does_not_count() -> None:
 
 
 LONG = "\n\n".join(f"“Line {n},” said Tom, and it went on for quite a while." for n in range(150))
+TWO_VOICES = f"“Yes,” said Mr. Hill.\n\n“No,” said Mrs. Hill.\n\n{LONG}"
 
 
 def in_two_parts(merge: dict[str, Any], *people: dict[str, Any]) -> Analysis:
@@ -217,20 +218,22 @@ def in_two_parts(merge: dict[str, Any], *people: dict[str, Any]) -> Analysis:
         {PeopleNotes: [first, *rest], MergeNotes: [merge], LineNotes: [LineNotes(lines=[])]},
         context_tokens=4000,
     )
-    return analyse_book(book_of(LONG), model, chapters=[])
+    return analyse_book(book_of(TWO_VOICES), model)
 
 
 def test_one_person_under_two_names_is_joined() -> None:
     merge = {"people": [{"name": "Tom", "entries": [1, 2]}]}
     cast = in_two_parts(merge, {"name": "Tom"}, {"name": "the captain", "gender": "male"}).cast
-    assert [c.id for c in cast.characters] == ["narrator", "tom"]
-    assert cast.characters[1].aliases == ("the captain",)
+    tom = cast.get("tom")
+    assert tom is not None
+    assert tom.aliases == ("the captain",)
+    assert cast.get("the-captain") is None
 
 
 def test_people_who_cannot_be_one_are_kept_apart_whatever_the_model_says() -> None:
     merge = {"people": [{"name": "Mr. Hill", "entries": [1, 2]}]}
     cast = in_two_parts(merge, {"name": "Mr. Hill"}, {"name": "Mrs. Hill"}).cast
-    assert [c.id for c in cast.characters] == ["narrator", "mr-hill", "mrs-hill"]
+    assert {"mr-hill", "mrs-hill"} <= {c.id for c in cast.characters}
 
 
 def test_the_storyteller_is_found_and_says_i() -> None:
@@ -370,30 +373,20 @@ def test_the_same_background_keeps_its_wording_and_swells_when_mentioned() -> No
 
 def test_what_the_user_decided_survives_a_new_reading() -> None:
     mine = Attributed(value=9, basis=Basis.USER)
-    known = Character(id="our-tom", name="Tom Hill", design=VoiceDesign(age=mine))
+    known = Character(id="our-tom", name="Tom Hill", design=VoiceDesign(age=mine), line_count=2)
     aunt = Character(id="aunt-may", name="Aunt May", voice_locked=True)
-    notes = {
-        VoiceNotes: [
-            {
-                "voices": [
-                    {
-                        "id": "our-tom",
-                        "age": {"value": 12, "basis": "documented", "observations": [1]},
-                        "energy": {"value": 0.8, "basis": "inferred", "reason": "A boy."},
-                    }
-                ]
-            }
-        ],
-        LineNotes: [{"lines": [line(5, "our-tom")]}],
-    }
-    cast = read(notes, existing_cast=Cast(characters=(known, aunt))).cast
-    tom = cast.get("our-tom")
+    age = {"value": 12, "basis": "documented", "observations": [1]}
+    energy = {"value": 0.8, "basis": "inferred", "reason": "A boy."}
+    notes = {**voice(age=age, energy=energy), LineNotes: [{"lines": [line(5, "tom-hill")]}]}
+    analysis = read(notes, existing_cast=Cast(characters=(known, aunt)))
+    tom = analysis.cast.get("our-tom")
     assert tom is not None
     assert tom.design.age == mine
     assert tom.design.energy.value == 0.8
     assert tom.aliases == ("Tom",)
-    assert cast.get("aunt-may") == aunt
-    assert cast.get("tom-hill") is None
+    assert analysis.cast.get("aunt-may") == aunt
+    assert analysis.cast.get("tom-hill") is None
+    assert spoken(analysis)[0].speaker == "our-tom"
 
 
 def test_the_rules_keep_known_ids_too() -> None:

@@ -29,7 +29,7 @@ def read_by_rule(
     known: Cast | None,
     wanted: Collection[int],
     progress: Progress,
-) -> tuple[list[Character], list[ChapterScript]]:
+) -> tuple[list[Character], tuple[ChapterScript, ...]]:
     """Read the whole book by rule; scripts only for the ``wanted`` chapters."""
     index = BookIndex(book)
     directory = _with_known(find_people(book, pieces), known)
@@ -49,7 +49,7 @@ def read_by_rule(
         progress.update("script", done, len(chapters), chapter.title)
         own = pieces[chapter.index]
         scripts.append(_script(chapter, own, guesses[chapter.index], index))
-    return characters, scripts
+    return characters, tuple(scripts)
 
 
 def _script(

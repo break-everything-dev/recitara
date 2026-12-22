@@ -50,7 +50,9 @@ class LineReader:
         self.cast = cast
         self._sheet = _cast_sheet(cast, questions.context_tokens // _CAST_SHARE)
         """Fixed for the whole book, so that services can cache the instructions."""
-        self._added: list[Character] = []
+        self._met_here: list[Character] = []
+        """Newcomers of this chapter. Those of others are not mentioned, so that a question
+        does not depend on which chapters were read before it."""
         system = load_prompt("lines").system.template + self._sheet
         self._budget = share_context(
             questions.context_tokens, system, most_text=_MOST_TEXT, most_answer=_MOST_ANSWER
@@ -70,6 +72,7 @@ class LineReader:
 
         ``tick`` is called before every question, so that the user can watch and stop.
         """
+        self._met_here = []
         storyteller = self.cast.narrator_is or NARRATOR_ID
         guesses = SpeakerRules(Directory.of(self.cast), storyteller=storyteller).attribute(
             chapter, pieces
@@ -118,7 +121,7 @@ class LineReader:
         for group in part:
             shown.append(f"[{group.paragraph}]")
             shown += [_show(chapter, pieces, n) for n in group.numbers]
-        newcomers = "".join(f"\n{_cast_line(character)}" for character in self._added)
+        newcomers = "".join(f"\n{_cast_line(character)}" for character in self._met_here)
         answer = self._questions.ask(
             "lines",
             LineNotes,
@@ -159,7 +162,7 @@ class LineReader:
             if known is None and new.name.lower() != NARRATOR_ID:
                 character = _minor(new, {c.id for c in self.cast.characters})
                 self.cast = self.cast.replace(character)
-                self._added.append(character)
+                self._met_here.append(character)
                 ids[new.name.lower()] = ids[character.id] = character.id
             elif known is not None:
                 ids[new.name.lower()] = known.id

@@ -68,6 +68,10 @@ class Character(Model):
         default_factory=dict, description="The voice this character uses, by engine id"
     )
     phases: tuple[VoicePhase, ...] = ()
+    phases_edited: bool = Field(
+        default=False,
+        description="True once the user changed the stages of life; a new analysis keeps them",
+    )
     reuse_voice: bool = Field(
         default=True,
         description="False means: when this cast is used for another book, keep the "

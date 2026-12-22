@@ -57,10 +57,10 @@ def describe_voices(
     progress: Progress,
 ) -> list[Character]:
     """Turn every entry into a character with as much of a voice as the book supports."""
-    taken: set[str] = {entry.known_id for entry in entries if entry.known_id}
+    taken: set[str] = set()
     people: list[tuple[str, Entry]] = []
     for entry in entries:
-        person_id = entry.known_id or slug(entry.name, taken)
+        person_id = slug(entry.name, taken)
         taken.add(person_id)
         people.append((person_id, entry))
     budget = share_context(
