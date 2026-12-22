@@ -26,7 +26,7 @@ from recitara.tts.languages import language_name, primary
 from recitara.tts.letters import respell_foreign_letters
 from recitara.tts.matching import Candidate, HeardVoice, best_match, singles
 from recitara.tts.residual import pitch_of
-from recitara.tts.text import split_text
+from recitara.tts.text import split_text, with_ending
 
 
 @runtime_checkable
@@ -80,10 +80,12 @@ class Engine(ABC):
         clips = []
         before = self._closings
         with self._turns:
-            for piece in split_text(text, self.info.capabilities.max_chars):
+            pieces = split_text(text, self.info.capabilities.max_chars - 1)
+            for number, piece in enumerate(pieces, start=1):
                 if self._closings != before:
                     raise CancelledByUserError(f"{self.info.name} was stopped.")
-                clips.append(trim_silence(self._speak(piece, request)))
+                line = with_ending(piece, is_last=number == len(pieces))
+                clips.append(trim_silence(self._speak(line, request)))
         if not clips or any(len(clip.samples) == 0 for clip in clips):
             raise SpeechError(f"{self.info.name} produced no sound for: {request.text[:80]!r}")
         return join(clips)

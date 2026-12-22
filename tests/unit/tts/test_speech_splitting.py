@@ -1,6 +1,6 @@
 import pytest
 
-from recitara.tts.text import split_text
+from recitara.tts.text import split_text, with_ending
 
 LONG = (
     "“Do you hear me?” cried the old man; and then, since nobody answered, he went on, "
@@ -37,3 +37,23 @@ def test_prefers_a_clause_to_the_middle_of_one() -> None:
 
 def test_a_single_endless_word_is_cut_rather_than_lost() -> None:
     assert "".join(split_text("a" * 95, 30)) == "a" * 95
+
+
+@pytest.mark.parametrize(
+    ("written", "sent"),
+    [
+        ("BY", "BY."),
+        ("“Stop”", "“Stop”."),
+        ("said he,", "said he,"),
+        ("Stop!", "Stop!"),
+        ("“Is it you?”", "“Is it you?”"),
+        ("He paused —", "He paused —"),
+        ("* * *", "* * *"),
+    ],
+)
+def test_text_that_just_stops_gets_an_ending(written: str, sent: str) -> None:
+    assert with_ending(written) == sent
+
+
+def test_a_piece_that_goes_on_does_not_sound_like_the_end() -> None:
+    assert with_ending("and he went", is_last=False) == "and he went,"
