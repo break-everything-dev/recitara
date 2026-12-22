@@ -74,13 +74,13 @@ def test_a_glide_over_chapters_never_goes_back_and_arrives_on_time() -> None:
 
 
 def test_blends_mix_and_everything_else_switches_half_way() -> None:
-    young = voice("young", blend={"ann": 1.0}, model="small")
-    old = voice("old", blend={"ann": 0.2, "eve": 0.8}, model="large")
+    young = voice("young", blend={"ann": 1.0}, speed=1.2, speaker=4)
+    old = voice("old", blend={"ann": 0.2, "eve": 0.8}, speed=0.8, speaker=9)
     book = cast(phase(0, 0, young), phase(0, 100, old, glide=True))
     early = voice_for(book, "jane", "e", chapter=0, paragraph=25)
     late = voice_for(book, "jane", "e", chapter=0, paragraph=75)
-    assert early.params == {"blend": {"ann": 0.8, "eve": 0.2}, "model": "small"}
-    assert late.params == {"blend": {"ann": 0.4, "eve": 0.6}, "model": "large"}
+    assert early.params == {"blend": {"ann": 0.8, "eve": 0.2}, "speed": 1.1, "speaker": 4}
+    assert late.params == {"blend": {"ann": 0.4, "eve": 0.6}, "speed": 0.9, "speaker": 9}
 
 
 def test_without_glide_the_voice_switches() -> None:

@@ -75,9 +75,10 @@ def _votes_for(gender: Gender, profile: Profile) -> Iterator[tuple[float, str]]:
     first_names = [name.split() for name in profile.names.text.lower().split(", ")]
     if any(part in clues.FIRST_NAMES[gender] for name in first_names for part in name[:2]):
         yield 2, f"the name {profile.names.text.split(', ')[0]}"
-    pronouns = re.compile(rf"\b(?:{clues.GENDER_PRONOUNS[gender]})\b", re.IGNORECASE)
-    if count := sum(len(pronouns.findall(s.text)) for s in profile.statements):
-        yield min(2.0, 0.5 * count), f"‘{pronouns.pattern[5:-3].split('|')[0]}’ in the description"
+    pronouns = clues.GENDER_PRONOUNS[gender]
+    pattern = re.compile(rf"\b(?:{pronouns})\b", re.IGNORECASE)
+    if count := sum(len(pattern.findall(s.text)) for s in profile.statements):
+        yield min(2.0, 0.5 * count), f"‘{pronouns.split('|')[0]}’ in the description"
 
 
 def infer_age(profile: Profile, spread: float) -> Attributed[int]:
@@ -86,13 +87,9 @@ def infer_age(profile: Profile, spread: float) -> Attributed[int]:
     ``spread``, from -1 to 1, keeps people of unknown age from all being equally old.
     """
     for statement in profile.statements:
-        found = clues.EXPLICIT_AGE.search(_in_digits(statement.text))
-        if found:
-            number = next(int(group) for group in found.groups() if group)
-            decade = 5 if found[3] else 0
-            return inferred(
-                number + decade, 0.9, f"Inferred from {statement.quote(found)}.", statement.evidence
-            )
+        if (years := _stated_age(statement)) is not None:
+            reason = f"Inferred from ‘{statement.text[:80]}’ ({statement.origin})."
+            return inferred(years, 0.9, reason, statement.evidence)
     for identity in (True, False):
         for statement in sorted(profile.statements, key=lambda s: "age" not in s.origin):
             if not identity and _RELATIONS.search(statement.origin):
@@ -107,6 +104,20 @@ def infer_age(profile: Profile, spread: float) -> Attributed[int]:
     return inferred(
         round(38 + 12 * spread), 0.2, "The book gives no hint; an adult of no particular age."
     )
+
+
+def _stated_age(statement: Statement) -> int | None:
+    """Return the age if there is a number for it, in digits or in words."""
+    text = _in_digits(statement.text)
+    if "age" in statement.origin and (bare := re.search(r"\b\d{1,2}\b", text)):
+        return int(bare[0])
+    for found in clues.EXPLICIT_AGE.finditer(text):
+        if found["whose"] and found.start() > statement.identity_ends:
+            continue  # 'Mother of Virginia, a girl of fifteen.'
+        if found["decade"]:
+            return int(found["decade"]) + 5
+        return int(found["years"] or found["old"] or found["of"])
+    return None
 
 
 def _first_age(

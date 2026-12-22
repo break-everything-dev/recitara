@@ -51,7 +51,8 @@ def to_words(text: str, *, language: str = "en") -> list[str]:
 
     Used on both sides when a transcript is compared with the page.
     """
-    spoken = to_spoken(text, language=language).lower().replace("æ", "ae").replace("œ", "oe")
+    spoken = to_spoken(text, language=language).lower()
+    spoken = spoken.replace("æ", "ae").replace("œ", "oe")
     plain = "".join(
         letter
         for letter in unicodedata.normalize("NFKD", spoken)

@@ -131,11 +131,14 @@ FIRST_NAMES = {
 }
 
 EXPLICIT_AGE = re.compile(
-    r"\b(?:aged?|age of|(?:girl|boy|child|lad|man|woman|lady|youth|person) of|about|is|nearly|only)"
-    r"\s+(?:about\s+)?(\d{1,2})\b(?!\s*(?:miles|pounds|per|%|o'clock|feet))"
-    r"|\b(\d{1,2})[\s-]years?[\s-]old\b|\bin (?:his|her|their) (\d0)s\b",
+    r"\b(?:aged?|age of|about|is|nearly|only)\s+(?:about\s+)?(?P<years>\d{1,2})\b"
+    r"(?!\s*(?:miles|pounds|per|%|o'clock|feet))"
+    r"|\b(?P<old>\d{1,2})[\s-]years?[\s-]old\b"
+    r"|\bin (?:his|her|their) (?:(?:early|mid|late)[\s-])?(?P<decade>\d0)s\b"
+    r"|\b(?P<whose>girl|boy|child|lad|man|woman|lady|youth|person) of (?:about )?(?P<of>\d{1,2})\b",
     re.IGNORECASE,
 )
+"""``whose`` is set if the age belongs to a noun that may be somebody else: 'a girl of 15'."""
 
 AGES = (
     # The first match wins, so the more specific come first.

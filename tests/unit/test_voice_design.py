@@ -76,6 +76,8 @@ def test_what_the_book_or_the_user_says_is_never_touched() -> None:
         ("Tiny Tim", "A small boy with a crutch.", Gender.MALE, (6, 12)),
         ("Mr. Otis", "The American Minister, father of the twins.", Gender.MALE, (40, 60)),
         ("Mrs. Otis", "A handsome, middle-aged woman.", Gender.FEMALE, (42, 55)),
+        ("Lucretia", "Mother of Virginia, a girl of fifteen.", Gender.FEMALE, (35, 50)),
+        ("Mr. Hiram", "The American Minister, about sixty-two.", Gender.MALE, (62, 62)),
         ("Old Joe", "", Gender.MALE, (65, 80)),
         ("Miss Stilton", "", Gender.FEMALE, (18, 35)),
         ("The Duke of Cheshire", "A young suitor of Virginia.", Gender.MALE, (18, 27)),
@@ -89,6 +91,10 @@ def test_works_out_who_is_speaking(
     design = design_of(name, summary)
     assert design.gender.value is gender
     assert ages[0] <= design.age.value <= ages[1]
+
+
+def test_a_stated_age_is_taken_at_its_word() -> None:
+    assert design_of("Virginia", "", trait("age", "fifteen")).age.value == 15
 
 
 def test_other_people_in_the_summary_do_not_colour_the_voice() -> None:

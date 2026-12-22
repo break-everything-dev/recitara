@@ -17,7 +17,7 @@ _NOUNS = {
     18: ("teenager", "teenage girl", "teenage boy"),
     200: ("person", "woman", "man"),
 }
-_AGES = ((30, "young"), (45, ""), (60, "middle-aged"), (76, "elderly"), (200, "very old"))
+_AGES = ((30, "young"), (45, ""), (65, "middle-aged"), (78, "elderly"), (200, "very old"))
 _ACCENTS = {
     "en-GB": "British",
     "en-US": "American",

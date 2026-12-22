@@ -15,8 +15,9 @@ from recitara.domain.voice import EngineVoice, VoiceShaping
 def between(first: EngineVoice, second: EngineVoice, share: float) -> EngineVoice:
     """Return the voice ``share`` of the way from ``first`` (0) to ``second`` (1).
 
-    Pitch, tempo and other shaping move steadily. So does a blend of base voices. Whatever
-    cannot be mixed, such as a cloned recording, changes over at the midpoint.
+    Pitch, tempo and other shaping move steadily. So do a blend of base voices and any other
+    parameter that is a fraction, such as a speed. What cannot be mixed, such as a cloned
+    recording or the number of a speaker, changes over at the midpoint.
     """
     if share <= 0 or first == second:
         return first
@@ -24,6 +25,10 @@ def between(first: EngineVoice, second: EngineVoice, share: float) -> EngineVoic
         return second
     nearer = first if share < 0.5 else second
     params = dict(nearer.params)
+    for name, value in first.params.items():
+        goal = second.params.get(name)
+        if isinstance(value, float) and isinstance(goal, float):
+            params[name] = round((1 - share) * value + share * goal, 4)
     if (one := blend_of(first)) and (other := blend_of(second)):
         params["blend"] = mix(one, other, share)
     shaping = VoiceShaping(
