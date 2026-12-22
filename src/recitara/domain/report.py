@@ -62,6 +62,7 @@ class ClipReport(Model):
     segment_ids: tuple[str, ...]
     speaker: str
     expected: str
+    accepted: bool = Field(default=False, description="Somebody listened and found it fine")
     start_s: float = Field(default=0.0, description="Position in the finished chapter")
     duration_s: float = 0.0
     attempts: int = 1
@@ -71,7 +72,6 @@ class ClipReport(Model):
     )
     audibility: AudibilityCheck
     transcript: TranscriptCheck
-    accepted: bool = Field(default=False, description="Somebody listened and found it fine")
 
     @property
     def verdict(self) -> Verdict:
