@@ -20,8 +20,6 @@ _SOUNDS = tuple(
         (r"eau", "o"),
         (r"^(?:ew|eu)", "yu"),
         (r"ew", "u"),
-        # To British ears 'error' and 'era' end alike.
-        (r"(?<=\w\w)(?:[eoau]r|re|a)$", "a"),
         (r"ough", "o"),
         (r"igh", "i"),
         (r"gh(?=t|$|n)", ""),
@@ -88,9 +86,15 @@ _INFLECTED = 0.8
 """'Eye' for 'eyes' is the commonest slip of all, so it counts as the same word."""
 
 
-@lru_cache(maxsize=8192)
-def sounds(word: str) -> str:
+_SCHWA = re.compile(r"(?<=\w\w)(?:[eoau]r|re|a)$")
+"""To British ears 'error' and 'era' end alike."""
+
+
+@lru_cache(maxsize=16384)
+def sounds(word: str, *, british: bool = False) -> str:
     """Return the rough sounds of a lower-case word, or of several written together."""
+    if british:
+        word = _SCHWA.sub("a", word)
     for pattern, sound in _SOUNDS:
         word = pattern.sub(sound, word)
     return word
@@ -104,7 +108,14 @@ def similarity(one: str, other: str) -> float:
     short, long = sorted((one, other), key=len)
     if len(short) > 2 and long.startswith(short) and long[len(short) :] in _ENDINGS:
         return _INFLECTED
-    a, b = (sounds(_LETTER_NAMES.get(word, word)) for word in (one, other))
+    one, other = (_LETTER_NAMES.get(word, word) for word in (one, other))
+    return max(
+        _likeness(sounds(one, british=british), sounds(other, british=british))
+        for british in (False, True)
+    )
+
+
+def _likeness(a: str, b: str) -> float:
     longest = max(_length(a), _length(b))
     return max(0.0, 1.0 - _distance(a, b) / longest) if longest else 0.0
 

@@ -45,6 +45,15 @@ class Listening:
         """The transcript."""
         return " ".join(word.text for word in self.words)
 
+    @property
+    def confidence(self) -> dict[str, float]:
+        """How sure the recogniser was of each comparable word, at its least sure."""
+        sure: dict[str, float] = {}
+        for heard in self.words:
+            for word in to_words(heard.text):
+                sure[word] = min(heard.confidence, sure.get(word, 1.0))
+        return sure
+
     def without_last(self, count: int) -> "Listening":
         """Return the same without the words that make up the last ``count`` comparable ones."""
         words = list(self.words)

@@ -50,6 +50,9 @@ that would have let the wrong word pass as well.
 Over 28 Gutenberg novels it raises one alarm, on leftover markup. With the rules as they were
 before, it finds exactly the words they got wrong.
 
+5. **Doubt.** What is left are remarks (`WARN`). A remark is dropped if the recogniser itself did
+   not believe the odd words (confidence below 0.5), unless it understood nothing of the line.
+
 ## Why the small model
 
 `auto` means `base.en`, on every machine. The bigger `small.en` transcribes better and checks
@@ -68,6 +71,12 @@ The same 93 faithful and 149 damaged clips, judged by the same rules:
 Speed is processing time divided by the length of the audio, on two CPU cores shared with other
 work. An hour of audio takes about eight minutes to check with `base.en`.
 
+**A second opinion from `small.en`** on every doubtful line was tried and not adopted. On 410
+lines of real productions it would have silenced 6 of 23 remaining alarms, all in long lines, and
+only if it may not judge missing or extra words; it hid two more of the 36 dropped words, needs
+0.5 GB of memory more and three seconds for each question. For one-word lines, where most alarms
+are, it hears no better.
+
 ## How well it works
 
 Measured on clips of *The Canterville Ghost*: 175 different lines, read by Kokoro and Piper in
@@ -76,27 +85,31 @@ Measured on clips of *The Canterville Ghost*: 175 different lines, read by Kokor
 
 | Clips | Number | FAIL | WARN | PASS |
 |---|---|---|---|---|
-| **faithful** | 175 | 1 | 11 | 163 |
-| **faithful, processed** | 84 | 0 | 4 | 80 |
+| **faithful** | 175 | 1 | 8 | 166 |
+| **faithful, processed** | 84 | 0 | 2 | 82 |
 | phrase of 2, 3 or 5 words dropped | 57 | 57 | 0 | 0 |
 | ending cut, from one word up | 43 | 43 | 0 | 0 |
 | phrase of 4 words repeated | 30 | 28 | 0 | 2 |
 | whole line repeated | 32 | 32 | 0 | 0 |
-| one word replaced | 54 | 52 | 2 | 0 |
+| one word replaced | 54 | 51 | 3 | 0 |
 | garbled in the middle | 18 | 18 | 0 | 0 |
 | babble or other speech at the end | 36 | 36 | 0 | 0 |
 | another text | 25 | 25 | 0 | 0 |
 | silent, noise only, long gap, clipped | 76 | 76 | 0 | 0 |
-| one word dropped in the middle | 36 | 23 | 8 | 5 |
+| one word dropped in the middle | 36 | 23 | 6 | 7 |
 
-So 0.4 % of good clips are rejected (and simply recorded again), and 98.9 % of gross faults are.
-**The weak spot is a single word missing from the middle of a sentence**: one in seven slips
+So 0.4 % of good clips are rejected (and simply recorded again), and 98.7 % of gross faults are.
+**The weak spot is a single word missing from the middle of a sentence**: one in five slips
 through, because the recogniser fills it in.
 
 These figures flatter a little, because the rules were tuned on two thirds of the clips. The
 last third was scored once before anything else was changed: 1 of 78 faithful clips rejected,
 95 of 99 gross faults rejected and 2 more flagged, and of 12 single dropped words 6 rejected
-and 3 flagged. Two small corrections followed from it.
+and 3 flagged. The corrections since then were checked against all clips.
+
+In real productions (410 lines, Piper and Kokoro, many of them two-word tags such as "asked Nell")
+the share of lines somebody is asked to listen to fell from 9.5 % to 5.6 % with rule 5 and better
+phonetics. Of lines with up to three words it is 14 %: short clips are simply hard to understand.
 
 Not covered: recordings after heavy voice shaping, real whispering, other languages than English
 (the phonetic rules and the list of unstressed words are English), and running on a GPU.

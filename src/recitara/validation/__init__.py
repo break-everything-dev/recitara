@@ -1,5 +1,7 @@
 """Checks the audio against the text."""
 
+from functools import partial
+
 from recitara.domain.clip import AudioClip
 from recitara.domain.report import (
     ClipReport,
@@ -66,11 +68,12 @@ def _check_words(
     clip: AudioClip, spoken: str, recogniser: Recogniser, min_match: float, language: str
 ) -> TranscriptCheck:
     heard = listen(clip, recogniser.transcribe(clip, language=language))
-    check = check_transcript(spoken, heard.text, min_match=min_match, language=language)
+    compare = partial(check_transcript, spoken, min_match=min_match, language=language)
+    check = compare(heard.text, confidence=heard.confidence)
     surplus = _words_after_the_end(check, len(to_words(spoken, language=language)))
     if surplus and heard.is_impossibly_fast(surplus):
         heard = heard.without_last(surplus)
-        check = check_transcript(spoken, heard.text, min_match=min_match, language=language)
+        check = compare(heard.text, confidence=heard.confidence)
     index = heard.hidden_speech()
     if index is None:
         return check
