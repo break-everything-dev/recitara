@@ -11,7 +11,7 @@ lists them, `recitara engines install <id>` sets one up.
 | An ordinary computer | `kokoro` | The default. Warm, accurate, and a large cast by blending |
 | An old or weak computer, or a quick draft | `piper` | 15 times faster than listening, hundreds of speakers |
 | A recent graphics card | `qwen3` | Makes a voice to measure from each character's description |
-| The best result, and you will pay for it | `elevenlabs` | Acts: whispers, sobs, laughs. We have not been able to try it |
+| The most expressive reading, and you will pay for it | `elevenlabs` | Whispers, sobs and laughs on direction. Recommended by reputation: we could not try it |
 | Something else you already run | `openai-compatible` | Any server with OpenAI's speech API |
 | Nothing else works | `espeak` | Speaks on everything, sounds like it |
 
@@ -33,9 +33,9 @@ needs of `qwen3` and `chatterbox` are estimates.
 | `piper` Piper | GPL-3.0, voices CC BY 4.0. Check first: the American model started from one trained on research-only recordings | 0.2 GB disk, 0.4 GB memory | 0.07 | Huge cast, very fast. Flatter: its pitch moves half as much as Kokoro's | yes |
 | `qwen3` Qwen3-TTS 0.6B and 1.7B | Apache-2.0. Yes | a graphics card is advised, large download | 7 without a graphics card | Invents a voice from a description and keeps to it | yes, on a CPU only |
 | `pocket` Pocket TTS | MIT, model CC BY 4.0. Yes, crediting Kyutai | 1.3 GB disk | 0.5 | Natural and a little spontaneous. 19 voices, one speed | yes |
-| `chatterbox` Chatterbox Turbo | MIT, reference voices CC BY 4.0. Yes | 4 GB graphics memory, 5 GB disk | 10 without a graphics card | Laughs, sighs, gasps, whispers. Abandoned by its makers, watermarked | yes, on a CPU only |
+| `chatterbox` Chatterbox Turbo | MIT, reference voices CC BY 4.0. Yes | 4 GB graphics memory, 5 GB disk | 10 without a graphics card | Really laughs, sighs, gasps and whispers, but does not shout. Abandoned by its makers, watermarked | yes, on a CPU only |
 | **Remote** | | | | | |
-| `elevenlabs` ElevenLabs v4 | Commercial. Yes on paid plans, no on the free one | key | network | The best acting there is | no |
+| `elevenlabs` ElevenLabs v4 | Commercial. Yes on paid plans, no on the free one | key | network | Voices that act on direction, and thousands of them | no |
 | `gemini` Gemini 3.8 Flash TTS | Commercial. Google claims no rights; check its terms | key | network | 30 voices that take direction | no |
 | `openai` gpt-audio-1.5 | Commercial. Yes, and listeners must be told that it is AI | key | network | 10 voices that take direction | no |
 | `openai-compatible` | Depends on the server | an address | depends | Doorway to anything else | no |
@@ -66,13 +66,17 @@ Things to know before you choose:
 
 Every engine that comes with ready-made voices describes them on `VoiceCard`s. Casting
 (`tts/matching.py`) scores each card against the character's `VoiceDesign`: gender first,
-then age, accent, pitch, timbre and quality, with a penalty for sounding like someone who
+then accent, age, pitch, timbre and quality, with a penalty for sounding like someone who
 is already in the cast. What the best voice still lacks is written into `VoiceShaping`
 (`tts/residual.py`) and done by signal processing afterwards. This is kept small, because a
 voice that has been moved far sounds processed.
 
 - **Kokoro** voices are vectors, so two can be mixed: `{"blend": {"bm_george": 0.7,
-  "bm_lewis": 0.3}, "speed": 0.95}`. Mixes stay within one accent and one gender.
+  "bm_lewis": 0.3}, "speed": 0.95}`. Mixes stay within one accent and one gender. For
+  eight characters of a test cast, a speaker-recognition model rated two lines of one
+  character 0.84 alike on average, and lines of different characters 0.68 at most and
+  mostly below 0.3. The most alike share a base voice: there are only four British men to
+  mix.
 - **Children** up to 13 are played by women, boys too, as in animation films. Pitch and
   size of the voice are then moved towards published averages for that age.
 - **Old people** get the oldest voice there is, plus some unsteadiness and, unless the
@@ -85,7 +89,7 @@ The numbers on the cards of Kokoro, Piper and Pocket are measured, not guessed:
 `scripts/measure_voices.py` lets every voice read the same passage and notes pitch, pace,
 brightness, clarity and intelligibility; `scripts/build_voice_tables.py` adds what the
 corpora say about their speakers and keeps those that pass. Of Piper's 1013 speakers, 248 are
-offered: 108 of VCTK and the best 140 of a spread sample of 226 from LibriTTS. Ages are
+offered: 108 of VCTK and the best 140 of a spread sample of 235 from LibriTTS. Ages are
 known for VCTK only, whose speakers are 18 to 38. All others are guesses and tagged
 `age guessed` on the card, so an elderly character may get a voice that merely sounds rough
 and slow.

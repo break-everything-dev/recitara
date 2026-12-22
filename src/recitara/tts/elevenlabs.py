@@ -1,4 +1,4 @@
-"""ElevenLabs: the most convincing performances money can buy.
+"""ElevenLabs: voice acting as a service.
 
 Models from version 3 on act out tags in square brackets. Older models read such tags
 aloud, so they only ever get the plain text.
@@ -60,7 +60,7 @@ class ElevenLabsEngine(CastFromCards):
         id="elevenlabs",
         name="ElevenLabs",
         tier=EngineTier.REMOTE,
-        summary="The most expressive acting available: whispers, sobs, laughter, accents.",
+        summary="Voices that act: they whisper, sob, laugh and change mood on direction.",
         licence="Commercial API. You may sell the audio on a paid plan, not on the free one.",
         homepage="https://elevenlabs.io/docs/overview/models",
         capabilities=EngineCapabilities(
@@ -71,7 +71,7 @@ class ElevenLabsEngine(CastFromCards):
             max_chars=1500,
             parallel_requests=2,
         ),
-        recommended_for="The best possible result, if you are willing to pay for it.",
+        recommended_for="The most expressive reading by reputation, if you are willing to pay.",
     )
 
     def status(self) -> EngineStatus:

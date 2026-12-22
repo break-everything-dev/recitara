@@ -51,10 +51,15 @@ class ChatterboxEngine(CastFromCards, IsolatedEngine):
         licence="MIT; reference recordings CC BY 4.0 (VCTK). Finished audio may be sold.",
         homepage="https://github.com/resemble-ai/chatterbox",
         capabilities=EngineCapabilities(
-            voice_cloning=True, emotion=True, vocalisations=True, max_chars=300
+            voice_cloning=True,
+            emotion=True,
+            loudness=True,  # it really whispers, but does not shout
+            vocalisations=True,
+            max_chars=300,
         ),
         needs_gpu=True,
         download_mb=4500,
+        tested=True,
         recommended_for="Dramatic books on a graphics card with 4 GB of memory or more.",
     )
     # Its watermarking package needs pkg_resources, which newer setuptools no longer have.
