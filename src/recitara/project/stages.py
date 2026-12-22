@@ -20,9 +20,6 @@ from recitara.domain.script import ChapterScript
 from recitara.domain.settings import CastMode, OutputSettings, ProductionSettings
 from recitara.domain.voice import EngineVoice
 from recitara.project.manifest import Manifest, RenderRecord, Stages, StageState
-from recitara.render import SOUND_VERSION
-from recitara.speechtext.pronunciation import respell
-from recitara.speechtext.typography import tidy
 
 if TYPE_CHECKING:
     from recitara.project.folder import Project
@@ -187,38 +184,8 @@ def render_fingerprint(
             "cast": [_audible(c, manifest.engine) for c in cast.characters if c.id in speakers],
             "settings": _audible_settings(settings),
             "engine": manifest.engine,
-            "pronunciations": _pronunciations_in(chapter, manifest),
-            "sound": SOUND_VERSION,
+            "pronunciations": dict(manifest.pronunciations),
         }
-    )
-
-
-def _pronunciations_in(chapter: Chapter, manifest: Manifest) -> dict[str, JsonValue]:
-    """Return the user's pronunciations that change how this chapter is read."""
-    if not manifest.pronunciations:
-        return {}
-    text = tidy(chapter.text)
-    lowered = text.lower()
-    return {
-        written: said
-        for written, said in manifest.pronunciations.items()
-        # The first test is quick and rules out nearly all of them.
-        if written.lower() in lowered and respell(text, {written: said}) != text
-    }
-
-
-def speech_fingerprint(
-    chapter: Chapter, script: ChapterScript, cast: Cast, manifest: Manifest
-) -> str:
-    """Digest only what shapes the voices: no sounds, no pauses, no mastering."""
-    usual = ProductionSettings()
-    around = {"soundscape": usual.soundscape, "pauses": usual.pauses, "output": usual.output}
-    settings = manifest.settings.model_copy(update=around)
-    return render_fingerprint(
-        chapter,
-        script.model_copy(update={"scenes": (), "cues": ()}),
-        cast,
-        manifest.model_copy(update={"settings": settings}),
     )
 
 
@@ -242,6 +209,21 @@ def _audible_settings(settings: ProductionSettings) -> JsonValue:
     mastering = {"sample_rate", "loudness_lufs", "peak_dbtp"}
     data["output"] = settings.output.model_dump(mode="json", include=mastering)
     return data
+
+
+def speech_fingerprint(
+    chapter: Chapter, script: ChapterScript, cast: Cast, manifest: Manifest
+) -> str:
+    """Digest only what shapes the voices: no sounds, no pauses, no mastering."""
+    usual = ProductionSettings()
+    around = {"soundscape": usual.soundscape, "pauses": usual.pauses, "output": usual.output}
+    settings = manifest.settings.model_copy(update=around)
+    return render_fingerprint(
+        chapter,
+        script.model_copy(update={"scenes": (), "cues": ()}),
+        cast,
+        manifest.model_copy(update={"settings": settings}),
+    )
 
 
 def export_fingerprint(
