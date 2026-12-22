@@ -14,6 +14,8 @@ from recitara.domain.voice import Gender, Timbre, VoiceCard, VoiceDesign, VoiceS
 _ADULT_HZ = {Gender.FEMALE: 200.0, Gender.MALE: 116.0, Gender.NEUTRAL: 158.0}
 _CHILD_HZ = 270.0
 """An eight-year-old reading aloud; boys and girls hardly differ."""
+_AGEING_ST = {Gender.FEMALE: -0.6, Gender.MALE: 0.5, Gender.NEUTRAL: 0.0}
+"""Change of pitch in semitones for every ten years beyond 55."""
 _PITCH_RANGE_ST = 4.0
 """What pitch = 1 means: the high end for people of the same age and gender."""
 
@@ -26,7 +28,9 @@ _TRACT_CM = {
 }
 _MAX_SIZE_ST = 3.0
 
-_IGNORE_ST = 0.75
+_TOLERANCE_ST = 2.0
+"""People of one age and gender differ by more than this, so an unshifted voice that is this
+close is right as it is, and sounds better. Only what exceeds it is corrected."""
 _MAX_SHIFT_ST = 2.5
 _MAX_CHILD_SHIFT_ST = 4.5
 _ADULT_AGE = 18
@@ -39,19 +43,26 @@ def semitones(target_hz: float, from_hz: float) -> float:
 
 
 def target_pitch_hz(design: VoiceDesign) -> float:
-    """Typical median pitch of a reader of this age and gender, moved by ``pitch``."""
-    age = design.age.value
-    adult = _ADULT_HZ[design.gender.value]
+    """The median pitch this character should have."""
+    typical = typical_pitch_hz(design.gender.value, design.age.value)
+    return float(typical * 2 ** (design.pitch.value * _PITCH_RANGE_ST / 12))
+
+
+def pitch_of(card: VoiceCard) -> float:
+    """The measured pitch of a voice or, failing that, what is usual for such a person."""
+    return card.pitch_hz or typical_pitch_hz(card.gender, card.age)
+
+
+def typical_pitch_hz(gender: Gender, age: int) -> float:
+    """Median pitch of an ordinary reader of this gender and age."""
+    adult = _ADULT_HZ[gender]
     if age < _ADULT_AGE:
         # Falls slowly until puberty, then fast, and much further for boys.
-        youth = 1.0 if age <= 8 else max(0.0, (_ADULT_AGE - age) / (_ADULT_AGE - 8)) ** 0.7
-        base = adult * (_CHILD_HZ / adult) ** youth
-    else:
-        # Men's voices rise a little in old age, women's fall.
-        decades = max(0.0, (min(age, 90) - 55) / 10)
-        drift = {Gender.MALE: 0.5, Gender.FEMALE: -0.6, Gender.NEUTRAL: 0.0}[design.gender.value]
-        base = adult * 2 ** (drift * decades / 12)
-    return float(base * 2 ** (design.pitch.value * _PITCH_RANGE_ST / 12))
+        youth = 1.0 if age <= 8 else ((_ADULT_AGE - age) / (_ADULT_AGE - 8)) ** 0.7
+        return float(adult * (_CHILD_HZ / adult) ** youth)
+    # Men's voices rise a little in old age, women's fall.
+    decades = max(0.0, (min(age, 90) - 55) / 10)
+    return float(adult * 2 ** (_AGEING_ST[gender] * decades / 12))
 
 
 def shaping_for(
@@ -75,14 +86,12 @@ def shaping_for(
 
 
 def _pitch_shift(design: VoiceDesign, card: VoiceCard) -> float:
-    if card.pitch_hz is None:
-        return 0.0
-    gap = semitones(target_pitch_hz(design), card.pitch_hz)
-    if abs(gap) < _IGNORE_ST:
-        return 0.0
-    child = design.age.value < _ADULT_AGE <= card.age
-    limit = _MAX_CHILD_SHIFT_ST if child else _MAX_SHIFT_ST
-    return max(-_MAX_SHIFT_ST, min(limit, gap))
+    gap = semitones(target_pitch_hz(design), pitch_of(card))
+    if design.age.value < _ADULT_AGE <= card.age:
+        # A grown-up playing a child has to get all the way there.
+        return max(-_MAX_SHIFT_ST, min(_MAX_CHILD_SHIFT_ST, gap))
+    excess = max(0.0, abs(gap) - _TOLERANCE_ST)
+    return math.copysign(min(_MAX_SHIFT_ST, excess), gap)
 
 
 def _formant_shift(design: VoiceDesign, card: VoiceCard, wanted: set[Timbre]) -> float:

@@ -18,6 +18,7 @@ from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
 from recitara.ports import EngineUnavailableError, Progress, SpeechRequest
 from recitara.tts.clips import SpeechError, join, trim_silence
 from recitara.tts.matching import Candidate, HeardVoice, best_match, singles
+from recitara.tts.residual import pitch_of
 from recitara.tts.text import split_text
 
 
@@ -109,11 +110,10 @@ class CastFromCards(Engine):
 
     def _heard(self, voice: EngineVoice) -> HeardVoice:
         parts = self._parts(voice)
-        pitches = {card.id: card.pitch_hz for card in self.voices()}
-        known = [(share, pitches.get(name)) for name, share in parts.items()]
-        if any(pitch is None for _, pitch in known):
+        pitches = {card.id: pitch_of(card) for card in self.voices() if card.id in parts}
+        if set(pitches) != set(parts):  # a voice that has since been withdrawn
             return HeardVoice(parts)
-        average = sum(share * (pitch or 0.0) for share, pitch in known)
+        average = sum(share * pitches[name] for name, share in parts.items())
         return HeardVoice(parts, average * 2 ** (voice.shaping.pitch_semitones / 12))
 
 

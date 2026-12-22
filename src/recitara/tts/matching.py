@@ -11,20 +11,22 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from recitara.domain.voice import Gender, Timbre, VoiceCard, VoiceDesign
-from recitara.tts.residual import semitones, target_pitch_hz
+from recitara.tts.residual import pitch_of, semitones, target_pitch_hz
 
 _WRONG_GENDER = 12.0
 _WRONG_GENDER_CHILD = 1.0
 _VOICE_BREAKS = 13
 """Up to this age boys sound like girls, so a woman makes a better boy than a man does."""
 _AGE_PER_DECADE = 1.0
-_WRONG_REGION = 1.6
+_WRONG_REGION = 3.0
 _WRONG_LOCALITY = 0.8
 """A Scottish voice for somebody who is merely British, or the other way round."""
 _WRONG_LANGUAGE = 6.0
 _PITCH_PER_SEMITONE = 0.35
 _MISSING_TIMBRE = 0.8
 _OPPOSITE_TIMBRE = 1.2
+_UNASKED_TIMBRE = 1.2
+"""For a whisperer or a croaker who was not called for."""
 _POOR_QUALITY = 5.0
 _ALREADY_HEARD = 7.0
 _LUCK = 0.25
@@ -37,6 +39,14 @@ _OPPOSITES = {
     Timbre.BOOMING: Timbre.THIN,
     Timbre.SOFT: Timbre.SHRILL,
     Timbre.CRISP: Timbre.BREATHY,
+}
+_MARKED = {
+    Timbre.BREATHY,
+    Timbre.GRAVELLY,
+    Timbre.CREAKY,
+    Timbre.NASAL,
+    Timbre.SHRILL,
+    Timbre.HOLLOW,
 }
 _CLASHES = {frozenset(pair) for pair in _OPPOSITES.items()}
 
@@ -86,7 +96,7 @@ def best_match(
 
 def misfit(design: VoiceDesign, card: VoiceCard) -> float:
     """How far a voice is from the design. Zero is perfect; about 10 is another person."""
-    pitch_gap = abs(semitones(target_pitch_hz(design), card.pitch_hz)) if card.pitch_hz else 2.0
+    pitch_gap = abs(semitones(target_pitch_hz(design), pitch_of(card)))
     return (
         _gender_gap(design, card.gender)
         + _AGE_PER_DECADE * min(abs(design.age.value - card.age) / 10, 5.0)
@@ -109,9 +119,11 @@ def crowding(option: Candidate, heard: Iterable[HeardVoice]) -> float:
 
 def _nearness(option: Candidate, other: HeardVoice) -> float:
     shared = sum(min(share, other.parts.get(voice, 0.0)) for voice, share in option.parts.items())
-    if option.card.pitch_hz is None or other.pitch_hz is None:
-        return shared
-    return shared * math.exp(-abs(semitones(option.card.pitch_hz, other.pitch_hz)) / 6)
+    # Half of a voice in the mix is far less than half as recognisable as the whole.
+    likeness = math.pow(shared, 1.5)
+    if other.pitch_hz is None:
+        return likeness
+    return likeness * math.exp(-abs(semitones(pitch_of(option.card), other.pitch_hz)) / 6)
 
 
 def _gender_gap(design: VoiceDesign, offered: Gender) -> float:
@@ -140,8 +152,7 @@ def _read_accent(accent: str) -> tuple[list[str], str]:
 
 
 def _timbre_gap(wanted: tuple[Timbre, ...], offered: tuple[Timbre, ...]) -> float:
-    if not wanted:
-        return 0.0
-    missing = sum(timbre not in offered for timbre in wanted) / len(wanted)
+    missing = sum(timbre not in offered for timbre in wanted) / max(1, len(wanted))
     clashes = sum(frozenset((a, b)) in _CLASHES for a in wanted for b in offered)
-    return _MISSING_TIMBRE * missing + _OPPOSITE_TIMBRE * clashes
+    unasked = bool(_MARKED & set(offered) - set(wanted))
+    return _MISSING_TIMBRE * missing + _OPPOSITE_TIMBRE * clashes + _UNASKED_TIMBRE * unasked
