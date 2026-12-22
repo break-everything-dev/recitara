@@ -41,6 +41,7 @@ class PicoEngine(CastFromCards):
             pace=True, deterministic=True, max_chars=2000, parallel_requests=2
         ),
         download_mb=5,
+        realtime_factor=0.01,
         tested=True,
         recommended_for="Single-reader productions on the weakest computers.",
     )

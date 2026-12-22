@@ -34,6 +34,10 @@ def verdict(expected: str, heard: str) -> Verdict:
             "he had cheated Charles James Fox out of £50,000 at Crockford's",
             "He had cheated Charles James Fox out of 50,000 pounds at Cockfords.",
         ),
+        (  # Words that sound the same
+            "Have you no place where you can sleep, whom Mrs. Otis would not know?",
+            "Have you know place where you can sleep, who Mrs. Otis would not no?",
+        ),
         (  # Words joined and split
             "for ever half way down-stairs some one saw to-day's grey colour",
             "Forever halfway downstairs someone saw today's gray color.",

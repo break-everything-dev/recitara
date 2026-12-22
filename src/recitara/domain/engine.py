@@ -46,6 +46,11 @@ class EngineInfo(Model):
     capabilities: EngineCapabilities
     needs_gpu: bool = False
     download_mb: int = 0
+    realtime_factor: float | None = Field(
+        default=None,
+        description="Computing time divided by playing time on two processor cores; "
+        "empty if it was not measured",
+    )
     tested: bool = Field(default=False, description="True only if we rendered and reviewed it")
     recommended_for: str = ""
 

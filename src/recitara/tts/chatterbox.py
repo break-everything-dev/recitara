@@ -59,6 +59,7 @@ class ChatterboxEngine(CastFromCards, IsolatedEngine):
         ),
         needs_gpu=True,
         download_mb=4500,
+        realtime_factor=10,
         tested=True,
         recommended_for="Dramatic books on a graphics card with 4 GB of memory or more.",
     )
