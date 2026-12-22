@@ -36,6 +36,11 @@ class Segment(Model):
     speaker_basis: Basis = Basis.DEFAULT
     speaker_confidence: float = Field(default=1.0, ge=0, le=1)
     delivery: Delivery = Delivery()
+    take: int = Field(
+        default=0,
+        ge=0,
+        description="Raise it to have the line recorded afresh, when it is right but not good",
+    )
 
 
 class Room(StrEnum):

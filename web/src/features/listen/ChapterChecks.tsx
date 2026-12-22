@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mic } from "lucide-react";
 import { Link } from "wouter";
 
+import { api, at } from "@/api/client";
 import { startJob } from "@/api/jobs";
-import type { ChapterReport, Character, ClipReport } from "@/api/types";
+import type { ChapterReport, Character, ClipReport, Segment } from "@/api/types";
 import { Button } from "@/components/Button";
 import { count, formatClock } from "@/model/format";
 import { isActive } from "@/model/jobProgress";
@@ -76,11 +77,37 @@ function Finding({ clip, chapter, speaker, onPlay }: FindingProps) {
         <Button size="small" look="go" onClick={onPlay}>
           Hear it
         </Button>
+        <RecordLineAgain chapter={chapter} line={clip.segment_ids[0]} />
         <Link href={`/books/${id}/script/${chapter + 1}?line=${clip.segment_ids[0] ?? ""}`}>
           Change how it is said
         </Link>
       </div>
     </li>
+  );
+}
+
+/** Has one line spoken afresh. The rest of the chapter is put together from what is there. */
+function RecordLineAgain({ chapter, line }: { chapter: number; line: string | undefined }) {
+  const { id, job } = useBook();
+  const client = useQueryClient();
+  const again = useMutation({
+    mutationFn: async () => {
+      await api.post<Segment>(at`/projects/${id}/script/${chapter}/segments/${line ?? ""}/retake`);
+      await startJob(client, id, "render", { chapters: [chapter] });
+    },
+    onSuccess: () => notify("Recording this line again. You can go on listening."),
+    onError: notifyProblem,
+  });
+  if (!line) return null;
+  return (
+    <Button
+      size="small"
+      busy={again.isPending}
+      disabled={job !== null && isActive(job)}
+      onClick={() => again.mutate()}
+    >
+      Record it again
+    </Button>
   );
 }
 

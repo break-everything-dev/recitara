@@ -565,6 +565,26 @@ export interface paths {
         patch: operations["update_segment"];
         trace?: never;
     };
+    "/api/projects/{project_id}/script/{n}/segments/{segment}/retake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retake Segment
+         * @description Mark a line to be recorded afresh. Rendering the chapter then records only that line.
+         */
+        post: operations["retake_segment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/script/{n}/segments/{segment}/preview": {
         parameters: {
             query?: never;
@@ -2508,6 +2528,12 @@ export interface components {
              *     }
              */
             delivery: components["schemas"]["Delivery"];
+            /**
+             * Take
+             * @description Raise it to have the line recorded afresh, when it is right but not good
+             * @default 0
+             */
+            take: number;
         };
         /**
          * SegmentKind
@@ -4072,6 +4098,40 @@ export interface operations {
                 "application/json": components["schemas"]["SegmentPatch"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    retake_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                /** @description The chapter's `index`, counting from 0 */
+                n: number;
+                segment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

@@ -104,6 +104,7 @@ from `/openapi.json`. Errors are `{"detail": "a sentence for the user"}`.
 | `POST /api/projects/{id}/cast/import` | multipart; returns the merge report |
 | `GET /api/projects/{id}/script/{n}`, `PUT …/script/{n}` | `ChapterScript` |
 | `PATCH /api/projects/{id}/script/{n}/segments/{segment}` | `{speaker?, delivery?}` |
+| `POST /api/projects/{id}/script/{n}/segments/{segment}/retake` | record this line afresh at the next render |
 | `POST /api/projects/{id}/script/{n}/segments/{segment}/preview` | returns `audio/wav` |
 | `POST /api/projects/{id}/render` | `{chapters?, force?}`; returns a job |
 | `GET /api/projects/{id}/reports/{n}` | `ChapterReport` |

@@ -37,6 +37,14 @@ def update_segment(
     )
 
 
+@router.post("/segments/{segment}/retake")
+def retake_segment(
+    studio: StudioDep, project_id: str, index: ChapterIndex, segment: str
+) -> Segment:
+    """Mark a line to be recorded afresh. Rendering the chapter then records only that line."""
+    return studio.scripts.retake(project_id, index, segment)
+
+
 @router.post("/segments/{segment}/preview", response_class=Response, responses=media("audio/wav"))
 def preview_segment(
     studio: StudioDep, project_id: str, index: ChapterIndex, segment: str

@@ -115,6 +115,7 @@ function buildScript(chapter: Chapter): ChapterScript {
         speaker: line?.speaker ?? "narrator",
         speaker_basis: line ? (line.basis ?? "documented") : "default",
         speaker_confidence: line?.confidence ?? (line ? 0.95 : 1),
+        take: 0,
         delivery: {
           ...plainDelivery,
           ...line?.delivery,

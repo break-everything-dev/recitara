@@ -40,6 +40,8 @@ class Utterance:
     kind: SegmentKind
     speaker: str
     delivery: Delivery
+    take: int = 0
+    """How often the user asked for another recording of this."""
 
     @property
     def start(self) -> int:
@@ -92,6 +94,7 @@ def plan_utterances(
                     kind=first.kind,
                     speaker=NARRATOR_ID if single else first.speaker,
                     delivery=directed(first, settings),
+                    take=sum(segment.take for segment in run),
                 )
             )
             start += len(piece)

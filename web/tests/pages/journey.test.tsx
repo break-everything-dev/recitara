@@ -136,6 +136,14 @@ describe("making and hearing the audiobook", () => {
     expect(await screen.findByRole("button", { name: "Record the rest" })).toBeInTheDocument();
   });
 
+  it("records a single line again", async () => {
+    const { user } = startApp("/books/canterville/listen/1");
+    const line = await screen.findByText("“Eleanore” sounded like “Eleanor”.");
+    const finding = within(line.closest("li") ?? document.body);
+    await user.click(finding.getByRole("button", { name: "Record it again" }));
+    expect(await screen.findByText(/Recording this line again/)).toBeInTheDocument();
+  });
+
   it("explains doubtful lines and records the chapter again", async () => {
     const { user } = startApp("/books/canterville/listen/1");
     expect(await screen.findByText(/2 lines need your ear/)).toBeInTheDocument();

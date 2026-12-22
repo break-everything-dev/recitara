@@ -1700,6 +1700,70 @@
         }
       }
     },
+    "/api/projects/{project_id}/script/{n}/segments/{segment}/retake": {
+      "post": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Retake Segment",
+        "description": "Mark a line to be recorded afresh. Rendering the chapter then records only that line.",
+        "operationId": "retake_segment",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "segment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Segment"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/script/{n}/segments/{segment}/preview": {
       "post": {
         "tags": [
@@ -5311,6 +5375,13 @@
               "basis": "default",
               "evidence": []
             }
+          },
+          "take": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Take",
+            "description": "Raise it to have the line recorded afresh, when it is right but not good",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -5324,7 +5395,8 @@
           "speaker",
           "speaker_basis",
           "speaker_confidence",
-          "delivery"
+          "delivery",
+          "take"
         ],
         "title": "Segment",
         "description": "A stretch of one paragraph spoken by one voice in one manner."

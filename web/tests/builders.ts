@@ -25,6 +25,7 @@ export const segment = (changes: Partial<Segment> = {}): Segment => ({
   speaker_basis: "inferred",
   speaker_confidence: 0.9,
   delivery: PLAIN,
+  take: 0,
   ...changes,
 });
 

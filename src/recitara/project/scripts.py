@@ -58,6 +58,17 @@ class Scripts:
             project.save_script(checked(page, edited, known))
         return segment
 
+    def retake(self, project_id: str, chapter: int, segment_id: str) -> Segment:
+        """Ask for one line to be recorded afresh; the next render does it, and only it."""
+        project = self._ws.store.open(project_id)
+        with project.changing():
+            script = require_script(project, chapter)
+            before = require_segment(script, segment_id)
+            again = before.model_copy(update={"take": before.take + 1})
+            segments = tuple(again if s.id == segment_id else s for s in script.segments)
+            project.save_script(script.model_copy(update={"segments": segments}))
+        return again
+
 
 def require_script(project: Project, chapter: int) -> ChapterScript:
     """Return a script or say what has to happen first."""
@@ -109,6 +120,7 @@ def keep_decisions(old: ChapterScript, new: ChapterScript) -> ChapterScript:
             kept |= twin.model_dump(include={"speaker", "speaker_basis", "speaker_confidence"})
         if twin.delivery.basis is Basis.USER:
             kept["delivery"] = twin.delivery
+        kept["take"] = twin.take
         return segment.model_copy(update=kept)
 
     own_cues = [cue for cue in old.cues if cue.basis is Basis.USER]
