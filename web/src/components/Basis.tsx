@@ -26,7 +26,7 @@ export function BasisLabel({ basis }: { basis: Basis }) {
   return (
     <span className={styles.label} data-basis={basis}>
       <BasisSymbol basis={basis} />
-      {BASIS_WORDS[basis].label}
+      <span className={styles.words}>{BASIS_WORDS[basis].label}</span>
     </span>
   );
 }

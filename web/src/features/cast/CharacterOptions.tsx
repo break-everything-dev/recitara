@@ -8,7 +8,7 @@ import type { Cast, Character } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Select, Switch } from "@/components/Fields";
 import { useBook } from "@/shell/BookContext";
-import { notify, notifyProblem } from "@/shell/noticeStore";
+import { notify, notifyProblem } from "@/components/noticeStore";
 
 import styles from "./CharacterPanel.module.css";
 

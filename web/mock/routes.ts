@@ -6,6 +6,7 @@ import type {
   Character,
   ConfigUpdate,
   IngestOptions,
+  JobRequests,
   MergeReport,
   ProjectDetail,
   Pronunciations,
@@ -366,9 +367,9 @@ const production: [Method, string, Handler][] = [
     "/projects/:id/render",
     async (call) => {
       const project = projectOf(call);
-      const body = (await call.request.json()) as { chapters?: number[]; segments?: string[] };
-      const chapters = body.chapters ?? stagesOf(project).rendered.pending;
-      return json(call.state.render(project, chapters, body.segments ?? null), 202);
+      const body = (await call.request.json()) as JobRequests["render"] | null;
+      const chapters = body?.chapters ?? stagesOf(project).rendered.pending;
+      return json(call.state.render(project, chapters, body?.force), 202);
     },
   ],
   ["GET", "/projects/:id/reports/:n", (call) => json(recordingOf(call).report)],

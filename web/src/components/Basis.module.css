@@ -26,6 +26,11 @@
     white-space: nowrap;
   }
 
+  /* Lines the label up with its neighbours by the words, not by the sign in front. */
+  .words {
+    align-self: baseline;
+  }
+
   .marked {
     text-decoration-line: underline;
     text-decoration-thickness: 2px;

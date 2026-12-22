@@ -62,7 +62,7 @@ function BackgroundSounds() {
   const { bed_level, cue_level } = draft;
   const settle = () => {
     if (bed_level !== soundscape.bed_level || cue_level !== soundscape.cue_level) {
-      change({ soundscape: { ...soundscape, bed_level, cue_level } });
+      change({ soundscape: { bed_level, cue_level } });
     }
   };
   return (
@@ -72,7 +72,7 @@ function BackgroundSounds() {
         label="Let the scenes be heard"
         hint="Wind in the trees, a crackling fire, the clank of a chain. Always under the voices."
         checked={soundscape.enabled}
-        onChange={(enabled) => change({ soundscape: { ...soundscape, enabled } })}
+        onChange={(enabled) => change({ soundscape: { enabled } })}
       />
       {soundscape.enabled && (
         <>
@@ -103,7 +103,7 @@ function BackgroundSounds() {
             label="Let rooms sound like rooms"
             hint="A church echoes, a bedroom does not."
             checked={soundscape.room_acoustics}
-            onChange={(room_acoustics) => change({ soundscape: { ...soundscape, room_acoustics } })}
+            onChange={(room_acoustics) => change({ soundscape: { room_acoustics } })}
           />
         </>
       )}

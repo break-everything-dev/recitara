@@ -7,6 +7,10 @@
     border-top: 1px solid var(--hair);
   }
 
+  .attributes li[data-open] {
+    scroll-margin-block: var(--gap-5) 8.5rem;
+  }
+
   .attributes li:last-child {
     border-bottom: 1px solid var(--hair);
   }

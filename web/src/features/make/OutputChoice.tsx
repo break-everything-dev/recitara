@@ -20,7 +20,7 @@ const LOSSLESS = new Set<AudioFormat>(["flac", "wav"]);
 export function OutputChoice() {
   const { settings, change } = useSettings();
   const { output } = settings;
-  const set = (changes: Partial<OutputSettings>) => change({ output: { ...output, ...changes } });
+  const set = (changes: Partial<OutputSettings>) => change({ output: changes });
 
   const toggle = (format: AudioFormat, on: boolean) => {
     const formats = on ? [...output.formats, format] : output.formats.filter((f) => f !== format);

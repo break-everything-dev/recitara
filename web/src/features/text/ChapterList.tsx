@@ -3,13 +3,14 @@ import { Check, Pencil } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 
 import { api, at } from "@/api/client";
+import { showAtOnce } from "@/api/optimistic";
 import { queries } from "@/api/queries";
 import type { ChapterInfo } from "@/api/types";
 import { IconButton } from "@/components/Button";
 import { formText } from "@/components/formText";
 import { chapterName, count, estimateLength, formatLength } from "@/model/format";
 import { useBook } from "@/shell/BookContext";
-import { notifyProblem } from "@/shell/noticeStore";
+import { notifyProblem } from "@/components/noticeStore";
 
 import styles from "./TextPage.module.css";
 
@@ -21,14 +22,10 @@ function useChapterChange(id: string, index: number) {
   const { queryKey } = queries.chapters(id);
   return useMutation({
     mutationFn: (change: Change) => api.patch(at`/projects/${id}/chapters/${index}`, change),
-    onMutate: async (change) => {
-      await client.cancelQueries({ queryKey });
-      const before = client.getQueryData<ChapterInfo[]>(queryKey);
-      client.setQueryData<ChapterInfo[]>(queryKey, (chapters) =>
-        chapters?.map((chapter) => (chapter.index === index ? { ...chapter, ...change } : chapter)),
-      );
-      return before;
-    },
+    onMutate: (change) =>
+      showAtOnce<ChapterInfo[]>(client, queryKey, (chapters) =>
+        chapters.map((chapter) => (chapter.index === index ? { ...chapter, ...change } : chapter)),
+      ),
     onError: (error, _change, before) => {
       client.setQueryData(queryKey, before);
       notifyProblem(error);

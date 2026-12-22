@@ -7,7 +7,7 @@ import type { Cast, MergeAction, MergeReport } from "@/api/types";
 import { Dialog } from "@/components/Dialog";
 import { count } from "@/model/format";
 import { useBook } from "@/shell/BookContext";
-import { notifyProblem } from "@/shell/noticeStore";
+import { notifyProblem } from "@/components/noticeStore";
 
 import { Button } from "@/components/Button";
 import styles from "./CastTransfer.module.css";

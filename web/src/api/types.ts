@@ -83,6 +83,13 @@ export type JobKind = Schemas["JobKind"];
 export type JobState = Schemas["JobState"];
 export type Job = Schemas["Job"];
 
+/** What each kind of job for a book can be told. */
+export interface JobRequests {
+  analyse: Partial<Schemas["AnalyseRequest"]>;
+  render: Partial<Schemas["RenderRequest"]>;
+  export: Partial<Schemas["OutputSettings"]>;
+}
+
 /* The app */
 export type Health = Schemas["Health"];
 export type ConfigView = Schemas["ConfigView"];

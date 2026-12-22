@@ -35,7 +35,7 @@ export function MarginNotes({ script, ref }: MarginNotesProps) {
           data-note={firstLine(scene)}
           className={`${styles.note} ${styles.scene}`}
         >
-          <h3>{scene.setting || "New scene"}</h3>
+          <h2>{scene.setting || "New scene"}</h2>
           <p>
             {[scene.mood, ROOMS[scene.room]].filter(Boolean).map(capitalise).join(". ")}
             {(scene.mood || scene.room !== "none") && "."}

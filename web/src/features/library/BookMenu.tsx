@@ -7,7 +7,7 @@ import { queries } from "@/api/queries";
 import type { ProjectSummary } from "@/api/types";
 import { Button, IconButton } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { notify, notifyProblem } from "@/shell/noticeStore";
+import { notify, notifyProblem } from "@/components/noticeStore";
 
 import styles from "./BookMenu.module.css";
 

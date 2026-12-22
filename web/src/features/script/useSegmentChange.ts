@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, at } from "@/api/client";
+import { showAtOnce } from "@/api/optimistic";
 import { queries } from "@/api/queries";
 import type { ChapterScript, Segment, SegmentPatch } from "@/api/types";
-import { notifyProblem } from "@/shell/noticeStore";
+import { notifyProblem } from "@/components/noticeStore";
 
 interface Change {
   segment: Segment;
@@ -24,30 +25,27 @@ export function useSegmentChange(projectId: string, chapter: number) {
   const client = useQueryClient();
   const { queryKey } = queries.script(projectId, chapter);
   const show = (segment: Segment) =>
-    client.setQueryData<ChapterScript>(
-      queryKey,
-      (script) =>
-        script && {
-          ...script,
-          segments: script.segments.map((s) => (s.id === segment.id ? segment : s)),
-        },
-    );
+    showAtOnce<ChapterScript>(client, queryKey, (script) => ({
+      ...script,
+      segments: script.segments.map((s) => (s.id === segment.id ? segment : s)),
+    }));
+  const mutationKey = ["script", projectId, chapter];
   return useMutation({
+    mutationKey,
+    scope: { id: mutationKey.join() },
     mutationFn: ({ segment, patch }: Change) =>
       api.patch<Segment>(
         at`/projects/${projectId}/script/${chapter}/segments/${segment.id}`,
         patch,
       ),
-    onMutate: async ({ segment, patch }) => {
-      await client.cancelQueries({ queryKey });
-      show(applyPatch(segment, patch));
-    },
+    onMutate: ({ segment, patch }) => show(applyPatch(segment, patch)),
     onError: (error, { segment }) => {
       show(segment);
       notifyProblem(error);
     },
     onSuccess: (segment) => {
-      show(segment);
+      // While another change is on its way, this answer may already be out of date.
+      if (client.isMutating({ mutationKey }) === 1) show(segment);
       void client.invalidateQueries({ queryKey: queries.chapters(projectId).queryKey });
       void client.invalidateQueries({ queryKey: queries.project(projectId).queryKey });
     },

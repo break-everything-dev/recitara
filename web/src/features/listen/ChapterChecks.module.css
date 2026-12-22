@@ -37,6 +37,13 @@
     font: 400 1rem/1.5 var(--font-book);
   }
 
+  .again {
+    display: grid;
+    justify-items: start;
+    gap: var(--gap-2);
+    margin-top: var(--gap-4);
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

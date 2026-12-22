@@ -68,9 +68,9 @@ function ParagraphBlock({ paragraph, children }: { paragraph: Paragraph; childre
   const anchor = { "data-paragraph": paragraph.index };
   if (paragraph.kind === "heading") {
     return (
-      <h2 className={styles.heading} {...anchor}>
+      <h1 className={styles.heading} {...anchor}>
         {children}
-      </h2>
+      </h1>
     );
   }
   return (

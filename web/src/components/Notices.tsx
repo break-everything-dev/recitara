@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 
-import { IconButton } from "@/components/Button";
+import { IconButton } from "./Button";
 
 import { dismiss, useNotices } from "./noticeStore";
 import styles from "./Notices.module.css";

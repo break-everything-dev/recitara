@@ -69,7 +69,9 @@ export function Audition({ character, phase, voiceLabel }: AuditionProps) {
           onChange={setManner}
         />
       </div>
-      {voiceLabel && <p className={styles.madeOf}>Voice made of {voiceLabel}</p>}
+      {voiceLabel && (
+        <p className={styles.madeOf}>Voice made of {voiceLabel.replaceAll(" %", "\u00a0%")}</p>
+      )}
     </section>
   );
 }

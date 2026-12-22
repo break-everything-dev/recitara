@@ -7,7 +7,7 @@ import { Choice } from "@/components/Fields";
 import { Loaded } from "@/components/States";
 import { EnginePicker } from "@/features/engines/EnginePicker";
 import { ModelPicker } from "@/features/models/ModelPicker";
-import { notify, notifyProblem } from "@/shell/noticeStore";
+import { notify, notifyProblem } from "@/components/noticeStore";
 import { setTheme, type Theme, useTheme } from "@/shell/theme";
 import { TopBar } from "@/shell/TopBar";
 

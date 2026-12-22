@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { type SubmitEvent, useRef, useState } from "react";
 
 import { api, at } from "@/api/client";
@@ -8,7 +9,7 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { TextField } from "@/components/Fields";
 import { useBook } from "@/shell/BookContext";
-import { notify, notifyProblem } from "@/shell/noticeStore";
+import { notify, notifyProblem } from "@/components/noticeStore";
 
 import styles from "./TextPage.module.css";
 
@@ -56,7 +57,7 @@ export function BookDetails() {
 
   return (
     <>
-      <Button size="small" look="quiet" onClick={() => setOpen(true)}>
+      <Button size="small" look="quiet" icon={<Pencil aria-hidden />} onClick={() => setOpen(true)}>
         Edit title, author and cover
       </Button>
       <Dialog title="About this book" open={open} onClose={() => setOpen(false)}>

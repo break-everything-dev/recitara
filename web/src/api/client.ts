@@ -52,7 +52,7 @@ async function explain(response: Response): Promise<string> {
 const withJson = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body ?? {}),
+  body: JSON.stringify(body),
 });
 
 const read = async <T>(response: Promise<Response>): Promise<T> => {
@@ -63,7 +63,7 @@ const read = async <T>(response: Promise<Response>): Promise<T> => {
 /** The caller names the type it expects; the server's schema is what guarantees it. */
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => read<T>(send(path, signal ? { signal } : {})),
-  post: <T>(path: string, body?: unknown) => read<T>(send(path, withJson("POST", body))),
+  post: <T>(path: string, body: unknown = null) => read<T>(send(path, withJson("POST", body))),
   put: <T>(path: string, body: unknown) => read<T>(send(path, withJson("PUT", body))),
   patch: <T>(path: string, body: unknown) => read<T>(send(path, withJson("PATCH", body))),
   delete: <T = undefined>(path: string) => read<T>(send(path, { method: "DELETE" })),

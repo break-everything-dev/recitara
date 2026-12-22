@@ -136,13 +136,12 @@ describe("making and hearing the audiobook", () => {
     expect(await screen.findByRole("button", { name: "Record the rest" })).toBeInTheDocument();
   });
 
-  it("explains a doubtful line and records it again", async () => {
+  it("explains doubtful lines and records the chapter again", async () => {
     const { user } = startApp("/books/canterville/listen/1");
     expect(await screen.findByText(/2 lines need your ear/)).toBeInTheDocument();
     expect(screen.getByText("“Eleanore” sounded like “Eleanor”.")).toBeInTheDocument();
-    const [first] = screen.getAllByRole("button", { name: "Record it again" });
-    if (first) await user.click(first);
-    expect(await screen.findByText(/1 line needs your ear/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Record this chapter again" }));
+    expect(await screen.findByText(/Every word is there/)).toBeInTheDocument();
   });
 });
 
@@ -160,5 +159,21 @@ describe("when the server goes away", () => {
       { timeout: 4000 },
     );
     expect(await screen.findByRole("region", { name: "Carry on" })).toBeInTheDocument();
+  });
+});
+
+describe("choices made in quick succession", () => {
+  it("do not undo each other", async () => {
+    const { user, server } = startApp("/books/canterville/make");
+    await user.click(await screen.findByLabelText(/^Single reader/));
+    await user.click(screen.getByLabelText(/^M4B audiobook/));
+    await user.click(screen.getByLabelText(/^Plain/));
+    await waitFor(() =>
+      expect(server.state.project("canterville").settings).toMatchObject({
+        cast_mode: "single_reader",
+        reading_style: "plain",
+        output: { formats: ["mp3", "m4b"] },
+      }),
+    );
   });
 });

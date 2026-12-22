@@ -26,7 +26,10 @@ export function PlayButton({ track, what, size = "medium", children, disabled }:
         type="button"
         className={`${styles.play} ${styles[size]} ${children ? styles.worded : ""}`}
         data-playing={playing || undefined}
-        aria-label={`${playing ? "Pause" : "Play"} ${what}`}
+        // The name has to contain the words that can be seen, for people who speak to buttons.
+        aria-label={
+          children && !playing ? `${children}: ${what}` : `${playing ? "Pause" : "Play"} ${what}`
+        }
         aria-busy={loading || undefined}
         disabled={disabled}
         onClick={() => playback.toggle(track)}

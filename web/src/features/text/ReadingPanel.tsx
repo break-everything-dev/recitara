@@ -6,6 +6,7 @@ import { startJob } from "@/api/jobs";
 import { queries } from "@/api/queries";
 import type { ConfigView, Job } from "@/api/types";
 import { Button } from "@/components/Button";
+import { JobOutcome } from "@/components/JobOutcome";
 import { JobStatus } from "@/components/JobStatus";
 import { Loaded, Problem } from "@/components/States";
 import { type ModelChoice, ModelPicker } from "@/features/models/ModelPicker";
@@ -42,6 +43,7 @@ export function ReadingPanel() {
       <section className={styles.panel}>
         <h2>The book has been read</h2>
         {failed && <Failure job={failed} />}
+        {reading && <JobOutcome job={reading} />}
         <p>
           {project.analysis?.model
             ? `${project.analysis.model.replace(/^[^:]+:/, "")} worked out who speaks, and how.`

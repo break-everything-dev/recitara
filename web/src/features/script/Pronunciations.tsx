@@ -11,7 +11,7 @@ import { TextField } from "@/components/Fields";
 import { formText } from "@/components/formText";
 import { Loaded } from "@/components/States";
 import { useBook } from "@/shell/BookContext";
-import { notifyProblem } from "@/shell/noticeStore";
+import { notifyProblem } from "@/components/noticeStore";
 
 import styles from "./Pronunciations.module.css";
 

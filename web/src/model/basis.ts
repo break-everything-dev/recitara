@@ -4,7 +4,7 @@ import type { Attributed, Basis } from "@/api/types";
 export const BASIS_WORDS: Record<Basis, { label: string; meaning: string }> = {
   documented: { label: "From the book", meaning: "The book says so, and we found the place." },
   inferred: { label: "Inferred", meaning: "Worked out from what the book says, with a reason." },
-  user: { label: "Your choice", meaning: "You decided. A new scan leaves it alone." },
+  user: { label: "Your choice", meaning: "You decided. Another reading leaves it alone." },
   default: { label: "Not stated", meaning: "The book gives no hint, so a neutral value is used." },
 };
 

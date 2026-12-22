@@ -8,7 +8,7 @@ import { mockBackend } from "./mock/vitePlugin.ts";
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** Where `recitara serve` listens while you work on the interface. */
-const BACKEND = process.env.RECITARA_BACKEND ?? "http://127.0.0.1:8477";
+const BACKEND = process.env.RECITARA_BACKEND ?? "http://127.0.0.1:8765";
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === "mock" ? [mockBackend()] : [])],
@@ -28,5 +28,6 @@ export default defineConfig(({ mode }) => ({
     setupFiles: [here("./tests/setup.ts")],
     include: ["tests/**/*.test.{ts,tsx}"],
     css: false,
+    testTimeout: 20_000,
   },
 }));

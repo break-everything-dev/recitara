@@ -2,7 +2,7 @@ import { BookOpen } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 
 import { Button } from "@/components/Button";
-import { notifyProblem } from "@/shell/noticeStore";
+import { notifyProblem } from "@/components/noticeStore";
 
 import { ACCEPTED, fromDrop, fromInput, select, type Selection } from "./files";
 import styles from "./NewBookPage.module.css";

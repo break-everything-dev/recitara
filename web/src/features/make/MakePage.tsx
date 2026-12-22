@@ -43,7 +43,8 @@ export function MakePage() {
   return (
     <div className={styles.layout}>
       {recording ? (
-        <div className={styles.sheet} data-live>
+        <div className={styles.sheet}>
+          <h1 className="visually-hidden">Making the audiobook</h1>
           <Studio job={recording} />
           <details className={styles.later}>
             <summary>Choices for this recording</summary>

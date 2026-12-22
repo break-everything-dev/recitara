@@ -48,7 +48,7 @@ interface EmptyProps {
 export function Empty({ title, children, action }: EmptyProps) {
   return (
     <section className={styles.empty}>
-      <h2>{title}</h2>
+      <h1>{title}</h1>
       <p>{children}</p>
       {action}
     </section>

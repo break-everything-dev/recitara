@@ -28,7 +28,7 @@ export class MockState {
     this.projects = scenario === "empty" ? [] : createProjects();
     const [first] = this.projects;
     if (!first) return;
-    if (scenario === "recording") this.render(first, [2, 3, 4, 5, 6], null, 8);
+    if (scenario === "recording") this.render(first, [2, 3, 4, 5, 6], false, 8);
     if (scenario === "finished") {
       first.chapters.forEach((_, index) => record(first, index));
       this.writeOutput(first);
@@ -120,38 +120,32 @@ export class MockState {
     };
   }
 
-  render(project: MockProject, chapters: number[], only: string[] | null, startAt = 0): Job {
+  /** `again` replaces what is there; the second take always comes out right. */
+  render(project: MockProject, chapters: number[], again = false, startAt = 0): Job {
     const steps: Step[] = chapters.flatMap((chapter) => {
       const text = project.chapters[chapter]?.chapter.text ?? "";
-      const all = project.scripts[chapter]?.segments ?? [];
-      const segments = only ? all.filter((s) => only.includes(s.id)) : all;
+      const segments = project.scripts[chapter]?.segments ?? [];
       return segments.map((segment, position) => ({
         stage: "render",
         chapter,
         line: opening(text.slice(segment.start, segment.end)),
         ...(position === segments.length - 1
-          ? { effect: () => this.finishChapter(project, chapter, only) }
+          ? { effect: () => this.finishChapter(project, chapter, again) }
           : {}),
       }));
     });
     return this.jobs.start("render", project.id, steps, startAt);
   }
 
-  private finishChapter(project: MockProject, index: number, only: string[] | null): void {
-    const known = project.recordings.get(index);
+  private finishChapter(project: MockProject, index: number, again: boolean): void {
     record(project, index);
-    const fresh = project.recordings.get(index);
-    if (!only || !known || !fresh) return;
-    // The lines that were read again come out right this time.
-    const clips = known.report.clips.map((clip) =>
-      clip.segment_ids.some((id) => only.includes(id))
-        ? {
-            ...clip,
-            transcript: { verdict: "pass" as const, match: 1, heard: clip.expected, issues: [] },
-          }
-        : clip,
-    );
-    fresh.report = { ...fresh.report, clips };
+    const recording = project.recordings.get(index);
+    if (!again || !recording) return;
+    const clips = recording.report.clips.map((clip) => ({
+      ...clip,
+      transcript: { verdict: "pass" as const, match: 1, heard: clip.expected, issues: [] },
+    }));
+    recording.report = { ...recording.report, clips };
   }
 
   writeOutput(project: MockProject): void {

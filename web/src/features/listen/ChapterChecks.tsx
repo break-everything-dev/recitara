@@ -10,7 +10,7 @@ import { isActive } from "@/model/jobProgress";
 import { describeProblem, linesToHear, wasChecked } from "@/model/report";
 import { typeset } from "@/model/typeset";
 import { useBook } from "@/shell/BookContext";
-import { notify, notifyProblem } from "@/shell/noticeStore";
+import { notify, notifyProblem } from "@/components/noticeStore";
 
 import styles from "./ChapterChecks.module.css";
 
@@ -41,6 +41,7 @@ export function ChapterChecks({ report, characters, onPlayFrom }: ChapterChecksP
           />
         ))}
       </ul>
+      <RecordAgain chapter={report.chapter} />
     </section>
   );
 }
@@ -62,15 +63,7 @@ interface FindingProps {
 }
 
 function Finding({ clip, chapter, speaker, onPlay }: FindingProps) {
-  const { id, job } = useBook();
-  const client = useQueryClient();
-  const busy = job !== null && isActive(job);
-  const again = useMutation({
-    mutationFn: () =>
-      startJob(client, id, "render", { chapters: [chapter], segments: clip.segment_ids }),
-    onSuccess: () => notify("Recording this line again. It takes a moment."),
-    onError: notifyProblem,
-  });
+  const { id } = useBook();
   return (
     <li className={styles.finding}>
       <p className={styles.where}>
@@ -83,19 +76,37 @@ function Finding({ clip, chapter, speaker, onPlay }: FindingProps) {
         <Button size="small" look="go" onClick={onPlay}>
           Hear it
         </Button>
-        <Button
-          size="small"
-          icon={<Mic aria-hidden />}
-          busy={again.isPending}
-          disabled={busy}
-          onClick={() => again.mutate()}
-        >
-          Record it again
-        </Button>
         <Link href={`/books/${id}/script/${chapter + 1}?line=${clip.segment_ids[0] ?? ""}`}>
-          Open in the script
+          Change how it is said
         </Link>
       </div>
     </li>
+  );
+}
+
+/** Has every line of the chapter spoken afresh, without reusing any of the old takes. */
+function RecordAgain({ chapter }: { chapter: number }) {
+  const { id, job } = useBook();
+  const client = useQueryClient();
+  const again = useMutation({
+    mutationFn: () => startJob(client, id, "render", { chapters: [chapter], force: true }),
+    onSuccess: () => notify("Recording this chapter again. You can go on listening."),
+    onError: notifyProblem,
+  });
+  return (
+    <div className={styles.again}>
+      <Button
+        size="small"
+        icon={<Mic aria-hidden />}
+        busy={again.isPending}
+        disabled={job !== null && isActive(job)}
+        onClick={() => again.mutate()}
+      >
+        Record this chapter again
+      </Button>
+      <p className={styles.soft}>
+        Speaks every line afresh. If you change a line in the script, only that line is recorded.
+      </p>
+    </div>
   );
 }

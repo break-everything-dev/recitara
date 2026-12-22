@@ -7,6 +7,7 @@ import { startJob } from "@/api/jobs";
 import { queries } from "@/api/queries";
 import type { ChapterInfo, EngineEntry, ProductionSettings } from "@/api/types";
 import { Button } from "@/components/Button";
+import { JobOutcome } from "@/components/JobOutcome";
 import { PlayButton } from "@/components/PlayButton";
 import { Problem } from "@/components/States";
 import { automaticEngine } from "@/model/engines";
@@ -32,6 +33,7 @@ export function MakePanel({ recording }: { recording: boolean }) {
     <aside className={styles.panel}>
       {!recording && (
         <div className={styles.action}>
+          {job?.kind === "render" && <JobOutcome job={job} />}
           {stopped && <Problem title="The last recording stopped">{stopped.error}</Problem>}
           {make.error && <Problem title="It did not start">{make.error.message}</Problem>}
           {pending.length > 0 ? (
@@ -46,8 +48,10 @@ export function MakePanel({ recording }: { recording: boolean }) {
               {toCheck > 0 && (
                 <p className={styles.soft}>
                   {count(toCheck, "line")} may have the wrong voice.{" "}
-                  <Link href={`/books/${id}/script`}>Check them first</Link>, or do it later: only
-                  what you change is recorded again.
+                  <Link href={`/books/${id}/script`}>
+                    Check {toCheck === 1 ? "it" : "them"} first
+                  </Link>
+                  , or do it later: only what you change is recorded again.
                 </p>
               )}
             </>

@@ -40,6 +40,9 @@ export function mockBackend(): Plugin {
       // Loaded through Vite, so that this file is all the configuration has to know.
       const { MockServer } = (await vite.ssrLoadModule("/mock/server.ts")) as typeof Mock;
       const server = new MockServer("shelf", Number(process.env.MOCK_STEP_MS ?? 900));
+      vite.watcher.on("change", (file) => {
+        if (file.startsWith(`${vite.config.root}/mock/`)) void vite.restart();
+      });
       vite.middlewares.use((message, response, next) => {
         if (!message.url?.startsWith("/api")) {
           next();

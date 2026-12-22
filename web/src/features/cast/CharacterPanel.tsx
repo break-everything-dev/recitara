@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 
 import type { Cast, Character, VoiceDesign } from "@/api/types";
@@ -40,7 +40,15 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
   const stretches = voiceStretches(character, chapters);
   const [position, setPosition] = useState(0);
   const [outdated, setOutdated] = useState(false);
+  const panel = useRef<HTMLElement>(null);
   const stretch = stretches[Math.min(position, stretches.length - 1)];
+
+  // The bar with the button comes up over the lower edge of the panel, where the control
+  // that was just used may be.
+  useEffect(() => {
+    if (outdated) panel.current?.querySelector("[data-open]")?.scrollIntoView({ block: "nearest" });
+  }, [outdated]);
+
   if (!stretch) return null;
 
   const change = (design: VoiceDesign) => {
@@ -54,6 +62,7 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
 
   return (
     <aside
+      ref={panel}
       className={`${styles.panel} ${colour ? "voice" : ""}`}
       style={voiceStyle(colour)}
       aria-label={character.name}

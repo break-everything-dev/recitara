@@ -7,7 +7,7 @@ import { isActive } from "@/model/jobProgress";
 
 import { api, at } from "./client";
 import { queries } from "./queries";
-import type { Job } from "./types";
+import type { Job, JobRequests } from "./types";
 
 /** Puts the newest state of a job into the list the screens read. */
 function remember(client: QueryClient, projectId: string, job: Job): void {
@@ -57,13 +57,13 @@ export function useProjectJob(projectId: string): Job | null {
 }
 
 /** Starts a job for a book and shows it at once. */
-export async function startJob(
+export async function startJob<Kind extends keyof JobRequests>(
   client: QueryClient,
   projectId: string,
-  kind: "analyse" | "render" | "export",
-  body: object = {},
+  kind: Kind,
+  request: JobRequests[Kind] | null = null,
 ): Promise<Job> {
-  const job = await api.post<Job>(at`/projects/${projectId}/${kind}`, body);
+  const job = await api.post<Job>(at`/projects/${projectId}/${kind}`, request);
   remember(client, projectId, job);
   return job;
 }

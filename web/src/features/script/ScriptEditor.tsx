@@ -127,7 +127,7 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
         selected={selected}
         onVisit={(segment) => visit(segment, true)}
       />
-      <div className={styles.sheet} data-editing={editing || undefined}>
+      <div className={styles.sheet}>
         <MarginNames ref={names} {...{ script, colours, nameOf }} />
         <Prose
           ref={text}

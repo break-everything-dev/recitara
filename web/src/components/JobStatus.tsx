@@ -11,7 +11,7 @@ import {
   isActive,
   secondsLeft,
 } from "@/model/jobProgress";
-import { notifyProblem } from "@/shell/noticeStore";
+import { notifyProblem } from "./noticeStore";
 
 import { Button } from "./Button";
 import styles from "./JobStatus.module.css";
