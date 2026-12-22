@@ -71,12 +71,18 @@ class ClipReport(Model):
     )
     audibility: AudibilityCheck
     transcript: TranscriptCheck
+    accepted: bool = Field(default=False, description="Somebody listened and found it fine")
 
     @property
     def verdict(self) -> Verdict:
         """The worse of the two checks."""
         order = (Verdict.SKIPPED, Verdict.PASS, Verdict.WARN, Verdict.FAIL)
         return max(self.audibility.verdict, self.transcript.verdict, key=order.index)
+
+    @property
+    def needs_attention(self) -> bool:
+        """Whether somebody should listen to this line, and nobody has yet."""
+        return self.verdict in {Verdict.WARN, Verdict.FAIL} and not self.accepted
 
 
 class ChapterReport(Model):
@@ -94,5 +100,5 @@ class ChapterReport(Model):
 
     @property
     def failed(self) -> tuple[ClipReport, ...]:
-        """Clips that still fail after all retries."""
-        return tuple(c for c in self.clips if c.verdict is Verdict.FAIL)
+        """Clips that still fail after all retries and were not accepted by the user."""
+        return tuple(c for c in self.clips if c.verdict is Verdict.FAIL and not c.accepted)

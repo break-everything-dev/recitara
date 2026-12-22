@@ -4,14 +4,14 @@ import tempfile
 from collections.abc import Collection
 from pathlib import Path
 
-from recitara.casting import MergeReport
+from recitara.casting import MergeReport, needs_voice
 from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID, Cast, Character
-from recitara.domain.evidence import Basis
-from recitara.domain.voice import VoiceDesign
 from recitara.ports import EngineUnavailableError, SpeechEngine
+from recitara.project.decisions import decided_character, without_outdated_voices
 from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.project.folder import Project
 from recitara.project.stages import has_voices
+from recitara.project.versions import Expected, require_unchanged
 from recitara.project.workspace import Workspace
 
 _RECAST_TRIES = 5
@@ -29,7 +29,7 @@ class Casts:
 
     # --- Editing ---------------------------------------------------------------------
 
-    def replace(self, project_id: str, cast: Cast) -> Cast:
+    def replace(self, project_id: str, cast: Cast, *, expected: Expected = None) -> Cast:
         """Store a whole edited cast."""
         project = self._ws.store.open(project_id)
         ids = [character.id for character in cast.characters]
@@ -40,29 +40,41 @@ class Casts:
         if cast.narrator_is is not None and cast.narrator_is not in ids:
             raise InvalidChangeError("The person telling the story has to be in the cast.")
         with project.changing():
+            before = project.cast() or Cast()
+            require_unchanged("The cast", expected, before)
             speaking = _speakers(project) - {UNKNOWN_ID} - set(ids)
             if speaking:
                 raise InvalidChangeError(
                     f"“{min(speaking)}” still has lines. Merge the entry with somebody instead "
                     "of removing it."
                 )
-            before = project.cast() or Cast()
-            cast = cast.model_copy(
-                update={
-                    "characters": tuple(_as_decided(before.get(c.id), c) for c in cast.characters)
-                }
-            )
+            decided = tuple(decided_character(before.get(c.id), c) for c in cast.characters)
+            cast = cast.model_copy(update={"characters": decided})
             project.save_cast(cast)
         return cast
 
-    def replace_character(self, project_id: str, character: Character) -> Character:
-        """Store one edited character."""
-        with self._ws.store.open(project_id).changing() as changes:
-            project = changes.project
+    def replace_character(
+        self, project_id: str, character: Character, *, expected: Expected = None
+    ) -> Character:
+        """Store one edited character, and find a new voice if the description changed.
+
+        ``expected`` may name a version of the character or of the whole cast.
+        """
+        project = self._ws.store.open(project_id)
+        with project.changing() as changes:
             cast = require_cast(project)
-            decided = _as_decided(require_character(cast, character.id), character)
-            project.save_cast(cast.replace(decided))
-        return decided
+            before = require_character(cast, character.id)
+            require_unchanged(before.name, expected, before, cast)
+            decided = without_outdated_voices(before, decided_character(before, character))
+            cast = cast.replace(decided)
+            project.save_cast(cast)
+            engine = changes.manifest.engine
+        if not needs_voice(cast, decided) or has_voices(cast, decided, engine):
+            return decided
+        try:
+            return require_character(self.voice_everyone(project_id), character.id)
+        except EngineUnavailableError:
+            return decided  # Cast without a voice until there is an engine again.
 
     def merge(self, project_id: str, *, keep: str, absorb: str) -> Cast:
         """Join two entries that turned out to be the same person."""
@@ -98,7 +110,7 @@ class Casts:
     def complete(self, project: Project, engine: SpeechEngine) -> Cast:
         """Do the same with an engine at hand. Voices that exist are kept."""
         cast = require_cast(project)
-        if all(has_voices(character, engine.info.id) for character in cast.characters):
+        if all(has_voices(cast, character, engine.info.id) for character in cast.characters):
             return cast
         seed = project.manifest().settings.seed
         # Designing voices can take minutes, so it happens without holding the lock.
@@ -151,7 +163,7 @@ class Casts:
                 target = cast.get(source.id)
                 if target is None or (only is not None and source.id not in only):
                     continue
-                if only is None and has_voices(target, engine):
+                if only is None and has_voices(cast, target, engine):
                     continue
                 cast = cast.replace(_with_voices(target, source, engine))
             project.save_cast(cast)
@@ -252,26 +264,3 @@ def _with_voices(target: Character, source: Character, engine: str) -> Character
     return target.model_copy(
         update={"voices": voices, "phases": (*phases, *target.phases[len(phases) :])}
     )
-
-
-def _as_decided(before: Character | None, after: Character) -> Character:
-    """Mark what the user changed as the user's decision, so no analysis overrules it."""
-    if before is None:
-        return after
-    picked = after.voices != before.voices and bool(after.voices)
-    return after.model_copy(
-        update={
-            "design": _decided_design(before.design, after.design),
-            "voice_locked": after.voice_locked or picked,
-        }
-    )
-
-
-def _decided_design(before: VoiceDesign, after: VoiceDesign) -> VoiceDesign:
-    changed = {}
-    for name in VoiceDesign.model_fields:
-        old, new = getattr(before, name), getattr(after, name)
-        if name != "description" and new.value != old.value and new.basis is not Basis.USER:
-            decided = {"basis": Basis.USER, "confidence": 1.0, "reason": "", "evidence": ()}
-            changed[name] = new.model_copy(update=decided)
-    return after.model_copy(update=changed)

@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from recitara.domain.report import ChapterReport
 from recitara.domain.settings import OutputSettings
 from recitara.project.errors import NotFoundError
-from recitara.project.jobs import Job, JobKind
+from recitara.project.job import Job, JobKind
 from recitara.project.views import OutputFile
 from recitara.render import TimelineEntry
 from recitara.server.deps import ChapterIndex, RunnerDep, StudioDep, media

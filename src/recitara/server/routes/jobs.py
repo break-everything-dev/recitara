@@ -7,7 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Response
 from fastapi.responses import StreamingResponse
 
-from recitara.project.jobs import Job, JobRunner
+from recitara.project.job import Job
+from recitara.project.jobs import JobRunner
 from recitara.server.deps import RunnerDep
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])

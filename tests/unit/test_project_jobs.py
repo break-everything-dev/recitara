@@ -10,7 +10,8 @@ import pytest
 
 from recitara.ports import Progress, RecitaraError
 from recitara.project.errors import BusyError, NotFoundError
-from recitara.project.jobs import JobKind, JobRunner, JobState
+from recitara.project.job import JobKind, JobState
+from recitara.project.jobs import JobRunner
 from recitara.project.outcome import Outcome
 
 

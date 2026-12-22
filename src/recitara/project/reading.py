@@ -9,10 +9,11 @@ from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress
 from recitara.project.casts import Casts
+from recitara.project.decisions import keep_decisions
 from recitara.project.folder import Project
 from recitara.project.manifest import AnalysisRecord, now
 from recitara.project.outcome import Outcome, chapters_text
-from recitara.project.scripts import checked, keep_decisions
+from recitara.project.scripts import checked
 from recitara.project.stages import included
 from recitara.project.workspace import Workspace
 

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import JsonValue
 
+from recitara.casting import needs_voice
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
 from recitara.domain.evidence import Basis
@@ -72,7 +73,7 @@ def _analysed(project: "Project", chapters: list[Chapter], cast: Cast | None) ->
 
 
 def _cast(cast: Cast, manifest: Manifest) -> StageState:
-    voiceless = [c.name for c in cast.characters if not has_voices(c, manifest.engine)]
+    voiceless = [c.name for c in cast.characters if not has_voices(cast, c, manifest.engine)]
     if not manifest.engine or len(voiceless) == len(cast.characters):
         return StageState(message="Nobody has a voice yet.")
     if voiceless:
@@ -80,10 +81,13 @@ def _cast(cast: Cast, manifest: Manifest) -> StageState:
     return StageState(done=True)
 
 
-def has_voices(character: Character, engine: str) -> bool:
-    """Tell whether a character can speak on ``engine`` throughout the book."""
+def has_voices(cast: Cast, character: Character, engine: str) -> bool:
+    """Tell whether a character can speak on ``engine`` throughout the book.
+
+    Somebody who borrows a voice, like the narrator of a first-person book, always can.
+    """
     everything = (character.voices, *(phase.voices for phase in character.phases))
-    return all(engine in voices for voices in everything)
+    return not needs_voice(cast, character) or all(engine in voices for voices in everything)
 
 
 def _rendered(
@@ -136,6 +140,7 @@ def _exported(project: "Project", manifest: Manifest) -> StageState:
 # analysis guessed does not cost a new recording.
 _WHY = {"basis": True, "reason": True, "evidence": True}
 _PROVENANCE: dict[str, Any] = {
+    "sounds_edited": True,
     "segments": {"__all__": {"speaker_basis": True, "speaker_confidence": True, "delivery": _WHY}},
     "scenes": {"__all__": {"ambience": {"__all__": _WHY}}},
     "cues": {"__all__": _WHY},
