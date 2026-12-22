@@ -10,11 +10,12 @@ from recitara.analysis.reading import read_with_model
 from recitara.analysis.recognising import recognise, with_known_ids
 from recitara.analysis.rules.reading import read_by_rule
 from recitara.analysis.segmentation import split_chapter, style_of
+from recitara.analysis.waiting import RepeatedProgress
 from recitara.domain.base import Model
 from recitara.domain.book import Book
 from recitara.domain.cast import NARRATOR_ID, Cast, Character, CharacterRole
 from recitara.domain.script import ChapterScript, verify_coverage
-from recitara.ports import LanguageModel, NullProgress, Progress
+from recitara.ports import AnsweredByHand, LanguageModel, NullProgress, Progress
 
 
 class Analysis(Model):
@@ -45,7 +46,9 @@ def analyse_book(
     People join the cast when they have a line in the scripts produced. ``line_count`` counts
     those scripts only; whoever keeps more of them counts again with ``with_line_counts``.
     """
-    report = progress or NullProgress()
+    report = RepeatedProgress(progress or NullProgress())
+    if isinstance(model, AnsweredByHand):
+        model.while_waiting = report.waits_for
     style = style_of(book)
     pieces = {chapter.index: split_chapter(chapter, style) for chapter in book.chapters}
     wanted = {c.index for c in book.chapters if chapters is None or c.index in chapters}

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from recitara.llm.structured import ChatModel, Message
-from recitara.ports import LanguageModelError
+from recitara.ports import HandQuestion, LanguageModelError
 
 _ANSWER_SUFFIXES = (".answer.json", ".answer.md", ".answer.txt")
 _POLL_S = 1.0
@@ -35,6 +35,7 @@ class RelayModel(ChatModel):
         self._folder = folder
         self._timeout_s = timeout_s
         self._sleep = sleep
+        self.while_waiting: Callable[[HandQuestion], None] = lambda question: None
 
     def _ask(
         self,
@@ -47,15 +48,21 @@ class RelayModel(ChatModel):
         stem = self._stem_for(prompt)
         if (answer := self._read_answer(stem)) is not None:
             return answer
-        page = self._folder / f"{stem}.prompt.md"
+        question = HandQuestion(
+            number=int(stem.split("-")[0]),
+            text=prompt,
+            prompt_file=self._folder / f"{stem}.prompt.md",
+            answer_file=self._folder / f"{stem}{_ANSWER_SUFFIXES[0]}",
+        )
         try:
             self._folder.mkdir(parents=True, exist_ok=True)
-            page.write_text(prompt, encoding="utf-8")
+            # Also if it is there already: the newest page is the one that is waited for.
+            question.prompt_file.write_text(prompt, encoding="utf-8")
         except OSError as error:
             raise LanguageModelError(
                 f"Cannot write to the relay folder {self._folder}: {error.strerror}."
             ) from None
-        return self._wait_for_answer(stem)
+        return self._wait_for_answer(stem, question)
 
     def _stem_for(self, prompt: str) -> str:
         """Same prompt, same file name; new prompts are numbered in the order they came."""
@@ -66,21 +73,23 @@ class RelayModel(ChatModel):
                 return page.name.removesuffix(".prompt.md")
         return f"{len(known) + 1:04d}-{digest}"
 
-    def _wait_for_answer(self, stem: str) -> str:
+    def _wait_for_answer(self, stem: str, question: HandQuestion) -> str:
         waited = 0.0
-        while waited < self._timeout_s:
+        seen: str | None = None
+        while True:
+            self.while_waiting(question)
+            answer = self._read_answer(stem)
+            if answer is not None and answer == seen:
+                return answer  # unchanged for a second, so no editor is still saving it
+            seen = answer
+            if waited >= self._timeout_s:
+                break
             self._sleep(_POLL_S)
             waited += _POLL_S
-            before = self._read_answer(stem)
-            if before is None:
-                continue
-            self._sleep(_POLL_S)  # an editor may still be saving
-            if (after := self._read_answer(stem)) == before:
-                return after or ""
         raise LanguageModelError(
-            f"Waiting for you: paste {self._folder / (stem + '.prompt.md')} into a chat "
-            f"window, save the reply as {stem}.answer.json in the same folder, and start "
-            "again. Earlier answers are kept."
+            f"Nobody has answered yet. Paste {question.prompt_file} into a chat window, save "
+            f"the reply as {question.answer_file.name} in the same folder, and start again. "
+            "Earlier answers are kept."
         )
 
     def _read_answer(self, stem: str) -> str | None:

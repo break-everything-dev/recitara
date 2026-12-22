@@ -1,6 +1,7 @@
 """Each provider's own dialect, spoken to a pretend server."""
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,15 @@ from recitara.llm import (
     list_models,
     list_providers,
 )
-from recitara.ports import LanguageModel, LanguageModelError, UnusableAnswerError
+from recitara.llm.relay import RelayModel
+from recitara.ports import (
+    AnsweredByHand,
+    CancelledByUserError,
+    HandQuestion,
+    LanguageModel,
+    LanguageModelError,
+    UnusableAnswerError,
+)
 
 
 class Answer(BaseModel):
@@ -217,7 +226,7 @@ def test_lists_the_models_that_are_installed_newest_first() -> None:
 
 def test_relay_writes_a_page_and_picks_the_answer_up_later(tmp_path: Path) -> None:
     client = model("relay", base_url=str(tmp_path / "relay"), timeout_s=0)
-    with pytest.raises(LanguageModelError, match="paste"):
+    with pytest.raises(LanguageModelError, match="Paste"):
         ask(client)
     (page,) = (tmp_path / "relay").glob("*.prompt.md")
     text = page.read_text(encoding="utf-8")
@@ -240,6 +249,42 @@ def test_relay_asks_about_a_bad_answer_on_a_new_page(tmp_path: Path) -> None:
         ask(client)
     second = max(tmp_path.glob("0002-*.prompt.md"))
     assert "speaker: Field required" in second.read_text(encoding="utf-8")
+
+
+def test_relay_says_at_once_what_it_waits_for_and_can_be_stopped(tmp_path: Path) -> None:
+    client = model("relay", base_url=str(tmp_path))  # a person gets a day, not ten minutes
+    assert isinstance(client, AnsweredByHand)
+    seen: list[HandQuestion] = []
+
+    def watch(question: HandQuestion) -> None:
+        seen.append(question)
+        assert question.prompt_file.read_text(encoding="utf-8") == question.text
+        raise CancelledByUserError("stopped")
+
+    client.while_waiting = watch
+    started = time.monotonic()
+    with pytest.raises(CancelledByUserError):
+        ask(client)
+    assert time.monotonic() - started < 1
+    assert seen[0].number == 1
+    seen[0].answer_file.write_text(GOOD, encoding="utf-8")
+    assert ask(client) == "virginia"
+
+
+def test_relay_picks_up_an_answer_that_arrives_while_it_waits(tmp_path: Path) -> None:
+    asked = 0
+
+    def person(question: HandQuestion) -> None:
+        nonlocal asked
+        asked += 1
+        half = GOOD[:8] if asked == 2 else GOOD  # caught in the middle of saving
+        if asked >= 2:
+            question.answer_file.write_text(half, encoding="utf-8")
+
+    client = RelayModel(tmp_path, "", 100_000, timeout_s=60, sleep=lambda _: None)
+    client.while_waiting = person
+    assert ask(client) == "virginia"
+    assert asked == 4
 
 
 # --- Choosing ------------------------------------------------------------------------

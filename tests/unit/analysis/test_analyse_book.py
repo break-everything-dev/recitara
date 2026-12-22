@@ -1,6 +1,7 @@
 """Working with a model that is helpful, sloppy, wrong or silent."""
 
 import random
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -20,7 +21,7 @@ from recitara.domain.delivery import Emotion, Loudness
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.script import Segment, SegmentKind
 from recitara.domain.voice import Gender, Timbre, VoiceDesign
-from recitara.ports import CancelledByUserError
+from recitara.ports import CancelledByUserError, HandQuestion
 
 STORY = (
     "Tom Hill was a boy of twelve with a hoarse voice.\n\n"
@@ -337,6 +338,28 @@ def test_the_user_can_stop_between_two_questions() -> None:
     with pytest.raises(CancelledByUserError):
         analyse_book(book_of(STORY), model, progress=Impatient())
     assert model.prompts(LineNotes) == []
+
+
+def test_a_question_for_a_person_is_announced_in_the_progress(tmp_path: Path) -> None:
+    class Handmade(ScriptedModel):
+        def while_waiting(self, question: HandQuestion) -> None:
+            raise AssertionError("nobody listens")
+
+        def complete(self, **request: Any) -> Any:
+            page = tmp_path / "0007-ab.prompt.md"
+            self.while_waiting(HandQuestion(7, "?", page, tmp_path / "0007-ab.answer.json"))
+            return super().complete(**request)
+
+    told: list[tuple[str, str]] = []
+
+    class Listener:
+        def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+            told.append((stage, message))
+
+    analyse_book(book_of(STORY), Handmade({PeopleNotes: [PEOPLE]}), progress=Listener())
+    waiting = [stage for stage, message in told if "0007-ab.prompt.md" in message]
+    assert waiting == ["characters", "characters", "script", "script"]
+    assert any("save the reply next to it as 0007-ab.answer.json" in text for _, text in told)
 
 
 # --- Scenes -----------------------------------------------------------------------------------

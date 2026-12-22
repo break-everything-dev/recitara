@@ -4,8 +4,9 @@ Features depend on these protocols, never on a concrete service. That is what le
 same pipeline run with a cloud model, a local one, or a fake in a unit test.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
@@ -90,6 +91,24 @@ class LanguageModel(Protocol):
         malformed, and raise ``LanguageModelError`` after that.
         """
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class HandQuestion:
+    """A question that a person carries to a chat window and back."""
+
+    number: int
+    text: str
+    prompt_file: Path
+    answer_file: Path
+
+
+@runtime_checkable
+class AnsweredByHand(Protocol):
+    """A language model behind which sits a person, who has to be told and may give up."""
+
+    while_waiting: Callable[[HandQuestion], None]
+    """Called when a question starts to wait and then every second. It may raise to stop."""
 
 
 # --- Speech --------------------------------------------------------------------------
