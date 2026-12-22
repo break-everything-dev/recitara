@@ -11,7 +11,13 @@ import soundfile
 from synthetic_voice import RATE, phrases
 
 from recitara.audio.limiter import Limiter
-from recitara.audio.loudness import LoudnessMeter, integrated_loudness, true_peak_dbtp
+from recitara.audio.loudness import (
+    LoudnessMeter,
+    event_loudness,
+    integrated_loudness,
+    k_weighted_power,
+    true_peak_dbtp,
+)
 from recitara.audio.noise import ROOM_TONE_DBFS, room_tone
 from recitara.audio.resample import resample, resample_stream
 from recitara.audio.rooms import reverberate
@@ -41,6 +47,28 @@ def test_gating_ignores_quiet_passages_as_in_ebu_tech_3341_case_3() -> None:
 def test_silence_is_infinitely_quiet_and_a_short_cry_can_be_measured() -> None:
     assert integrated_loudness(np.zeros(RATE, dtype=np.float32), RATE) == -np.inf
     assert integrated_loudness(sine(0.2, -20), RATE) == pytest.approx(-23.0, abs=0.5)
+
+
+def test_a_short_sound_is_as_loud_as_a_long_one_of_the_same_strength() -> None:
+    knock = np.concatenate([np.zeros(RATE), sine(0.4, -20), np.zeros(4 * RATE)]).astype(np.float32)
+    assert event_loudness(knock, RATE) == pytest.approx(event_loudness(sine(6, -20), RATE), abs=0.3)
+    assert event_loudness(knock, RATE) == pytest.approx(-23.0, abs=0.3)
+    assert event_loudness(np.zeros(RATE, dtype=np.float32), RATE) == -np.inf
+
+
+def test_the_sounds_and_the_renderer_measure_alike() -> None:
+    """Until the sound library uses these functions itself."""
+    from recitara.soundscape import loudness as sounds
+
+    sound = np.concatenate([stereo(phrases(0.7, 0.4, 1.3).samples), np.zeros((RATE, 2))])
+    sound = sound.astype(np.float32)
+    assert integrated_loudness(sound, RATE) == pytest.approx(
+        sounds.integrated_loudness(sound), abs=0.05
+    )
+    assert event_loudness(sound, RATE) == pytest.approx(sounds.peak_loudness(sound), abs=1e-6)
+    np.testing.assert_allclose(
+        k_weighted_power(sound, RATE), sounds.k_weighted_power(sound), atol=1e-9
+    )
 
 
 def test_true_peak_finds_what_lies_between_the_samples() -> None:
