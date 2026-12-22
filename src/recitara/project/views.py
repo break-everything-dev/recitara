@@ -44,6 +44,7 @@ class ProjectDetail(Model):
     updated_at: AwareDatetime
     has_cover: bool
     source_files: tuple[str, ...]
+    passed_over: tuple[str, ...] = Field(description="Files that came along but are not books")
     analysis: AnalysisRecord | None = None
 
 
@@ -116,6 +117,7 @@ def detail(project: Project, stages: Stages) -> ProjectDetail:
         updated_at=manifest.updated_at,
         has_cover=project.cover is not None,
         source_files=tuple(p.relative_to(project.source_dir).as_posix() for p in sources),
+        passed_over=manifest.passed_over,
         analysis=manifest.analysis,
     )
 

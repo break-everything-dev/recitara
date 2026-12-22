@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import typer
 from studio_fakes import ToneEngine, render_chapter
 from typer.testing import CliRunner
 
@@ -144,6 +145,19 @@ def test_the_steps_one_by_one(run: Run, book_file: Path) -> None:
     listed = json.loads(ok(run("projects", "--json")))
     assert listed[0]["stages"]["exported"]["done"]
     assert "Finished." in ok(run("projects"))
+
+
+def test_a_folder_of_chapters_is_one_book(run: Run, tmp_path: Path) -> None:
+    folder = tmp_path / "Emma"
+    folder.mkdir()
+    (folder / ".DS_Store").write_bytes(b"x")
+    (folder / "notes.rtf").write_bytes(b"x")
+    for name in ("one", "two"):
+        (folder / f"{name}.txt").write_text(name.title())
+    result = run("new", folder)
+    assert result.exit_code == 0
+    assert "Not books, so not read: Emma/notes.rtf" in result.stderr
+    assert ".DS_Store" not in result.stderr
 
 
 def test_the_check_shows_what_was_heard_instead(run: Run, book_file: Path) -> None:
@@ -304,3 +318,12 @@ def test_ctrl_c_keeps_what_is_finished(make_run, book_file: Path) -> None:
 )
 def test_ffmpeg_advice_fits_the_system(system: str, families: list[str], command: str) -> None:
     assert ffmpeg.install_command(system, families) == command
+
+
+def test_every_command_is_documented() -> None:
+    manual = (Path(__file__).parents[2] / "docs" / "cli.md").read_text(encoding="utf-8")
+    group = typer.main.get_command(app)
+    for name, command in group.commands.items():
+        assert f"recitara {name}" in manual
+        for inner in getattr(command, "commands", {}):
+            assert f"recitara {name} {inner}" in manual or f"… {inner}" in manual or inner == "list"

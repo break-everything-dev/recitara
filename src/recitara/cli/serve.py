@@ -1,6 +1,7 @@
 """``recitara serve``: the web app."""
 
 import logging
+import os
 import secrets
 import socket
 import threading
@@ -65,7 +66,10 @@ def run_server(
     if token:
         run.out.print("Anybody with this address, token included, can use it.")
     run.out.print("Press Ctrl+C to stop.")
-    server.run(sockets=[listener])
+    try:
+        server.run(sockets=[listener])
+    except KeyboardInterrupt:
+        run.out.print("Stopped.")
 
 
 def _listen(host: str, port: int | None) -> socket.socket:
@@ -75,7 +79,8 @@ def _listen(host: str, port: int | None) -> socket.socket:
     for candidate in candidates:
         listener = socket.socket(family, socket.SOCK_STREAM)
         try:
-            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if os.name == "posix":  # On Windows this would let two programs share the port.
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             listener.bind((host, candidate))
         except OSError as error:
             listener.close()

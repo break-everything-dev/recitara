@@ -53,12 +53,12 @@ class Session:
 
     def note(self, text: str) -> None:
         """Tell the person something that is not the result; it goes to standard error."""
-        self.err.print(text, style="dim")
+        self.err.print(text, style="dim", soft_wrap=True)
 
     def warn(self, texts: Sequence[str]) -> None:
         """Show warnings on standard error."""
         for text in texts:
-            self.err.print(f"Note: {text}", style="yellow")
+            self.err.print(f"Note: {text}", style="yellow", soft_wrap=True)
 
     def print_json(self, value: BaseModel | Sequence[BaseModel] | dict[str, object]) -> None:
         """Print a result for programs. Plain, so that it can be piped anywhere."""
@@ -101,9 +101,10 @@ class PoliteGroup(TyperGroup):
                     f"Something went wrong inside Recitara ({kind}: {error}). "
                     "Run it again with `recitara --debug …` for details.",
                     style="red",
+                    soft_wrap=True,
                 )
                 raise typer.Exit(Exit.BUG) from error
-            run.err.print(f"Error: {message}", style="red")
+            run.err.print(f"Error: {message}", style="red", soft_wrap=True)
             raise typer.Exit(Exit.FAILED) from error
         finally:
             run.close()

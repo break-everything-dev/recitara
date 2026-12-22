@@ -1,6 +1,7 @@
 """The HTTP API from the outside: the whole way through, and everything that must not work."""
 
 import json
+import re
 import threading
 from collections.abc import Iterator
 from pathlib import Path
@@ -129,6 +130,14 @@ def test_folders_arrive_with_their_structure_and_without_clutter(client: TestCli
     created = client.post("/api/projects", files=files, data={"relative_paths": names})
     assert created.status_code == 201, created.text
     assert created.json()["source_files"] == ["Emma/ch10.txt", "Emma/ch2.txt"]
+    assert created.json()["passed_over"] == ["Emma/cover.jpg"]
+
+
+def test_a_loose_chapter_in_a_strange_format_is_not_dropped(client: TestClient) -> None:
+    files = [("files", ("ch1.txt", b"One")), ("files", ("ch2.rtf", b"Two"))]
+    refused = client.post("/api/projects", files=files)
+    assert refused.status_code == 422
+    assert "“ch2.rtf” is not a book Recitara can read." in refused.json()["detail"]
 
 
 def test_options_travel_as_json(client: TestClient) -> None:
@@ -488,21 +497,22 @@ def test_the_api_description_is_fit_for_generating_types(client: TestClient) -> 
     assert vague == []
 
 
-def test_the_documented_table_is_implemented(client: TestClient) -> None:
-    table = Path(__file__).parents[2] / "docs" / "architecture.md"
-    rows = [
-        r for r in table.read_text(encoding="utf-8").splitlines() if "`/api/" in r or " /api/" in r
-    ]
-    documented = set()
-    for row in rows:
-        for entry in row.split("|")[1].split("`")[1::2]:
-            method, _, path = entry.partition(" ")
-            if path.startswith("/api/"):
-                documented.add((method, _normal(path.partition("?")[0])))
+def test_the_documented_routes_are_the_real_ones(client: TestClient) -> None:
     paths = client.get("/openapi.json").json()["paths"]
     offered = {(m.upper(), _normal(path)) for path, ops in paths.items() for m in ops}
-    assert len(documented) > 40
-    assert documented - offered == set()
+    planned, further = _documented("architecture.md"), _documented("api.md")
+    assert len(planned) > 35
+    assert planned - offered == set()
+    assert offered - planned - further == set()
+
+
+def _documented(name: str) -> set[tuple[str, str]]:
+    """Read ``METHOD /path`` from the tables; '…' stands for the project's address."""
+    found = set()
+    text = (Path(__file__).parents[2] / "docs" / name).read_text(encoding="utf-8")
+    for method, path in re.findall(r"`(GET|PUT|POST|PATCH|DELETE) ([^`?]+)[^`]*`", text):
+        found.add((method, _normal(path.replace("…", "/api/projects/{id}"))))
+    return found
 
 
 def _normal(path: str) -> str:

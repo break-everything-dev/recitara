@@ -89,6 +89,9 @@ class Manifest(Model):
     created_at: AwareDatetime = Field(default_factory=now)
     updated_at: AwareDatetime = Field(default_factory=now)
     origin: str = Field(default="", description="Digest that recognises the same book given twice")
+    passed_over: tuple[str, ...] = Field(
+        default=(), description="Files in the book's folder that are not books"
+    )
     settings: ProductionSettings = ProductionSettings()
     engine_in_use: str = Field(
         default="",

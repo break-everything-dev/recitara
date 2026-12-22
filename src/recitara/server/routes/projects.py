@@ -41,7 +41,7 @@ def create_project(
 ) -> ProjectDetail:
     """Create a project from uploaded files.
 
-    In a folder, files that are not books are left out silently.
+    In a folder, files that are not books are left out and listed in `passed_over`.
     """
     names = relative_paths or [file.filename or "" for file in files]
     if len(names) != len(files):

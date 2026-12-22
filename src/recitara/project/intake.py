@@ -1,27 +1,22 @@
 """Turns files, uploads and catalogue numbers into projects."""
 
-import hashlib
 import shutil
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import BinaryIO
 
 from recitara.domain.settings import ProductionSettings
 from recitara.ingest import IngestOptions
 from recitara.project.adapters import CatalogueEntry
-from recitara.project.errors import InvalidChangeError, NotFoundError
+from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
-from recitara.project.naming import (
-    BOOK_EXTENSIONS,
-    common_title,
-    is_hidden,
-    natural_order,
-    safe_relative_path,
-)
+from recitara.project.naming import common_title, is_hidden, natural_order, safe_relative_path
+from recitara.project.sources import gather, is_book_file, nothing_readable, origin_of
 from recitara.project.workspace import Workspace
 
-Fill = Callable[[Path], None]
+Fill = Callable[[Path], list[str]]
+"""Puts the source files into a folder and returns the names of those it passed over."""
 
 
 class Intake:
@@ -33,29 +28,34 @@ class Intake:
     def from_paths(self, paths: Sequence[Path], options: IngestOptions | None = None) -> Project:
         """Create a project from files or folders on this computer. They are copied."""
 
-        def fill(source: Path) -> None:
-            for original, relative in _book_files(paths):
+        def fill(source: Path) -> list[str]:
+            files, passed_over = gather(paths)
+            for original, relative in files:
                 target = source / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(original, target)
+            return passed_over
 
         return self._create(fill, options)
 
     def from_uploads(
-        self, files: Iterable[tuple[str, BinaryIO]], options: IngestOptions | None = None
+        self, files: Sequence[tuple[str, BinaryIO]], options: IngestOptions | None = None
     ) -> Project:
         """Create a project from uploads, given as (relative path, content).
 
-        A folder may hold anything, so what is not a book file is left out. If nothing is
-        left, that is an error.
+        In a folder, what is not a book file is passed over and noted. If nothing is left,
+        that is an error, and so is a single file that is not a book.
         """
 
-        def fill(source: Path) -> None:
-            seen = []
+        def fill(source: Path) -> list[str]:
+            passed_over = []
             for name, content in files:
                 relative = safe_relative_path(name)
-                seen.append(relative.name)
-                if is_hidden(relative) or relative.suffix.lower() not in BOOK_EXTENSIONS:
+                if not is_book_file(relative):
+                    if len(relative.parts) == 1:
+                        raise nothing_readable([relative.name])
+                    if not is_hidden(relative):
+                        passed_over.append(relative.as_posix())
                     continue
                 target = source / relative
                 if target.exists():
@@ -64,15 +64,17 @@ class Intake:
                 with target.open("wb") as file:
                     shutil.copyfileobj(content, file)
             if not any(source.iterdir()):
-                raise _nothing_readable(seen)
+                raise nothing_readable(passed_over or [name for name, _ in files])
+            return passed_over
 
         return self._create(fill, options)
 
     def from_gutenberg(self, ebook_id: int, options: IngestOptions | None = None) -> Project:
         """Create a project from a Project Gutenberg book number."""
 
-        def fill(source: Path) -> None:
+        def fill(source: Path) -> list[str]:
             self._ws.tools.download_gutenberg(ebook_id, source)
+            return []
 
         return self._create(fill, options, ebook_id=ebook_id)
 
@@ -84,7 +86,7 @@ class Intake:
         self, book: Sequence[Path] | int, options: IngestOptions | None = None
     ) -> Project | None:
         """Return the project made from exactly these files or this Gutenberg number."""
-        origin = _origin(book, options)
+        origin = origin_of(book, options)
         for listed in self._ws.store.all():
             if listed.manifest is not None and listed.manifest.origin == origin:
                 return self._ws.store.open(listed.id)
@@ -96,7 +98,7 @@ class Intake:
         def fill(draft: Project) -> Manifest:
             source = draft.source_dir
             source.mkdir()
-            fill_source(source)
+            passed_over = fill_source(source)
             top = sorted(source.iterdir(), key=natural_order)
             book = self._ws.tools.load_book(top, options=_with_title(options, top))
             if not book.chapters:
@@ -110,7 +112,8 @@ class Intake:
             return Manifest(
                 id=draft.id,
                 title=book.metadata.title,
-                origin=_origin(ebook_id or top, options),
+                origin=origin_of(ebook_id or top, options),
+                passed_over=tuple(passed_over),
                 settings=ProductionSettings(
                     engine=self._ws.config.load().engine, language=book.metadata.language or "en"
                 ),
@@ -137,48 +140,3 @@ def _with_title(options: IngestOptions | None, files: Sequence[Path]) -> IngestO
         return chosen
     title = common_title([file.name for file in files]) or "Untitled book"
     return chosen.model_copy(update={"title": title})
-
-
-def _book_files(paths: Sequence[Path]) -> list[tuple[Path, Path]]:
-    """Return (file, path inside the project) for files and for everything in folders."""
-    found: list[tuple[Path, Path]] = []
-    for path in paths:
-        if path.is_dir():
-            root = path.resolve()
-            found += [
-                (file, Path(root.name) / file.relative_to(root))
-                for file in sorted(root.rglob("*"))
-                if file.is_file()
-                and file.suffix.lower() in BOOK_EXTENSIONS
-                and not is_hidden(file.relative_to(root))
-            ]
-        elif not path.exists():
-            raise NotFoundError(f"There is no file {path}.")
-        elif path.suffix.lower() in BOOK_EXTENSIONS:
-            found.append((path, Path(path.name)))
-        else:
-            raise _nothing_readable([path.name])
-    if not found:
-        raise _nothing_readable([path.name for path in paths])
-    names = [relative for _, relative in found]
-    if len(set(names)) < len(names):
-        raise InvalidChangeError("Two of the files have the same name. Put them in one folder.")
-    return found
-
-
-def _nothing_readable(names: Sequence[str]) -> InvalidChangeError:
-    known = ", ".join(sorted(e.removeprefix(".") for e in BOOK_EXTENSIONS))
-    what = f"“{names[0]}” is not" if len(names) == 1 else "None of these files is"
-    return InvalidChangeError(f"{what} a book Recitara can read. It reads {known}.")
-
-
-def _origin(book: Sequence[Path] | int, options: IngestOptions | None) -> str:
-    digest = hashlib.sha256((options or IngestOptions()).model_dump_json().encode())
-    if isinstance(book, int):
-        digest.update(f"gutenberg:{book}".encode())
-        return digest.hexdigest()
-    for file, relative in sorted(_book_files(book), key=lambda pair: pair[1]):
-        digest.update(relative.as_posix().encode() + b"\0")
-        with file.open("rb") as stream:
-            digest.update(hashlib.file_digest(stream, "sha256").digest())
-    return digest.hexdigest()

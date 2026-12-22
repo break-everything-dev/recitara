@@ -56,6 +56,8 @@ def show_new_project(run: Session, project_id: str, *, as_json: bool) -> None:
     left_out = len(run.studio.details.omissions(project_id))
     if left_out:
         run.note(f"{left_out} passages will not be read (licence, page numbers and the like).")
+    if detail.passed_over:
+        run.warn([f"Not books, so not read: {', '.join(detail.passed_over)}"])
     run.out.print(f"Created {project_id}. Next: recitara analyse {project_id}")
 
 
