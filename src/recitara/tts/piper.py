@@ -41,15 +41,15 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         id="piper",
         name="Piper",
         tier=EngineTier.LOCAL,
-        summary="Ten times faster than real time on an ordinary processor, with a very "
-        "large cast. Clear, but flatter and less human than Kokoro.",
+        summary="Much faster than listening, even on an old computer, with a very large "
+        "cast. Clear, but flatter and less human than Kokoro.",
         licence="Engine GPL-3.0, voices trained on CC BY 4.0 recordings (VCTK, LibriTTS-R). "
         "The LibriTTS voice started from one trained on a research-only corpus: check "
         "before selling audio made with it.",
         homepage="https://github.com/OHF-Voice/piper1-gpl",
         capabilities=EngineCapabilities(pace=True, max_chars=400),
         download_mb=156,
-        realtime_factor=0.07,
+        realtime_factor=0.065,
         tested=True,
         recommended_for="Old or weak computers, and quick drafts of a whole book.",
     )

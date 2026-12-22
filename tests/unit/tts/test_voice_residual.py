@@ -27,7 +27,16 @@ def test_men_rise_and_women_fall_in_old_age(design: Designer) -> None:
 def test_a_child_gets_a_smaller_head_as_well_as_a_higher_voice(design: Designer) -> None:
     shaping = shaping_for(design(Gender.MALE, age=9), WOMAN)
     assert shaping.formant_semitones > 1
-    assert 0 < shaping.pitch_semitones <= 4.5
+    assert 0 < shaping.pitch_semitones <= 3.5
+
+
+@pytest.mark.parametrize("age", [5, 10, 60, 95])
+def test_shaping_stays_where_nobody_hears_the_machine(design: Designer, age: int) -> None:
+    everything = design(Gender.MALE, age=age, timbre=tuple(Timbre))
+    for card in (WOMAN, MAN):
+        shaping = shaping_for(everything, card)
+        assert abs(shaping.formant_semitones) <= 1.5
+        assert max(shaping.roughness, shaping.tremor, shaping.breathiness) <= 0.2
 
 
 def test_adults_are_never_shifted_into_a_cartoon(design: Designer) -> None:
@@ -43,7 +52,7 @@ def test_a_near_enough_voice_is_left_untouched(design: Designer) -> None:
 
 def test_frailty_grows_with_age_and_shrinks_if_the_voice_is_already_old(design: Designer) -> None:
     old, ancient = (shaping_for(design(Gender.MALE, age=age), MAN) for age in (68, 88))
-    assert 0 < old.tremor < ancient.tremor <= 0.4
+    assert 0 < old.tremor < ancient.tremor <= 0.2
     veteran = MAN.model_copy(update={"age": 80})
     assert shaping_for(design(Gender.MALE, age=88), veteran).tremor < ancient.tremor
 
@@ -60,5 +69,5 @@ def test_pace_becomes_tempo_for_engines_that_have_only_one_speed(design: Designe
 def test_only_what_the_voice_lacks_is_added(design: Designer) -> None:
     wanted = design(Gender.MALE, age=45, timbre=(Timbre.GRAVELLY,))
     rough = MAN.model_copy(update={"timbre": (Timbre.GRAVELLY,)})
-    assert shaping_for(wanted, MAN).roughness > 0.2
+    assert shaping_for(wanted, MAN).roughness > 0.1
     assert shaping_for(wanted, rough).roughness == 0
