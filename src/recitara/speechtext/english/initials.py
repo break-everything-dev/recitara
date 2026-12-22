@@ -32,7 +32,11 @@ def _single(match: re.Match[str]) -> str:
 
 
 RULES = (
-    Rule("degree", re.compile(r"\b(Ph|LL|D|M|B)\.\s?(D|B|A|Sc|Litt|Phil)\.(?=[\s,;)]|$)"), _joined),
+    Rule(
+        "degree",
+        re.compile(r"(?<![A-Z]\.)\b(Ph|LL|D|M|B)\.\s?(D|B|A|Sc|Litt|Phil)\.(?=[\s,;)]|$)"),
+        _joined,
+    ),
     Rule("before or after noon", re.compile(r"\b[ap]\.\s?m\."), lambda m: _joined(m).upper()),
     Rule("initials", re.compile(r"\b(?:[A-Z]\.[\s-]?)+[A-Z]\."), _joined),
     Rule("initial", re.compile(rf"\b([A-Z])\.(?=\s(?:{NAME}|[a-z]))"), _single),

@@ -61,6 +61,7 @@ _BEFORE_A_NAME = {
     "Ste": "Sainte",
     "Mt": "Mount",
     "Ft": "Fort",
+    "Fr": "Father",
 }
 _AFTER_A_NAME = {
     "Esq": "Esquire",
@@ -76,6 +77,7 @@ _BEFORE_ANY_NUMERAL = {
     "Vol": "volume",
     "Vols": "volumes",
     "Bk": "book",
+    "Sc": "scene",
     "Pt": "part",
     "Ch": "chapter",
     "Chap": "chapter",
@@ -123,6 +125,9 @@ _UNITS = {
 }
 
 
+_PLACES = frozenset(("at", "in", "see", "house", "room", "box", "opus", "platform", "catalogue"))
+
+
 def _any_of(words: dict[str, str]) -> str:
     return "|".join(sorted(words, key=len, reverse=True))
 
@@ -154,6 +159,8 @@ def _company_or_county(match: re.Match[str]) -> str:
 
 
 def _numbered(match: re.Match[str]) -> str:
+    if match[1] == "no" and word_before(match).lower() not in _PLACES:
+        return match[0]  # 'Oh no. 5 more came.'
     word = _BEFORE_A_NUMBER[match[1].capitalize()]
     return (word.capitalize() if match[1][0].isupper() else word) + " "
 
@@ -174,7 +181,7 @@ def _unit(one: str, many: str) -> Callable[[re.Match[str]], str]:
 RULES = (
     Rule(
         "title",
-        re.compile(rf"\b({_any_of(_ALWAYS)})\b\.?(?=[\s,;:)—]|'s|$)"),
+        re.compile(rf"\b({_any_of(_ALWAYS)})\b\.?(?=[\s,;:)—?!”\"]|'s|$)"),
         lambda match: _ALWAYS[match[1]],
     ),
     Rule(
@@ -227,5 +234,10 @@ RULES = (
         ),
         lambda match: MONTHS[match[1] or match[2]],
     ),
-    Rule("per cent", re.compile(r"\bper cent\.(?=\s[a-z])"), lambda _: "per cent"),
+    Rule("per cent", re.compile(r"\bper cent\.(?=\s[a-z]|[,;:])"), lambda _: "per cent"),
+    Rule(
+        "this or last month",
+        re.compile(r"(?<=\d(?:st|nd|rd|th)\s)(inst|ult|prox)\."),
+        lambda match: {"inst": "instant", "ult": "ultimo", "prox": "proximo"}[match[1]],
+    ),
 )

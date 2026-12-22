@@ -6,7 +6,7 @@
 import re
 
 from recitara.speechtext.english.context import NAME, continues_name, word_after, word_before
-from recitara.speechtext.english.numbers import cardinal, ordinal
+from recitara.speechtext.english.numbers import cardinal, ordinal, year
 from recitara.speechtext.rules import Rule
 
 _VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
@@ -83,6 +83,18 @@ def _list_number(match: re.Match[str]) -> str:
     return match[0] if value is None else cardinal(value).capitalize()
 
 
+def _range(match: re.Match[str]) -> str:
+    first, last = value_of(match[2]), value_of(match[3])
+    if first is None or last is None:
+        return match[0]
+    return f"{match[1]} {cardinal(first)} to {cardinal(last)}"
+
+
+def _year(match: re.Match[str]) -> str:
+    value = value_of(match[0])
+    return match[0] if value is None else year(value)
+
+
 HEADING_RULES = (
     Rule(
         # 'I', 'IV.', 'V. The Storm': in a heading these are numbers.
@@ -93,6 +105,13 @@ HEADING_RULES = (
 )
 
 RULES = (
+    # No English word of five letters is also a proper Roman numeral.
+    Rule("printed year", re.compile(r"\bM[IVXLCDM]{4,}\b"), _year),
+    Rule(
+        "numbered parts",
+        re.compile(r"\b(pages|chapters|verses)\s([ivxl]+|[IVXL]+)\s?[-–—]\s?([ivxl]+|[IVXL]+)\b"),
+        _range,
+    ),
     Rule(
         "numbered part",
         re.compile(

@@ -46,6 +46,7 @@ from recitara.speechtext import Expansion, Lexicon, to_spoken
         ("the Rt. Hon. George Bell, Esq., said", "the Right Honourable George Bell, Esquire, said"),
         ("lions, etc. and tigers, &c.", "lions, et cetera and tigers, et cetera."),
         ("No. 5, vol. ii., pp. 3-4", "Number five, volume two, pages three to four"),
+        ("in room no. 5, on the 5th inst.", "in room number five, on the fifth instant"),
         ("i.e. now, viz. here", "that is now, namely here"),
         ("said M. Dupin to John M. Keynes", "said Monsieur Dupin to John M Keynes"),
         # Initials
@@ -57,6 +58,8 @@ from recitara.speechtext import Expansion, Lexicon, to_spoken
         ("Henry V. Stevens, not Henry V", "Henry V Stevens, not Henry the Fifth"),
         ("here Charles I. had fought", "here Charles the First had fought"),
         ("World War II", "World War two"),
+        ("pp. iv–ix", "pages four to nine"),
+        ("MCMXX", "nineteen twenty"),
         ("III", "Three"),
         # Blanks
         ("Mr. B——, of the ——shire regiment", "Mister B, of the blank-shire regiment"),
@@ -72,6 +75,8 @@ from recitara.speechtext import Expansion, Lexicon, to_spoken
         # Capitals
         ("THE CANTERVILLE GHOST", "The Canterville Ghost"),
         ("I said NO to him", "I said no to him"),
+        ("LET US GO, I'LL SAY I AM", "Let Us Go, I'll Say I Am"),
+        ("in the US, he told US", "in the US, he told us"),
         ("The BBC sent HMS Pinafore to NATO. SHH!", "The BBC sent HMS Pinafore to NATO. Shh!"),
     ],
 )  # fmt: skip
@@ -86,6 +91,7 @@ def test_reads(written: str, spoken: str) -> None:
         "For my part I, too, liked the Book I read.",
         "When Charles I loved died, I mix civil dim livid wine.",
         "He said no. I went.",
+        "Oh no. Five more came to tell us.",
         "I am here; am I late?",
         "He sat in the art gallery, gen up on figs, a sec before co-operating.",
         "Is it Reading or reading? Polish or polish?",

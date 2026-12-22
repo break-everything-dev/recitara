@@ -82,9 +82,21 @@ RULES = (
         ),
         _slashed,
     ),
+    Rule(
+        "range",
+        re.compile(rf"({_NUMBER})\s?%\s?[-–—]\s?(?={_NUMBER}\s?%)"),
+        lambda m: f"{m[1]} to ",
+    ),
     Rule("range", re.compile(rf"(?<![\w.,-])({_NUMBER})\s?[-–—]\s?({_NUMBER})(?![\w-])"), _range),
     Rule("degrees", re.compile(r"\s?°\s?(?P<scale>[FC]\b)?(?:(?P<minutes>\d+)\s?[′'])?"), _degrees),
     Rule("per cent", re.compile(r"\s?%"), lambda _: " per cent"),
+    Rule(
+        "height",
+        re.compile(r"(?<![\w.])(\d{1,2})['′]\s?(\d{1,2})[\"″](?!\w)"),
+        lambda match: f"{match[1]} foot {match[2]}",
+    ),
+    Rule("list", re.compile(r"(?<=\d),(?=\d{1,2}(?!\d))"), lambda _: ", "),
+    Rule("outline", re.compile(r"\b\d+(?:\.\d+){2,}\b"), lambda m: m[0].replace(".", " point ")),
     Rule("minus", re.compile(r"(?<![^\s(])-(?=\d)"), lambda _: "minus "),
     Rule("house number", re.compile(r"\b(\d{1,4})([A-Za-z])\b(?!')"), _house_number),
     Rule(

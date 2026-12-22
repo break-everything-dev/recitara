@@ -117,6 +117,11 @@ RULES = (
         _old_money,
     ),
     Rule(
+        "shillings and pence",
+        re.compile(r"(?<![\w£.])(?P<shillings>\d{1,3})/-(?!\w)"),
+        _old_money,
+    ),
+    Rule(
         "pence",
         re.compile(rf"(?<![\w£.,])(?=[\d½¼¾]){_SMALL_COINS}(?<=\.)"),
         _old_money,
