@@ -9,7 +9,7 @@ from studio_fakes import BOOK, ToneEngine, analyse_book, render_chapter, toolbox
 from recitara.domain.cast import Character
 from recitara.domain.delivery import Delivery, Emotion
 from recitara.domain.evidence import Attributed, Basis
-from recitara.domain.settings import AudioFormat, OutputSettings
+from recitara.domain.settings import AudioFormat, OutputSettings, PauseSettings
 from recitara.domain.voice import EngineVoice
 from recitara.ports import EngineUnavailableError, RecitaraError
 from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
@@ -505,7 +505,7 @@ def test_settings_are_patched_deeply_and_checked(studio: Studio, analysed: str) 
     )
     assert detail.metadata.title == "The House"
     assert detail.settings.pauses.sentence == 0.5
-    assert detail.settings.pauses.paragraph == 0.7
+    assert detail.settings.pauses.paragraph == PauseSettings().paragraph
     with pytest.raises(InvalidChangeError, match=r"pauses.sentence: .*less than or equal to 5"):
         studio.details.update(analysed, settings={"pauses": {"sentence": 50}})
 
