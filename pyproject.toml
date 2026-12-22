@@ -122,6 +122,7 @@ layers = [
   "recitara.render",
   "recitara.casting | recitara.export | recitara.ingest | recitara.analysis | recitara.llm | recitara.tts | recitara.soundscape | recitara.validation",
   "recitara.audio | recitara.speechtext",
+  "recitara.fetch",
   "recitara.ports",
-  "recitara.domain",
+  "recitara.paths | recitara.domain",
 ]
