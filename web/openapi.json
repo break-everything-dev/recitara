@@ -3524,6 +3524,7 @@
           "passed": {
             "type": "integer",
             "title": "Passed",
+            "description": "Audible, and the words match the text",
             "default": 0
           },
           "warnings": {
@@ -3539,6 +3540,7 @@
           "skipped": {
             "type": "integer",
             "title": "Skipped",
+            "description": "Words not compared, but nothing else wrong",
             "default": 0
           }
         },

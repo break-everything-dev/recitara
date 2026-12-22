@@ -1422,6 +1422,7 @@ export interface components {
         CheckCounts: {
             /**
              * Passed
+             * @description Audible, and the words match the text
              * @default 0
              */
             passed: number;
@@ -1437,6 +1438,7 @@ export interface components {
             failed: number;
             /**
              * Skipped
+             * @description Words not compared, but nothing else wrong
              * @default 0
              */
             skipped: number;
