@@ -2,7 +2,7 @@
 
 import numpy as np
 import numpy.typing as npt
-from scipy.ndimage import maximum_filter1d, minimum_filter1d, uniform_filter1d
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 from recitara.domain.clip import Samples
 
@@ -70,8 +70,3 @@ def speech_level_db(samples: Samples, sample_rate: int) -> float:
         return _SILENT_DB
     busy = level[level > float(level.max()) - 20.0]
     return float(10 * np.log10(np.mean(10 ** (busy / 10))))
-
-
-def spread_max(values: Floats, seconds: float) -> Floats:
-    """Hold every peak for ``seconds`` to either side."""
-    return np.asarray(maximum_filter1d(values, 2 * round(seconds / LEVEL_STEP_S) + 1))

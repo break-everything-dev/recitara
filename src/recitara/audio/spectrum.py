@@ -6,8 +6,8 @@ import numpy.typing as npt
 from recitara.audio.levels import Floats
 from recitara.domain.clip import Samples
 
-FRAME_S = 0.025
 HOP_S = 0.00625
+"""Four hops make a window of 25 ms: short enough for consonants, long enough for a voice."""
 _ENVELOPE_DETAIL_S = 0.0016
 """Cepstral cut-off. Shorter than any period of a voice, so harmonics are smoothed away."""
 _ENVELOPE_PASSES = 4

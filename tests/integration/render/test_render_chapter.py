@@ -1,6 +1,7 @@
 """Chapters rendered to disk and then measured from the file, as a listener gets them."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,7 @@ from recitara.domain.settings import (
     ReadingStyle,
     SoundscapeSettings,
 )
-from recitara.ports import CancelledByUserError, HeardWord, RecitaraError, SpeechRequest
+from recitara.ports import CancelledByUserError, HeardWord, RecitaraError, SoundAsset, SpeechRequest
 from recitara.render import RenderedChapter, RenderError, render_chapter, render_segment
 
 QUIET = ProductionSettings(soundscape=SoundscapeSettings(enabled=False))
@@ -211,6 +212,23 @@ def test_an_event_is_heard_once_where_it_is_mentioned(render: Render, library: T
     assert at(sound, result.timeline[1].start_s - 1) < -60
     assert at(sound, mention + 5) < -60
     assert [c.title for c in result.credits] == ["Thunder"]
+
+
+def test_a_recording_that_waits_for_its_thunder_is_started_later(render: Render) -> None:
+    class Patient(ToneLibrary):
+        def find(self, description: str, *, loop: bool, seed: int = 0) -> SoundAsset | None:
+            asset = super().find(description, loop=loop, seed=seed)
+            assert asset is not None
+            calm = 0.02 * asset.clip.samples[: 48_000 // 2]
+            waiting = np.concatenate([calm] * 30 + [asset.clip.samples])
+            return replace(asset, clip=AudioClip(waiting, 48_000))
+
+    chapter = build(f"{LINE}. {LINE}.", "There was thunder.", LINE, cues={"thunder": "thunder"})
+    result = render(chapter, sounds=Patient())
+    sound = background(result.path)
+    mention = result.timeline[1].end_s
+    assert abs(float(np.argmax(sound)) * 0.1 + 0.2 - mention) < 0.6
+    assert at(sound, mention - 3) < -65
 
 
 def test_the_sound_comes_when_the_recogniser_heard_the_word(

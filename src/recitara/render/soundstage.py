@@ -29,8 +29,8 @@ _LOOP_OVERLAP_S = 1.5
 _ATTACK_S = (0.3, 0.8)
 _HOLD_S = 1.0
 _DECAY_S = 3.0
-_BRIEF_EVENT_S = 9.0
-"""A longer recording is faded out like a swell instead of being played to its end."""
+_LONGEST_EVENT_S = 9.0
+_LONGEST_LEAD_IN_S = 1.0
 _EVENT_LEAD_S = 0.15
 """How long before the end of the phrase an event strikes."""
 _ONSET_BELOW_PEAK_DB = 12.0
@@ -147,16 +147,17 @@ def _bed_layer(bed: Bed, duration_s: float, at: Floats) -> Layer:
 def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> Layer:
     """Bring in a sound that is not already there, once."""
     samples = _stereo(asset)
-    loudness = loudest_moment(samples, WORKING_RATE)
     if asset.loopable:
         # Something that goes on, like rain, comes and goes the way a bed swells.
         start = max(0.0, moment.peak_s - _attack(moment))
         end = moment.end_s + _HOLD_S + _DECAY_S
         envelope = _swell(moment, at)
     else:
-        start, end = _strike(samples, moment)
-        fade_out = min(_DECAY_S, (end - start) / 2)
-        envelope = curves.fade(at, start, end, in_s=0.03, out_s=fade_out)
+        samples, lead_in = _without_long_lead_in(samples)
+        start = max(0.0, moment.peak_s - _EVENT_LEAD_S - lead_in)
+        end = start + min(len(samples) / WORKING_RATE, _LONGEST_EVENT_S)
+        envelope = curves.fade(at, start, end, in_s=0.03, out_s=min(_DECAY_S, (end - start) / 2))
+    loudness = loudest_moment(samples, WORKING_RATE)
     return Layer(
         asset=asset,
         samples=np.asarray(samples * from_db(-loudness), dtype=np.float32),
@@ -167,15 +168,15 @@ def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> La
     )
 
 
-def _strike(samples: Samples, moment: Moment) -> tuple[float, float]:
-    """Place a single sound so that it strikes as the phrase that mentions it ends."""
+def _without_long_lead_in(samples: Samples) -> tuple[Samples, float]:
+    """Return a sound that gets going soon, and after how many seconds it does.
+
+    Recordings often wait for the thunder; listeners should not.
+    """
     level = level_track(samples.mean(axis=1), WORKING_RATE, window_s=0.05)
     onset = float(np.argmax(level > level.max() - _ONSET_BELOW_PEAK_DB)) * LEVEL_STEP_S
-    start = max(0.0, moment.peak_s - _EVENT_LEAD_S - onset)
-    length = len(samples) / WORKING_RATE
-    if length > _BRIEF_EVENT_S:
-        length = min(length, max(_BRIEF_EVENT_S, onset + _HOLD_S + _DECAY_S))
-    return start, start + length
+    skipped = max(0.0, onset - _LONGEST_LEAD_IN_S)
+    return samples[round(skipped * WORKING_RATE) :], onset - skipped
 
 
 def _total_db(layers: Sequence[Layer], at: Floats) -> Floats:
