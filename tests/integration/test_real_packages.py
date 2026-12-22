@@ -99,7 +99,7 @@ def studio(tmp_path: Path, talker: Talker) -> Iterator[Studio]:
     config.update(Preferences(engine="espeak", allow_sound_download=False))
     tools = replace(
         Toolbox(),
-        get_engine=lambda _: talker,
+        get_engine=lambda _, language="": talker,
         create_recogniser=lambda _: HonestEars(talker),
     )
     studio = Studio(ProjectStore(tmp_path / "home" / "projects"), config, tools)

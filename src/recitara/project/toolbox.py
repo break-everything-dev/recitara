@@ -51,6 +51,14 @@ class AnalyseBook(Protocol):
     ) -> analysis.Analysis: ...
 
 
+class GetEngine(Protocol):
+    """See ``recitara.tts.registry.get_engine``."""
+
+    def __call__(self, engine_id: str, *, language: str = "") -> SpeechEngine:
+        """Find an engine."""
+        ...
+
+
 class AssignVoices(Protocol):
     """See ``recitara.casting.assign_voices``."""
 
@@ -144,7 +152,7 @@ class Toolbox:
     import_cast: Callable[[Path, Path], Cast] = casting.import_cast
     merge_cast: Callable[[Cast, Cast], tuple[Cast, casting.MergeReport]] = casting.merge_cast
     list_engines: Callable[[], list[EngineInfo]] = registry.list_engines
-    get_engine: Callable[[str], SpeechEngine] = registry.get_engine
+    get_engine: GetEngine = registry.get_engine
     install_engine: InstallEngine = registry.install_engine
     remove_engine: Callable[[str], None] = registry.remove_engine
     set_speech_keys: Callable[[str, Mapping[str, str]], None] = credentials.set_credentials
