@@ -114,13 +114,14 @@ def _bed_of(
 
 def _swell(moment: Moment, at: Floats) -> Floats:
     """Rise while the words are said, bloom right after them, settle slowly."""
-    begin = moment.end_s - _attack(moment)
-    return curves.swell(at, begin, moment.end_s, _HOLD_S, _DECAY_S)
+    begin = moment.peak_s - _attack(moment)
+    hold = moment.end_s - moment.peak_s + _HOLD_S
+    return curves.swell(at, begin, moment.peak_s, hold, _DECAY_S)
 
 
 def _attack(moment: Moment) -> float:
     shortest, longest = _ATTACK_S
-    return min(max(moment.end_s - moment.begin_s, shortest), longest)
+    return min(max(moment.peak_s - moment.begin_s, shortest), longest)
 
 
 def _bed_layer(bed: Bed, duration_s: float, at: Floats) -> Layer:
@@ -149,7 +150,7 @@ def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> La
     loudness = loudest_moment(samples, WORKING_RATE)
     if asset.loopable:
         # Something that goes on, like rain, comes and goes the way a bed swells.
-        start = max(0.0, moment.end_s - _attack(moment))
+        start = max(0.0, moment.peak_s - _attack(moment))
         end = moment.end_s + _HOLD_S + _DECAY_S
         envelope = _swell(moment, at)
     else:
@@ -170,7 +171,7 @@ def _strike(samples: Samples, moment: Moment) -> tuple[float, float]:
     """Place a single sound so that it strikes as the phrase that mentions it ends."""
     level = level_track(samples.mean(axis=1), WORKING_RATE, window_s=0.05)
     onset = float(np.argmax(level > level.max() - _ONSET_BELOW_PEAK_DB)) * LEVEL_STEP_S
-    start = max(0.0, moment.end_s - _EVENT_LEAD_S - onset)
+    start = max(0.0, moment.peak_s - _EVENT_LEAD_S - onset)
     length = len(samples) / WORKING_RATE
     if length > _BRIEF_EVENT_S:
         length = min(length, max(_BRIEF_EVENT_S, onset + _HOLD_S + _DECAY_S))

@@ -58,7 +58,8 @@ def render_chapter(
         cache=ClipCache(cache_dir),
         lexicon=lexicon,
     )
-    takes = performer.perform_all(utterances, report)
+    cued = _cued(script, settings, utterances) if sounds is not None else set()
+    takes = performer.perform_all(utterances, report, time_words_of=cued)
     total = len(takes)
     report.update("render", total, total, "Mixing")
 
@@ -161,6 +162,15 @@ def _plan(
         spoken_length=spoken_length,
     )
     return [u for u in planned if has_words(chapter.slice(u.start, u.end))]
+
+
+def _cued(
+    script: ChapterScript, settings: ProductionSettings, utterances: Sequence[Utterance]
+) -> set[str]:
+    """Return the utterances in which a sound is mentioned that will be heard."""
+    if not settings.soundscape.enabled or settings.reading_style is not ReadingStyle.DRAMATIC:
+        return set()
+    return {u.id for u in utterances for c in script.cues if c.at < u.end and u.start < c.until}
 
 
 def _stage(

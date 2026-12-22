@@ -36,6 +36,8 @@ class TakeRecord(Model):
     """Identifies recogniser and strictness; another combination means checking again."""
     loudness_lufs: float
     anchors: tuple[Anchor, ...]
+    timed_by_ear: bool = False
+    """Whether ``anchors`` come from a recogniser instead of an estimate."""
 
 
 class ClipCache:

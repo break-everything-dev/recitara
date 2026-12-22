@@ -8,7 +8,8 @@ from scipy.signal import butter, sosfilt, sosfiltfilt
 
 from recitara.domain.clip import Samples
 
-_RUMBLE_HZ = 60.0
+_RUMBLE_HZ = 40.0
+"""Below the deepest voices, some of which go down to 65 Hz at the end of a sentence."""
 
 
 def high_pass(

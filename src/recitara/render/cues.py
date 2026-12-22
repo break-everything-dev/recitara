@@ -14,9 +14,12 @@ _MERGE_WITHIN_S = 6.0
 _APART_S = 3.5
 _PER_MINUTE = 6
 
-_BLOOM_S = 1.1
-"""Silence after a mention in which its sound can come forward."""
-_LONGEST_BLOOM_PAUSE_S = 1.2
+_LONGEST_S = 10.0
+"""A sound that is mentioned over and over goes back to rest after this long."""
+
+_EXTRA_PAUSE_S = 0.55
+"""Added after a mention, so that its sound can come forward."""
+_LONGEST_PAUSE_S = 1.2
 _NEAR_END_S = 1.5
 """A mention this close to the end of its take blooms in the pause after it."""
 
@@ -26,11 +29,15 @@ _FILLER = re.compile(r"\b(?:an?|the|of|in|on|at|through|from|over|to|by|with|and
 
 @dataclass(frozen=True, slots=True)
 class Moment:
-    """When a sound is mentioned."""
+    """When a sound is mentioned, once or several times in a row."""
 
     cue: SoundCue
     begin_s: float
+    """The first mention starts."""
+    peak_s: float
+    """The first mention ends."""
     end_s: float
+    """The last mention ends."""
 
 
 def choose_moments(script: ChapterScript, timeline: Timeline) -> list[Moment]:
@@ -41,14 +48,16 @@ def choose_moments(script: ChapterScript, timeline: Timeline) -> list[Moment]:
     """
     chosen: list[Moment] = []
     for cue in sorted(script.cues, key=lambda c: c.at):
-        moment = Moment(cue, timeline.time_of(cue.at), timeline.time_of(cue.until))
+        end_s = timeline.time_of(cue.until)
+        moment = Moment(cue, timeline.time_of(cue.at), end_s, end_s)
         if chosen and moment.begin_s - chosen[-1].end_s < _MERGE_WITHIN_S:
             if same_sound(cue.sound, chosen[-1].cue.sound):
-                chosen[-1] = replace(chosen[-1], end_s=moment.end_s)
+                if end_s - chosen[-1].begin_s < _LONGEST_S:
+                    chosen[-1] = replace(chosen[-1], end_s=end_s)
                 continue
-            if moment.end_s - chosen[-1].end_s < _APART_S:
+            if end_s - chosen[-1].end_s < _APART_S:
                 continue
-        recent = [m for m in chosen if moment.end_s - m.end_s < 60.0]
+        recent = [m for m in chosen if end_s - m.end_s < 60.0]
         if len(recent) < _PER_MINUTE:
             chosen.append(moment)
     return chosen
@@ -63,7 +72,7 @@ def make_room(
         for index, placed in enumerate(timeline.placed[:-1]):
             if placed.start_s <= moment.end_s <= placed.end_s + 0.01:
                 if placed.end_s - moment.end_s < _NEAR_END_S:
-                    wanted = min(pauses[index] + _BLOOM_S / 2, _LONGEST_BLOOM_PAUSE_S)
+                    wanted = min(pauses[index] + _EXTRA_PAUSE_S, _LONGEST_PAUSE_S)
                     roomy[index] = max(roomy[index], wanted)
                 break
     return roomy

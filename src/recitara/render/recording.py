@@ -29,7 +29,7 @@ from recitara.ports import (
 from recitara.render.cache import TakeRecord
 from recitara.render.pauses import pause_inside
 from recitara.render.sentences import halve
-from recitara.render.timing import OverhearingRecogniser, anchors_for
+from recitara.render.timing import anchors_for
 from recitara.render.utterances import Utterance
 
 _PEAK_DBFS = -1.0
@@ -38,6 +38,10 @@ _SLOWER = 0.93
 
 class RenderError(RecitaraError):
     """A chapter could not be finished."""
+
+
+class LineRefusedError(RenderError):
+    """The speech engine did not produce anything for one line, however often we asked."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +62,8 @@ class Recorder:
         self._engine = engine
         self._recogniser = recogniser
         self._settings = settings
-        self._checking = Lock()
+        # Recognisers are not promised to be thread-safe.
+        self._listening = Lock()
 
     @property
     def check_identity(self) -> str:
@@ -91,38 +96,45 @@ class Recorder:
             if record.report.verdict is not Verdict.FAIL:
                 break
         if best is None:
-            raise problem or RenderError("The speech engine returned nothing.")
+            raise LineRefusedError(str(problem)) from problem
         clip, record = best
         report = record.report.model_copy(update={"attempts": made})
         return clip, record.model_copy(update={"report": report})
 
     def judge(self, utterance: Utterance, written: str, clip: AudioClip) -> TakeRecord:
-        """Check a take against the page and note when each word is spoken."""
+        """Check a take against the page."""
         settings = self._settings
-        listener = OverhearingRecogniser(self._recogniser) if self._recogniser else None
         if settings.validation.enabled:
-            # Recognisers are not promised to be thread-safe.
-            with self._checking:
+            with self._listening:
                 report = validation.check_clip(
                     clip,
                     utterance_id=utterance.id,
                     segment_ids=utterance.segment_ids,
                     speaker=utterance.speaker,
                     expected=written.strip(),
-                    recogniser=listener,
+                    recogniser=self._recogniser,
                     settings=settings.validation,
                     language=settings.language,
                     quiet=utterance.delivery.loudness is Loudness.WHISPER,
                 )
         else:
             report = _unchecked(utterance, written.strip())
-        heard = listener.heard if listener else ()
         return TakeRecord(
             report=report.model_copy(update={"duration_s": clip.duration_s}),
             checked_with=self.check_identity,
             loudness_lufs=max(-100.0, integrated_loudness(clip.samples, clip.sample_rate)),
-            anchors=anchors_for(written, clip, heard, settings.language),
+            anchors=anchors_for(written, clip, (), settings.language),
         )
+
+    def time_words(self, record: TakeRecord, written: str, clip: AudioClip) -> TakeRecord:
+        """Listen for when each word is spoken, instead of estimating it."""
+        if self._recogniser is None:
+            return record
+        language = self._settings.language
+        with self._listening:
+            heard = self._recogniser.transcribe(clip, language=language)
+        anchors = anchors_for(written, clip, heard, language)
+        return record.model_copy(update={"anchors": anchors, "timed_by_ear": True})
 
     def _attempts(self, request: SpeechRequest) -> Iterator[_Attempt]:
         """Yield the first attempt and what to try when it fails.
@@ -162,6 +174,8 @@ class Recorder:
                     next_text=" ".join(attempt.texts[index + 1 :]) or request.next_text,
                 )
             )
+            if len(clip.samples) == 0:
+                raise RecitaraError("The speech engine returned no sound.")
             parts.append(trim_silence(_prepared(clip)))
         raw = _joined(parts, [pause_inside(t, self._settings.pauses) for t in attempt.texts])
         shaped = apply_shaping(raw, request.voice.shaping)

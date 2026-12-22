@@ -50,7 +50,7 @@ class Limiter:
             self._held = held
             return held[:0]
         half = self._half
-        peaks = oversampled_peaks(held) * self._gain
+        peaks = oversampled_peaks(held, above=self._ceiling / self._gain) * self._gain
         needed_db = 20 * np.log10(np.maximum(peaks / self._ceiling, 1.0))
         # Hold the largest reduction over the look-ahead, let it go slowly, then average
         # over the same stretch: at every peak the average is at least what it needs.

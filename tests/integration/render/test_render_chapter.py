@@ -7,12 +7,13 @@ from typing import Any
 import numpy as np
 import pytest
 import soundfile
-from conftest import EveryWordRecogniser, ToneLibrary, VowelEngine
+from conftest import SlowStarter, ToneLibrary, VowelEngine
 from manuscripts import build
 from scipy.signal import butter, sosfiltfilt
 
 from recitara.audio.loudness import LoudnessMeter, integrated_loudness, true_peak_dbtp
 from recitara.domain.cast import Cast
+from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Loudness
 from recitara.domain.report import Verdict
 from recitara.domain.script import Ambience, CoverageError, Room, Scene
@@ -22,7 +23,7 @@ from recitara.domain.settings import (
     ReadingStyle,
     SoundscapeSettings,
 )
-from recitara.ports import CancelledByUserError
+from recitara.ports import CancelledByUserError, HeardWord, RecitaraError, SpeechRequest
 from recitara.render import RenderedChapter, RenderError, render_chapter, render_segment
 
 QUIET = ProductionSettings(soundscape=SoundscapeSettings(enabled=False))
@@ -135,7 +136,7 @@ def test_everyone_is_equally_loud_except_who_whispers_or_shouts(render: Render) 
     assert 1.5 < shout - narrator < 3.5
 
 
-def test_the_timeline_follows_the_text(render: Render, recogniser: EveryWordRecogniser) -> None:
+def test_the_timeline_follows_the_text(render: Render, recogniser: SlowStarter) -> None:
     chapter, script = build(["ann:“Yes,”", " said Ann. ", "ann:“Now go.”"], f"{LINE}.")
     result = render((chapter, script), recogniser=recogniser)
     assert [e.segment_id for e in result.timeline] == [s.id for s in script.segments]
@@ -210,6 +211,41 @@ def test_an_event_is_heard_once_where_it_is_mentioned(render: Render, library: T
     assert at(sound, result.timeline[1].start_s - 1) < -60
     assert at(sound, mention + 5) < -60
     assert [c.title for c in result.credits] == ["Thunder"]
+
+
+def test_the_sound_comes_when_the_recogniser_heard_the_word(
+    render: Render, library: ToneLibrary, recogniser: SlowStarter
+) -> None:
+    text = f"Thunder, {LINE}, {LINE}."
+    recogniser.words = text.lower().replace(",", "").replace(".", "").split()
+    chapter = build(text, f"{LINE}.", cues={"Thunder": "thunder"})
+    result = render(chapter, sounds=library, recogniser=recogniser)
+    first = result.timeline[0]
+    loudest = float(np.argmax(background(result.path))) * 0.1 + 0.2
+    assert loudest > first.start_s + 0.85 * (first.end_s - first.start_s)
+
+
+def test_a_sound_mentioned_twice_in_a_row_swells_once_and_stays(
+    render: Render, library: ToneLibrary
+) -> None:
+    chapter = build(
+        f"{LINE}.", "Rain! Always rain!", f"{LINE}. {LINE}.", scenes=(scene(0, 2, "rain"),),
+        cues={"Rain": "rain", "rain": "rain"},
+    )  # fmt: skip
+    result = render(chapter, sounds=library)
+    sound = background(result.path)
+    line = result.timeline[1]
+    during = sound[round(line.start_s / 0.1) + 6 : round(line.end_s / 0.1)]
+    assert during.min() > -19 - 13, "up from the first mention to the last"
+
+
+def test_many_mentions_do_not_become_a_wall_of_sound(render: Render, library: ToneLibrary) -> None:
+    chapter = build(
+        *(f"There was thunder{'!' * n} Again." for n in range(1, 13)),
+        cues={f"thunder{'!' * n} Again": "rain" if n % 2 else "thunder" for n in range(1, 13)},
+    )
+    render(chapter, sounds=library)
+    assert 1 <= len(library.asked) <= 6
 
 
 def test_the_same_rain_goes_on_when_the_scene_changes(render: Render, library: ToneLibrary) -> None:
@@ -326,6 +362,39 @@ def test_a_refused_line_fails_the_chapter_but_keeps_everything_else(
     assert [r.text for r in engine.requests] == ["Forbidden words."]
 
 
+def test_a_broken_recogniser_stops_the_work_at_once(render: Render, engine: VowelEngine) -> None:
+    class Broken(SlowStarter):
+        def transcribe(self, clip: AudioClip, *, language: str = "en") -> list[HeardWord]:
+            raise RecitaraError("The recognition model is damaged.")
+
+    with pytest.raises(RecitaraError, match="model is damaged"):
+        render(build(f"{LINE}.", f"{LINE}!", f"{LINE}?"), recogniser=Broken())
+    assert len(engine.requests) == 1
+
+
+def test_a_silent_take_is_reported_and_its_hiss_is_not_turned_up(render: Render) -> None:
+    class Faint(VowelEngine):
+        def synthesise(self, request: SpeechRequest) -> AudioClip:
+            clip = super().synthesise(request)
+            level = 1e-6 if "Nothing" in request.text else 1.0
+            return AudioClip(clip.samples * np.float32(level), clip.sample_rate)
+
+    result = render(build(f"{LINE}. {LINE}.", "Nothing."), engine=Faint())
+    assert [c.verdict for c in result.report.clips] == [Verdict.PASS, Verdict.FAIL]
+    samples, rate = soundfile.read(result.path)
+    entry = result.timeline[1]
+    assert np.abs(samples[round(entry.start_s * rate) : round(entry.end_s * rate)]).max() < 0.02
+
+
+def test_no_sound_at_all_counts_as_a_refusal(render: Render) -> None:
+    class Mute(VowelEngine):
+        def synthesise(self, request: SpeechRequest) -> AudioClip:
+            return AudioClip(np.zeros(0, dtype=np.float32), 24_000)
+
+    with pytest.raises(RenderError, match="returned no sound"):
+        render(build(f"{LINE}."), engine=Mute())
+
+
 def test_parallel_engines_keep_the_order(render: Render) -> None:
     engine = VowelEngine(parallel_requests=4)
     chapter, script = build(*(f"Line {'x' * i} of many." for i in range(9)))
@@ -334,7 +403,7 @@ def test_parallel_engines_keep_the_order(render: Render) -> None:
 
 
 def test_a_new_recogniser_listens_again_without_speaking_again(
-    render: Render, engine: VowelEngine, recogniser: EveryWordRecogniser
+    render: Render, engine: VowelEngine, recogniser: SlowStarter
 ) -> None:
     chapter = build(f"{LINE}.", f"{LINE}!")
     render(chapter)

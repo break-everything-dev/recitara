@@ -26,6 +26,7 @@ _LEVEL_DB = {
 _KEPT_VARIATION = 0.35
 """Share of the level differences between one speaker's lines that is left alone."""
 _MOST_VARIATION_DB = 2.0
+_MOST_GAIN_DB = 40.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +46,8 @@ class PlacedTake:
     @property
     def gain_db(self) -> float:
         """Gain that brings the recording to ``level_db``, as LUFS."""
-        return self.level_db - self.take.loudness_lufs
+        # A take that is (almost) silent has failed; turning up its hiss would not help.
+        return min(self.level_db - self.take.loudness_lufs, _MOST_GAIN_DB)
 
 
 @dataclass(frozen=True, slots=True)

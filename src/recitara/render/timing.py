@@ -8,7 +8,7 @@ import numpy as np
 from recitara import speechtext
 from recitara.audio.activity import find_gaps
 from recitara.domain.clip import AudioClip
-from recitara.ports import HeardWord, Recogniser
+from recitara.ports import HeardWord
 from recitara.render.cache import Anchor
 
 _ENOUGH_WORDS = 0.6
@@ -18,32 +18,13 @@ _SPACE = 0.4
 _PAUSE_WEIGHT = {",": 2.5, ";": 5.0, ":": 5.0, "—": 4.0, "–": 3.0, ".": 7.0, "!": 7.0, "?": 7.0}
 
 
-class OverhearingRecogniser:
-    """Passes everything through and remembers what was heard last.
-
-    Checking a take already recognises every word with its time. Listening in saves doing
-    that twice to find the moment of a sound cue.
-    """
-
-    def __init__(self, recogniser: Recogniser) -> None:
-        self._recogniser = recogniser
-        self.heard: tuple[HeardWord, ...] = ()
-
-    @property
-    def name(self) -> str:
-        """The name of the recogniser behind this one."""
-        return self._recogniser.name
-
-    def transcribe(self, clip: AudioClip, *, language: str = "en") -> Sequence[HeardWord]:
-        """Recognise ``clip`` and keep a copy of the answer."""
-        self.heard = tuple(self._recogniser.transcribe(clip, language=language))
-        return self.heard
-
-
 def anchors_for(
     text: str, clip: AudioClip, heard: Sequence[HeardWord], language: str
 ) -> tuple[Anchor, ...]:
-    """Return points that tie characters of ``text`` to moments of ``clip``."""
+    """Return points that tie characters of ``text`` to moments of ``clip``.
+
+    ``heard`` is what a recogniser made of the clip, or empty for an estimate.
+    """
     return _from_words(text, clip, heard, language) or _from_length(text, clip)
 
 

@@ -21,6 +21,7 @@ _OFFSET = -0.691
 _OVERSAMPLING = 4
 _PEAK_TAPS = 12
 """Per phase, as in the reference filter of BS.1770-4, annex 2."""
+_PEAK_CHUNK = 4096
 
 
 class LoudnessMeter:
@@ -99,7 +100,7 @@ class PeakMeter:
         if len(block) == 0:
             return
         joined = block if self._tail is None else np.concatenate([self._tail, block])
-        self.peak = max(self.peak, float(np.max(oversampled_peaks(joined))))
+        self.peak = max(self.peak, float(np.max(oversampled_peaks(joined, above=self.peak))))
         self._tail = joined[-_PEAK_TAPS:]
 
     @property
@@ -115,14 +116,29 @@ def true_peak_dbtp(samples: Samples) -> float:
     return meter.dbtp
 
 
-def oversampled_peaks(samples: Samples) -> Samples:
-    """Return, for every sample, the highest magnitude around it in any channel."""
+def oversampled_peaks(samples: Samples, *, above: float = 0.0) -> Samples:
+    """Return, for every sample, the highest magnitude around it in any channel.
+
+    Only peaks higher than ``above`` are of interest: where nothing between the samples
+    can reach that, the samples themselves are returned, which saves most of the work.
+    """
     channels = samples[:, None] if samples.ndim == 1 else samples
-    dense = np.abs(upfirdn(_PEAK_FILTER, channels, up=_OVERSAMPLING, axis=0))
-    delay = (len(_PEAK_FILTER) - 1) // 2
-    dense = dense[delay : delay + len(channels) * _OVERSAMPLING]
-    between = dense.reshape(len(channels), _OVERSAMPLING, -1).max(axis=(1, 2))
-    return np.asarray(np.maximum(between, np.abs(channels).max(axis=1)), dtype=np.float32)
+    peaks = np.abs(channels[:, 0])
+    for side in range(1, channels.shape[1]):
+        peaks = np.maximum(peaks, np.abs(channels[:, side]))
+    context = _PEAK_TAPS
+    for start in range(0, len(peaks), _PEAK_CHUNK):
+        end = min(start + _PEAK_CHUNK, len(peaks))
+        first, last = max(0, start - context), min(len(peaks), end + context)
+        if float(np.max(peaks[first:last])) * _MOST_OVERSHOOT <= above:
+            continue
+        dense = upfirdn(_PEAK_FILTER, channels[first:last], up=_OVERSAMPLING, axis=0)
+        offset = (len(_PEAK_FILTER) - 1) // 2 + (start - first) * _OVERSAMPLING
+        for phase in range(1, _OVERSAMPLING):
+            between = dense[offset + phase :: _OVERSAMPLING][: end - start]
+            for side in range(channels.shape[1]):
+                np.maximum(peaks[start:end], np.abs(between[:, side]), out=peaks[start:end])
+    return np.asarray(peaks, dtype=np.float32)
 
 
 _PEAK_FILTER = np.asarray(
@@ -130,6 +146,12 @@ _PEAK_FILTER = np.asarray(
     * _OVERSAMPLING,
     dtype=np.float32,
 )
+
+
+_MOST_OVERSHOOT = float(
+    max(np.abs(_PEAK_FILTER[phase::_OVERSAMPLING]).sum() for phase in range(_OVERSAMPLING))
+)
+"""No wave can rise further than this between its samples."""
 
 
 def _lufs(power: Floats) -> Floats:

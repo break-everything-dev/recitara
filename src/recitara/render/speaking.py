@@ -1,6 +1,6 @@
 """Speaks a whole chapter, reusing every take that is already there."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,16 +11,13 @@ from recitara.domain.cast import Cast
 from recitara.domain.report import ClipReport, Verdict
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import (
-    CancelledByUserError,
-    EngineUnavailableError,
     Progress,
-    RecitaraError,
     Recogniser,
     SpeechEngine,
     SpeechRequest,
 )
 from recitara.render.cache import Anchor, ClipCache, TakeRecord, read_clip, take_key
-from recitara.render.recording import Recorder, RenderError
+from recitara.render.recording import LineRefusedError, Recorder, RenderError
 from recitara.render.utterances import Utterance
 from recitara.speechtext import Lexicon
 
@@ -62,15 +59,24 @@ class Performer:
         self._cache = cache
         self._lexicon = lexicon
 
-    def perform_all(self, utterances: Sequence[Utterance], progress: Progress) -> list[Take]:
+    def perform_all(
+        self,
+        utterances: Sequence[Utterance],
+        progress: Progress,
+        *,
+        time_words_of: Collection[str] = (),
+    ) -> list[Take]:
         """Return a take for every utterance, in order.
+
+        ``time_words_of`` names the utterances in which the moment of a word matters, so
+        that a recogniser, if there is one, is asked for it.
 
         If the engine refuses a line, the others are still recorded and kept, so that the
         next run only has to do what is missing. The chapter as a whole then fails: one
         with a sentence missing must not look finished.
         """
         takes: dict[int, Take] = {}
-        refused: list[tuple[Utterance, RecitaraError]] = []
+        refused: list[tuple[Utterance, LineRefusedError]] = []
         total = len(utterances)
         progress.update("render", 0, total, "Preparing")
         workers = min(self._engine.info.capabilities.parallel_requests, _MOST_WORKERS)
@@ -81,7 +87,9 @@ class Performer:
             while True:
                 # Only a few lines ahead, so that cancelling does not have to wait for more.
                 while len(waiting) < workers and (job := next(queue, None)) is not None:
-                    waiting[pool.submit(self.perform, job[1])] = job[0]
+                    index, utterance = job
+                    timed = utterance.id in time_words_of
+                    waiting[pool.submit(self._perform, utterance, timed)] = index
                 if not waiting:
                     break
                 finished, _ = wait(waiting, return_when=FIRST_COMPLETED)
@@ -89,9 +97,7 @@ class Performer:
                     index = waiting.pop(future)
                     try:
                         takes[index] = future.result()
-                    except (EngineUnavailableError, CancelledByUserError):
-                        raise
-                    except RecitaraError as error:
+                    except LineRefusedError as error:
                         refused.append((utterances[index], error))
                     done = len(takes) + len(refused)
                     progress.update("render", done, total, self._excerpt(utterances[index]))
@@ -101,7 +107,7 @@ class Performer:
             raise self._incomplete(refused)
         return [takes[index] for index in range(total)]
 
-    def perform(self, utterance: Utterance) -> Take:
+    def _perform(self, utterance: Utterance, time_words: bool) -> Take:
         """Return the best take of one utterance, from the cache if it is there."""
         written = self._chapter.slice(utterance.start, utterance.end)
         request = self._request(utterance, written)
@@ -110,6 +116,10 @@ class Performer:
         if stored is None:
             clip, stored = self._recorder.record(utterance, written, request)
             self._cache.store(key, clip, stored)
+        if time_words and not stored.timed_by_ear:
+            clip = read_clip(self._cache.audio(key))
+            stored = self._recorder.time_words(stored, written, clip)
+            self._cache.update(key, stored)
         return Take(
             utterance=utterance,
             audio=self._cache.audio(key),
@@ -163,7 +173,7 @@ class Performer:
         words = self._chapter.slice(utterance.start, utterance.end).split()
         return " ".join(words[:8]) + (" …" if len(words) > 8 else "")
 
-    def _incomplete(self, refused: list[tuple[Utterance, RecitaraError]]) -> RenderError:
+    def _incomplete(self, refused: list[tuple[Utterance, LineRefusedError]]) -> RenderError:
         first, error = refused[0]
         others = f" and {len(refused) - 1} more" if len(refused) > 1 else ""
         return RenderError(

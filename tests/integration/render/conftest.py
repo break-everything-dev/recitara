@@ -82,19 +82,21 @@ class VowelEngine:
         return AudioClip(np.concatenate([quiet, *words, quiet]) * np.float32(level), RATE // 2)
 
 
-class EveryWordRecogniser:
-    """Hears the words it is told to expect, evenly spread. Remembers how often it listened."""
+class SlowStarter:
+    """A recogniser that hears ``words`` in the last tenth of every clip."""
 
-    name = "test:perfect"
+    name = "test:slow-starter"
 
     def __init__(self) -> None:
-        self.expected: list[str] = []
+        self.words: list[str] = []
         self.calls = 0
 
     def transcribe(self, clip: AudioClip, *, language: str = "en") -> Sequence[HeardWord]:
         self.calls += 1
-        step = clip.duration_s / max(1, len(self.expected))
-        return [HeardWord(w, i * step, (i + 1) * step) for i, w in enumerate(self.expected)]
+        start, step = 0.9 * clip.duration_s, 0.1 * clip.duration_s / max(1, len(self.words))
+        return [
+            HeardWord(w, start + i * step, start + (i + 1) * step) for i, w in enumerate(self.words)
+        ]
 
 
 class ToneLibrary:
@@ -135,7 +137,6 @@ def _check(
 ) -> ClipReport:
     good = float(np.abs(clip.samples).max(initial=0)) > 0.05
     if recogniser is not None:
-        getattr(recogniser, "_recogniser", recogniser).expected = expected.split()
         recogniser.transcribe(clip, language=language)
     return ClipReport(
         utterance_id=utterance_id,
@@ -184,5 +185,5 @@ def library() -> ToneLibrary:
 
 
 @pytest.fixture
-def recogniser() -> EveryWordRecogniser:
-    return EveryWordRecogniser()
+def recogniser() -> SlowStarter:
+    return SlowStarter()
