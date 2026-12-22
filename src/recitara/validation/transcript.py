@@ -97,9 +97,15 @@ def _judge_short(
     too_much = len(said) - len(page)
     extra = [word for step in steps if step.fit is Fit.EXTRA for word in step.heard]
     repeats = sum(any(similarity(word, other) >= ALIKE for other in page) for word in extra)
-    if too_much >= 3 or repeats >= max(2, len(page)):
+    stutters = _longest_run(said) >= 3 > _longest_run(page)
+    if too_much >= 3 or stutters or repeats >= max(2, len(page)):
         return Verdict.FAIL
     return Verdict.PASS if match == 1 and too_much <= 1 else Verdict.WARN
+
+
+def _longest_run(words: Sequence[str]) -> int:
+    """Return how often one word is said in a row: 3 for 'God, God, God'."""
+    return max((len(list(group)) for _, group in groupby(words)), default=0)
 
 
 def _is_fault(stretch: _Stretch, page: Sequence[str]) -> bool:
