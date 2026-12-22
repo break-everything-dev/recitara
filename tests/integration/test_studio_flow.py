@@ -249,6 +249,18 @@ def test_auto_stays_with_the_engine_the_book_was_begun_with(make_studio, book_fi
     assert studio.details.get(project_id).engine == "first"
 
 
+def test_a_german_book_is_read_by_an_engine_that_speaks_german(make_studio, book_file) -> None:
+    studio = make_studio(ToneEngine("english"), ToneEngine("german", languages=("de",)))
+    project_id = studio.intake.from_paths([book_file]).id
+    studio.details.update(project_id, settings={"language": "de", "engine": "english"})
+    studio.reading.analyse(project_id)
+    with pytest.raises(EngineUnavailableError, match="cannot read this language"):
+        studio.production.render(project_id)
+    studio.details.update(project_id, settings={"engine": "auto"})
+    studio.production.render(project_id)
+    assert studio.details.get(project_id).engine == "german"
+
+
 def test_an_analysis_is_kept_even_if_nobody_can_speak_yet(make_studio, book_file) -> None:
     engine = ToneEngine()
     engine.available = False

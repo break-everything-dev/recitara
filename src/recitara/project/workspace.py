@@ -40,16 +40,21 @@ class Workspace:
         self._recognisers: dict[str, Recogniser | None] = {}
         self._sounds: tuple[SoundscapeConfig, SoundLibrary] | None = None
 
-    def get_engine(self, engine_id: str) -> SpeechEngine:
-        """Return an engine that has been given its keys, but may still be unavailable."""
+    def get_engine(self, engine_id: str, *, language: str = "") -> SpeechEngine:
+        """Return an engine that has been given its keys, but may still be unavailable.
+
+        With a ``language``, only one that can read it.
+        """
         if not self._keys_shared:
             self._share_speech_keys()
-        return self.tools.get_engine(engine_id)
+        return self.tools.get_engine(engine_id, language=language)
 
     @contextmanager
     def engine_for(self, project: Project) -> Iterator[SharedEngine]:
         """Borrow the project's speech engine, ready for use, and remember what 'auto' meant."""
-        with self.engines.use(self._engine_id(project.manifest())) as engine:
+        manifest = project.manifest()
+        fitting = self.get_engine(self._engine_id(manifest), language=manifest.settings.language)
+        with self.engines.use(fitting.info.id) as engine:
             status = engine.status()
             if not status.available:
                 advice = f" {status.fix}" if status.fix else ""

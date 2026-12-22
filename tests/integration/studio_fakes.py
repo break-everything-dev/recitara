@@ -239,14 +239,20 @@ def merge_cast(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
 class ToneEngine:
     """Says every word as a tone whose pitch is the voice."""
 
-    def __init__(self, engine_id: str = "tones", *, tier: EngineTier = EngineTier.LOCAL) -> None:
+    def __init__(
+        self,
+        engine_id: str = "tones",
+        *,
+        tier: EngineTier = EngineTier.LOCAL,
+        languages: tuple[str, ...] = ("en",),
+    ) -> None:
         self._info = EngineInfo(
             id=engine_id,
             name=engine_id.title(),
             tier=tier,
             summary="Tones instead of words",
             licence="MIT",
-            capabilities=EngineCapabilities(deterministic=True),
+            capabilities=EngineCapabilities(deterministic=True, languages=languages),
         )
         self.available = True
         self.closed = 0
@@ -431,10 +437,13 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
     known = {engine.info.id: engine for engine in engines or (ToneEngine(),)}
     keys: dict[str, dict[str, str]] = {}
 
-    def get_engine(engine_id: str) -> ToneEngine:
+    def get_engine(engine_id: str, *, language: str = "") -> ToneEngine:
+        able = [e for e in known.values() if e.info.capabilities.speaks(language or "en")]
         if engine_id != "auto":
+            if language and known[engine_id] not in able:
+                raise EngineUnavailableError(f"{engine_id} cannot read this language.")
             return known[engine_id]
-        found = next((e for e in known.values() if e.available), None)
+        found = next((e for e in able if e.available), None)
         if found is None:
             raise EngineUnavailableError("No speech engine is installed.")
         return found
