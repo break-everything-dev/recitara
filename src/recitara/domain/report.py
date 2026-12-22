@@ -65,6 +65,10 @@ class ClipReport(Model):
     start_s: float = Field(default=0.0, description="Position in the finished chapter")
     duration_s: float = 0.0
     attempts: int = 1
+    take_id: str = Field(
+        default="",
+        description="Identifies this very recording: it changes when the line is recorded again",
+    )
     audibility: AudibilityCheck
     transcript: TranscriptCheck
 
@@ -84,6 +88,9 @@ class ChapterReport(Model):
     duration_s: float = 0.0
     loudness_lufs: float | None = None
     peak_dbtp: float | None = None
+    remarks: tuple[str, ...] = Field(
+        default=(), description="Sentences for the user about the chapter as a whole"
+    )
 
     @property
     def failed(self) -> tuple[ClipReport, ...]:

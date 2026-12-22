@@ -72,6 +72,9 @@ _VOCALISATIONS = {
 }
 
 
+_UNCHANGED = Treatment()
+
+
 @dataclass(frozen=True, slots=True)
 class _Breathing:
     """Where breaths go for one state."""
@@ -101,12 +104,19 @@ _BREATHING = {
 
 
 def apply_delivery(
-    clip: AudioClip, delivery: Delivery, capabilities: EngineCapabilities
+    clip: AudioClip,
+    delivery: Delivery,
+    capabilities: EngineCapabilities,
+    *,
+    voice: Treatment = _UNCHANGED,
 ) -> AudioClip:
-    """Return the mono ``clip`` spoken as directed, doing only what the engine could not."""
+    """Return the mono ``clip`` spoken as directed, doing only what the engine could not.
+
+    ``voice`` is applied in the same pass: every pass costs a little clarity.
+    """
     states = () if capabilities.vocalisations else tuple(dict.fromkeys(delivery.vocalisations))
     whispered = delivery.loudness is Loudness.WHISPER and not capabilities.loudness
-    treatment = _treatment(delivery, capabilities, states)
+    treatment = voice.combine(_treatment(delivery, capabilities, states))
     if whispered:
         treatment = treatment.without_melody()
     out = treat(clip, treatment)

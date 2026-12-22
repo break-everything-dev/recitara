@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from studio_fakes import BOOK, ToneEngine, render_chapter
 
 from recitara.domain.engine import EngineTier
+from recitara.domain.settings import PauseSettings
 from recitara.project.jobs import JobRunner
 from recitara.server.app import create_app
 
@@ -200,7 +201,7 @@ def test_patching_settings_keeps_the_rest(client: TestClient, project: str) -> N
     body = {"settings": {"engine": "beeps", "pauses": {"sentence": 0.1}}}
     changed = client.patch(project, json=body).json()
     assert changed["engine"] == "beeps"
-    assert changed["settings"]["pauses"]["paragraph"] == 0.7
+    assert changed["settings"]["pauses"]["paragraph"] == PauseSettings().paragraph
     assert client.patch(project, json={"settings": {"engin": "x"}}).status_code == 422
 
 

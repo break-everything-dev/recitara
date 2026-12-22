@@ -2,7 +2,7 @@
 
 from collections.abc import Collection, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from recitara import casting, speechtext
@@ -18,7 +18,8 @@ from recitara.ports import (
     SpeechEngine,
     SpeechRequest,
 )
-from recitara.render.cache import Anchor, ClipCache, TakeRecord, read_clip, take_key
+from recitara.render.cache import Anchor, ClipCache, StoredTake, take_key
+from recitara.render.nuance import Nuance
 from recitara.render.recording import LineRefusedError, Recorder, RenderError
 from recitara.render.utterances import Utterance
 from recitara.speechtext import Lexicon
@@ -28,6 +29,9 @@ _MOST_WORKERS = 8
 _TAKE_SEED = 7919
 _TAKE_PACES = (1.0, 0.95, 1.04, 0.91)
 """An engine that always gives the same answer has to be asked a little differently."""
+_TAKE_ROUND = 0.012
+"""Subtracted on every further round through the paces, so that no take comes back."""
+_TAKE_ROUNDS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +44,7 @@ class Take:
     loudness_lufs: float
     anchors: tuple[Anchor, ...]
     report: ClipReport
+    nuance: Nuance
 
 
 class Performer:
@@ -67,6 +72,7 @@ class Performer:
     def perform_all(
         self,
         utterances: Sequence[Utterance],
+        nuances: Sequence[Nuance],
         progress: Progress,
         *,
         time_words_of: Collection[str] = (),
@@ -80,6 +86,8 @@ class Performer:
         next run only has to do what is missing. The chapter as a whole then fails: one
         with a sentence missing must not look finished.
         """
+        if not utterances:
+            return []
         takes: dict[int, Take] = {}
         refused: list[tuple[Utterance, LineRefusedError]] = []
         total = len(utterances)
@@ -88,13 +96,13 @@ class Performer:
         pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="speak")
         try:
             waiting: dict[Future[Take], int] = {}
-            queue = iter(enumerate(utterances))
+            queue = iter(enumerate(zip(utterances, nuances, strict=True)))
             while True:
                 # Only a few lines ahead, so that cancelling does not have to wait for more.
                 while len(waiting) < workers and (job := next(queue, None)) is not None:
-                    index, utterance = job
+                    index, (utterance, nuance) = job
                     timed = utterance.id in time_words_of
-                    waiting[pool.submit(self._perform, utterance, timed)] = index
+                    waiting[pool.submit(self._perform, utterance, nuance, timed)] = index
                 if not waiting:
                     break
                 finished, _ = wait(waiting, return_when=FIRST_COMPLETED)
@@ -112,46 +120,54 @@ class Performer:
             raise self._incomplete(refused)
         return [takes[index] for index in range(total)]
 
-    def _perform(self, utterance: Utterance, time_words: bool) -> Take:
+    def _perform(self, utterance: Utterance, nuance: Nuance, time_words: bool) -> Take:
         """Return the best take of one utterance, from the cache if it is there."""
         written = self._chapter.slice(utterance.start, utterance.end)
-        request = self._request(utterance, written)
-        key = take_key(request, written)
+        request = self._request(utterance, nuance, written)
+        key = take_key(request, nuance, written)
         stored = self._usable(key, utterance, written)
         if stored is None:
-            clip, stored = self._recorder.record(utterance, written, request)
-            self._cache.store(key, clip, stored)
-        if time_words and not stored.timed_by_ear:
-            clip = read_clip(self._cache.audio(key))
-            stored = self._recorder.time_words(stored, written, clip)
-            self._cache.update(key, stored)
+            clip, record = self._recorder.record(utterance, written, request, nuance)
+            stored = self._cache.store(key, clip, record)
+        record = stored.record
+        if time_words and not record.timed_by_ear:
+            record = self._recorder.time_words(record, written, stored.clip)
+            self._cache.update(key, record)
         return Take(
             utterance=utterance,
-            audio=self._cache.audio(key),
-            duration_s=stored.report.duration_s,
-            loudness_lufs=stored.loudness_lufs,
-            anchors=stored.anchors,
-            report=stored.report.model_copy(
-                update={"utterance_id": utterance.id, "segment_ids": utterance.segment_ids}
+            audio=stored.audio,
+            duration_s=record.report.duration_s,
+            loudness_lufs=record.loudness_lufs,
+            anchors=record.anchors,
+            report=record.report.model_copy(
+                update={
+                    "utterance_id": utterance.id,
+                    "segment_ids": utterance.segment_ids,
+                    "speaker": utterance.speaker,
+                    "take_id": stored.take_id,
+                }
             ),
+            nuance=nuance,
         )
 
-    def _usable(self, key: str, utterance: Utterance, written: str) -> TakeRecord | None:
-        """Return the stored take unless it should be recorded again."""
+    def _usable(self, key: str, utterance: Utterance, written: str) -> StoredTake | None:
+        """Return the stored take unless the line should be recorded again."""
         stored = self._cache.load(key)
         if stored is None:
             return None
-        if stored.checked_with != self._recorder.check_identity:
-            again = self._recorder.judge(utterance, written, read_clip(self._cache.audio(key)))
-            report = again.report.model_copy(update={"attempts": stored.report.attempts})
-            stored = again.model_copy(update={"report": report})
-            self._cache.update(key, stored)
+        if stored.record.checked_with != self._recorder.check_identity:
+            again = self._recorder.judge(utterance, written, stored.clip)
+            attempts = stored.record.report.attempts
+            report = again.report.model_copy(update={"attempts": attempts})
+            stored = replace(stored, record=again.model_copy(update={"report": report}))
+            self._cache.update(key, stored.record)
+        report = stored.record.report
         allowed = 1 + self._settings.validation.max_retries
-        if stored.report.verdict is Verdict.FAIL and stored.report.attempts < allowed:
+        if report.verdict is Verdict.FAIL and report.attempts < allowed:
             return None
         return stored
 
-    def _request(self, utterance: Utterance, written: str) -> SpeechRequest:
+    def _request(self, utterance: Utterance, nuance: Nuance, written: str) -> SpeechRequest:
         text = self._chapter.text
         return SpeechRequest(
             text=self._spoken(utterance, written),
@@ -162,17 +178,18 @@ class Performer:
                 chapter=self._chapter.index,
                 paragraph=utterance.paragraph,
             ),
-            delivery=self._delivery(utterance),
+            delivery=self._delivery(utterance, nuance),
             language=self._settings.language,
             seed=self._settings.seed + _TAKE_SEED * utterance.take,
             previous_text=text[max(0, utterance.start - _CONTEXT_CHARS) : utterance.start].strip(),
             next_text=text[utterance.end : utterance.end + _CONTEXT_CHARS].strip(),
         )
 
-    def _delivery(self, utterance: Utterance) -> Delivery:
-        if not self._engine.info.capabilities.deterministic:
-            return utterance.delivery
-        pace = utterance.delivery.pace * _TAKE_PACES[utterance.take % len(_TAKE_PACES)]
+    def _delivery(self, utterance: Utterance, nuance: Nuance) -> Delivery:
+        pace = utterance.delivery.pace * nuance.tempo
+        if self._engine.info.capabilities.deterministic:
+            done, step = divmod(utterance.take, len(_TAKE_PACES))
+            pace *= _TAKE_PACES[step] - _TAKE_ROUND * (done % _TAKE_ROUNDS)
         return utterance.delivery.model_copy(update={"pace": min(1.6, max(0.6, pace))})
 
     def _spoken(self, utterance: Utterance, written: str) -> str:

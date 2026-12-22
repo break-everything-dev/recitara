@@ -1,5 +1,6 @@
 """Performs a chapter from beginning to end. The other modules each do one step of it."""
 
+import math
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -18,15 +19,18 @@ from recitara.ports import NullProgress, Progress, Recogniser, SoundLibrary, Spe
 from recitara.render.cache import ClipCache, read_clip
 from recitara.render.cues import choose_moments, make_room
 from recitara.render.mastering import master
-from recitara.render.mixing import Mixer
+from recitara.render.mixing import Mixer, voice_level_db
+from recitara.render.nuance import plan_nuances
 from recitara.render.pauses import plan_pauses
 from recitara.render.recording import RenderError
 from recitara.render.result import RenderedChapter, SoundCredit
 from recitara.render.soundstage import Soundstage, build_soundstage
 from recitara.render.speaking import Performer, Take
-from recitara.render.timeline import Timeline, lay_out
+from recitara.render.timeline import HEAD_S, Timeline, lay_out
 from recitara.render.utterances import Utterance, has_words, plan_utterances
 from recitara.speechtext import Lexicon
+
+_WORDLESS = "There is nothing to read in this chapter, so all one hears is a short silence."
 
 
 def render_chapter(
@@ -43,12 +47,14 @@ def render_chapter(
     lexicon: Lexicon | None = None,
     progress: Progress | None = None,
 ) -> RenderedChapter:
-    """Render one chapter to a lossless master at ``target`` (FLAC)."""
+    """Render one chapter to a lossless master at ``target`` (FLAC).
+
+    A chapter without words, such as an ornament on a page of its own, becomes a short
+    silence, and the report says so.
+    """
     report = progress or NullProgress()
     verify_coverage(chapter, script)
     utterances = _plan(chapter, script, settings, engine, lexicon)
-    if not utterances:
-        raise RenderError(f"Chapter {chapter.index + 1} has no words to read.")
     performer = Performer(
         chapter,
         cast,
@@ -59,7 +65,8 @@ def render_chapter(
         lexicon=lexicon,
     )
     cued = _cued(script, settings, utterances) if sounds is not None else set()
-    takes = performer.perform_all(utterances, report, time_words_of=cued)
+    nuances = plan_nuances(chapter, utterances, settings)
+    takes = performer.perform_all(utterances, nuances, report, time_words_of=cued)
     total = len(takes)
     report.update("render", total, total, "Mixing")
 
@@ -69,6 +76,7 @@ def render_chapter(
         timeline,
         _rooms(script, settings, timeline),
         stage,
+        stereo=settings.soundscape.enabled,
         loudness_lufs=settings.output.loudness_lufs,
         seed=settings.seed,
     )
@@ -91,8 +99,9 @@ def render_chapter(
             ),
             recogniser=recogniser.name if recogniser else "",
             duration_s=mastered.duration_s,
-            loudness_lufs=round(mastered.loudness_lufs, 2),
-            peak_dbtp=round(mastered.peak_dbtp, 2),
+            loudness_lufs=_measured(mastered.loudness_lufs) if takes else None,
+            peak_dbtp=_measured(mastered.peak_dbtp),
+            remarks=() if takes else (_WORDLESS,),
         ),
         credits=tuple(
             SoundCredit(title=a.title, author=a.author, licence=a.licence, source_url=a.source_url)
@@ -112,14 +121,23 @@ def render_segment(
     cache_dir: Path,
     lexicon: Lexicon | None = None,
 ) -> AudioClip:
-    """Render a single segment, dry, exactly as it would sound in the chapter."""
-    wanted = tuple(s for s in script.segments if s.id == segment_id)
-    if not wanted:
+    """Render a single segment, dry, exactly as it would sound in the chapter.
+
+    If its first or last sentence shares a take with a neighbour, that is heard too.
+    """
+    if not any(s.id == segment_id for s in script.segments):
         raise RenderError(f"There is no line {segment_id!r} in chapter {chapter.index + 1}.")
-    alone = script.model_copy(update={"segments": wanted})
-    utterances = _plan(chapter, alone, settings, engine, lexicon)
-    if not utterances:
+    everything = _plan(chapter, script, settings, engine, lexicon)
+    context = zip(
+        everything,
+        plan_nuances(chapter, everything, settings),
+        plan_pauses(chapter, script, everything, settings),
+        strict=True,
+    )
+    chosen = [(u, nuance, pause) for u, nuance, pause in context if segment_id in u.segment_ids]
+    if not chosen:
         return AudioClip(np.zeros(WORKING_RATE // 10, dtype=np.float32), WORKING_RATE)
+    utterances, nuances, pauses = (list(column) for column in zip(*chosen, strict=True))
     performer = Performer(
         chapter,
         cast,
@@ -129,15 +147,15 @@ def render_segment(
         cache=ClipCache(cache_dir),
         lexicon=lexicon,
     )
-    takes = performer.perform_all(utterances, NullProgress())
-    pauses = plan_pauses(chapter, alone, utterances, settings)
+    takes = performer.perform_all(utterances, nuances, NullProgress())
     timeline = lay_out(takes, pauses, settings.reading_style)
     first, last = timeline.placed[0], timeline.placed[-1]
+    voice_db = voice_level_db(settings.output.loudness_lufs, stereo=settings.soundscape.enabled)
     out = np.zeros(round((last.end_s - first.start_s) * WORKING_RATE) + 1, dtype=np.float32)
     for placed in timeline.placed:
         at = round((placed.start_s - first.start_s) * WORKING_RATE)
         clip = read_clip(placed.take.audio).samples[: len(out) - at]
-        out[at : at + len(clip)] += clip * from_db(settings.output.loudness_lufs + placed.gain_db)
+        out[at : at + len(clip)] += clip * from_db(voice_db + placed.gain_db)
     peak, ceiling = float(np.max(np.abs(out))), from_db(settings.output.peak_dbtp)
     return AudioClip(out * np.float32(min(1.0, ceiling / max(peak, 1e-9))), WORKING_RATE)
 
@@ -183,6 +201,8 @@ def _stage(
 ) -> tuple[Timeline, Soundstage]:
     """Place the takes and what is heard behind them, which may ask for a longer pause."""
     style = settings.reading_style
+    if not takes:
+        return Timeline((), HEAD_S + settings.pauses.chapter_end), Soundstage()
     timeline = lay_out(takes, pauses, style)
     if sounds is None or not settings.soundscape.enabled:
         return timeline, Soundstage()
@@ -217,3 +237,7 @@ def _rooms(script: ChapterScript, settings: ProductionSettings, timeline: Timeli
             )
         rooms.append(room)
     return rooms
+
+
+def _measured(level: float) -> float | None:
+    return round(level, 2) if math.isfinite(level) else None

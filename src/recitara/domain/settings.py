@@ -42,13 +42,16 @@ class SoundscapeSettings(Model):
 
 
 class PauseSettings(Model):
-    """Silences in seconds, before being scaled by context."""
+    """Silences in seconds, before being scaled by context.
 
-    sentence: float = Field(default=0.35, ge=0, le=5)
-    paragraph: float = Field(default=0.7, ge=0, le=5)
-    speaker_change: float = Field(default=0.4, ge=0, le=5)
-    scene_break: float = Field(default=2.0, ge=0, le=10)
-    after_heading: float = Field(default=1.4, ge=0, le=10)
+    The defaults follow people reading aloud; see ``docs/rendering.md``.
+    """
+
+    sentence: float = Field(default=0.58, ge=0, le=5)
+    paragraph: float = Field(default=1.2, ge=0, le=5)
+    speaker_change: float = Field(default=0.75, ge=0, le=5)
+    scene_break: float = Field(default=2.4, ge=0, le=10)
+    after_heading: float = Field(default=1.6, ge=0, le=10)
     chapter_end: float = Field(default=2.5, ge=0, le=10)
 
 
@@ -85,6 +88,13 @@ class ProductionSettings(Model):
     engine: str = Field(default="auto", description="Speech engine id, or 'auto'")
     language: str = "en"
     seed: int = 7
+    variation: float = Field(
+        default=1.0,
+        ge=0,
+        le=1.5,
+        description="How much pitch, speed, loudness and pauses vary from line to line, as they "
+        "do when people read. 0 leaves every line as the engine says it",
+    )
     soundscape: SoundscapeSettings = SoundscapeSettings()
     pauses: PauseSettings = PauseSettings()
     validation: ValidationSettings = ValidationSettings()

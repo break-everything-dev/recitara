@@ -14,6 +14,7 @@ _PAUSE_BELOW_PEAK_DB = 34.0
 _LEAD_S = 0.02
 _TAIL_S = 0.05
 _FLOOR_DBFS = -72.0
+_NOTHING = 1e-4
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,10 +30,16 @@ class Gap:
         return self.end_s - self.start_s
 
 
-def trim_silence(clip: AudioClip) -> AudioClip:
+def is_silent(clip: AudioClip) -> bool:
+    """Whether there is nothing to hear from beginning to end."""
+    return float(np.max(np.abs(clip.samples), initial=0.0)) < _NOTHING
+
+
+def trim_silence(clip: AudioClip, *, lead_s: float = _LEAD_S, tail_s: float = _TAIL_S) -> AudioClip:
     """Cut the silence an engine leaves around its speech, and make the edges clickless.
 
-    A clip that is silent throughout is returned as it is, for validation to complain about.
+    ``lead_s`` and ``tail_s`` stay, so that a soft onset or a dying vowel is never cut. A
+    clip that is silent throughout is returned as it is, for validation to complain about.
     """
     level = level_track(clip.samples, clip.sample_rate)
     if len(level) == 0:
@@ -41,8 +48,8 @@ def trim_silence(clip: AudioClip) -> AudioClip:
     if len(loud) == 0:
         return clip
     step = LEVEL_STEP_S * clip.sample_rate
-    start = max(0, round(loud[0] * step - _LEAD_S * clip.sample_rate))
-    end = min(len(clip.samples), round((loud[-1] + 1) * step + _TAIL_S * clip.sample_rate))
+    start = max(0, round(loud[0] * step - lead_s * clip.sample_rate))
+    end = min(len(clip.samples), round((loud[-1] + 1) * step + tail_s * clip.sample_rate))
     kept = fade_edges(clip.samples[start:end], clip.sample_rate, fade_in_s=0.008, fade_out_s=0.03)
     return AudioClip(kept, clip.sample_rate)
 

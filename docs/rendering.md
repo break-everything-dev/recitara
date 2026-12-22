@@ -8,7 +8,7 @@ and `src/recitara/audio` (what is done to the sound).
 
 ```
 script ─► utterances ─► engine ─► trim ─► shaping ─► delivery ─► check ─► cache
-          utterances.py           activity  shaping    effects    (retry)  cache.py
+          utterances.py           activity  + nuance   effects    (retry)  cache.py
                                                                              │
              ┌───────────────────────────────────────────────────────────────┘
              ▼
@@ -17,28 +17,38 @@ script ─► utterances ─► engine ─► trim ─► shaping ─► deliver
 ```
 
 1. **Utterances.** Segments are divided at sentence ends, short sentences are joined with
-   their neighbours (below 70 characters, up to 260), long ones are cut at the strongest
+   their neighbours (below 45 characters, up to 170), long ones are cut at the strongest
    punctuation mark near the middle. Utterances are offsets into the chapter;
    `verify_utterances` proves that they cover every segment exactly once. In a full cast a
    take never contains two speakers. A single reader reads across quotation marks, because
    people do.
 2. **Takes.** Each utterance is spoken, brought to 48 kHz, trimmed, shaped into the
-   character's voice, given the delivery the engine could not do itself, and checked. A
+   character's voice, given its nuance and the delivery the engine could not do itself, all
+   in one pass, and checked. A
    failed take is repeated with another seed, then in shorter pieces; the best one is kept
    and its verdict goes into the report. A line the engine refuses altogether fails the
    chapter, after everything else has been recorded.
 3. **Cache.** A take is stored as 24-bit FLAC under a hash of everything that shapes it.
    Raise `PIPELINE_VERSION` in `cache.py` whenever a code change alters how takes sound.
-   Levels, pauses and background are applied later, so changing those re-records nothing.
-4. **Mix and master.** Mixed in blocks of ten seconds, so memory does not grow with the
-   length of a chapter. The mix goes to a temporary file, is measured, then gets its gain
-   and a look-ahead true-peak limiter.
+   Levels, pauses and background are applied later, so changing those re-records nothing;
+   raise `MIX_VERSION` in `mastering.py` instead, and finished chapters count as outdated.
+   A take that cannot be read counts as missing. `ClipReport.take_id` names one recording:
+   it stays the same until that line is really recorded again.
+4. **Mix and master.** Mixed in blocks of ten seconds straight into the finished file, with
+   a look-ahead true-peak limiter on the way, so neither memory nor temporary files grow with
+   the length of a chapter.
 
 ## Levels
 
-Everything is relative to an ordinary line of speech, which is 0 dB. The master puts the
-chapter at `output.loudness_lufs` (−19 LUFS) with peaks below `output.peak_dbtp`
-(−3 dBTP), measured after BS.1770-4.
+Everything is relative to an ordinary line of speech, which is 0 dB. That line is set so
+that a usual chapter comes out at `output.loudness_lufs` (−19 LUFS, measured after
+BS.1770-4), with peaks below `output.peak_dbtp` (−3 dBTP). It is the voice that is
+constant, not the chapter: one that is mostly whispered measures lower, and the narrator is
+equally loud in both.
+
+A production with the soundscape switched on is stereo throughout, otherwise mono
+throughout. Players send mono to both ears, which would make single mono chapters 3 dB
+louder than their neighbours.
 
 | What | Level | Where |
 |---|---|---|
@@ -54,26 +64,51 @@ chapter at `output.loudness_lufs` (−19 LUFS) with peaks below `output.peak_dbt
 Beds are measured by integrated loudness, single events by their loudest 400 ms. The
 renderer measures every asset itself, so a library that normalises differently does no harm.
 
+## Nuance
+
+A speech engine reads every sentence as if it were the only one. `nuance.py` decides how
+each take departs from that. Measured on volunteers reading *The Canterville Ghost* and
+Sherlock Holmes, compared with the engine left alone:
+
+| | People | Engine alone | What we do |
+|---|---|---|---|
+| Height from sentence to sentence | SD 0.9–1.7 semitones | 0.4–0.6 | chance, SD 0.8; first sentence of a paragraph +0.6, last −0.6 |
+| Loudness from sentence to sentence | SD 0.5–1.5 dB | 0.3 | chance, SD 0.7; +0.4 down to −0.4 over a paragraph |
+| Speed | varies by 16–21 % | 10–15 % | chance, SD 6 % |
+| Fall within a phrase | 1–4 semitones, SD 3–5 | 6, always | 2 to 6 less before a breath; 2.5 less at the end of a sentence if the paragraph goes on; chance, SD 2 |
+| Phrases with the same tune | 11–36 % of pairs | 91 % | 55 % |
+| “…,” said he | 14–30 % faster, 1–7 dB quieter, lower | slower, louder, higher | 20 % faster, −2.5 dB, −1.5 semitones, voice kept up |
+| A sentence in two takes | – | ends as if finished, starts anew | end +4.5, start −3.5 semitones |
+
+`melody.py` draws the curve, phrase by phrase, once the recording and its breaths are
+known. Characters vary 30 % less than the narrator, plain style 40 % less than dramatic. The nuance
+is seeded and part of a take's key. `ProductionSettings.variation` scales it; 0 switches it
+off, and the variation of the pauses with it.
+
 ## Pauses
 
-Base values are `PauseSettings`. All pauses vary by ±10 % (seeded, so a repeated render is
-identical), get shorter around angry, frightened, tense, shouted or panted lines and longer
-around solemn, sad or tender ones, within 0.6 to 1.5 times.
+Base values are `PauseSettings`; their defaults follow the same readers. Around them pauses
+are spread like people's: a tenth is shorter than three quarters of the usual, a tenth longer
+than a third more. Pauses within a sentence vary less. All pauses get shorter around angry,
+frightened, tense, shouted or panted lines and longer around solemn, sad or tender ones,
+within 0.6 to 1.5 times.
 
 | Between | Seconds by default |
 |---|---|
-| Speech and its tag: “Go,” said he | 0.16 |
-| “Go!” cried he | 0.19 |
-| A tag and the rest of the speech | 0.14 after a comma, 0.26 after a full stop |
-| Sentences | 0.35 (after an ellipsis 0.47) |
-| A sentence cut because of its length | 0.14 at a comma, 0.23 at a semicolon or dash |
-| Turns of dialogue | 0.4; 0.28 if both lines are short |
-| Narration and a new paragraph of dialogue | 0.6 |
-| Paragraphs | 0.7; verse and letters 0.8 |
-| Scenes without a break in the text | 1.2 |
-| Scene break in the text | 2.0 |
-| After a heading / between two headings | 1.4 / 0.77 |
+| Speech and its tag: “Go,” said he | 0.19 |
+| “Go!” cried he | 0.22 |
+| A tag and the rest of the speech | 0.24 after a comma, 0.46 after a full stop |
+| Sentences | 0.58 (after an ellipsis 0.78) |
+| A sentence cut because of its length | 0.17 at a comma, 0.32 at a semicolon or dash |
+| Turns of dialogue | 0.75; 0.53 if both lines are short |
+| Narration and a new paragraph of dialogue | 1.0 |
+| Paragraphs | 1.2; verse and letters 1.4 |
+| Scenes without a break in the text | 1.7 |
+| Scene break in the text | 2.4 |
+| After a heading / between two headings | 1.6 / 0.88 |
 | Before the first word / after the last | 0.5 / 2.5 |
+
+A listener hears about 0.1 s more than this, because voices fade in and out.
 
 ## Background sound
 
@@ -93,8 +128,7 @@ around solemn, sad or tender ones, within 0.6 to 1.5 times.
 - Plain style keeps the beds and leaves out all cues.
 
 The narrator is always dry and in the middle; only characters are placed in the scene's
-room. A single reader is in no room at all. A chapter without background and rooms is
-written in mono.
+room. A single reader is in no room at all.
 
 ## Voices and effects
 
@@ -117,4 +151,5 @@ synthesised: they would sound false, so the line only takes on a little of the c
 | busy | `_APART_S` and `_PER_MINUTE` in `cues.py` |
 | too theatrical | the tables at the top of `audio/effects.py`, or plain style |
 | choppy narration | raise `_SHORT` in `utterances.py` |
+| monotonous, or restless | `variation` up or down; the table at the top of `nuance.py` |
 | as if words were skipped | lower the engine's `max_chars` or `_COMFORTABLE` |

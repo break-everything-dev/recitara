@@ -158,7 +158,7 @@ def _voice_for(
     return EngineVoice(engine=engine_id, params={"who": character_id})
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def neighbours(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stand-ins for the packages next door, which have their own tests."""
 

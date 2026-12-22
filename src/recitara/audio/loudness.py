@@ -88,6 +88,36 @@ def loudest_moment(samples: Samples, sample_rate: int) -> float:
     return float(np.max(meter.momentary(), initial=-math.inf))
 
 
+def k_weighted_power(samples: Samples, sample_rate: int) -> Floats:
+    """Return the power of every sample as the ear weighs it, all channels together."""
+    channels = samples.reshape(len(samples), -1).astype(np.float64)
+    return np.asarray(np.sum(sosfilt(_k_weighting(sample_rate), channels, axis=0) ** 2, axis=1))
+
+
+def event_loudness(samples: Samples, sample_rate: int) -> float:
+    """Return how loud a single sound is while it lasts, in LUFS.
+
+    A knock on a door is over in half a second, a passing train in ten. So the window is as
+    long as the sound stays within 20 dB of its loudest 50 ms, from 0.4 s up to the 3 s of
+    the standard's short-term loudness.
+    """
+    power = k_weighted_power(samples, sample_rate)
+    if not power.any():
+        return -math.inf
+    short = _window_powers(power, round(0.05 * sample_rate), round(0.05 * sample_rate))
+    lasting = 0.05 * float(np.count_nonzero(short > 0.01 * short.max()))
+    window = round(min(max(lasting, 0.4), 3.0) * sample_rate)
+    return float(_lufs(_window_powers(power, window, round(0.05 * sample_rate))).max())
+
+
+def _window_powers(power: Floats, window: int, step: int) -> Floats:
+    if len(power) < window:
+        return np.array([power.sum() / window])
+    total = np.concatenate([[0.0], np.cumsum(power)])
+    starts = np.arange(0, len(power) - window + 1, step)
+    return np.asarray(np.maximum(total[starts + window] - total[starts], 0.0) / window)
+
+
 class PeakMeter:
     """Finds the highest point of the waveform, between the samples too."""
 
