@@ -49,6 +49,7 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         homepage="https://github.com/OHF-Voice/piper1-gpl",
         capabilities=EngineCapabilities(pace=True, max_chars=400),
         download_mb=156,
+        realtime_factor=0.07,
         tested=True,
         recommended_for="Old or weak computers, and quick drafts of a whole book.",
     )

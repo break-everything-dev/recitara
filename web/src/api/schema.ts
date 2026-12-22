@@ -1190,7 +1190,7 @@ export interface components {
         CastMode: "full_cast" | "single_reader";
         /**
          * CatalogueEntry
-         * @description A book in the Project Gutenberg catalogue.
+         * @description One book in Project Gutenberg.
          */
         CatalogueEntry: {
             /** Id */
@@ -1207,10 +1207,7 @@ export interface components {
              * @default en
              */
             language: string;
-            /**
-             * Url
-             * @default
-             */
+            /** Url */
             url: string;
         };
         /**
@@ -1751,6 +1748,11 @@ export interface components {
              * @default 0
              */
             download_mb: number;
+            /**
+             * Realtime Factor
+             * @description Computing time divided by playing time on two processor cores; empty if it was not measured
+             */
+            realtime_factor: number | null;
             /**
              * Tested
              * @description True only if we rendered and reviewed it

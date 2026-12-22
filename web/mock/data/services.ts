@@ -17,6 +17,7 @@ const info = (
   homepage: "",
   needs_gpu: false,
   download_mb: 0,
+  realtime_factor: null,
   tested: false,
   recommended_for: "",
   capabilities: {
@@ -43,6 +44,7 @@ export const engines: EngineEntry[] = [
       id: "kokoro",
       name: "Kokoro",
       tier: "local",
+      realtime_factor: 0.07,
       summary: "Small, natural voices that can be blended. The best balance for most computers.",
       licence: "Apache 2.0. You may share and sell what you make.",
       download_mb: 340,
@@ -50,13 +52,13 @@ export const engines: EngineEntry[] = [
       recommended_for: "Most books on an ordinary computer",
     }),
     status: ready,
-    speed: "fast",
   },
   {
     info: info({
       id: "piper",
       name: "Piper",
       tier: "local",
+      realtime_factor: 0.07,
       summary: "Very quick, with hundreds of slightly plainer voices.",
       licence: "GPL program, voices vary. You may share what you make.",
       download_mb: 130,
@@ -64,13 +66,13 @@ export const engines: EngineEntry[] = [
       recommended_for: "Large casts and slow computers",
     }),
     status: ready,
-    speed: "fast",
   },
   {
     info: info({
       id: "chatterbox",
       name: "Chatterbox",
       tier: "local",
+      realtime_factor: 10,
       summary: "Expressive acting. Works best with a graphics card.",
       licence: "MIT. You may share and sell what you make.",
       download_mb: 3200,
@@ -81,13 +83,13 @@ export const engines: EngineEntry[] = [
       reason: "Chatterbox is not installed yet.",
       fix: "recitara engines install chatterbox",
     },
-    speed: "slow",
   },
   {
     info: info({
       id: "elevenlabs",
       name: "ElevenLabs",
       tier: "remote",
+      realtime_factor: 0.6,
       summary: "Very expressive voices, made to order from a description.",
       licence: "Paid service. What you may do with the audio depends on your plan.",
       recommended_for: "The most human result, if you have a plan",
@@ -97,37 +99,37 @@ export const engines: EngineEntry[] = [
       reason: "Needs a key.",
       fix: "Add your ElevenLabs key in Settings.",
     },
-    speed: "steady",
   },
   {
     info: info({
       id: "openai",
       name: "OpenAI speech",
       tier: "remote",
+      realtime_factor: 0.6,
       summary: "A handful of steerable voices.",
       licence: "Paid service. You must tell listeners that the voice is synthetic.",
     }),
     status: { available: false, reason: "Needs a key.", fix: "Add your OpenAI key in Settings." },
-    speed: "steady",
   },
   {
     info: info({
       id: "espeak",
       name: "eSpeak NG",
       tier: "classic",
+      realtime_factor: 0.07,
       summary: "Clear, robotic, and quick on anything.",
       licence: "GPL program. You may share what you make.",
       tested: true,
       recommended_for: "Checking a script in seconds",
     }),
     status: ready,
-    speed: "fast",
   },
   {
     info: info({
       id: "flite",
       name: "Flite",
       tier: "classic",
+      realtime_factor: 0.07,
       summary: "A few plain American voices.",
       licence: "Free for any use.",
     }),
@@ -136,7 +138,6 @@ export const engines: EngineEntry[] = [
       reason: "Flite was not found.",
       fix: "Install the package “flite”.",
     },
-    speed: "fast",
   },
 ];
 

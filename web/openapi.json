@@ -3161,8 +3161,7 @@
           },
           "url": {
             "type": "string",
-            "title": "Url",
-            "default": ""
+            "title": "Url"
           }
         },
         "additionalProperties": false,
@@ -3175,7 +3174,7 @@
           "url"
         ],
         "title": "CatalogueEntry",
-        "description": "A book in the Project Gutenberg catalogue."
+        "description": "One book in Project Gutenberg."
       },
       "Chapter": {
         "properties": {
@@ -4065,6 +4064,18 @@
             "title": "Download Mb",
             "default": 0
           },
+          "realtime_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realtime Factor",
+            "description": "Computing time divided by playing time on two processor cores; empty if it was not measured"
+          },
           "tested": {
             "type": "boolean",
             "title": "Tested",
@@ -4089,6 +4100,7 @@
           "capabilities",
           "needs_gpu",
           "download_mb",
+          "realtime_factor",
           "tested",
           "recommended_for"
         ],

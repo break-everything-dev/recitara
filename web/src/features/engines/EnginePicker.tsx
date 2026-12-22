@@ -16,7 +16,7 @@ import {
   enginesOf,
   FAMILIES,
   recommendedEngine,
-  SPEEDS,
+  speedOf,
 } from "@/model/engines";
 import { formatSize } from "@/model/format";
 import { isActive } from "@/model/jobProgress";
@@ -103,7 +103,8 @@ interface EngineRowProps extends RowProps {
 }
 
 function EngineRow({ name, engine, recommended, checked, onChoose }: EngineRowProps) {
-  const { info, status, speed } = engine;
+  const { info, status } = engine;
+  const speed = speedOf(info);
   return (
     <li className={styles.engine} data-chosen={checked || undefined}>
       <input
@@ -120,7 +121,7 @@ function EngineRow({ name, engine, recommended, checked, onChoose }: EngineRowPr
       <span className={styles.badges}>
         {recommended && <span className={styles.recommended}>Recommended</span>}
         {info.tested && <span>Tested</span>}
-        {speed && <span>{SPEEDS[speed]}</span>}
+        {speed && <span>{speed}</span>}
         {info.needs_gpu && <span>Needs a graphics card</span>}
       </span>
       <div className={styles.summary}>

@@ -31,6 +31,7 @@ class PocketEngine(CastFromCards, IsolatedEngine):
         homepage="https://github.com/kyutai-labs/pocket-tts",
         capabilities=EngineCapabilities(max_chars=400),
         download_mb=1250,
+        realtime_factor=0.5,
         tested=True,
         recommended_for="A lighter, more conversational sound than Kokoro on a good processor.",
     )

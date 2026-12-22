@@ -66,6 +66,20 @@ _LETTER_NAMES = {"b": "bee", "c": "see", "e": "ee", "g": "gee", "k": "kay", "l":
     "m": "em", "n": "en", "p": "pee", "q": "cue", "r": "are", "s": "ess", "t": "tee",
     "u": "yu", "x": "ex", "y": "why"
 }  # fmt: skip
+_SAME = {
+    word: group[0]
+    for group in (
+        ("no", "know"), ("one", "won"), ("i", "eye"), ("their", "there", "theyre"),
+        ("to", "too", "two"), ("air", "heir"), ("so", "sow", "sew"), ("rain", "reign", "rein"),
+        ("cue", "queue"), ("choir", "quire"), ("bow", "beau"), ("tow", "toe"), ("you", "ewe"),
+        ("oh", "owe"), ("burrow", "borough"), ("key", "quay"), ("draft", "draught"),
+        ("missus", "mistress"),
+        # The m is lost in what follows: "whom Mrs. Otis" is said like "who Mrs. Otis".
+        ("who", "whom"),
+    )
+    for word in group
+}  # fmt: skip
+"""Words that sound the same although the rules above cannot see it."""
 _ENDINGS = ("s", "es", "d", "ed")
 _INFLECTED = 0.8
 """'Eye' for 'eyes' is the commonest slip of all, so it counts as the same word."""
@@ -82,7 +96,7 @@ def sounds(word: str) -> str:
 @lru_cache(maxsize=65536)
 def similarity(one: str, other: str) -> float:
     """Return how alike two lower-case words sound, from 0 to 1."""
-    if one == other:
+    if one == other or (one in _SAME and _SAME[one] == _SAME.get(other)):
         return 1.0
     short, long = sorted((one, other), key=len)
     if len(short) > 2 and long.startswith(short) and long[len(short) :] in _ENDINGS:

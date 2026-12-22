@@ -59,8 +59,7 @@ export type OutputSettings = Schemas["OutputSettings"];
 export type ProductionSettings = Schemas["ProductionSettings"];
 export type EngineInfo = Schemas["EngineInfo"];
 export type EngineTier = Schemas["EngineTier"];
-export type EngineSpeed = "fast" | "steady" | "slow" | "";
-export type EngineEntry = Schemas["EngineEntry"] & { speed?: EngineSpeed };
+export type EngineEntry = Schemas["EngineEntry"];
 export type ProviderEntry = Schemas["ProviderEntry"];
 
 /* Projects */

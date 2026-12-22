@@ -61,6 +61,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             voice_blending=True, pace=True, deterministic=True, max_chars=280
         ),
         download_mb=354,
+        realtime_factor=0.6,
         tested=True,
         recommended_for="Most books on most computers.",
     )

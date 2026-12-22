@@ -48,6 +48,7 @@ class FliteEngine(CastFromCards):
             pace=True, deterministic=True, max_chars=1000, parallel_requests=2
         ),
         download_mb=15,
+        realtime_factor=0.02,
         tested=True,
         recommended_for="Very small casts on computers without room for Piper.",
     )
