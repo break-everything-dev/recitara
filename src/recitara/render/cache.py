@@ -112,7 +112,7 @@ def take_key(request: SpeechRequest, nuance: Nuance, written: str) -> str:
     voice = request.voice.model_dump(mode="json", exclude={"label"})
     delivery = request.delivery.model_dump(mode="json", exclude={"basis", "evidence"})
     facts = {
-        "nuance": [nuance.pitch, nuance.start, nuance.end],
+        "nuance": [nuance.pitch, nuance.start, nuance.end, nuance.phrasing, nuance.seed],
         "pipeline": PIPELINE_VERSION,
         "voice": voice,
         "delivery": delivery,

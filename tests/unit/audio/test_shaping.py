@@ -53,14 +53,16 @@ def test_each_dimension_moves_alone(
     assert after.duration_s == pytest.approx(before.duration_s * length, rel=0.01)
 
 
-def test_the_ends_of_a_phrase_can_be_bent_without_moving_its_middle() -> None:
+def test_a_melody_can_be_laid_over_a_phrase() -> None:
     clip = vowel(4.0, 120)
-    bent = treat(clip, Treatment(start_semitones=-3, end_semitones=4))
+    bent = treat(
+        clip, Treatment(melody=tuple(np.interp(range(201), [0, 60, 140, 200], [-3, 0, 0, 4])))
+    )
     melody = track_pitch(bent.samples, RATE)
     start, middle, end = (melody.at(t) for t in (0.1, 2.0, 3.9))
-    assert semitones(start, 120) == pytest.approx(-3, abs=0.5)
+    assert semitones(start, 120) == pytest.approx(-2.75, abs=0.7)
     assert semitones(middle, 120) == pytest.approx(0, abs=0.5)
-    assert semitones(end, 120) == pytest.approx(4, abs=0.5)
+    assert semitones(end, 120) == pytest.approx(3.7, abs=0.7)
     assert bent.duration_s == pytest.approx(clip.duration_s, abs=0.01)
 
 

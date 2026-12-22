@@ -14,6 +14,7 @@ from recitara.audio.loudness import integrated_loudness
 from recitara.audio.resample import WORKING_RATE, resample
 from recitara.audio.shaping import treatment_for
 from recitara.audio.tone import high_pass
+from recitara.audio.treatment import Treatment
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Loudness
 from recitara.domain.report import AudibilityCheck, ClipReport, TranscriptCheck, Verdict
@@ -28,6 +29,7 @@ from recitara.ports import (
     SpeechRequest,
 )
 from recitara.render.cache import TakeRecord
+from recitara.render.melody import draw_melody
 from recitara.render.nuance import Nuance
 from recitara.render.pauses import pause_inside
 from recitara.render.sentences import halve
@@ -181,7 +183,8 @@ class Recorder:
                 raise RecitaraError("The speech engine returned no sound.")
             parts.append(trim_silence(_prepared(clip)))
         raw = _joined(parts, [pause_inside(t, self._settings.pauses) for t in attempt.texts])
-        voice = treatment_for(request.voice.shaping).combine(nuance.treatment())
+        melody = Treatment(pitch_semitones=nuance.pitch, melody=draw_melody(raw, nuance))
+        voice = treatment_for(request.voice.shaping).combine(melody)
         performed = apply_delivery(raw, delivery, capabilities, voice=voice)
         return _without_overs(trim_silence(performed))
 

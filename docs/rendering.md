@@ -75,11 +75,13 @@ Sherlock Holmes, compared with the engine left alone:
 | Height from sentence to sentence | SD 0.9–1.7 semitones | 0.4–0.6 | chance, SD 0.8; first sentence of a paragraph +0.6, last −0.6 |
 | Loudness from sentence to sentence | SD 0.5–1.5 dB | 0.3 | chance, SD 0.7; +0.4 down to −0.4 over a paragraph |
 | Speed | varies by 16–21 % | 10–15 % | chance, SD 6 % |
-| Fall within a sentence | 1–4 semitones, uneven | 6, always | 1.5 less if the paragraph goes on; chance, SD 1.2 |
+| Fall within a phrase | 1–4 semitones, SD 3–5 | 6, always | 2 to 6 less before a breath; 2.5 less at the end of a sentence if the paragraph goes on; chance, SD 2 |
+| Phrases with the same tune | 11–36 % of pairs | 91 % | 55 % |
 | “…,” said he | 14–30 % faster, 1–7 dB quieter, lower | slower, louder, higher | 20 % faster, −2.5 dB, −1.5 semitones, voice kept up |
 | A sentence in two takes | – | ends as if finished, starts anew | end +4.5, start −3.5 semitones |
 
-Characters vary 30 % less than the narrator, plain style 40 % less than dramatic. The nuance
+`melody.py` draws the curve, phrase by phrase, once the recording and its breaths are
+known. Characters vary 30 % less than the narrator, plain style 40 % less than dramatic. The nuance
 is seeded and part of a take's key. `ProductionSettings.variation` scales it; 0 switches it
 off, and the variation of the pauses with it.
 

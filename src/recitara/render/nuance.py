@@ -17,7 +17,6 @@ from itertools import groupby
 import numpy as np
 
 from recitara.audio.levels import Floats
-from recitara.audio.treatment import Treatment
 from recitara.domain.book import Chapter
 from recitara.domain.script import SegmentKind
 from recitara.domain.settings import ProductionSettings, ReadingStyle
@@ -29,14 +28,14 @@ from recitara.render.utterances import Utterance
 _PITCH_SD = 0.8
 _TEMPO_SD = 0.06
 _LEVEL_SD_DB = 0.7
-_BEND_SD = 1.2
+_BEND_SD = 1.8
 _CHARACTERS = 0.7
 _PLAIN = 0.6
 
 # The arc of a paragraph, from its first sentence to its last.
 _ARC_PITCH = (0.6, -0.6)
 _ARC_LEVEL_DB = (0.4, -0.4)
-_KEPT_UP = 1.5
+_KEPT_UP = 2.5
 """Semitones by which a sentence falls less if the paragraph goes on after it."""
 
 # A tag is hurried over. The longer it is, the more it is narration like any other.
@@ -63,17 +62,14 @@ class Nuance:
     pitch: float = 0.0
     """Semitones, for the whole take."""
     start: float = 0.0
-    """Semitones at the first word, gone within a second."""
+    """Semitones at the first word, gone by the middle of its phrase."""
     end: float = 0.0
     """Semitones at the last word; positive keeps the voice up."""
     tempo: float = 1.0
     level_db: float = 0.0
-
-    def treatment(self) -> Treatment:
-        """Return what changes the recording. The level is set in the mix."""
-        return Treatment(
-            pitch_semitones=self.pitch, start_semitones=self.start, end_semitones=self.end
-        )
+    phrasing: float = 0.0
+    """How much the phrases within the take differ from one another; see ``melody.py``."""
+    seed: int = 0
 
 
 def plan_nuances(
@@ -133,6 +129,8 @@ def _nuance(
         end=_within(end, -_MOST_BEND, _MOST_BEND),
         tempo=_within(tempo, *_TEMPO_LIMITS),
         level_db=_within(level, *_LEVEL_LIMITS_DB),
+        phrasing=round(share, 3),
+        seed=int(chance.integers(1 << 31)),
     )
 
 
