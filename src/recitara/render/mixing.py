@@ -99,7 +99,7 @@ class Mixer:
         out = np.zeros((end - start, 2), dtype=np.float32)
         for layer in self._stage.layers:
             _add_layer(out, start, layer)
-        out *= (_curve(self._stage.gain, start, end) * self._stage_gain)[:, None]
+        out *= np.float32(self._stage_gain)
         return out
 
 

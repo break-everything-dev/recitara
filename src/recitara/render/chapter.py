@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 
-from recitara import speechtext
 from recitara.audio.levels import from_db
 from recitara.audio.resample import WORKING_RATE
 from recitara.domain.book import Chapter
@@ -20,14 +19,13 @@ from recitara.render.cache import ClipCache, read_clip
 from recitara.render.cues import choose_moments, make_room
 from recitara.render.mastering import master
 from recitara.render.mixing import Mixer, voice_level_db
-from recitara.render.nuance import plan_nuances
 from recitara.render.pauses import plan_pauses
+from recitara.render.plan import plan_lines
 from recitara.render.recording import RenderError
 from recitara.render.result import RenderedChapter, SoundCredit
 from recitara.render.soundstage import Soundstage, build_soundstage
 from recitara.render.speaking import Performer, Take
 from recitara.render.timeline import HEAD_S, Timeline, lay_out
-from recitara.render.utterances import Utterance, has_words, plan_utterances
 from recitara.speechtext import Lexicon
 
 _WORDLESS = "There is nothing to read in this chapter, so all one hears is a short silence."
@@ -54,7 +52,10 @@ def render_chapter(
     """
     report = progress or NullProgress()
     verify_coverage(chapter, script)
-    utterances = _plan(chapter, script, settings, engine, lexicon)
+    capabilities = engine.info.capabilities
+    lines = plan_lines(
+        chapter, script, settings, capabilities, lexicon, with_sounds=sounds is not None
+    )
     performer = Performer(
         chapter,
         cast,
@@ -64,13 +65,11 @@ def render_chapter(
         cache=ClipCache(cache_dir),
         lexicon=lexicon,
     )
-    cued = _cued(script, settings, utterances) if sounds is not None else set()
-    nuances = plan_nuances(chapter, utterances, settings)
-    takes = performer.perform_all(utterances, nuances, report, time_words_of=cued)
+    takes = performer.perform_all(lines, report)
     total = len(takes)
     report.update("render", total, total, "Mixing")
 
-    pauses = plan_pauses(chapter, script, utterances, settings)
+    pauses = plan_pauses(chapter, script, [line.utterance for line in lines], settings)
     timeline, stage = _stage(chapter, script, settings, takes, pauses, sounds)
     mixer = Mixer(
         timeline,
@@ -101,7 +100,7 @@ def render_chapter(
             duration_s=mastered.duration_s,
             loudness_lufs=_measured(mastered.loudness_lufs) if takes else None,
             peak_dbtp=_measured(mastered.peak_dbtp),
-            remarks=() if takes else (_WORDLESS,),
+            remarks=_remarks(takes, stage),
         ),
         credits=tuple(
             SoundCredit(title=a.title, author=a.author, licence=a.licence, source_url=a.source_url)
@@ -127,17 +126,15 @@ def render_segment(
     """
     if not any(s.id == segment_id for s in script.segments):
         raise RenderError(f"There is no line {segment_id!r} in chapter {chapter.index + 1}.")
-    everything = _plan(chapter, script, settings, engine, lexicon)
-    context = zip(
-        everything,
-        plan_nuances(chapter, everything, settings),
-        plan_pauses(chapter, script, everything, settings),
-        strict=True,
-    )
-    chosen = [(u, nuance, pause) for u, nuance, pause in context if segment_id in u.segment_ids]
+    everything = plan_lines(chapter, script, settings, engine.info.capabilities, lexicon)
+    pauses = plan_pauses(chapter, script, [line.utterance for line in everything], settings)
+    chosen = [
+        (line, pause)
+        for line, pause in zip(everything, pauses, strict=True)
+        if segment_id in line.utterance.segment_ids
+    ]
     if not chosen:
         return AudioClip(np.zeros(WORKING_RATE // 10, dtype=np.float32), WORKING_RATE)
-    utterances, nuances, pauses = (list(column) for column in zip(*chosen, strict=True))
     performer = Performer(
         chapter,
         cast,
@@ -147,8 +144,8 @@ def render_segment(
         cache=ClipCache(cache_dir),
         lexicon=lexicon,
     )
-    takes = performer.perform_all(utterances, nuances, NullProgress())
-    timeline = lay_out(takes, pauses, settings.reading_style)
+    takes = performer.perform_all([line for line, _ in chosen], NullProgress())
+    timeline = lay_out(takes, [pause for _, pause in chosen], settings.reading_style)
     first, last = timeline.placed[0], timeline.placed[-1]
     voice_db = voice_level_db(settings.output.loudness_lufs, stereo=settings.soundscape.enabled)
     out = np.zeros(round((last.end_s - first.start_s) * WORKING_RATE) + 1, dtype=np.float32)
@@ -158,37 +155,6 @@ def render_segment(
         out[at : at + len(clip)] += clip * from_db(voice_db + placed.gain_db)
     peak, ceiling = float(np.max(np.abs(out))), from_db(settings.output.peak_dbtp)
     return AudioClip(out * np.float32(min(1.0, ceiling / max(peak, 1e-9))), WORKING_RATE)
-
-
-def _plan(
-    chapter: Chapter,
-    script: ChapterScript,
-    settings: ProductionSettings,
-    engine: SpeechEngine,
-    lexicon: Lexicon | None,
-) -> list[Utterance]:
-    """Plan the utterances, leaving out any that consist of nothing but punctuation."""
-
-    def spoken_length(text: str) -> int:
-        return len(speechtext.to_spoken(text, language=settings.language, lexicon=lexicon))
-
-    planned = plan_utterances(
-        chapter,
-        script,
-        settings,
-        max_chars=engine.info.capabilities.max_chars,
-        spoken_length=spoken_length,
-    )
-    return [u for u in planned if has_words(chapter.slice(u.start, u.end))]
-
-
-def _cued(
-    script: ChapterScript, settings: ProductionSettings, utterances: Sequence[Utterance]
-) -> set[str]:
-    """Return the utterances in which a sound is mentioned that will be heard."""
-    if not settings.soundscape.enabled or settings.reading_style is not ReadingStyle.DRAMATIC:
-        return set()
-    return {u.id for u in utterances for c in script.cues if c.at < u.end and u.start < c.until}
 
 
 def _stage(
@@ -241,3 +207,12 @@ def _rooms(script: ChapterScript, settings: ProductionSettings, timeline: Timeli
 
 def _measured(level: float) -> float | None:
     return round(level, 2) if math.isfinite(level) else None
+
+
+def _remarks(takes: Sequence[Take], stage: Soundstage) -> tuple[str, ...]:
+    """Return what the user should know about the chapter as a whole."""
+    if not takes:
+        return (_WORDLESS,)
+    if stage.missing:
+        return (f"No sound was found for: {', '.join(stage.missing)}. The place stays silent.",)
+    return ()

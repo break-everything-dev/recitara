@@ -80,6 +80,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             pace=True,
             deterministic=True,
             speaks_in_context=True,
+            melody_sameness=0.67,
             max_chars=400,
         ),
         download_mb=354,

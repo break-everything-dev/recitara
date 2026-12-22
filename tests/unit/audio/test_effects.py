@@ -68,22 +68,54 @@ def test_muffled_speech_loses_its_treble() -> None:
     assert share_above(behind_door, 2000) < 0.3 * share_above(clip, 2000)
 
 
-def test_breaths_take_the_place_of_pauses_and_never_cover_a_word() -> None:
-    clip = phrases(0.5, 0.7, 0.4, pause=0.4)
+def test_breaths_go_around_a_line_and_leave_it_alone() -> None:
+    clip = phrases(0.5, 0.7, pause=0.4)
     breath = Breath(inwards=True, duration_s=0.2, level_db=-15)
-    out = add_breaths(clip, before=[breath], between=[breath], after=[breath])
-    words = [
-        clip.samples[round(a * RATE) : round(b * RATE)]
-        for a, b in ((0.05, 0.45), (0.95, 1.55), (2.05, 2.35))
-    ]
-    position = 0
-    for word in words:
-        found = np.correlate(out.samples[position:], word, "valid")
-        at = position + int(np.argmax(found))
-        np.testing.assert_allclose(out.samples[at : at + len(word)], word, atol=1e-6)
-        position = at + len(word)
-    assert out.duration_s < clip.duration_s + 0.9, "the pauses are filled, not doubled"
-    assert np.abs(out.samples[: round(0.15 * RATE)]).max() > 0.005, "one hears the breath"
+    out = add_breaths(clip, before=[breath], after=[breath])
+    inner = clip.samples[2000:-2000]
+    at = int(np.argmax(np.correlate(out.samples, inner, "valid")))
+    np.testing.assert_allclose(out.samples[at : at + len(inner)], inner, atol=1e-6)
+    for one in (out.samples[: at - 3000], out.samples[at + len(inner) + 3000 :]):
+        assert np.abs(one).max() > 0.005, "one hears the breath"
+
+
+@pytest.mark.parametrize(
+    "state", [Vocalisation.PANTING, Vocalisation.SOBBING, Vocalisation.YAWNING]
+)
+def test_breathless_states_leave_the_voice_itself_alone(state: Vocalisation) -> None:
+    """Shaking and hissing scored far worse than a breath before the line."""
+    clip = vowel(1.0, 120)
+    out = apply_delivery(clip, Delivery(vocalisations=(state,), pace=1.0), UNABLE)
+    line = out.samples[-RATE : -RATE // 2]
+    assert track_pitch(line, RATE).median_hz == pytest.approx(120, rel=0.02)
+    assert out.duration_s > clip.duration_s
+
+
+def test_a_whisper_is_a_soft_breathy_voice_unless_the_engine_can_whisper() -> None:
+    clip = vowel(1.0, 120)
+    out = apply_delivery(clip, Delivery(loudness=Loudness.WHISPER), UNABLE)
+    voiced = track_pitch(out.samples, RATE).voiced
+    assert voiced[20:-20].mean() > 0.9, "still a voice, not a hiss"
+    assert share_above(out, 2000) > share_above(clip, 2000), "with breath in it"
+
+
+@pytest.mark.parametrize("engine_does_the_pace", [True, False])
+def test_slowness_does_not_pile_up(engine_does_the_pace: bool) -> None:
+    capabilities = EngineCapabilities(pace=engine_does_the_pace)
+    gloomy = Delivery(
+        pace=0.8,
+        emotion=Emotion.SOLEMN,
+        intensity=1.0,
+        loudness=Loudness.SOFT,
+        vocalisations=(Vocalisation.SIGHING,),
+    )
+    clip = vowel(2.0, 120)
+    still = apply_delivery(clip, gloomy.model_copy(update={"vocalisations": ()}), capabilities)
+    ours = clip.duration_s / still.duration_s
+    total = ours * (gloomy.pace if engine_does_the_pace else 1.0)
+    assert total == pytest.approx(0.75, abs=0.01)
+    explicit = apply_delivery(clip, Delivery(pace=0.65), EngineCapabilities())
+    assert clip.duration_s / explicit.duration_s == pytest.approx(0.65, abs=0.01)
 
 
 def test_panting_is_quieter_than_the_words() -> None:

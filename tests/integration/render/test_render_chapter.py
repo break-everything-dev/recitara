@@ -188,26 +188,38 @@ def test_leaves_rest_at_five_percent_swell_to_fifty_and_settle_again(
     assert at(sound, mention.end_s + 6.5) == pytest.approx(rest, abs=1.0)
 
 
-def test_words_are_never_less_than_nine_decibels_above_the_background(
-    render: Render, library: ToneLibrary
+@pytest.mark.parametrize(("sound", "clearance"), [("thunder", 5.5), ("rain", 9.0)])
+def test_words_stay_well_above_the_background(
+    render: Render, library: ToneLibrary, sound: str, clearance: float
 ) -> None:
-    """Even a whisper right after a clap of thunder."""
+    """Even a whisper right after a clap of thunder, which may come closer than the rain."""
     engine = VowelEngine(loudness=True)  # so that no breath is added in the band we measure
-    long = f"bob:“the thunder {LINE} and {LINE} again.”"
     chapter = build(
         f"{LINE}.",
-        [long],
-        scenes=(scene(0, 1, "wind"),),
-        cues={"the thunder": "thunder"},
+        [f"bob:“the {sound} {LINE} and {LINE} again.”"],
+        cues={f"the {sound}": sound},
         deliveries={"c0-p1-s0": Delivery(loudness=Loudness.WHISPER)},
     )
     result = render(chapter, sounds=library, engine=engine)
-    sound = background(result.path)
+    behind = background(result.path)
     voice, rate = band(result.path, 60, 4000)
     for entry in result.timeline:
         words = voice[round(entry.start_s * rate) : round(entry.end_s * rate)]
-        during = sound[round(entry.start_s / 0.1) : round(entry.end_s / 0.1) - 4]
-        assert integrated_loudness(words, rate) - during.max() >= 9.0
+        during = behind[round(entry.start_s / 0.1) : round(entry.end_s / 0.1) - 4]
+        assert integrated_loudness(words, rate) - during.max() >= clearance
+
+
+def test_sounds_that_do_not_exist_are_mentioned(render: Render, library: ToneLibrary) -> None:
+    chapter = build(
+        f"{LINE}. {LINE}.",
+        "A panel slid open. The thunder rolled.",
+        scenes=(scene(0, 1, "a feeling of doom", "rain"),),
+        cues={"panel slid": "sliding panel", "thunder": "thunder"},
+    )
+    (remark,) = render(chapter, sounds=library).report.remarks
+    assert "a feeling of doom, sliding panel" in remark
+    assert "thunder" not in remark
+    assert render(build(f"{LINE}."), sounds=library).report.remarks == ()
 
 
 def test_an_event_is_heard_once_where_it_is_mentioned(render: Render, library: ToneLibrary) -> None:
@@ -480,6 +492,23 @@ def test_an_engine_that_repeats_itself_gets_shorter_pieces_instead(
         "and the wind blew in the trees.",
     ]
     assert result.report.clips[0].verdict is Verdict.PASS
+
+
+def test_lines_are_said_in_their_context(render: Render, engine: VowelEngine) -> None:
+    chapter = build(
+        ["ann:“Go away,”", " said Ann, ", "ann:“or I shall call Mr. Otis.”"],
+        ["bob:“Do. He is deaf and lives a long way off, as you know, and he is old.”"],
+        "He sat down.",
+        heading="I",
+    )
+    render(chapter)
+    told = {r.text: (r.previous_text, r.next_text) for r in engine.requests}
+    assert told["One"] == ("", "")
+    before, after = told["said Ann,"]
+    assert before == "“Go away,”"
+    assert after.startswith("“or I shall call Mister Otis.”")
+    assert told["“Go away,”"] == ("", ""), "Ann does not say 'said Ann'"
+    assert told["He sat down."][0].endswith("he is old.”")
 
 
 def test_a_refused_line_fails_the_chapter_but_keeps_everything_else(

@@ -17,23 +17,23 @@ from recitara.domain.settings import PauseSettings, ProductionSettings
 from recitara.render.phrasing import is_tag, last_mark
 from recitara.render.utterances import Utterance
 
-_SPREAD = 0.24
+_SPREAD = 0.28
 """Standard deviation of the logarithm: people pause unevenly, sometimes much longer and
 rarely much shorter than usual."""
-_EXTREMES = (0.65, 1.7)
+_EXTREMES = (0.6, 1.7)
 
 # Factors on ``PauseSettings.sentence``.
-_COMMA_TO_SPEECH = 0.42
+_COMMA_TO_SPEECH = 0.55
 _CLAUSE = 0.55
 _CUT_AT_COMMA = 0.3
-_SPEECH_TO_TAG = 0.33
-_EXCLAIMED_TO_TAG = 0.38
-_TAG_TO_SPEECH = 0.8
+_SPEECH_TO_TAG = 0.45
+_EXCLAIMED_TO_TAG = 0.55
+_TAG_TO_SPEECH = 0.75
 _TRAILING_OFF = 1.35
 _VERSE_LINE = 0.8
 
 # Factors on ``PauseSettings.paragraph``.
-_INTO_DIALOGUE = 0.85
+_INTO_DIALOGUE = 0.9
 _NEW_SCENE = 1.4
 _STANZA_OR_LETTER = 1.15
 _BEFORE_HEADING = 1.4
@@ -56,9 +56,7 @@ def plan_pauses(
     pauses: list[float] = []
     for before, after in pairwise(utterances):
         usual = _between(chapter, script, before, after, settings.pauses)
-        # The shorter a pause, the more it belongs to the sentence and the less it varies.
-        spread = _SPREAD * min(1.0, usual / max(settings.pauses.sentence, 0.01))
-        chance = _chance(settings.seed, before.id, spread) if settings.variation else 1.0
+        chance = _chance(settings, before.id) if settings.variation else 1.0
         pauses.append(usual * _mood(before.delivery, after.delivery) * chance)
     return [*pauses, settings.pauses.chapter_end] if utterances else []
 
@@ -144,10 +142,10 @@ def _mood(before: Delivery, after: Delivery) -> float:
     return min(max(factor, 0.6), 1.5)
 
 
-def _chance(seed: int, utterance_id: str, spread: float) -> float:
-    random = np.random.default_rng([seed, zlib.crc32(utterance_id.encode())])
+def _chance(settings: ProductionSettings, utterance_id: str) -> float:
+    random = np.random.default_rng([settings.seed, zlib.crc32(utterance_id.encode())])
     shortest, longest = _EXTREMES
-    return min(max(float(np.exp(random.normal(0.0, spread))), shortest), longest)
+    return min(max(float(np.exp(random.normal(0.0, _SPREAD))), shortest), longest)
 
 
 def _length(utterance: Utterance) -> int:

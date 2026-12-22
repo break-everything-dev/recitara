@@ -4,7 +4,7 @@ All levels are relative to an ordinary line of speech, so 0 dB is as loud as the
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -20,10 +20,13 @@ from recitara.ports import SoundAsset, SoundLibrary
 from recitara.render import curves
 from recitara.render.beds import SCENE_FADE_S, Bed, lay_beds
 from recitara.render.cues import Moment, matching
+from recitara.render.sounds import Props
 from recitara.render.timeline import Timeline
 
 CLEARANCE_DB = 10.0
-"""Speech stays at least this much louder than everything behind it."""
+"""Speech stays at least this much louder than what goes on behind it."""
+STRIKE_CLEARANCE_DB = 6.0
+"""The same for a sound that is over in a moment. A clap of thunder should be one."""
 
 _LOOP_OVERLAP_S = 1.5
 _ATTACK_S = (0.3, 0.8)
@@ -55,8 +58,8 @@ class Soundstage:
     """The finished background of a chapter."""
 
     layers: tuple[Layer, ...] = ()
-    gain: Floats = field(default_factory=lambda: np.ones(1))
-    """Applied to all layers together, to keep them out of the way of the words."""
+    missing: tuple[str, ...] = ()
+    """Descriptions for which there is no sound."""
 
     @property
     def assets(self) -> tuple[SoundAsset, ...]:
@@ -73,30 +76,43 @@ def build_soundstage(
     settings: ProductionSettings,
 ) -> Soundstage:
     """Turn scenes and cues into layers of sound."""
+    props = Props(sounds)
     at = curves.times(timeline.duration_s)
-    beds = lay_beds(scenes, timeline, sounds, settings, at)
-    events: list[Layer] = []
+    beds = lay_beds(scenes, timeline, props, settings, at)
+    strikes: list[Layer] = []
+    lasting: list[Layer] = []
     for moment in moments:
         level = settings.soundscape.cue_level if moment.cue.level is None else moment.cue.level
         bed = _bed_of(chapter, scenes, beds, moment)
         if bed is None:
-            asset = sounds.find(moment.cue.sound, loop=False, seed=settings.seed)
-            if asset is None or _is_silent(asset):
+            asset = props.find(moment.cue.sound, loop=False, seed=settings.seed)
+            if asset is None:
                 continue
             bed = next(
                 (b for b in beds if b.asset.id == asset.id and b.runs_at(moment.end_s)), None
             )
             if bed is None:
-                events.append(_event(asset, moment, to_db(level), at))
+                kind = lasting if asset.loopable else strikes
+                kind.append(_event(asset, moment, to_db(level), at))
                 continue
         bed.swell(to_db(level), _swell(moment, at))
-    audible = [bed for bed in beds if not _is_silent(bed.asset)]
-    layers = [*(_bed_layer(bed, timeline.duration_s, at) for bed in audible), *events]
+    lasting += [_bed_layer(bed, timeline.duration_s, at) for bed in beds]
+    layers = [
+        *_kept_below(lasting, timeline, CLEARANCE_DB, at),
+        *_kept_below(strikes, timeline, STRIKE_CLEARANCE_DB, at),
+    ]
+    return Soundstage(tuple(layers), props.missing)
+
+
+def _kept_below(
+    layers: Sequence[Layer], timeline: Timeline, clearance_db: float, at: Floats
+) -> list[Layer]:
+    """Turn layers down together wherever they would get in the way of the words."""
     if not layers:
-        return Soundstage()
-    ceiling = curves.speech_ceiling(at, timeline.placed, CLEARANCE_DB)
-    ducking = curves.duck(_total_db(layers, at), ceiling)
-    return Soundstage(tuple(layers), 10 ** (ducking / 20))
+        return []
+    ceiling = curves.speech_ceiling(at, timeline.placed, clearance_db)
+    gain = 10 ** (curves.duck(_total_db(layers, at), ceiling) / 20)
+    return [replace(layer, amplitude=layer.amplitude * gain) for layer in layers]
 
 
 def _bed_of(
@@ -193,11 +209,6 @@ def _total_db(layers: Sequence[Layer], at: Floats) -> Floats:
         centres = 0.2 + 0.1 * np.arange(len(moments))
         power += (layer.amplitude * 10 ** (np.interp(inside, centres, moments) / 20)) ** 2
     return np.asarray(10 * np.log10(power))
-
-
-def _is_silent(asset: SoundAsset) -> bool:
-    """Whether there is nothing to hear, so that no gain would bring it out."""
-    return not np.isfinite(integrated_loudness(asset.clip.samples, asset.clip.sample_rate))
 
 
 def _stereo(asset: SoundAsset) -> Samples:
