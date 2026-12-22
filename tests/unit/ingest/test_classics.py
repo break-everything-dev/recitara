@@ -113,3 +113,8 @@ def test_a_signature_at_the_end_is_not_a_chapter(tmp_path: Path) -> None:
 def test_a_part_named_by_ordinal_joins_the_chapter_after_it(tmp_path: Path) -> None:
     text = f"FIRST PART\n\n\n{chapters('CHAPTER I', 'CHAPTER II')}"
     assert titles(load(tmp_path, text)) == ["FIRST PART: CHAPTER I", "CHAPTER II"]
+
+
+def test_the_author_comes_from_the_title_page_when_nothing_else_names_one(tmp_path: Path) -> None:
+    path = write(tmp_path, "lane.txt", f"THE LANE\n\nby Ann Writer\n\n\n\n{chapters('I', 'II')}")
+    assert load_book([path]).metadata.author == "Ann Writer"
