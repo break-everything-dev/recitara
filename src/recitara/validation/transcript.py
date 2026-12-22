@@ -11,7 +11,7 @@ from itertools import groupby
 
 from recitara.domain.report import TranscriptCheck, Verdict, WordIssue, WordIssueKind
 from recitara.speechtext import to_words
-from recitara.validation.alignment import Fit, Step, align
+from recitara.validation.alignment import ALIKE, Fit, Step, align
 from recitara.validation.phonetics import similarity
 
 _SHORT = 3
@@ -24,11 +24,12 @@ _ANOTHER_WORD = 0.35
 _UNSTRESSED_WORDS = (
     "a an the and or but of to in on at by for from with as if is are was were be been am it its "
     "he she his her him they them their we us our you your i me my that this than then there had "
-    "has have do did will would could should shall can may not no so oh ah sir who what which "
+    "has have do did will would could should shall can may so oh ah sir who what which "
     "when very upon into o e"
 )
 _UNSTRESSED = frozenset(_UNSTRESSED_WORDS.split())
-"""Words that readers swallow and recognisers lose. One of them missing proves nothing."""
+"""Words that readers swallow and recognisers lose. One of them missing proves nothing. 'No' and
+'not' are not among them, because without them a sentence says the opposite."""
 
 _KINDS = {
     Fit.MISSING: WordIssueKind.MISSING,
@@ -67,7 +68,7 @@ def check_transcript(
     match = accounted / len(page)
     return TranscriptCheck(
         verdict=(
-            _judge_short(page, said, match)
+            _judge_short(page, said, steps, match)
             if len(page) <= _SHORT
             else _judge(steps, page, match, min_match)
         ),
@@ -89,10 +90,14 @@ def _judge(steps: Sequence[Step], page: Sequence[str], match: float, min_match: 
     return Verdict.WARN if misheard else Verdict.PASS
 
 
-def _judge_short(page: Sequence[str], said: Sequence[str], match: float) -> Verdict:
+def _judge_short(
+    page: Sequence[str], said: Sequence[str], steps: Sequence[Step], match: float
+) -> Verdict:
     """Judge an exclamation. Only gross faults count: 'Oh!' is often heard as 'Ugh'."""
     too_much = len(said) - len(page)
-    if too_much >= 3 or (too_much >= 2 and match == 1):
+    extra = [word for step in steps if step.fit is Fit.EXTRA for word in step.heard]
+    repeats = sum(any(similarity(word, other) >= ALIKE for other in page) for word in extra)
+    if too_much >= 3 or repeats >= max(2, len(page)):
         return Verdict.FAIL
     return Verdict.PASS if match == 1 and too_much <= 1 else Verdict.WARN
 

@@ -1,0 +1,94 @@
+# Checking the recording against the page
+
+Every clip gets two independent checks. `check_clip` returns both, and the worse one counts.
+
+| Check | Question | Needs |
+|---|---|---|
+| Audibility | Is there a clear voice at a sensible level and speed? | nothing |
+| Transcript | Does it say what is written, all of it, once? | the `asr` extra (faster-whisper) |
+
+`FAIL` means "record it again", `WARN` "a person might want to listen", `SKIPPED` "nobody
+checked": without a recogniser the transcript check is skipped and says so, with a match of 0.
+
+## Audibility
+
+Levels are measured on the parts where somebody speaks. A clip fails if it is silent, very
+faint, clipped, off centre, a steady noise, has a hole of more than 2.5 s, or takes far more
+or less time than its letters need. The limits are wide enough for a slow old man and a hasty
+child. `quiet=True` accepts a whisper.
+
+## Transcript
+
+1. **Same form.** `speechtext.to_words` turns page and transcript into comparable words: "£50,000"
+   and "50,000 pounds", "colour" and "color" become the same.
+2. **Alignment.** Identical words are paired first. What lies between them is compared by
+   *sound*, across word boundaries: "Eleanore de Canterville" was heard as "Elaine or Dick
+   Canderville", and that is fine. The phonetic rules are our own (`validation/phonetics.py`).
+3. **Judgement.** Single odd words are forgiven. These are not: a missing word that carries
+   meaning, two missing words of any kind, a missing ending, a repeated phrase, three extra or
+   three garbled words in a row, a word that sounds nothing like the one on the page.
+   Exclamations of up to three words are judged leniently, because "Oh!" is often heard as
+   "Ugh": they fail only for silence, repetition or a different sentence.
+4. **The clock.** The words are laid over the sound. If "with" lasts a second, something is
+   hidden in it, usually a phrase said twice. Words "heard" after the voice has stopped are
+   the recogniser's invention and are ignored.
+
+The recogniser is never told what to expect. With the text as a hint it would confirm it.
+
+## Why the small model
+
+`auto` means `base.en`, on every machine. The bigger `small.en` transcribes better and checks
+worse: it knows English so well that it repairs what it hears. It left out repeated phrases and
+filled in words that had been cut from the recording.
+
+The same 93 faithful and 149 damaged clips, judged by the same rules:
+
+| | `base.en` | `small.en` |
+|---|---|---|
+| faithful clips rejected | 1 | 0 |
+| damaged clips rejected | 146 | 138 |
+| of 10 repeated phrases, noticed | 9 | 5 |
+| speed on the test machine | 0.13 × real time | 0.47 × real time |
+
+Speed is processing time divided by the length of the audio, on two CPU cores shared with other
+work. An hour of audio takes about eight minutes to check with `base.en`.
+
+## How well it works
+
+Measured on clips of *The Canterville Ghost*: 175 different lines, read by Kokoro and Piper in
+104 voices, then damaged by cutting and splicing the sound, or by changing a word of the text.
+"Processed" clips are faithful ones with the pitch moved by up to 19 %, or soft and noisy.
+
+| Clips | Number | FAIL | WARN | PASS |
+|---|---|---|---|---|
+| **faithful** | 175 | 1 | 11 | 163 |
+| **faithful, processed** | 84 | 0 | 4 | 80 |
+| phrase of 2, 3 or 5 words dropped | 57 | 57 | 0 | 0 |
+| ending cut, from one word up | 43 | 43 | 0 | 0 |
+| phrase of 4 words repeated | 30 | 28 | 0 | 2 |
+| whole line repeated | 32 | 32 | 0 | 0 |
+| one word replaced | 54 | 52 | 2 | 0 |
+| garbled in the middle | 18 | 18 | 0 | 0 |
+| babble or other speech at the end | 36 | 36 | 0 | 0 |
+| another text | 25 | 25 | 0 | 0 |
+| silent, noise only, long gap, clipped | 76 | 76 | 0 | 0 |
+| one word dropped in the middle | 36 | 23 | 8 | 5 |
+
+So 0.4 % of good clips are rejected (and simply recorded again), and 98.9 % of gross faults are.
+**The weak spot is a single word missing from the middle of a sentence**: one in seven slips
+through, because the recogniser fills it in.
+
+These figures flatter a little, because the rules were tuned on two thirds of the clips. The
+last third was scored once before anything else was changed: 1 of 78 faithful clips rejected,
+95 of 99 gross faults rejected and 2 more flagged, and of 12 single dropped words 6 rejected
+and 3 flagged. Two small corrections followed from it.
+
+Not covered: recordings after heavy voice shaping, real whispering, other languages than English
+(the phonetic rules and the list of unstressed words are English), and running on a GPU.
+
+## Changing a threshold
+
+`tests/unit/data/transcripts.json` holds what `base.en` really wrote for these clips.
+`test_recorded_transcripts.py` replays it in a second and fails if a change lets more faults
+through or raises more false alarms. `uv run pytest -m models` tries the real thing: it needs
+the Piper voice `en_GB-vctk-medium` in the models folder.
