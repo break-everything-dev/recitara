@@ -16,6 +16,8 @@ class Colour(StrEnum):
 
 
 class Item(BaseModel):
+    """Our own remark, which the model does not need."""
+
     colour: Colour = Colour.RED
     weight: float = Field(default=0.5, ge=0, le=1, description="0 to 1")
 

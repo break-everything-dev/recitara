@@ -60,8 +60,9 @@ def locate_all(quotes: Iterable[tuple[str, int]], index: BookIndex) -> tuple[Evi
 
 
 def cite(passage: Passage, start: int, end: int) -> Evidence:
-    """Evidence for a stretch of a paragraph that our own code picked."""
-    return _evidence(passage, start, end)
+    """Evidence for a stretch of a chapter's text that our own code picked."""
+    offset = passage.paragraph.start
+    return _evidence(passage, max(0, start - offset), min(len(passage.text), end - offset))
 
 
 def _evidence(passage: Passage, start: int, end: int) -> Evidence:

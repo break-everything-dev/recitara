@@ -51,7 +51,7 @@ _NOT_IN_A_PERSON = (
 )
 _VERBISH = (
     r"(?:\w{2,}ed|came|went|took|gave|shook|rose|stood|sat|made|put|threw|held|fell|ran|let|"
-    r"laid|drew|felt|saw|heard|could|would|did|might|must|should|has|have|got|bent|kept|left)\b"
+    r"laid|drew|felt|saw|heard|could|would|did|might|must|should|has|have|got|bent|kept|left|spoke|began)\b"
 )
 _ADJECTIVE = r"(?:old|young|little|poor|good|great|other|same|dear|big|tall|small|first|last)\b"
 _PHRASE_WORD = rf"(?!{_NOT_IN_A_PERSON}|{SPEECH_VERB.pattern})[\w'’-]+"

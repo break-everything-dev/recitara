@@ -132,9 +132,10 @@ def plain_schema(schema: type[BaseModel]) -> dict[str, Any]:
 
     def simplify(node: dict[str, Any]) -> dict[str, Any]:
         if "$ref" in node:
-            target = definitions[node["$ref"].rsplit("/", 1)[-1]]
+            # What describes a definition is its docstring, written for us, not the model.
+            target = {**definitions[node["$ref"].rsplit("/", 1)[-1]], "description": None}
             node = {**target, **{k: v for k, v in node.items() if k != "$ref"}}
-        result = {k: v for k, v in node.items() if k in _KEPT_KEYWORDS}
+        result = {k: v for k, v in node.items() if k in _KEPT_KEYWORDS and v is not None}
         if "items" in result:
             result["items"] = simplify(result["items"])
         if "anyOf" in result:
@@ -146,7 +147,7 @@ def plain_schema(schema: type[BaseModel]) -> dict[str, Any]:
             result["additionalProperties"] = False
         return result
 
-    return simplify(full)
+    return simplify({**full, "description": None})
 
 
 def _repair_request(problem: ValueError) -> str:

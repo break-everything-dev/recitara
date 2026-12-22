@@ -123,6 +123,15 @@ def to_segments(chapter: Chapter, pieces: Iterable[Piece]) -> tuple[Segment, ...
     return tuple(segments)
 
 
+def narration_only(chapter: Chapter, pieces: Iterable[Piece]) -> str:
+    """The chapter with everything spoken blanked out, so that offsets still fit."""
+    text = list(chapter.text)
+    for piece in pieces:
+        if piece.is_spoken:
+            text[piece.start : piece.end] = " " * (piece.end - piece.start)
+    return "".join(text)
+
+
 # --- Speech that crosses paragraphs ------------------------------------------------------
 
 

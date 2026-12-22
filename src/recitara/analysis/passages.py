@@ -40,15 +40,23 @@ class BookIndex:
                 ((c, p) for c in book.chapters for p in c.paragraphs), start=1
             )
         )
-        self._numbers = {(p.chapter.index, p.paragraph.index): p.number for p in self.passages}
+        self._places = {(p.chapter.index, p.paragraph.index): p for p in self.passages}
 
     def get(self, number: int) -> Passage | None:
         """The passage with this number, or ``None`` if a model made it up."""
         return self.passages[number - 1] if 1 <= number <= len(self.passages) else None
 
-    def number_of(self, chapter: int, paragraph: int) -> int:
-        """The running number of a paragraph."""
-        return self._numbers[chapter, paragraph]
+    def passage(self, chapter: int, paragraph: int) -> Passage:
+        """The passage of a paragraph known by its place in the book."""
+        return self._places[chapter, paragraph]
+
+    def at(self, chapter: Chapter, offset: int) -> Passage:
+        """The passage that contains a character of a chapter."""
+        return self._places[chapter.index, chapter.paragraph_at(offset).index]
+
+    def of_chapter(self, chapter: Chapter) -> list[Passage]:
+        """The passages of one chapter with words in them."""
+        return [p for p in self.readable() if p.chapter.index == chapter.index]
 
     def readable(self) -> list[Passage]:
         """Every passage with words in it."""
@@ -63,6 +71,27 @@ class BookIndex:
 def estimate_tokens(text: str) -> int:
     """Roughly how many tokens a model will count, erring on the high side."""
     return int(len(text) / _CHARS_PER_TOKEN) + 1
+
+
+@dataclass(frozen=True, slots=True)
+class Budget:
+    """How a model's context window is shared between question and answer."""
+
+    text_tokens: int
+    answer_tokens: int
+
+
+def share_context(
+    context_tokens: int, instructions: str, *, most_text: int, most_answer: int
+) -> Budget:
+    """Give the answer up to two fifths of what the instructions leave, the text the rest.
+
+    The upper limits apply to models with huge windows: past a point, more text at once
+    makes them skip things.
+    """
+    free = max(1000, context_tokens - estimate_tokens(instructions) - 300)
+    answer = min(most_answer, free * 2 // 5)
+    return Budget(text_tokens=min(most_text, free - answer), answer_tokens=answer)
 
 
 def in_chunks(

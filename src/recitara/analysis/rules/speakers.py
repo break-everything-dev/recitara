@@ -7,7 +7,7 @@ from itertools import groupby
 
 from recitara.analysis.names import gender_of_name, is_generic, parse_name, with_surname_of
 from recitara.analysis.rules.directory import Directory, Person
-from recitara.analysis.segmentation import Piece
+from recitara.analysis.segmentation import Piece, narration_only
 from recitara.analysis.tags import (
     PRONOUNS,
     Tag,
@@ -79,7 +79,7 @@ class SpeakerRules:
 
     def attribute(self, chapter: Chapter, pieces: Sequence[Piece]) -> list[Guess | None]:
         """One guess per piece; ``None`` for narration and headings."""
-        self._narration = _without_speech(chapter, pieces)
+        self._narration = narration_only(chapter, pieces)
         guesses: list[Guess | None] = [None] * len(pieces)
         numbered = list(enumerate(pieces))
         turns: list[_Turn] = []
@@ -381,14 +381,6 @@ class SpeakerRules:
             if choices:
                 for i in spoken:
                     guesses[i] = Guess(choices[0], 0.45)
-
-
-def _without_speech(chapter: Chapter, pieces: Sequence[Piece]) -> str:
-    text = list(chapter.text)
-    for piece in pieces:
-        if piece.is_spoken:
-            text[piece.start : piece.end] = " " * (piece.end - piece.start)
-    return "".join(text)
 
 
 def _text(chapter: Chapter, piece: Piece) -> str:
