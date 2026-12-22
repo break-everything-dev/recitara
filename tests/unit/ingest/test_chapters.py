@@ -57,7 +57,7 @@ def test_contents_decide_and_are_not_read(tmp_path: Path) -> None:
     book = load(tmp_path, text)
     assert titles(book) == ["I. A DOOR", "II. A STAIR"]
     assert "A Stair" in omitted(book, OmissionReason.TABLE_OF_CONTENTS)
-    assert "by A. Writer" in omitted(book, OmissionReason.MARKUP)
+    assert "by A. Writer" in omitted(book, OmissionReason.TITLE_PAGE)
 
 
 def test_stories_titled_in_capitals_keep_their_numbered_sections(tmp_path: Path) -> None:

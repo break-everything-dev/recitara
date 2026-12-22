@@ -15,6 +15,7 @@ _NOTE = re.compile(
     re.I,
 )
 _PROSE = 160
+_PAGE_COLUMN = re.compile(r"(\s{2,}|(\s?\.){2,}\s*)(\d{1,4}|[ivxl]{1,7})\s*$")
 
 
 def remove_notes(doc: Document) -> None:
@@ -81,8 +82,13 @@ def remove_contents(doc: Document) -> tuple[list[str], int]:
         if end is None:
             end = _until_prose(doc.blocks, at)
         region = doc.blocks[at:end]
-        # A contents list with paragraphs of commentary is something the author wrote.
-        annotated = any(len(block.text) > _PROSE and "\n" not in block.text for block in region)
+        # A contents list with paragraphs of commentary all through it is something the author
+        # wrote. One paragraph after the list is where the book begins.
+        prose = [i for i, block in enumerate(region) if _is_prose(block)]
+        annotated = len(prose) >= 3
+        if prose and not annotated:
+            end = at + prose[0]
+            region = doc.blocks[at:end]
         if listing:
             entries += _entries(region, annotated)
         if annotated:
@@ -105,8 +111,17 @@ def _entries(region: list[Block], annotated: bool) -> list[str]:
             lines = lines[1:]
         if annotated:  # between commentary, only headings set in capitals are entries
             lines = [line for line in lines if line == line.upper()]
-        found += [key(line) for line in lines if len(line) <= 100]
+        found += [
+            key(_PAGE_COLUMN.sub("", line))
+            for line in lines
+            if len(line) <= (_PROSE + 40 if line == line.upper() else 100)
+        ]
     return [entry for entry in found if entry]
+
+
+def _is_prose(block: Block) -> bool:
+    text = block.text
+    return len(text) > _PROSE and "\n" not in text and text != text.upper()
 
 
 def same_heading(one: str, other: str) -> bool:
@@ -136,9 +151,7 @@ def _repeat(blocks: list[Block], at: int) -> int | None:
 def _until_prose(blocks: list[Block], at: int) -> int:
     """Without a repeated entry, the list ends where real paragraphs begin."""
     end = at + 1
-    while end < len(blocks) and not (
-        len(blocks[end].text) > _PROSE and "\n" not in blocks[end].text
-    ):
+    while end < len(blocks) and not _is_prose(blocks[end]):
         end += 1
     if end == len(blocks):
         return at + 1
@@ -151,3 +164,28 @@ def _until_prose(blocks: list[Block], at: int) -> int:
         if before.gap >= 3:
             break
     return end
+
+
+_PRINTER = re.compile(r"\b(press|printed|printers?|& co)\b", re.I)
+_NOTES_HEADING = ("footnotes", "endnotes")
+
+
+def remove_end_matter(doc: Document, read_footnotes: bool) -> None:
+    """Take out a closing list of footnotes, and the printer's imprint after the last words."""
+    blocks = doc.blocks
+    at = next(
+        (i for i in range(len(blocks) // 2, len(blocks)) if key(blocks[i].text) in _NOTES_HEADING),
+        None,
+    )
+    if at is not None and not read_footnotes:
+        end = at + 1
+        while end < len(blocks) and classify(blocks[end]) is None:
+            end += 1
+        for block in blocks[at:end]:
+            doc.omit_block(block, OmissionReason.FOOTNOTE)
+        del blocks[at:end]
+    while blocks and len(blocks) > 1:
+        last = blocks[-1].text
+        if len(last.split()) > 25 or not _PRINTER.search(last):
+            break
+        doc.omit_block(blocks.pop(), OmissionReason.MARKUP)

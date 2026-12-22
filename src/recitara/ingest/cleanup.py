@@ -13,7 +13,9 @@ _END = re.compile(
     r"^(\*{3} ?END OF (THE|THIS) PROJECT GUTENBERG|End of (the )?Project Gutenberg)", re.I
 )
 _PAGE = re.compile(r"\[(?:Pg|Page|p\.)\s*[\divxl]+\]|\{\d{1,4}\}", re.I)
-_BRACKET = re.compile(r"\[(Illustration|Footnote|Transcriber|Sidenote: Transcriber)", re.I)
+_BRACKET = re.compile(
+    r"\[(Illustration|Picture(?=[:\]])|Footnote|Transcriber|Sidenote: Transcriber)", re.I
+)
 _ANCHOR = re.compile(r"\[(?:\d{1,3}|[A-Z])\]")
 _HEADER = {"title": "Title", "author": "Author", "language": "Language", "translator": "Translator"}
 
@@ -61,7 +63,7 @@ def find_cuts(body: str, options: IngestOptions) -> list[Cut]:
         if end is None:
             continue
         kind = match[1].lower()
-        if kind == "illustration":
+        if kind in ("illustration", "picture"):
             cuts += _illustration(body, match.start(), end, options.read_captions)
         elif kind == "footnote":
             has_footnotes = True
@@ -87,7 +89,7 @@ def _illustration(body: str, start: int, end: int, read_captions: bool) -> Itera
     """The bracket around a picture. A chapter heading drawn into the picture survives."""
     reason = OmissionReason.ILLUSTRATION
     if read_captions:
-        opening = re.compile(r"\[Illustration:?", re.I).match(body, start)
+        opening = re.compile(r"\[(?:Illustration|Picture):?", re.I).match(body, start)
         if opening and body[opening.end() : end - 1].strip():
             yield start, opening.end(), reason
             yield end - 1, end, reason

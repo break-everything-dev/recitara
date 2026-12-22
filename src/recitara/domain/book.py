@@ -95,6 +95,8 @@ class OmissionReason(StrEnum):
     PAGE_NUMBER = "page_number"
     FOOTNOTE = "footnote"
     MARKUP = "markup"
+    TITLE_PAGE = "title_page"
+    SKIPPED_FILE = "skipped_file"
     TRANSCRIBER_NOTE = "transcriber_note"
     EXCLUDED_BY_USER = "excluded_by_user"
 
@@ -127,6 +129,8 @@ class Book(Model):
     metadata: BookMetadata
     chapters: tuple[Chapter, ...]
     omissions: tuple[Omission, ...] = ()
+    warnings: tuple[str, ...] = ()
+    """Doubts about how the book was read, as sentences for the user."""
 
     @property
     def word_count(self) -> int:
