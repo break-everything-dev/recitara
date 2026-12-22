@@ -4598,6 +4598,8 @@
           "page_number",
           "footnote",
           "markup",
+          "title_page",
+          "skipped_file",
           "transcriber_note",
           "excluded_by_user"
         ],
