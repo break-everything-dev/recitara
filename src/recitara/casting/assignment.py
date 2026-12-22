@@ -42,7 +42,7 @@ def assign_voices(
     chosen = [
         character
         for character in cast.characters
-        if (only is None or character.id in only) and _needs_voice(cast, character)
+        if (only is None or character.id in only) and needs_voice(cast, character)
     ]
     taken = [
         voice
@@ -69,8 +69,11 @@ def assign_voices(
     return cast
 
 
-def _needs_voice(cast: Cast, character: Character) -> bool:
-    """A first-person narrator borrows a voice, and an unknown speaker the narrator's."""
+def needs_voice(cast: Cast, character: Character) -> bool:
+    """Whether a character has to be cast.
+
+    A first-person narrator borrows a voice, and an unknown speaker the narrator's.
+    """
     if character.id == NARRATOR_ID:
         return cast.narrator_is is None or cast.get(cast.narrator_is) is None
     return character.id != UNKNOWN_ID

@@ -11,13 +11,20 @@ from recitara.domain.script import verify_coverage
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, SpeechEngine
 from recitara.project.casts import Casts, require_cast
+from recitara.project.checks import keep_acceptance
 from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
 from recitara.project.manifest import RenderRecord, now
 from recitara.project.outcome import Outcome, chapters_text, duration_text
 from recitara.project.progress import ChapterProgress
 from recitara.project.scripts import require_script
-from recitara.project.stages import included, is_current, render_fingerprint
+from recitara.project.stages import (
+    has_current_speech,
+    included,
+    is_current,
+    render_fingerprint,
+    speech_fingerprint,
+)
 from recitara.project.views import CheckCounts, count_checks
 from recitara.project.workspace import Workspace
 from recitara.speechtext import Lexicon
@@ -27,6 +34,7 @@ class RenderOutcome(Outcome):
     """What was recorded."""
 
     recorded: tuple[int, ...] = ()
+    remixed: tuple[int, ...] = Field(default=(), description="Only put together again")
     unchanged: tuple[int, ...] = Field(default=(), description="Chapters that were up to date")
     duration_s: float = Field(default=0.0, description="Of all requested chapters together")
     checks: CheckCounts = CheckCounts()
@@ -64,13 +72,14 @@ class Production:
                 require_script(project, chapter.index)
             self._casts.complete(project, engine)
             todo = [c for c in wanted if force or not self._up_to_date(project, c)]
+            remix = [c.index for c in todo if not force and self._speech_is_current(project, c)]
             steps = ChapterProgress(progress or NullProgress(), todo, "render")
             for chapter in todo:
                 if force:
                     shutil.rmtree(speech_cache(project, chapter.index), ignore_errors=True)
                 self._record(project, chapter.index, engine, steps.start(chapter))
             steps.finish()
-        return _outcome(project, wanted, todo)
+        return _outcome(project, wanted, todo, remix)
 
     def _wanted(self, project: Project, chapters: Sequence[int] | None) -> list[Chapter]:
         manifest = project.manifest()
@@ -84,6 +93,12 @@ class Production:
     def _up_to_date(self, project: Project, chapter: Chapter) -> bool:
         record = project.render_record(chapter.index)
         return record is not None and is_current(
+            project, project.manifest(), chapter, require_cast(project), record
+        )
+
+    def _speech_is_current(self, project: Project, chapter: Chapter) -> bool:
+        record = project.render_record(chapter.index)
+        return record is not None and has_current_speech(
             project, project.manifest(), chapter, require_cast(project), record
         )
 
@@ -120,6 +135,7 @@ class Production:
             )
             record = RenderRecord(
                 fingerprint=render_fingerprint(chapter, script, cast, manifest),
+                speech=speech_fingerprint(chapter, script, cast, manifest),
                 engine=engine.info.id,
                 duration_s=result.duration_s,
                 finished_at=now(),
@@ -128,7 +144,8 @@ class Production:
             )
             with project.changing():
                 result.path.replace(target)
-                project.save_render(record, result.report)
+                report = keep_acceptance(project.report(index), result.report)
+                project.save_render(record, report)
         finally:
             draft.unlink(missing_ok=True)
 
@@ -143,32 +160,41 @@ def speech_cache(project: Project, chapter: int) -> Path:
 
 
 def _outcome(
-    project: Project, wanted: Sequence[Chapter], recorded: Sequence[Chapter]
+    project: Project,
+    wanted: Sequence[Chapter],
+    todo: Sequence[Chapter],
+    remixed: Sequence[int],
 ) -> RenderOutcome:
-    done = [c.index for c in recorded]
+    done = [c.index for c in todo]
+    recorded = [index for index in done if index not in remixed]
     records = [record for c in wanted if (record := project.render_record(c.index))]
     reports = [report for c in wanted if (report := project.report(c.index))]
     counts = [count_checks(report) for report in reports]
     checks = CheckCounts(
-        passed=sum(c.passed for c in counts),
-        warnings=sum(c.warnings for c in counts),
-        failed=sum(c.failed for c in counts),
-        skipped=sum(c.skipped for c in counts),
+        **{name: sum(getattr(c, name) for c in counts) for name in CheckCounts.model_fields}
     )
     duration = sum(r.duration_s for r in records)
     warnings = []
-    if checks.failed:
-        lines = "1 line" if checks.failed == 1 else f"{checks.failed} lines"
-        warnings.append(f"{lines} did not pass the check. Listen to them in the report.")
+    if doubtful := checks.failed:
+        warnings.append(
+            "1 line may not say exactly what is written. Listen to it."
+            if doubtful == 1
+            else f"{doubtful} lines may not say exactly what is written. Listen to them."
+        )
     if project.manifest().settings.validation.enabled and any(not r.recogniser for r in reports):
         warnings.append(
             "No speech recogniser is installed, so the words were not compared with the text."
         )
-    what = f"Recorded {chapters_text(len(done))}" if done else "Everything was up to date"
+    what = [
+        f"recorded {chapters_text(len(recorded))}" if recorded else "",
+        f"put {chapters_text(len(remixed))} together again" if remixed else "",
+    ]
+    summary = " and ".join(part for part in what if part) or "everything was up to date"
     return RenderOutcome(
-        summary=f"{what}; {duration_text(duration)} in all.",
+        summary=f"{summary[0].upper()}{summary[1:]}; {duration_text(duration)} in all.",
         warnings=tuple(warnings),
-        recorded=tuple(done),
+        recorded=tuple(recorded),
+        remixed=tuple(remixed),
         unchanged=tuple(c.index for c in wanted if c.index not in done),
         duration_s=duration,
         checks=checks,

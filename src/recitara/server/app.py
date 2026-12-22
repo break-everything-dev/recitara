@@ -33,7 +33,7 @@ def create_app(
     ``token`` is needed as soon as other machines can reach the server.
     """
     studio = studio or Studio()
-    runner = runner or JobRunner()
+    runner = runner or JobRunner(on_quiet=studio.release_unused)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

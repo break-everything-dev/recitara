@@ -37,11 +37,11 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `domain` | Immutable value types | everything |
 | `ports` | Protocols: `LanguageModel`, `SpeechEngine`, `Recogniser`, `SoundLibrary`, `Progress` | everything |
 | `speechtext` | Written to spoken form: numbers, abbreviations, pronunciations | `to_spoken(text, *, language, lexicon) -> SpokenText` |
-| `audio` | Signal processing on `AudioClip` | `shaping`, `effects`, `loudness`, `mix` |
+| `audio` | Signal processing on `AudioClip` | `shaping`, `effects`, `loudness`, `resample`, `treatment` |
 | `ingest` | Readers for txt, folders, epub, html, md, docx, pdf; chapter detection; Gutenberg client | `load_book(paths, *, options) -> Book`, `gutenberg.search`, `gutenberg.download` |
 | `llm` | Anthropic, OpenAI-compatible (OpenAI, Ollama, LM Studio, vLLM, …), relay | `create_language_model(config) -> LanguageModel`, `list_providers()` |
 | `analysis` | Quote segmentation, characters, attribution, direction, scenes, cues | `analyse_book(book, model, *, progress, cache_dir) -> Analysis` |
-| `casting` | Voice design, engine voices, phases, hand-over between books | `design_voices`, `assign_voices`, `voice_for`, `export_cast`, `import_cast`, `merge_cast` |
+| `casting` | Voice design, engine voices, phases, hand-over between books | `design_voice`, `assign_voices`, `voice_for`, `export_cast`, `import_cast`, `merge_cast` |
 | `tts` | One module per speech engine, registry, isolated workers | `registry.list_engines()`, `registry.get_engine(id)` |
 | `soundscape` | Sound catalogue, download, synthesis | `create_library(config) -> SoundLibrary` |
 | `validation` | Audibility and transcript checks | `check_clip(...) -> ClipReport`, `create_recogniser(name)` |
@@ -56,11 +56,14 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 my-book/
   project.json              title, stage states, ProductionSettings
   source/                   the files as given, never modified
+  cover.jpg                 or cover.png
   book.json                 domain.book.Book
   cast.json                 domain.cast.Cast
   script/ch-001.json        domain.script.ChapterScript (file numbers are 1-based)
   reports/ch-001.json       domain.report.ChapterReport
   audio/ch-001.flac         mastered chapter, lossless
+  audio/ch-001.json         how it came about: fingerprint, engine, timeline, sound credits
+  voices/                   recordings that voices of an imported cast rest on
   output/                   what the user takes away
   cache/                    safe to delete: llm answers, speech clips, sounds
 ```
@@ -80,6 +83,7 @@ from `/openapi.json`. Errors are `{"detail": "a sentence for the user"}`.
 | `GET /api/engines/{engine}/voices?language=en` | `VoiceCard[]` |
 | `POST /api/engines/{engine}/install` | installs an isolated engine; returns a job |
 | `GET /api/llm/providers` | providers with `{id, name, models, configured, needs_key, base_url}` |
+| `GET /api/llm/providers/{provider}/models` | what the service offers right now |
 | `GET /api/config`, `PUT /api/config` | user defaults; keys are write-only (returned as `"set"`/`""`) |
 | `GET /api/gutenberg/search?q=` | catalogue entries |
 | `GET /api/projects` | summaries: `{id, title, author, words, chapters, stages, updated_at, has_cover}` |
@@ -94,27 +98,38 @@ from `/openapi.json`. Errors are `{"detail": "a sentence for the user"}`.
 | `GET /api/projects/{id}/chapters/{n}` | `Chapter` |
 | `PATCH /api/projects/{id}/chapters/{n}` | `{title?, excluded?}` |
 | `GET /api/projects/{id}/omissions` | `Omission[]` |
+| `GET /api/projects/{id}/pronunciations`, `PUT …/pronunciations` | how names are said |
 | `POST /api/projects/{id}/analyse` | `{provider?, model?, chapters?}`; returns a job |
 | `GET /api/projects/{id}/cast`, `PUT …/cast` | `Cast` |
-| `PUT /api/projects/{id}/cast/{character}` | one `Character` |
+| `PUT /api/projects/{id}/cast/{character}` | the same, edited; a changed description gets a new voice |
 | `POST /api/projects/{id}/cast/merge` | `{keep, absorb}`: two entries are the same person |
+| `GET /api/projects/{id}/cast/{character}` | one `Character` |
 | `POST /api/projects/{id}/cast/{character}/recast` | new voice from the design; returns `Character` |
 | `POST /api/projects/{id}/cast/{character}/audition` | `{text?, phase?, delivery?}`; returns `audio/wav` |
 | `GET /api/projects/{id}/cast/export` | downloads `*.cast.zip` |
 | `POST /api/projects/{id}/cast/import` | multipart; returns the merge report |
+| `POST /api/projects/{id}/cast/import-from` | `{project_id}`: the same from another book in the library |
 | `GET /api/projects/{id}/script/{n}`, `PUT …/script/{n}` | `ChapterScript` |
 | `PATCH /api/projects/{id}/script/{n}/segments/{segment}` | `{speaker?, delivery?}` |
 | `POST /api/projects/{id}/script/{n}/segments/{segment}/retake` | record this line afresh at the next render |
 | `POST /api/projects/{id}/script/{n}/segments/{segment}/preview` | returns `audio/wav` |
+| `POST /api/projects/{id}/script/{n}/cues` | `{at, until, sound, level?}`: a sound at a place in the text |
+| `PATCH /api/projects/{id}/script/{n}/cues/{cue}`, `DELETE …/script/{n}/cues/{cue}` | `{sound?, level?}` |
+| `PATCH /api/projects/{id}/script/{n}/scenes/{scene}` | `{setting?, mood?, room?, ambience?}` |
 | `POST /api/projects/{id}/render` | `{chapters?, force?}`; returns a job |
 | `GET /api/projects/{id}/reports/{n}` | `ChapterReport` |
+| `POST /api/projects/{id}/reports/{n}/accept` | `{utterance_id, accepted}`: somebody listened, and it is fine |
+| `GET /api/projects/{id}/timeline/{n}` | when each line is heard |
 | `GET /api/projects/{id}/audio/{n}` | mastered chapter; supports range requests |
 | `POST /api/projects/{id}/export` | `OutputSettings?`; returns a job |
 | `GET /api/projects/{id}/output` | `[{name, size, format, chapter?}]` |
 | `GET /api/projects/{id}/output/{name}` | download |
+| `GET /api/projects/{id}/output.zip` | all of them at once |
 | `GET /api/sounds/preview?description=&loop=` | audio plus licence headers |
+| `GET /api/jobs?subject=` | recent jobs, newest first, of a project or an engine |
+| `POST /api/jobs/{id}/answer` | `{text}`: the answer to a question carried by hand |
 | `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}` | state, cancel |
-| `GET /api/jobs/{id}/events` | server-sent events: `{state, stage, done, total, message, error}` |
+| `GET /api/jobs/{id}/events` | server-sent events: a `Job` whenever it changes |
 
 One job runs at a time per server, because speech models want the whole machine; others
 queue. The server binds to `127.0.0.1` and refuses foreign `Host` and `Origin` headers.

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import JsonValue
 
+from recitara.casting import needs_voice
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
 from recitara.domain.evidence import Basis
@@ -72,7 +73,7 @@ def _analysed(project: "Project", chapters: list[Chapter], cast: Cast | None) ->
 
 
 def _cast(cast: Cast, manifest: Manifest) -> StageState:
-    voiceless = [c.name for c in cast.characters if not has_voices(c, manifest.engine)]
+    voiceless = [c.name for c in cast.characters if not has_voices(cast, c, manifest.engine)]
     if not manifest.engine or len(voiceless) == len(cast.characters):
         return StageState(message="Nobody has a voice yet.")
     if voiceless:
@@ -80,10 +81,13 @@ def _cast(cast: Cast, manifest: Manifest) -> StageState:
     return StageState(done=True)
 
 
-def has_voices(character: Character, engine: str) -> bool:
-    """Tell whether a character can speak on ``engine`` throughout the book."""
+def has_voices(cast: Cast, character: Character, engine: str) -> bool:
+    """Tell whether a character can speak on ``engine`` throughout the book.
+
+    Somebody who borrows a voice, like the narrator of a first-person book, always can.
+    """
     everything = (character.voices, *(phase.voices for phase in character.phases))
-    return all(engine in voices for voices in everything)
+    return not needs_voice(cast, character) or all(engine in voices for voices in everything)
 
 
 def _rendered(
@@ -91,22 +95,30 @@ def _rendered(
 ) -> StageState:
     records = {c.index: project.render_record(c.index) for c in chapters}
     missing = [index for index, record in records.items() if record is None]
-    stale = [
-        chapter.index
-        for chapter in chapters
-        if (record := records[chapter.index]) is not None
-        and not is_current(project, manifest, chapter, cast, record)
-    ]
     if len(missing) == len(chapters):
         return StageState(pending=tuple(missing), message="Nothing has been recorded yet.")
+    stale: list[int] = []
+    remix: list[int] = []
+    for chapter in chapters:
+        record = records[chapter.index]
+        if record is None or is_current(project, manifest, chapter, cast, record):
+            continue
+        only_mixing = has_current_speech(project, manifest, chapter, cast, record)
+        (remix if only_mixing else stale).append(chapter.index)
     sentences = (
         _count(stale, "needs re-recording.", "need re-recording."),
+        _count(
+            remix,
+            "will be put together again (seconds).",
+            "will be put together again (seconds each).",
+        ),
         _count(missing, "has not been recorded yet.", "have not been recorded yet."),
     )
     return StageState(
         done=not missing,
-        stale=bool(stale),
-        pending=tuple(sorted((*stale, *missing))),
+        stale=bool(stale or remix),
+        pending=tuple(sorted((*stale, *remix, *missing))),
+        remix_only=tuple(remix),
         message=" ".join(s for s in sentences if s),
     )
 
@@ -117,6 +129,16 @@ def is_current(
     """Tell whether recording ``chapter`` again would give the same result."""
     script = project.script(chapter.index)
     return script is not None and record.fingerprint == render_fingerprint(
+        chapter, script, cast, manifest
+    )
+
+
+def has_current_speech(
+    project: "Project", manifest: Manifest, chapter: Chapter, cast: Cast, record: RenderRecord
+) -> bool:
+    """Tell whether every line can stay, and only what is around the voices changed."""
+    script = project.script(chapter.index)
+    return script is not None and record.speech == speech_fingerprint(
         chapter, script, cast, manifest
     )
 
@@ -136,6 +158,7 @@ def _exported(project: "Project", manifest: Manifest) -> StageState:
 # analysis guessed does not cost a new recording.
 _WHY = {"basis": True, "reason": True, "evidence": True}
 _PROVENANCE: dict[str, Any] = {
+    "sounds_edited": True,
     "segments": {"__all__": {"speaker_basis": True, "speaker_confidence": True, "delivery": _WHY}},
     "scenes": {"__all__": {"ambience": {"__all__": _WHY}}},
     "cues": {"__all__": _WHY},
@@ -204,6 +227,21 @@ def _audible_settings(settings: ProductionSettings) -> JsonValue:
     mastering = {"sample_rate", "loudness_lufs", "peak_dbtp"}
     data["output"] = settings.output.model_dump(mode="json", include=mastering)
     return data
+
+
+def speech_fingerprint(
+    chapter: Chapter, script: ChapterScript, cast: Cast, manifest: Manifest
+) -> str:
+    """Digest only what shapes the voices: no sounds, no pauses, no mastering."""
+    usual = ProductionSettings()
+    around = {"soundscape": usual.soundscape, "pauses": usual.pauses, "output": usual.output}
+    settings = manifest.settings.model_copy(update=around)
+    return render_fingerprint(
+        chapter,
+        script.model_copy(update={"scenes": (), "cues": ()}),
+        cast,
+        manifest.model_copy(update={"settings": settings}),
+    )
 
 
 def export_fingerprint(

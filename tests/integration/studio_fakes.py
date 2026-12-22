@@ -35,7 +35,7 @@ from recitara.domain.report import (
     TranscriptCheck,
     Verdict,
 )
-from recitara.domain.script import ChapterScript, Segment, SegmentKind
+from recitara.domain.script import ChapterScript, Scene, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard
 from recitara.export import FinishedChapter
@@ -131,8 +131,16 @@ def analyse_book(
                 segments.append(_segment(chapter, p, 0, p.start, cut, speaker))
             segments.append(_segment(chapter, p, 1, cut, p.end, "narrator"))
         if chapters is None or chapter.index in chapters:
-            scripts.append(ChapterScript(chapter=chapter.index, segments=tuple(segments)))
+            scripts.append(_script(chapter, segments))
     return Analysis(cast=cast, scripts=tuple(scripts))
+
+
+def _script(chapter: Chapter, segments: list[Segment]) -> ChapterScript:
+    last = chapter.paragraphs[-1].index
+    scene = Scene(
+        id=f"c{chapter.index}-scene0", first_paragraph=0, last_paragraph=last, mood="calm"
+    )
+    return ChapterScript(chapter=chapter.index, segments=tuple(segments), scenes=(scene,))
 
 
 def _character(character_id: str, name: str, chapter: Chapter, p: Paragraph) -> Character:
@@ -186,19 +194,16 @@ def assign_voices(
     for character in cast.characters:
         if (only is not None and character.id not in only) or character.voice_locked:
             continue
-        if name in character.voices and not force:
-            continue
         taken = [c.voices[name] for c in cast.characters if name in c.voices]
-        voice = engine.cast_voice(character.design, taken=taken, seed=seed)
-        phases = tuple(
-            p.model_copy(update={"voices": {**p.voices, name: engine.cast_voice(p.design)}})
-            for p in character.phases
-        )
-        cast = cast.replace(
-            character.model_copy(
-                update={"voices": {**character.voices, name: voice}, "phases": phases}
-            )
-        )
+
+        def dressed(wearer, others=()):
+            if name in wearer.voices and not force:
+                return wearer
+            voice = engine.cast_voice(wearer.design, taken=others, seed=seed)
+            return wearer.model_copy(update={"voices": {**wearer.voices, name: voice}})
+
+        phases = tuple(dressed(phase) for phase in character.phases)
+        cast = cast.replace(dressed(character, taken).model_copy(update={"phases": phases}))
     return cast
 
 
@@ -263,7 +268,7 @@ class ToneEngine:
 
     def cast_voice(self, design, *, taken=(), seed: int = 0) -> EngineVoice:
         used = {voice.params["hz"] for voice in taken}
-        hertz = next(h for h in range(200 + seed, 4000, 10) if h not in used)
+        hertz = next(h for h in range(165 + design.age.value + seed, 4000, 10) if h not in used)
         return EngineVoice(engine=self.info.id, params={"hz": hertz}, label=f"{hertz} Hz")
 
     def synthesise(self, request: SpeechRequest) -> AudioClip:
@@ -365,7 +370,11 @@ def _checked(segment: Segment, text: str, start: float, clip: AudioClip, ears) -
         start_s=start,
         duration_s=clip.duration_s,
         audibility=AudibilityCheck(
-            verdict=Verdict.PASS, loudness_db=-20, peak_db=-3, clipped_share=0, silent_share=0
+            verdict=Verdict.PASS,
+            loudness_db=float(np.abs(np.diff(clip.samples)).mean()),
+            peak_db=-3,
+            clipped_share=0,
+            silent_share=0,
         ),
         transcript=TranscriptCheck(verdict=heard if ears else Verdict.SKIPPED, match=0.5),
     )
@@ -442,6 +451,7 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
         "list_providers": lambda: [
             ProviderInfo(id="cloud", name="Cloud", needs_key=True, default_model="big"),
             ProviderInfo(id="home", name="Home", needs_key=False, default_model="small"),
+            ProviderInfo(id="relay", name="By hand", needs_key=False, default_model=""),
         ],
         "create_language_model": lambda config: FakeModel(),
         "list_models": lambda config: ["small", "smaller"],

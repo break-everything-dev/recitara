@@ -10,24 +10,31 @@ from fastapi.responses import FileResponse
 
 from recitara.casting import MergeReport
 from recitara.domain.cast import Cast, Character
+from recitara.project.casts import require_character
 from recitara.project.errors import InvalidChangeError
 from recitara.project.listening import to_wav
-from recitara.server.deps import StudioDep, media, wav
-from recitara.server.schemas import AuditionRequest, MergeRequest
+from recitara.server.deps import IfMatch, StudioDep, media, tag, wav
+from recitara.server.schemas import AuditionRequest, ImportFromRequest, MergeRequest
 
 router = APIRouter(prefix="/projects/{project_id}/cast", tags=["cast"])
 
 
 @router.get("")
-def get_cast(studio: StudioDep, project_id: str) -> Cast:
-    """Return the cast."""
-    return studio.casts.get(project_id)
+def get_cast(studio: StudioDep, response: Response, project_id: str) -> Cast:
+    """Return the cast. Its `ETag` goes for changes to the cast and to every character."""
+    cast = studio.casts.get(project_id)
+    tag(response, cast)
+    return cast
 
 
 @router.put("")
-def replace_cast(studio: StudioDep, project_id: str, cast: Cast) -> Cast:
+def replace_cast(
+    studio: StudioDep, response: Response, project_id: str, cast: Cast, expected: IfMatch
+) -> Cast:
     """Store an edited cast. What differs from the stored one counts as decided by the user."""
-    return studio.casts.replace(project_id, cast)
+    stored = studio.casts.replace(project_id, cast, expected=expected)
+    tag(response, stored)
+    return stored
 
 
 @router.post("/merge")
@@ -56,20 +63,51 @@ def import_cast(studio: StudioDep, project_id: str, file: UploadFile) -> MergeRe
         return studio.casts.import_file(project_id, source)
 
 
+@router.post("/import-from")
+def import_cast_from(studio: StudioDep, project_id: str, request: ImportFromRequest) -> MergeReport:
+    """Bring in the cast of another book in the library."""
+    return studio.casts.import_project(project_id, request.project_id)
+
+
+@router.get("/{character}")
+def get_character(
+    studio: StudioDep, response: Response, project_id: str, character: str
+) -> Character:
+    """Return one character."""
+    entry = require_character(studio.casts.get(project_id), character)
+    tag(response, entry)
+    return entry
+
+
 @router.put("/{character}")
 def replace_character(
-    studio: StudioDep, project_id: str, character: str, entry: Character
+    studio: StudioDep,
+    response: Response,
+    project_id: str,
+    character: str,
+    entry: Character,
+    expected: IfMatch,
 ) -> Character:
-    """Store one edited character. Choosing a voice locks it."""
+    """Store one edited character.
+
+    Choosing a voice locks it. Changing the description of a voice that is not locked casts
+    a new one at once.
+    """
     if entry.id != character:
         raise InvalidChangeError("The id of a character cannot be changed.")
-    return studio.casts.replace_character(project_id, entry)
+    stored = studio.casts.replace_character(project_id, entry, expected=expected)
+    tag(response, stored)
+    return stored
 
 
 @router.post("/{character}/recast")
-def recast_character(studio: StudioDep, project_id: str, character: str) -> Character:
+def recast_character(
+    studio: StudioDep, response: Response, project_id: str, character: str
+) -> Character:
     """Choose another voice that fits the same description."""
-    return studio.casts.recast(project_id, character)
+    recast = studio.casts.recast(project_id, character)
+    tag(response, recast)
+    return recast
 
 
 @router.post("/{character}/audition", response_class=Response, responses=media("audio/wav"))

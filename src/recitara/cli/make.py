@@ -26,7 +26,7 @@ from recitara.cli.session import (
     model_choice,
     session,
 )
-from recitara.cli.steps import require_ffmpeg
+from recitara.cli.steps import require_ffmpeg, show_files
 from recitara.ingest import IngestOptions
 from recitara.project.outcome import duration_text
 
@@ -119,13 +119,12 @@ def make(
         run.out.print(f"Project   {project}")
         run.out.print(f"Duration  {duration_text(recorded.duration_s)}")
         run.out.print(
-            f"Checks    {checks.passed} passed, {checks.warnings} warnings, "
+            f"Checks    {checks.passed} passed, {checks.warnings} doubtful, "
             f"{checks.failed} failed, {checks.skipped} unchecked"
         )
-        for position, file in enumerate(exported.files):
-            run.out.print(f"{'Files' if position == 0 else '':8}  {file}", soft_wrap=True)
+        show_files(run, exported.files)
         if checks.failed:
-            run.note(f"See what is wrong with: recitara check {project}")
+            run.note(f"See which lines: recitara check {project}")
     if checks.failed:
         raise typer.Exit(Exit.CHECKS_FAILED)
 
@@ -161,8 +160,11 @@ def _project_for(run: Session, book: list[str], options: IngestOptions) -> str:
         run.note(f"Going on with the project {known.id}.")
         return known.id
     if isinstance(source, int):
-        return run.studio.intake.from_gutenberg(source, options).id
-    return run.studio.intake.from_paths(source, options).id
+        project = run.studio.intake.from_gutenberg(source, options)
+    else:
+        project = run.studio.intake.from_paths(source, options)
+    run.warn(run.studio.details.get(project.id).warnings)
+    return project.id
 
 
 def _analyse_if_needed(

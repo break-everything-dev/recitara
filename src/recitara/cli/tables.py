@@ -113,12 +113,17 @@ def _design_rows(design: VoiceDesign) -> list[tuple[str | Text, ...]]:
     return [_claim(name, claim) for name, claim in claims if claim.basis is not Basis.DEFAULT]
 
 
+def basis_text(basis: Basis) -> Text:
+    """Return how we know something, in one coloured word."""
+    word, colour = _BASIS[basis]
+    return Text(word, style=colour)
+
+
 def _claim(name: str, claim: Attributed[Any]) -> tuple[str | Text, ...]:
-    word, colour = _BASIS[claim.basis]
     value = claim.value
     shown = ", ".join(map(str, value)) if isinstance(value, tuple) else str(value)
     places = [f"“{e.quote}” ({e.source.file}:{e.source.line})" for e in claim.evidence]
-    return ("", name, shown, Text(word, style=colour), "; ".join(places) or claim.reason)
+    return ("", name, shown, basis_text(claim.basis), "; ".join(places) or claim.reason)
 
 
 # --- The checks ----------------------------------------------------------------------------
@@ -130,11 +135,13 @@ def print_report(console: Console, title: str, report: ChapterReport) -> None:
     console.print(
         Text(f"{report.chapter + 1}. {title}", style="bold").append(
             f"  {duration_text(report.duration_s)}, {counts.passed} ok, "
-            f"{counts.warnings} warnings, {counts.failed} failed, {counts.skipped} unchecked",
+            f"{counts.warnings} doubtful, {counts.failed} failed, "
+            + (f"{counts.accepted} found fine by you, " if counts.accepted else "")
+            + f"{counts.skipped} unchecked",
             style="dim",
         )
     )
-    noteworthy = [c for c in report.clips if c.verdict in {Verdict.WARN, Verdict.FAIL}]
+    noteworthy = [c for c in report.clips if c.needs_attention]
     if not noteworthy:
         return
     table = _table("", "At>", "Result", "Speaker", "Text", "What is wrong")

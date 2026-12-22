@@ -10,7 +10,7 @@ from recitara.domain.report import ChapterReport, Verdict
 from recitara.domain.settings import AudioFormat, ProductionSettings
 from recitara.project.folder import Project
 from recitara.project.manifest import AnalysisRecord, Manifest, Stages
-from recitara.project.stages import is_current, lines_to_check
+from recitara.project.stages import has_current_speech, is_current, lines_to_check
 from recitara.project.store import ListedProject
 
 
@@ -45,6 +45,8 @@ class ProjectDetail(Model):
     has_cover: bool
     source_files: tuple[str, ...]
     passed_over: tuple[str, ...] = Field(description="Files that came along but are not books")
+    warnings: tuple[str, ...] = Field(description="Doubts about how the book was read")
+    output_folder: str = Field(description="Where finished files are, for people to find them")
     analysis: AnalysisRecord | None = None
 
 
@@ -54,6 +56,7 @@ class CheckCounts(Model):
     passed: int = Field(default=0, description="Audible, and the words match the text")
     warnings: int = 0
     failed: int = 0
+    accepted: int = Field(default=0, description="Doubtful, but somebody found them fine")
     skipped: int = Field(default=0, description="Words not compared, but nothing else wrong")
 
 
@@ -66,6 +69,7 @@ class ChapterInfo(Model):
     has_script: bool
     has_audio: bool
     stale: bool = Field(description="There is audio, but something changed since")
+    remix_only: bool = Field(description="Stale, but the voices are fine; takes seconds")
     duration_s: float | None
     excluded: bool
     lines_to_check: int = Field(description="Lines with an uncertain speaker, unconfirmed")
@@ -118,6 +122,8 @@ def detail(project: Project, stages: Stages) -> ProjectDetail:
         has_cover=project.cover is not None,
         source_files=tuple(p.relative_to(project.source_dir).as_posix() for p in sources),
         passed_over=manifest.passed_over,
+        warnings=book.warnings,
+        output_folder=str(project.output_dir),
         analysis=manifest.analysis,
     )
 
@@ -143,13 +149,21 @@ def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
         and cast is not None
         and is_current(project, manifest, chapter, cast, record)
     )
+    stale = record is not None and not current
+    remix_only = (
+        stale
+        and record is not None
+        and cast is not None
+        and has_current_speech(project, manifest, chapter, cast, record)
+    )
     return ChapterInfo(
         index=index,
         title=chapter.title,
         words=len(chapter.text.split()),
         has_script=script is not None,
         has_audio=record is not None,
-        stale=record is not None and not current,
+        stale=stale,
+        remix_only=remix_only,
         duration_s=record.duration_s if record else None,
         excluded=index in manifest.excluded,
         lines_to_check=lines_to_check(script) if script else 0,
@@ -162,15 +176,18 @@ def count_checks(report: ChapterReport) -> CheckCounts:
 
     A line that is merely audible has not passed: nobody has compared the words.
     """
+    accepted = sum(c.accepted and c.verdict in {Verdict.WARN, Verdict.FAIL} for c in report.clips)
     counts = Counter(
         Verdict.SKIPPED
         if clip.verdict is Verdict.PASS and clip.transcript.verdict is Verdict.SKIPPED
         else clip.verdict
         for clip in report.clips
+        if clip.needs_attention or clip.verdict in {Verdict.PASS, Verdict.SKIPPED}
     )
     return CheckCounts(
         passed=counts[Verdict.PASS],
         warnings=counts[Verdict.WARN],
         failed=counts[Verdict.FAIL],
+        accepted=accepted,
         skipped=counts[Verdict.SKIPPED],
     )

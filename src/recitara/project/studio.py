@@ -1,6 +1,7 @@
 """The one object behind both the web server and the command line."""
 
 from recitara.project.casts import Casts
+from recitara.project.checks import Checks
 from recitara.project.config import ConfigStore
 from recitara.project.details import Details
 from recitara.project.intake import Intake
@@ -10,6 +11,7 @@ from recitara.project.publishing import Publishing
 from recitara.project.reading import Reading
 from recitara.project.scripts import Scripts
 from recitara.project.services import Services
+from recitara.project.sounds import Sounds
 from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
 from recitara.project.workspace import Workspace
@@ -35,10 +37,16 @@ class Studio:
         self.details = Details(self._workspace, self.casts)
         self.reading = Reading(self._workspace, self.casts)
         self.scripts = Scripts(self._workspace)
+        self.sounds = Sounds(self._workspace)
+        self.checks = Checks(self._workspace)
         self.production = Production(self._workspace, self.casts)
         self.listening = Listening(self._workspace, self.casts)
         self.publishing = Publishing(self._workspace)
         self.services = Services(self._workspace)
+
+    def release_unused(self) -> None:
+        """Free the memory of models nobody needs right now."""
+        self._workspace.release_unused()
 
     def close(self) -> None:
         """Release models and helper processes."""

@@ -30,6 +30,9 @@ class Preferences(Model):
     llm_model: str = Field(default="", description="Empty: the provider's default")
     llm_base_url: str = ""
     llm_context_tokens: int | None = Field(default=None, ge=1024)
+    speech_base_url: str = Field(
+        default="", description="Address of the 'openai-compatible' speech server, with /v1"
+    )
     allow_sound_download: bool = True
     sound_folder: str = Field(default="", description="A folder of your own sounds")
 

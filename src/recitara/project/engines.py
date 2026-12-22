@@ -1,9 +1,10 @@
 """Shares speech engines between a running job and somebody listening to a voice."""
 
 import threading
+import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineInfo, EngineStatus
@@ -57,6 +58,7 @@ class _Loaded:
     engine: SharedEngine
     users: int = 0
     retired: bool = False
+    last_used: float = field(default_factory=time.monotonic)
 
 
 class EnginePool:
@@ -81,6 +83,7 @@ class EnginePool:
         finally:
             with self._lock:
                 loaded.users -= 1
+                loaded.last_used = time.monotonic()
                 if loaded.retired and loaded.users == 0:
                     loaded.engine.close()
 
@@ -100,13 +103,19 @@ class EnginePool:
                 if loaded.users == 0:
                     loaded.engine.close()
 
-    def close(self) -> None:
-        """Close every engine nobody is using."""
-        with self._lock:
-            self._close_idle()
+    def close(self, *, unused_for_s: float = 0) -> bool:
+        """Close every engine nobody is using, or has used for some time.
 
-    def _close_idle(self) -> None:
+        Returns whether there was one.
+        """
+        with self._lock:
+            before = len(self._loaded)
+            self._close_idle(unused_for_s)
+            return len(self._loaded) < before
+
+    def _close_idle(self, unused_for_s: float = 0) -> None:
+        longest = time.monotonic() - unused_for_s
         for engine_id, loaded in list(self._loaded.items()):
-            if loaded.users == 0:
+            if loaded.users == 0 and loaded.last_used <= longest:
                 loaded.engine.close()
                 del self._loaded[engine_id]

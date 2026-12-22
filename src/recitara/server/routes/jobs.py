@@ -7,8 +7,10 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Response
 from fastapi.responses import StreamingResponse
 
-from recitara.project.jobs import Job, JobRunner
+from recitara.project.job import Job
+from recitara.project.jobs import JobRunner
 from recitara.server.deps import RunnerDep
+from recitara.server.schemas import AnswerRequest
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -32,6 +34,15 @@ def get_job(runner: RunnerDep, job_id: str) -> Job:
 def cancel_job(runner: RunnerDep, job_id: str) -> Job:
     """Ask a job to stop. A running one stops at its next step; finished work is kept."""
     return runner.cancel(job_id)
+
+
+@router.post("/{job_id}/answer")
+def answer_question(runner: RunnerDep, job_id: str, request: AnswerRequest) -> Job:
+    """Hand in the answer to a job's `question`.
+
+    If it cannot be used, the next question says why.
+    """
+    return runner.answer(job_id, request.text)
 
 
 @router.get(

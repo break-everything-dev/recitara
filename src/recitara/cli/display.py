@@ -15,6 +15,7 @@ from rich.progress import (
 from rich.progress import Progress as Bars
 
 from recitara.ports import Progress
+from recitara.project.by_hand import Mailbox
 
 _LINE_EVERY_S = 15.0
 _TITLES = {
@@ -51,8 +52,18 @@ class _Bar:
         self._bars = bars
         self._stage = ""
         self._task = bars.add_task("Starting", total=None, message="")
+        self._mailbox: Mailbox | None = None
+        self._asked = 0
+
+    def asks_through(self, mailbox: Mailbox) -> None:
+        self._mailbox = mailbox
 
     def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+        question = self._mailbox.pending() if self._mailbox else None
+        if question and question.number != self._asked:
+            # Too important for the end of a line that the window may cut off.
+            self._asked = question.number
+            self._bars.console.print(message, soft_wrap=True)
         if stage != self._stage:
             self._stage = stage
             self._bars.reset(self._task, description=_title(stage))

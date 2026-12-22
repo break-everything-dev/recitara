@@ -3,73 +3,14 @@
 import json
 import re
 import threading
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from studio_fakes import BOOK, ToneEngine, render_chapter
+from http_helpers import UPLOAD, finish, follow
+from studio_fakes import render_chapter
 
-from recitara.domain.engine import EngineTier
 from recitara.domain.settings import PauseSettings
-from recitara.project.jobs import JobRunner
-from recitara.server.app import create_app
-
-UPLOAD = {"files": ("The House.txt", BOOK.encode(), "text/plain")}
-
-
-@pytest.fixture
-def make_client(make_studio, tmp_path: Path) -> Iterator:
-    """Start servers on the same data folder; closing one is stopping it."""
-    open_clients: list[TestClient] = []
-
-    def make(*engines: ToneEngine, host: str = "localhost:8000", **options) -> TestClient:
-        tools = options.pop("tools", {})
-        app = create_app(
-            make_studio(*engines, **tools), JobRunner(tmp_path / "home" / "jobs.json"), **options
-        )
-        client = TestClient(app, base_url=f"http://{host}", raise_server_exceptions=False)
-        client.__enter__()
-        open_clients.append(client)
-        return client
-
-    yield make
-    for client in open_clients:
-        client.__exit__(None, None, None)
-
-
-@pytest.fixture
-def client(make_client) -> TestClient:
-    return make_client(ToneEngine("tones"), ToneEngine("beeps", tier=EngineTier.REMOTE))
-
-
-def finish(client: TestClient, path: str, body: object = None) -> dict:
-    """Start a job, watch it to the end, and return its last state."""
-    response = client.post(path, json=body)
-    assert response.status_code == 202, response.text
-    return follow(client, response.json()["id"])[-1]
-
-
-def follow(client: TestClient, job_id: str) -> list[dict]:
-    with client.stream("GET", f"/api/jobs/{job_id}/events") as stream:
-        assert stream.headers["content-type"].startswith("text/event-stream")
-        return [json.loads(x[6:]) for x in stream.iter_lines() if x.startswith("data: ")]
-
-
-@pytest.fixture
-def project(client: TestClient) -> str:
-    created = client.post("/api/projects", files=UPLOAD)
-    assert created.status_code == 201, created.text
-    path = f"/api/projects/{created.json()['id']}"
-    assert finish(client, f"{path}/analyse", {"provider": "home"})["state"] == "succeeded"
-    return path
-
-
-@pytest.fixture
-def rendered(client: TestClient, project: str) -> str:
-    assert finish(client, f"{project}/render")["state"] == "succeeded"
-    return project
-
 
 # --- The whole way ------------------------------------------------------------------------
 
@@ -93,7 +34,13 @@ def test_from_upload_to_download(client: TestClient) -> None:
 
     chapters = client.get(f"{path}/chapters").json()
     assert [c["has_audio"] for c in chapters] == [True] * 3
-    assert chapters[0]["checks"] == {"passed": 5, "warnings": 0, "failed": 1, "skipped": 0}
+    assert chapters[0]["checks"] == {
+        "passed": 5,
+        "warnings": 0,
+        "failed": 1,
+        "accepted": 0,
+        "skipped": 0,
+    }
     timeline = client.get(f"{path}/timeline/0").json()
     assert timeline[0]["segment_id"] == "c0-p0-s1"
     report = client.get(f"{path}/reports/0").json()
@@ -253,7 +200,7 @@ def test_keys_can_be_written_but_not_read(client: TestClient) -> None:
     for path in ("/api/config", "/api/llm/providers", "/api/engines"):
         assert "sk-secret" not in client.get(path).text
     unknown = client.put("/api/config", json={"llm_provider": "ghost"})
-    assert "Choose from: cloud, home, none" in unknown.json()["detail"]
+    assert "Choose from: cloud, home, none, relay" in unknown.json()["detail"]
 
 
 # --- Jobs -------------------------------------------------------------------------------------
@@ -510,10 +457,8 @@ def test_the_api_description_is_fit_for_generating_types(client: TestClient) -> 
 def test_the_documented_routes_are_the_real_ones(client: TestClient) -> None:
     paths = client.get("/openapi.json").json()["paths"]
     offered = {(m.upper(), _normal(path)) for path, ops in paths.items() for m in ops}
-    planned, further = _documented("architecture.md"), _documented("api.md")
-    assert len(planned) > 35
-    assert planned - offered == set()
-    assert offered - planned - further == set()
+    assert _documented("architecture.md") == offered
+    assert _documented("api.md") - offered == set()
 
 
 def _documented(name: str) -> set[tuple[str, str]]:

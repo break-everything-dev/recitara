@@ -55,7 +55,7 @@ def _audio(result: Any) -> list[str]:
 def test_make_does_everything_and_sums_it_up(run: Run, book_file: Path, tmp_path: Path) -> None:
     result = run("make", book_file, "--format", "mp3,m4b", "--out", tmp_path / "out")
     assert result.exit_code == 3  # One line of the test book fails its check.
-    assert "Checks    11 passed, 0 warnings, 1 failed, 0 unchecked" in result.stdout
+    assert "Checks    11 passed, 0 doubtful, 1 failed, 0 unchecked" in result.stdout
     assert "Duration " in result.stdout
     assert "The House.m4b" in result.stdout
     assert "No language model was used" in result.stderr
@@ -183,6 +183,60 @@ def test_the_cast_shows_what_is_documented_and_where(run: Run, book_file: Path) 
     only = json.loads(ok(run("cast", "show", "the-house", "--character", "tom", "--json")))
     assert [c["id"] for c in only["characters"]] == ["tom"]
     assert run("cast", "show", "the-house", "--character", "ghost").exit_code == 1
+
+
+def test_the_script_can_be_read_and_its_sounds_corrected(run: Run, book_file: Path) -> None:
+    run("new", book_file)
+    run("analyse", "the-house")
+    changed = ok(
+        run("script", "scene", "the-house", "c0-scene0", "--background", "wind", "--level", "5")
+    )
+    assert "~ wind at 5% throughout  yours" in changed
+    shown = ok(run("script", "show", "the-house", "--chapter", "1"))
+    lines = [line.rstrip() for line in shown.splitlines()]
+    assert lines[0] == "1. The Door"
+    assert "Scene [c0-scene0]  calm" in lines
+    spoken = next(line for line in lines if "Who is there?" in line)
+    assert spoken.split() == ["Alice", '"Who', "is", 'there?"']
+    assert json.loads(ok(run("script", "show", "the-house", "--chapter", "1", "--json")))["scenes"]
+
+
+def test_a_sound_is_changed_or_removed_by_its_id(run: Run, make_studio, book_file: Path) -> None:
+    run("new", book_file)
+    run("analyse", "the-house")
+    make_studio().sounds.add_cue("the-house", 0, at=30, until=33, sound="owl")
+    louder = ok(run("script", "change-sound", "the-house", "c0-own1", "--level", "80"))
+    assert "c0-own1 is now owl at 80%" in louder
+    assert "~ owl at 80%  [c0-own1]  yours" in ok(
+        run("script", "show", "the-house", "--chapter", "1")
+    )
+    ok(run("script", "remove-sound", "the-house", "c0-own1"))
+    assert "owl" not in ok(run("script", "show", "the-house", "--chapter", "1"))
+    assert run("script", "remove-sound", "the-house", "c0-own1").exit_code == 1
+    assert run("script", "remove-sound", "the-house", "owl").exit_code == 2
+    assert run("script", "change-sound", "the-house", "c0-own1").exit_code == 2
+
+
+def test_doubts_about_the_chapters_are_told_at_once(make_run, book_file: Path) -> None:
+    from studio_fakes import load_book
+
+    doubt = "The contents page lists 24 chapters, 22 were found."
+
+    def doubtful(paths, **options):
+        return load_book(paths, **options).model_copy(update={"warnings": (doubt,)})
+
+    run = make_run(load_book=doubtful)
+    assert f"Note: {doubt}" in run("new", book_file).stderr
+    assert f"Note: {doubt}" in run("make", book_file, "--chapter-pattern", "x").stderr
+
+
+def test_a_mistyped_engine_changes_nothing(run: Run, book_file: Path) -> None:
+    run("new", book_file)
+    result = run("make", book_file, "--engine", "foo")
+    assert result.exit_code == 1
+    assert "no speech engine “foo”" in result.stderr
+    settings = json.loads(Path("home/projects/the-house/project.json").read_text())["settings"]
+    assert settings["engine"] == "auto"
 
 
 def test_a_cast_goes_from_book_to_book_as_a_file(run: Run, book_file: Path) -> None:

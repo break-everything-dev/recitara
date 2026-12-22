@@ -17,6 +17,10 @@ class InvalidChangeError(RecitaraError):
     """The change would break the project, for instance leave text unspoken."""
 
 
+class ChangedMeanwhileError(RecitaraError):
+    """Somebody else changed the same thing first."""
+
+
 class NotReadyError(RecitaraError):
     """An earlier step has to be done first."""
 

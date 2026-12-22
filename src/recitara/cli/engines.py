@@ -28,23 +28,40 @@ def engines(ctx: typer.Context) -> None:
 
 
 @app.command("list")
-def list_engines(ctx: typer.Context, as_json: JsonOption = False) -> None:
+def list_engines(
+    ctx: typer.Context,
+    licences: Annotated[
+        bool, typer.Option("--licences", help="What you may do with the finished audio.")
+    ] = False,
+    as_json: JsonOption = False,
+) -> None:
     """List every engine and whether it can be used."""
     run = session(ctx)
     if as_json:
         run.print_json(run.studio.services.engines())
+    elif licences:
+        for entry in run.studio.services.engines():
+            run.out.print(f"{entry.info.id}: {entry.info.licence}", soft_wrap=True)
     else:
         _print(run)
 
 
 def _print(run: Session) -> None:
-    table = Table("Engine", "Kind", "Ready", "Licence", "About", box=None, pad_edge=False)
+    table = Table("Engine", "Kind", "Ready", "About", box=None, pad_edge=False)
+    needed = []
     for entry in run.studio.services.engines():
         info, status = entry.info, entry.status
         ready = Text("yes", style="green") if status.available else Text("no", style="yellow")
-        about = info.summary if status.available else f"{status.reason} {status.fix}".strip()
-        table.add_row(info.id, info.tier.value, ready, info.licence, about)
+        table.add_row(info.id, info.tier.value, ready, info.summary)
+        if not status.available:
+            needed.append(f"{info.id}: {status.reason} {status.fix}".strip())
     run.out.print(table)
+    if needed:
+        # Below the table and not wrapped, so that addresses and commands can be copied.
+        run.out.print("\nWhat the others need:")
+        for line in needed:
+            run.out.print(f"  {line}", soft_wrap=True)
+    run.note("\nLicences: recitara engines list --licences")
 
 
 @app.command()

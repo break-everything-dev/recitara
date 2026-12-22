@@ -10,7 +10,8 @@ import pytest
 
 from recitara.ports import Progress, RecitaraError
 from recitara.project.errors import BusyError, NotFoundError
-from recitara.project.jobs import JobKind, JobRunner, JobState
+from recitara.project.job import JobKind, JobState
+from recitara.project.jobs import JobRunner
 from recitara.project.outcome import Outcome
 
 
@@ -160,6 +161,28 @@ def test_only_recent_jobs_are_remembered(runner: JobRunner, tmp_path: Path) -> N
     assert [job.subject for job in runner.all()][:2] == ["book-59", "book-58"]
     assert len(runner.all()) == 50
     assert (tmp_path / "jobs.json").read_text().count('"id"') == 50
+
+
+def test_a_quiet_machine_is_cleared_up_but_a_busy_one_is_not(tmp_path: Path) -> None:
+    quiet = threading.Event()
+    runner = JobRunner(tmp_path / "jobs.json", on_quiet=quiet.set, quiet_after_s=0.05)
+    work = Blocker()
+    job = runner.submit(JobKind.RENDER, "emma", work)
+    assert work.started.wait(5)
+    quiet.clear()
+    assert not quiet.wait(0.3)
+    work.go_on.set()
+    runner.wait(job.id, 5)
+    assert quiet.wait(5)
+    runner.close()
+
+
+def test_a_waiting_job_says_for_what(runner: JobRunner) -> None:
+    first = Blocker()
+    runner.submit(JobKind.RENDER, "emma", first)
+    second = runner.submit(JobKind.EXPORT, "persuasion", lambda _: None)
+    assert second.message == "Waits until recording “emma” is finished."
+    first.go_on.set()
 
 
 def test_unknown_jobs(runner: JobRunner) -> None:

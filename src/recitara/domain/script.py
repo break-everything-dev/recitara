@@ -105,6 +105,11 @@ class ChapterScript(Model):
     segments: tuple[Segment, ...]
     scenes: tuple[Scene, ...] = ()
     cues: tuple[SoundCue, ...] = ()
+    sounds_edited: bool = Field(
+        default=False,
+        description="True once the user changed a scene or a sound; a new analysis then keeps "
+        "all scenes and cues of this chapter",
+    )
 
 
 class CoverageError(ValueError):

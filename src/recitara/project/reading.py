@@ -8,11 +8,13 @@ from recitara.analysis import with_line_counts
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress
+from recitara.project.by_hand import RELAY, Asker, Mailbox
 from recitara.project.casts import Casts
+from recitara.project.decisions import keep_decisions
 from recitara.project.folder import Project
 from recitara.project.manifest import AnalysisRecord, now
 from recitara.project.outcome import Outcome, chapters_text
-from recitara.project.scripts import checked, keep_decisions
+from recitara.project.scripts import checked
 from recitara.project.stages import included
 from recitara.project.workspace import Workspace
 
@@ -37,6 +39,10 @@ class Reading:
         reader = self._ws.language_model(provider, model)
         return reader.name if reader else ""
 
+    def is_by_hand(self, provider: str = "") -> bool:
+        """Tell whether a person carries the questions to a chat and back."""
+        return (provider or self._ws.config.load().llm_provider) == RELAY
+
     def analyse(
         self,
         project_id: str,
@@ -53,6 +59,8 @@ class Reading:
         analysis was running.
         """
         project = self._ws.store.open(project_id)
+        if isinstance(progress, Asker) and self.is_by_hand(provider):
+            progress.asks_through(Mailbox(self._ws.model_address(RELAY)))
         reader = self._ws.language_model(provider, model)
         with project.working():
             manifest = project.manifest()
@@ -93,7 +101,7 @@ class Reading:
         )
         with project.changing() as changes:
             stored = project.cast()
-            cast = _with_edits_since(before, stored, cast)
+            cast = _with_edits_since(before, stored, _with_own_stages(stored, cast))
             ready = {}
             for script in scripts:
                 old = project.script(script.chapter)
@@ -126,6 +134,16 @@ _BY_RULES = (
     "No language model was used, so only lines with a clear “said …” have a speaker of their "
     "own. Choose a model in the settings for a real cast."
 )
+
+
+def _with_own_stages(stored: Cast | None, found: Cast) -> Cast:
+    """Keep the stages of life of everybody for whom the user changed them."""
+    for character in stored.characters if stored else ():
+        fresh = found.get(character.id)
+        if character.phases_edited and fresh is not None:
+            own = {"phases": character.phases, "phases_edited": True}
+            found = found.replace(fresh.model_copy(update=own))
+    return found
 
 
 def _with_edits_since(before: Cast | None, now_stored: Cast | None, found: Cast) -> Cast:

@@ -24,6 +24,11 @@ class StageState(Model):
     pending: tuple[int, ...] = Field(
         default=(), description="Indexes of the chapters this step still has to (re)do"
     )
+    remix_only: tuple[int, ...] = Field(
+        default=(),
+        description="Those of `pending` whose voices are fine: the chapter is only put together "
+        "again, which takes seconds",
+    )
     message: str = Field(default="", description="A sentence for the user, empty if all is well")
 
 
@@ -64,6 +69,7 @@ class RenderRecord(Model):
     """How a chapter's audio came about. Lives next to the audio as ``ch-NNN.json``."""
 
     fingerprint: str
+    speech: str = Field(default="", description="The part of the fingerprint about the voices")
     engine: str
     duration_s: float
     finished_at: AwareDatetime

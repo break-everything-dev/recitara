@@ -53,7 +53,7 @@ def test_a_book_goes_all_the_way_to_files(studio: Studio, book_file: Path) -> No
     outcome = studio.production.render(project.id)
     assert outcome.recorded == (0, 1, 2)
     assert (outcome.checks.passed, outcome.checks.failed) == (11, 1)
-    assert "1 line did not pass" in outcome.warnings[0]
+    assert "1 line may not say exactly" in outcome.warnings[0]
     assert soundfile.info(project.audio_path(0)).frames > 0
 
     exported = studio.publishing.export(project.id)
@@ -393,7 +393,7 @@ def test_a_line_can_be_given_to_somebody_else_but_not_to_a_stranger(
     line = studio.scripts.get(analysed, 0).segments[1]
     changed = studio.scripts.update_segment(
         analysed, 0, line.id, speaker="tom", delivery=Delivery(emotion=Emotion.AFRAID)
-    )
+    ).part
     assert (changed.speaker_basis, changed.delivery.basis) == (Basis.USER, Basis.USER)
     with pytest.raises(InvalidChangeError, match="no character “ghost”"):
         studio.scripts.update_segment(analysed, 0, line.id, speaker="ghost")
@@ -406,7 +406,7 @@ def test_a_retake_outdates_its_chapter_and_survives_a_new_analysis(
 ) -> None:
     line = studio.scripts.get(rendered, 0).segments[1]
 
-    assert studio.scripts.retake(rendered, 0, line.id).take == 1
+    assert studio.scripts.retake(rendered, 0, line.id).part.take == 1
     assert studio.production.render(rendered).recorded == (0,)
     studio.reading.analyse(rendered)
 

@@ -1,5 +1,6 @@
 """One command per step, for doing things one at a time or from a script."""
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -56,6 +57,7 @@ def show_new_project(run: Session, project_id: str, *, as_json: bool) -> None:
     left_out = len(run.studio.details.omissions(project_id))
     if left_out:
         run.note(f"{left_out} passages will not be read (licence, page numbers and the like).")
+    run.warn(detail.warnings)
     if detail.passed_over:
         run.warn([f"Not books, so not read: {', '.join(detail.passed_over)}"])
     run.out.print(f"Created {project_id}. Next: recitara analyse {project_id}")
@@ -111,6 +113,7 @@ def render(
         )
     report(run, outcome, as_json=as_json)
     if outcome.checks.failed:
+        run.note(f"See which: recitara check {project}")
         raise typer.Exit(Exit.CHECKS_FAILED)
 
 
@@ -166,8 +169,16 @@ def export(
         run.print_json({**outcome.model_dump(mode="json"), "files": list(outcome.files)})
         return
     report(run, outcome, as_json=False)
-    for file in outcome.files:
-        run.out.print(str(file), soft_wrap=True)
+    show_files(run, outcome.files)
+
+
+def show_files(run: Session, files: Sequence[Path]) -> None:
+    """Name the folder once, then the files in it."""
+    for folder in dict.fromkeys(file.parent for file in files):
+        run.out.print(f"In {folder}", soft_wrap=True)
+        for file in files:
+            if file.parent == folder:
+                run.out.print(f"  {file.name}", soft_wrap=True)
 
 
 def report(run: Session, outcome: Outcome, *, as_json: bool) -> None:
