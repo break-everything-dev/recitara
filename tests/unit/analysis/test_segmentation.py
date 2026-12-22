@@ -88,10 +88,11 @@ def test_quoted_words_that_nobody_says_stay_with_the_narrator(text: str) -> None
     [
         ("Two figures leaped out and shrieked “BOO!” in his ear.", "D:“BOO!”"),
         ("He answered “No” and went on.", "D:“No”"),
+        ("The Queen went on shouting “Off with his head!” to all.", "D:“Off with his head!”"),
         ("She smiled in a quaint, old-fashioned manner. “Welcome.”", "D:“Welcome.”"),
         ("“What a fool I was,” he thought.", "T:“What a fool I was,”"),
     ],
-)
+)  # fmt: skip
 def test_short_speech_is_recognised_by_its_surroundings(text: str, speech: str) -> None:
     assert speech in split(text, DOUBLE)
 
@@ -199,6 +200,10 @@ def test_a_mark_with_a_stray_space_still_opens() -> None:
         (
             "—I was there, said Stephen.\n\n—And you left?\n\n—I left—at once.",
             ["D:—I was there,", "N:said Stephen.", "D:—And you left?", "D:—I left—at once."],
+        ),
+        (
+            "—It is late, he said.\n\n—So it is! Stephen answered. Come.",
+            ["D:—It is late,", "N:he said.", "D:—So it is!", "N:Stephen answered.", "D:Come."],
         ),
         (
             "— Не знаю, — сказал он. — Может быть.\n\n— Да.",

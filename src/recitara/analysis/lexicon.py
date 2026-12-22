@@ -87,6 +87,12 @@ _VERB_TABLE: tuple[tuple[str, Hint], ...] = (
     ("sang", Hint(E.HAPPY, 0.5)),
 )
 
+SPEECH_PARTICIPLES = (
+    "saying|crying|shouting|calling|calling out|exclaiming|whispering|murmuring|muttering|"
+    "repeating|answering|replying|asking|adding|screaming|shrieking"
+)
+"""Announce speech when they stand right before it: ``shouting “Off with his head!”``."""
+
 THOUGHT_VERBS = frozenset({"thought", "mused", "reflected", "wondered", "reasoned"})
 """Verbs for words that stay in somebody's head."""
 
@@ -136,15 +142,16 @@ _MANNER_TABLE: tuple[tuple[str, Hint], ...] = (
 )
 
 FOREIGN_SPEECH_VERBS = (
-    # For dialogue marked by dashes, where the verb is all that separates speech and tag.
-    "dit|fit|répondit|demanda|s'écria|s’écria|cria|murmura|reprit|ajouta|répliqua|continua|dis|"
+    # Enough to tell speech from tag in other languages. Forms that are also English words
+    # (French "fit", "dis") are left out, because English books quote foreign ones.
+    "dit|répondit|demanda|s'écria|s’écria|cria|murmura|reprit|ajouta|répliqua|continua|"
     "dijo|respondió|preguntó|contestó|exclamó|murmuró|gritó|añadió|repuso|replicó|dije|"
     "disse|rispose|chiese|esclamò|gridò|mormorò|domandò|aggiunse|replicò|"
     "respondeu|perguntou|exclamou|murmurou|gritou|acrescentou|"
     "sagte|fragte|antwortete|rief|flüsterte|erwiderte|"
     "powiedział|powiedziała|zapytał|zapytała|odparł|odparła|rzekł|rzekła|"
     "сказал|сказала|спросил|спросила|ответил|ответила|крикнул|крикнула|"
-    "sa|sade|svarade|frågade|spurte|svarte|sagde"
+    "sade|svarade|frågade|spurte|svarte|sagde"
 )
 
 

@@ -9,7 +9,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
-from recitara.analysis.lexicon import FOREIGN_SPEECH_VERBS, SPEECH_VERB, THOUGHT_VERBS
+from recitara.analysis.lexicon import SPEECH_VERB, THOUGHT_VERBS
 from recitara.analysis.quotes import (
     Quotation,
     QuoteStyle,
@@ -19,30 +19,28 @@ from recitara.analysis.quotes import (
     first_mark,
     starts_with_dash,
 )
+from recitara.analysis.tags import ANY_SPEECH_VERB, tag_after, tag_before
 from recitara.domain.book import Book, Chapter, Paragraph, ParagraphKind
 from recitara.domain.script import Segment, SegmentKind
 
 _LONGEST_UNMARKED_SPEECH = 12
 """Paragraphs a speech may run on for without repeating its opening mark (verse, letters)."""
 _SCARE_QUOTE_WORDS = 8
-_CLAUSE_END = re.compile(r"[.;!?]|[,:—–]\s")
-_SENTENCE_END = re.compile(r"[.;!?…]")
 _NAMING = re.compile(
     r"\b(?:called|named|termed|styled|entitled|titled|christened|nicknamed|dubbed|known as|"
     r"words?|names?|titles?|terms?|phrase|motto|inscription|inscribed|marked|labelled|signed|"
     r"of|as|the|a|an|his|her|my|our|their|its)\W*$",
     re.IGNORECASE,
 )
+_NAME = r"[^\W\d_a-z]\w+(?:\s[^\W\d_a-z]\w+)?"
+_SPEAKER = rf"(?:he|she|they|I|we|the\s+\w+|(?:(?:Mrs?|Miss|Dr|Sir)\.?\s)?{_NAME})"
 _UNQUOTED_TAG = re.compile(
     # "— Yes, said Stephen, I do." Nothing but the verb tells the tag from the speech.
-    rf"[,!?…]\s+(?P<tag>(?:said|cried|asked|answered|replied|{FOREIGN_SPEECH_VERBS})"
-    r"(?:-t)?(?:-(?:il|elle|ils|elles|je|on)\b|\s+[^\W\d_]+)[^,.;:!?—–]*[,.;:!?]?)",
-    re.IGNORECASE,
+    rf"[,!?…]\s+(?P<tag>(?:(?i:{ANY_SPEECH_VERB.pattern})"
+    rf"(?:(?:-t)?-(?:il|elle|ils|elles|je|on)\b|\s+{_SPEAKER}\b)"
+    rf"|{_SPEAKER}\s+(?:{SPEECH_VERB.pattern}))[^,.;:!?—–]*[,.;:!?]?)"
 )
-_TAG_AFTER_DASH = re.compile(
-    rf"\W*(?:\w+\W+){{0,2}}?(?:{SPEECH_VERB.pattern}|\b(?:{FOREIGN_SPEECH_VERBS})\b)",
-    re.IGNORECASE,
-)
+_TAG_AFTER_DASH = re.compile(rf"\W*(?:\w+\W+){{0,2}}?(?:{ANY_SPEECH_VERB.pattern})", re.IGNORECASE)
 _INNER_DASH = re.compile(
     r"(?<=[\s,.!?…])(?:[—–―]|--)(?=\s*\w)|(?<=[\w,.!?…])(?:[—–―]|--)(?=[\s.,;:])"
 )
@@ -166,7 +164,7 @@ def _next_readable(chapter: Chapter, position: int) -> int | None:
 def _lost_its_opening(text: str, style: QuoteStyle) -> bool:
     """``Hello," said he.``: the first mark closes something that was never opened."""
     mark = first_mark(text, style)
-    return mark is not None and mark[1] == "close" and _tag_follows(text[mark[0] + 1 :]) is not None
+    return mark is not None and mark[1] == "close" and tag_after(text[mark[0] + 1 :]) is not None
 
 
 def _end_at_tag(text: str, quotation: Quotation) -> Quotation:
@@ -223,9 +221,9 @@ def _kind_of(text: str, quotation: Quotation, *, after_speech: bool) -> SegmentK
     before, after = text[: quotation.start], text[quotation.end :]
     inner = text[quotation.start : quotation.end].strip("\"“”„‟'‘’«» \t\n")
     words = len(inner.split())
-    tag = _tag_follows(after) or _tag_precedes(before)
+    tag = tag_after(after) or tag_before(before)
     if tag is not None:
-        return SegmentKind.THOUGHT if tag.lower() in THOUGHT_VERBS else SegmentKind.DIALOGUE
+        return SegmentKind.THOUGHT if tag.verb.lower() in THOUGHT_VERBS else SegmentKind.DIALOGUE
     if _is_speech_without_tag(before, inner, after, words, after_speech=after_speech):
         return SegmentKind.DIALOGUE
     return SegmentKind.NARRATION
@@ -248,32 +246,6 @@ def _is_speech_without_tag(
     if _NAMING.search(before):
         return words > 2 * _SCARE_QUOTE_WORDS
     return words > _SCARE_QUOTE_WORDS and pauses
-
-
-def _tag_follows(after: str) -> str | None:
-    """The speech verb in the clause right after a quotation: ``” said the old man,``."""
-    clause = after.lstrip(" \n\t,.-—–")
-    if end := _CLAUSE_END.search(clause):
-        clause = clause[: end.start()]
-    found = SPEECH_VERB.search(clause)
-    if found is None or len(clause[: found.start()].split()) > 7:
-        return None
-    return found.group()
-
-
-def _tag_precedes(before: str) -> str | None:
-    """The speech verb that announces a quotation: ``and said in a low voice, “``."""
-    stripped = before.rstrip()
-    sentence = _SENTENCE_END.split(re.sub(r"\b(Mrs?|Dr|St|Ms)\.", r"\1", stripped))[-1]
-    found = list(SPEECH_VERB.finditer(sentence))
-    if not found:
-        return None
-    verb = found[-1]
-    distance = len(sentence[verb.end() :].split())
-    announced = stripped[-1:] in (",", ":", "—", "–", "-")
-    if verb.group().lower() == "called" and not announced:
-        return None  # usually called “The Stars and Stripes”
-    return verb.group() if distance <= (16 if announced else 2) else None
 
 
 def _split_dashed(text: str) -> list[_Cut]:
