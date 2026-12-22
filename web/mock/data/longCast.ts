@@ -76,6 +76,7 @@ function entry([name, role, gender, age, lines]: (typeof NAMES)[number]): Charac
     },
     voices: {},
     phases: [],
+    phases_edited: false,
     reuse_voice: true,
     voice_locked: false,
     line_count: lines,

@@ -6,6 +6,8 @@ export interface Step {
   stage: string;
   chapter?: number;
   line?: string;
+  /** The job waits here until somebody brings the answer. */
+  question?: string;
   /** Runs when the step is finished, e.g. to add a recording. */
   effect?: () => void;
 }
@@ -14,6 +16,8 @@ const over = (job: Job) => job.state !== "queued" && job.state !== "running";
 
 export class Jobs {
   private readonly jobs: Job[] = [];
+  /** Questions are numbered as they come. */
+  private asked = 1;
   private readonly listeners = new Map<string, Set<(job: Job) => void>>();
 
   constructor(private readonly stepMs: number) {}
@@ -42,7 +46,7 @@ export class Jobs {
       created_at: began,
       started_at: began,
       finished_at: null,
-      ...this.position(steps[startAt]),
+      ...this.position(steps[startAt], this.asked),
     };
     this.jobs.push(job);
     const timer = setInterval(() => {
@@ -51,17 +55,35 @@ export class Jobs {
         clearInterval(timer);
         return;
       }
+      if (now.question) return;
       steps[now.done]?.effect?.();
       const done = now.done + 1;
       const next = steps[done];
-      this.change(id, next ? { done, ...this.position(next) } : { done, state: "succeeded" });
+      this.change(
+        id,
+        next ? { done, ...this.position(next, ++this.asked) } : { done, state: "succeeded" },
+      );
     }, this.stepMs);
     return job;
   }
 
+  /** Takes an answer from the chat; one that is no JSON leads to the question again. */
+  answer(id: string, text: string): Job | undefined {
+    const asked = this.get(id)?.question;
+    if (!asked) throw new Error("This job is not waiting for an answer.");
+    const complaint = "The last answer could not be used: it holds no JSON object.\n\n";
+    const usable = text.includes("{") && text.includes("}");
+    const plain = asked.text.replace(complaint, "");
+    this.change(id, {
+      question: usable ? null : { ...asked, number: ++this.asked, text: complaint + plain },
+    });
+    return this.get(id);
+  }
+
   cancel(id: string): Job | undefined {
     const job = this.get(id);
-    if (job && !over(job)) this.change(id, { state: "cancelled", message: "Cancelled." });
+    if (job && !over(job))
+      this.change(id, { state: "cancelled", message: "Cancelled.", question: null });
     return this.get(id);
   }
 
@@ -88,9 +110,14 @@ export class Jobs {
     });
   }
 
-  private position(step: Step | undefined): Pick<Job, "stage" | "message" | "chapter" | "line"> {
+  private position(
+    step: Step | undefined,
+    number = 1,
+  ): Pick<Job, "stage" | "message" | "chapter" | "line" | "question"> {
     const chapter = step?.chapter ?? null;
+    const text = step?.question;
     return {
+      question: text ? { number, text, answer_file: `000${number}.answer.json` } : null,
       stage: step?.stage ?? "",
       message: chapter === null ? "" : `Chapter ${chapter + 1}`,
       chapter,

@@ -21,7 +21,7 @@ const MARKS = [
   { mark: "“", size: 165, right: -10, bottom: -94 },
   { mark: "?", size: 105, right: 7, bottom: 2 },
   { mark: ";", size: 100, right: 14, bottom: 20 },
-  { mark: "!", size: 105, right: 2, bottom: 2 },
+  { mark: "*", size: 170, right: -6, bottom: -52 },
   { mark: "&", size: 104, right: -9, bottom: 0 },
   { mark: ",", size: 190, right: 1, bottom: 30 },
   { mark: "”", size: 165, right: -10, bottom: -99 },

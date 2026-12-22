@@ -50,6 +50,25 @@ export type Scene = Schemas["Scene"];
 export type Room = Schemas["Room"];
 export type Ambience = Schemas["Ambience"];
 export type SoundCue = Schemas["SoundCue"];
+/** What is missing stays as it is. A `level` of `null` means "as in the whole book". */
+export interface SoundChange {
+  sound?: string;
+  level?: number | null;
+}
+export interface NewCue {
+  /** Where the words that mention it begin and end. */
+  at: number;
+  until: number;
+  sound: string;
+  level?: number | null;
+}
+export interface SceneChange {
+  setting?: string;
+  mood?: string;
+  room?: Room;
+  /** Replaces the list; an empty one means silence. */
+  ambience?: { sound: string; level: number | null }[];
+}
 export type ChapterScript = Schemas["ChapterScript"];
 export type SegmentPatch = Partial<Schemas["SegmentPatch"]>;
 
@@ -80,6 +99,8 @@ export type TimelineEntry = Schemas["TimelineEntry"];
 /* Jobs */
 export type JobKind = Schemas["JobKind"];
 export type JobState = Schemas["JobState"];
+/** A question to a language model that the user carries to a chat window by hand. */
+export type Question = Schemas["Question"];
 export type Job = Schemas["Job"];
 
 /** What each kind of job for a book can be told. */

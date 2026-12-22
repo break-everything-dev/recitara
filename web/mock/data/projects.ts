@@ -33,6 +33,8 @@ export interface MockProject {
   /** Chapters that have audio, with what the check found. */
   recordings: Map<number, { timeline: TimelineEntry[]; report: ChapterReport }>;
   output: OutputFile[];
+  /** Doubts about how the book was read. */
+  warnings: string[];
 }
 
 const metadata = (title: string, author: string, changes: Partial<BookMetadata> = {}) => ({
@@ -98,6 +100,9 @@ export function record(project: MockProject, index: number): void {
       start_s: time,
       duration_s: duration,
       attempts: 1,
+      accepted: false,
+      rewrites: [],
+      take_id: `${segment.id}-${segment.take}`,
       audibility: {
         verdict: "pass",
         problems: [],
@@ -122,6 +127,7 @@ export function record(project: MockProject, index: number): void {
       duration_s: time + 2.5,
       loudness_lufs: -19.1,
       peak_dbtp: -3.2,
+      remarks: [],
     },
   });
 }
@@ -181,6 +187,7 @@ const spine = (id: string, title: string, author: string, names: string[], words
   scripts: [],
   recordings: new Map() as MockProject["recordings"],
   output: [],
+  warnings: [] as string[],
 });
 
 const numbered = (count: number, label = "Chapter") =>
@@ -232,6 +239,7 @@ export function createProjects(): MockProject[] {
       duration_s: 3300 + index * 95,
       loudness_lufs: -19,
       peak_dbtp: -3,
+      remarks: [],
     };
     holmes.recordings.set(index, { timeline: [], report });
   });
@@ -246,7 +254,12 @@ export function createProjects(): MockProject[] {
     canterville,
     middlemarch,
     holmes,
-    spine("worlds", "The War of the Worlds", "H. G. Wells", numbered(27), [2100, 2600]),
+    {
+      ...spine("worlds", "The War of the Worlds", "H. G. Wells", numbered(27), [2100, 2600]),
+      warnings: [
+        "Chapter 9 is more than three times as long as most others. Perhaps a heading was missed.",
+      ],
+    },
     spine(
       "frankenstein",
       "Frankenstein; Or, The Modern Prometheus",
@@ -275,6 +288,7 @@ const stage = (done: boolean, pending: number[] = [], stale = false): StageState
   done,
   stale,
   pending,
+  remix_only: [],
   message: "",
 });
 

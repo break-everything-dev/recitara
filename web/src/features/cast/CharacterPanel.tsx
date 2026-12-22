@@ -1,11 +1,11 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 
 import type { Cast, Character, VoiceDesign } from "@/api/types";
 import { EvidenceNote } from "@/components/Basis";
 import { capitalise, count, list } from "@/model/format";
-import { voiceStretches } from "@/model/phases";
+import { voiceLabel, voiceStretches } from "@/model/phases";
 import { type VoiceColour, voiceStyle } from "@/model/voiceColour";
 import { useBook } from "@/shell/BookContext";
 
@@ -14,9 +14,9 @@ import styles from "./CharacterPanel.module.css";
 import { CharacterOptions } from "./CharacterOptions";
 import { EditNames } from "./EditNames";
 import { Place } from "./Place";
-import { RecastBar } from "./RecastBar";
 import { useCharacterActions } from "./useCharacter";
 import { VoiceAttributes } from "./VoiceAttributes";
+import { VoiceSearch } from "./VoiceSearch";
 import { VoiceTimeline } from "./VoiceTimeline";
 
 const PART = {
@@ -39,15 +39,7 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
   const { save, recast } = useCharacterActions(id, character.id);
   const stretches = voiceStretches(character, chapters);
   const [position, setPosition] = useState(0);
-  const [outdated, setOutdated] = useState(false);
-  const panel = useRef<HTMLElement>(null);
   const stretch = stretches[Math.min(position, stretches.length - 1)];
-
-  // The bar with the button comes up over the lower edge of the panel, where the control
-  // that was just used may be.
-  useEffect(() => {
-    if (outdated) panel.current?.querySelector("[data-open]")?.scrollIntoView({ block: "nearest" });
-  }, [outdated]);
 
   if (!stretch) return null;
 
@@ -55,18 +47,17 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
     const phases = character.phases.map((phase, index) =>
       index === stretch.phase ? { ...phase, design } : phase,
     );
-    save.mutate(stretch.phase === null ? { ...character, design } : { ...character, phases }, {
-      onSuccess: () => setOutdated(true),
-    });
+    save.mutate(stretch.phase === null ? { ...character, design } : { ...character, phases });
   };
 
   return (
     <aside
-      ref={panel}
       className={`${styles.panel} ${colour ? "voice" : ""}`}
       style={voiceStyle(colour)}
       aria-label={character.name}
     >
+      {/* Where the panel takes the place of the list, the page still needs its title. */}
+      <h1 className={`visually-hidden ${styles.pageTitle}`}>Cast</h1>
       <Link href={`/books/${id}/cast`} className={styles.back}>
         <ArrowLeft aria-hidden /> The whole cast
       </Link>
@@ -84,7 +75,7 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
       <Audition
         character={character}
         phase={stretch.phase}
-        voiceLabel={character.voices[project.engine]?.label ?? ""}
+        voiceLabel={voiceLabel(character, stretch.phase, project.engine)}
       />
 
       <VoiceTimeline
@@ -93,20 +84,14 @@ export function CharacterPanel({ cast, character, colour }: CharacterPanelProps)
         selected={stretch}
         onSelect={(next) => setPosition(stretches.indexOf(next))}
         onChange={(phases, open) => {
-          save.mutate({ ...character, phases }, { onSuccess: () => setOutdated(true) });
+          save.mutate({ ...character, phases });
           setPosition(open);
         }}
       />
 
       <VoiceAttributes design={stretch.design} onChange={change} />
 
-      <RecastBar
-        character={character}
-        phase={stretch.phase}
-        outdated={outdated}
-        recast={recast}
-        onDone={() => setOutdated(false)}
-      />
+      <VoiceSearch character={character} phase={stretch.phase} save={save} recast={recast} />
 
       {character.traits.length > 0 && (
         <section className={styles.section}>

@@ -32,6 +32,8 @@ const MIN_ELAPSED_S = 20;
 /** Seconds left, or `null` while nobody can know. */
 export function secondsLeft(job: Job, now: number): number | null {
   const fraction = fractionDone(job);
+  // How long a person takes is nobody's business to guess.
+  if (job.question) return null;
   if (job.state !== "running" || !job.started_at || fraction < MIN_FRACTION) return null;
   const elapsed = (now - Date.parse(job.started_at)) / 1000;
   if (!Number.isFinite(elapsed) || elapsed < MIN_ELAPSED_S) return null;
@@ -52,6 +54,7 @@ export function describeJob(job: Job): string {
     case "queued":
       return "Waiting for another job to finish";
     case "running":
+      if (job.question) return "Waiting for your answer";
       return DOING[job.kind];
     case "succeeded":
       return DONE[job.kind];

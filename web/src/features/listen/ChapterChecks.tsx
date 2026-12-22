@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Mic } from "lucide-react";
+import { Check, Mic } from "lucide-react";
 import { Link } from "wouter";
 
 import { api, at } from "@/api/client";
 import { startJob } from "@/api/jobs";
+import { showAtOnce } from "@/api/optimistic";
+import { queries } from "@/api/queries";
 import type { ChapterReport, Character, ClipReport, Segment } from "@/api/types";
 import { Button } from "@/components/Button";
 import { count, formatClock } from "@/model/format";
@@ -31,6 +33,11 @@ export function ChapterChecks({ report, characters, onPlayFrom }: ChapterChecksP
     <section aria-labelledby="checks" className={styles.checks}>
       <h2 id="checks">Compared with the book</h2>
       <p className={styles.soft}>{summary(report, lines.length)}</p>
+      {report.remarks.map((remark) => (
+        <p key={remark} className={styles.soft}>
+          {remark}
+        </p>
+      ))}
       <ul>
         {lines.map((clip) => (
           <Finding
@@ -51,7 +58,10 @@ function summary(report: ChapterReport, problems: number): string {
   if (!wasChecked(report)) return "This recording was not compared with the text.";
   const total = report.clips.length;
   if (problems === 0) {
-    return `We listened to all ${count(total, "line")}. Every word is there.`;
+    const accepted = report.clips.filter((clip) => clip.accepted).length;
+    return accepted > 0
+      ? `We listened to all ${count(total, "line")}. You found the doubtful ones fine.`
+      : `We listened to all ${count(total, "line")}. Every word is there.`;
   }
   return `We listened to all ${count(total, "line")}. ${count(problems, "line needs", "lines need")} your ear.`;
 }
@@ -77,12 +87,55 @@ function Finding({ clip, chapter, speaker, onPlay }: FindingProps) {
         <Button size="small" look="go" onClick={onPlay}>
           Hear it
         </Button>
+        <SoundsFine clip={clip} chapter={chapter} speaker={speaker} />
         <RecordLineAgain chapter={chapter} line={clip.segment_ids[0]} />
         <Link href={`/books/${id}/script/${chapter + 1}?line=${clip.segment_ids[0] ?? ""}`}>
           Change how it is said
         </Link>
       </div>
     </li>
+  );
+}
+
+/** Settles a remark: a person has listened, and that counts more than the check. */
+function SoundsFine({ clip, chapter, speaker }: Omit<FindingProps, "onPlay">) {
+  const { id } = useBook();
+  const client = useQueryClient();
+  const { queryKey } = queries.report(id, chapter);
+  const mark = useMutation({
+    mutationFn: (accepted: boolean) =>
+      api.post<ChapterReport>(at`/projects/${id}/reports/${chapter}/accept`, {
+        utterance_id: clip.utterance_id,
+        accepted,
+      }),
+    onMutate: (accepted) =>
+      showAtOnce<ChapterReport>(client, queryKey, (report) => ({
+        ...report,
+        clips: report.clips.map((c) =>
+          c.utterance_id === clip.utterance_id ? { ...c, accepted } : c,
+        ),
+      })),
+    onError: (error) => {
+      notifyProblem(error);
+      void client.invalidateQueries({ queryKey });
+    },
+    onSuccess: (report) => {
+      client.setQueryData(queryKey, report);
+      void client.invalidateQueries({ queryKey: queries.chapters(id).queryKey });
+      void client.invalidateQueries({ queryKey: queries.project(id).queryKey });
+    },
+  });
+  const accept = () => {
+    mark.mutate(true);
+    notify(`The line of ${speaker} sounds fine. It will not be mentioned again.`, {
+      label: "Undo",
+      run: () => mark.mutate(false),
+    });
+  };
+  return (
+    <Button size="small" icon={<Check aria-hidden />} onClick={accept}>
+      Sounds fine
+    </Button>
   );
 }
 

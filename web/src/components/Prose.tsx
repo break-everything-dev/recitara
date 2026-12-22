@@ -95,19 +95,18 @@ function Line({ segment, chapter, script, colours, heard, attributes }: LineProp
       style={voiceStyle(colour)}
     >
       {piecesOf(chapter, segment.start, segment.end, script.cues, heard).map((piece) => {
-        const words = piece.emphasis ? <em>{piece.text}</em> : piece.text;
         const looks = [piece.cue && styles.cue, piece.heard && styles.heard].filter(Boolean);
-        return looks.length > 0 ? (
+        return (
           <span
             key={piece.start}
-            className={looks.join(" ")}
+            // A selection finds its way back into the text of the chapter by this number.
+            data-start={piece.start}
+            className={looks.join(" ") || undefined}
             data-anchor={piece.cue ?? undefined}
             data-heard={piece.heard || undefined}
           >
-            {words}
+            {piece.emphasis ? <em>{piece.text}</em> : piece.text}
           </span>
-        ) : (
-          <Fragment key={piece.start}>{words}</Fragment>
         );
       })}
     </span>

@@ -16,34 +16,25 @@ import { engineVoice } from "./data/cast";
 import { createProjects, type MockProject, newProject, stagesOf } from "./data/projects";
 import * as services from "./data/services";
 import type { Step } from "./jobs";
+import {
+  type Call,
+  chapterOf,
+  type Handler,
+  json,
+  type Method,
+  nothing,
+  projectOf,
+  scriptOf,
+} from "./call";
+import { soundRoutes } from "./soundRoutes";
 import type { MockState } from "./state";
 import { hum, pitchFor } from "./wav";
 
-export interface Call {
-  state: MockState;
-  request: Request;
-  query: URLSearchParams;
-  /** A named part of the path. */
-  part: (name: string) => string;
-}
-
-type Handler = (call: Call) => Response | Promise<Response>;
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-const json = (value: unknown, status = 200) => Response.json(value, { status });
-const nothing = () => new Response(null, { status: 204 });
 const wav = (seconds: number, pitch: number, headers: Record<string, string> = {}) =>
   new Response(hum([{ start: 0.05, end: seconds, pitch }], seconds + 0.1), {
     headers: { "Content-Type": "audio/wav", ...headers },
   });
 
-const projectOf = ({ state, part }: Call) => state.project(part("id"));
-const chapterOf = ({ part }: Call) => Number(part("n"));
-const scriptOf = (call: Call) => {
-  const script = projectOf(call).scripts[chapterOf(call)];
-  if (!script) throw new Error("This chapter has not been analysed yet.");
-  return script;
-};
 const recordingOf = (call: Call) => {
   const recording = projectOf(call).recordings.get(chapterOf(call));
   if (!recording) throw new Error("This chapter has not been recorded yet.");
@@ -108,15 +99,26 @@ const app: [Method, string, Handler][] = [
   [
     "GET",
     "/sounds/preview",
-    ({ query }) =>
-      wav(3, pitchFor(query.get("description") ?? "") / 2, {
+    ({ query }) => {
+      const description = query.get("description") ?? "";
+      if (/xyz|nothing/i.test(description)) throw new Error(`No sound fits “${description}”.`);
+      return wav(3, pitchFor(query.get("description") ?? "") / 2, {
         "X-Sound-Title": "Wind%20in%20beech%20trees",
         "X-Sound-Author": "A%20field%20recordist",
         "X-Sound-Licence": "CC0",
-      }),
+      });
+    },
   ],
   ["GET", "/jobs", ({ state, query }) => json(state.jobs.about(query.get("subject")))],
   ["GET", "/jobs/:job", ({ state, part }) => json(state.jobs.get(part("job")))],
+  [
+    "POST",
+    "/jobs/:job/answer",
+    async ({ state, part, request }) => {
+      const { text } = (await request.json()) as { text: string };
+      return json(state.jobs.answer(part("job"), text));
+    },
+  ],
   ["DELETE", "/jobs/:job", ({ state, part }) => json(state.jobs.cancel(part("job")))],
   [
     "GET",
@@ -225,6 +227,17 @@ const books: [Method, string, Handler][] = [
   ],
 ];
 
+function mergeReport({ characters }: Cast): MergeReport {
+  const actions = ["reused", "new_voice", "kept"] as const;
+  return {
+    entries: characters.slice(0, 5).map(({ id, name }, index) => {
+      const action = actions[index % 3] ?? "kept";
+      const matched_with = action === "kept" ? "" : name;
+      return { character_id: id, name, action, matched_with, note: "" };
+    }),
+  };
+}
+
 const cast: [Method, string, Handler][] = [
   ["GET", "/projects/:id/cast", (call) => json(call.state.cast(projectOf(call)))],
   [
@@ -240,18 +253,7 @@ const cast: [Method, string, Handler][] = [
   [
     "POST",
     "/projects/:id/cast/import",
-    (call) => {
-      const actions = ["reused", "new_voice", "kept"] as const;
-      const { characters } = call.state.cast(projectOf(call));
-      const report: MergeReport = {
-        entries: characters.slice(0, 5).map(({ id, name }, index) => {
-          const action = actions[index % 3] ?? "kept";
-          const matched_with = action === "kept" ? "" : name;
-          return { character_id: id, name, action, matched_with, note: "" };
-        }),
-      };
-      return json(report);
-    },
+    (call) => json(mergeReport(call.state.cast(projectOf(call)))),
   ],
   [
     "POST",
@@ -277,10 +279,15 @@ const cast: [Method, string, Handler][] = [
     },
   ],
   [
+    "POST",
+    "/projects/:id/cast/import-from",
+    (call) => json(mergeReport(call.state.cast(projectOf(call)))),
+  ],
+  [
     "PUT",
     "/projects/:id/cast/:character",
     async (call) =>
-      json(call.state.keep(projectOf(call), (await call.request.json()) as Character)),
+      json(call.state.change(projectOf(call), (await call.request.json()) as Character)),
   ],
   [
     "POST",
@@ -316,6 +323,10 @@ function ownLine(project: MockProject, speaker: string): string {
   );
   return lines.find((line) => line.length > 60 && line.length < 200) ?? lines[0] ?? "Good evening.";
 }
+
+const questionAbout = (text: string) =>
+  `You prepare a book for a cast of readers. Who speaks in this chapter?\n\n${text}\n\n` +
+  "Reply with one JSON object and nothing else.";
 
 const production: [Method, string, Handler][] = [
   ["GET", "/projects/:id/script/:n", (call) => json(scriptOf(call))],
@@ -359,13 +370,21 @@ const production: [Method, string, Handler][] = [
   [
     "POST",
     "/projects/:id/analyse",
-    (call) => {
+    async (call) => {
       const project = projectOf(call);
       const [read] = createProjects();
-      const steps: Step[] = project.chapters.flatMap(({ chapter }) => [
-        { stage: "characters", chapter: chapter.index },
-        { stage: "script", chapter: chapter.index },
-      ]);
+      const body = (await call.request.json()) as JobRequests["analyse"] | null;
+      const steps: Step[] =
+        body?.provider === "relay"
+          ? project.chapters.map(({ chapter }) => ({
+              stage: "characters",
+              chapter: chapter.index,
+              question: questionAbout(chapter.text),
+            }))
+          : project.chapters.flatMap(({ chapter }) => [
+              { stage: "characters", chapter: chapter.index },
+              { stage: "script", chapter: chapter.index },
+            ]);
       const keepResult = () => {
         project.cast ??= read?.cast ?? null;
         if (project.scripts.length === 0) project.scripts = read?.scripts ?? [];
@@ -385,6 +404,22 @@ const production: [Method, string, Handler][] = [
     },
   ],
   ["GET", "/projects/:id/reports/:n", (call) => json(recordingOf(call).report)],
+  [
+    "POST",
+    "/projects/:id/reports/:n/accept",
+    async (call) => {
+      const recording = recordingOf(call);
+      const { utterance_id, accepted } = (await call.request.json()) as {
+        utterance_id: string;
+        accepted: boolean;
+      };
+      const clips = recording.report.clips.map((clip) =>
+        clip.utterance_id === utterance_id ? { ...clip, accepted } : clip,
+      );
+      recording.report = { ...recording.report, clips };
+      return json(recording.report);
+    },
+  ],
   ["GET", "/projects/:id/timeline/:n", (call) => json(recordingOf(call).timeline)],
   ["GET", "/projects/:id/audio/:n", (call) => chapterAudio(call)],
   [
@@ -392,8 +427,11 @@ const production: [Method, string, Handler][] = [
     "/projects/:id/export",
     (call) => {
       const project = projectOf(call);
+      const missing = stagesOf(project).rendered.pending.length;
+      const only = call.query.getAll("chapters").map(Number);
+      if (missing > 0 && only.length === 0) throw new Error("Some chapters are not recorded yet.");
       const steps: Step[] = project.chapters.map(() => ({ stage: "encode" }));
-      steps.push({ stage: "tag", effect: () => call.state.writeOutput(project) });
+      steps.push({ stage: "tag", effect: () => call.state.writeOutput(project, only) });
       return json(call.state.jobs.start("export", project.id, steps), 202);
     },
   ],
@@ -419,4 +457,4 @@ function chapterAudio(call: Call): Response {
   });
 }
 
-export const routes = [...app, ...books, ...cast, ...production];
+export const routes = [...app, ...books, ...cast, ...production, ...soundRoutes];

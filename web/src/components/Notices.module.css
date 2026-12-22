@@ -11,6 +11,17 @@
     pointer-events: none;
   }
 
+  /* Some pages have controls along the lower edge that a notice must not cover. */
+  :global(body:has([data-bottom-bar])) .stack {
+    bottom: 7rem;
+  }
+
+  @media (max-width: 40rem) {
+    :global(body:has([data-bottom-bar])) .stack {
+      bottom: 9rem;
+    }
+  }
+
   .notice {
     display: flex;
     align-items: center;
@@ -22,6 +33,23 @@
     color: var(--page);
     pointer-events: auto;
     animation: arrive var(--quick) ease-out;
+  }
+
+  .action {
+    flex: none;
+    padding: var(--gap-1) var(--gap-2);
+    border-radius: var(--round);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .action:hover {
+    background: color-mix(in oklab, currentcolor 15%, transparent);
+  }
+
+  .notice :focus-visible {
+    outline-color: currentcolor;
   }
 
   .notice[data-tone="problem"] {

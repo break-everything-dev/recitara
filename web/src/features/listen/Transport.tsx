@@ -27,7 +27,7 @@ export function Transport({ track, duration, report, onSeek }: TransportProps) {
   const time = mine ? state.time : 0;
   const length = (mine && state.duration) || duration || 1;
   return (
-    <section className={styles.transport} aria-label="Player">
+    <section className={styles.transport} aria-label="Player" data-bottom-bar>
       <div className={styles.buttons}>
         <IconButton
           label={`Back ${BACK_S} seconds`}

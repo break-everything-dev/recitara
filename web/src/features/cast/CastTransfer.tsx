@@ -1,13 +1,15 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Upload } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { api, at } from "@/api/client";
-import type { Cast, MergeAction, MergeReport } from "@/api/types";
+import { queries } from "@/api/queries";
+import type { Cast, MergeAction, MergeReport, ProjectSummary } from "@/api/types";
+import { Cover } from "@/components/Cover";
 import { Dialog } from "@/components/Dialog";
+import { Loaded, Problem } from "@/components/States";
 import { count } from "@/model/format";
 import { useBook } from "@/shell/BookContext";
-import { notifyProblem } from "@/components/noticeStore";
 
 import { Button } from "@/components/Button";
 import styles from "./CastTransfer.module.css";
@@ -22,25 +24,31 @@ const ACTIONS: Record<MergeAction, string> = {
 /** Hands the cast on to the next book of a series, or takes over an earlier one. */
 export function CastTransfer({ cast }: { cast: Cast }) {
   const { id } = useBook();
-  const input = useRef<HTMLInputElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const client = useQueryClient();
   const bring = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: (source: File | ProjectSummary) => {
+      if (!(source instanceof File)) {
+        const path = at`/projects/${id}/cast/import-from`;
+        return api.post<MergeReport>(path, { project_id: source.id });
+      }
       const form = new FormData();
-      form.append("file", file);
+      form.append("file", source);
       return api.upload<MergeReport>("POST", at`/projects/${id}/cast/import`, form);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ["project", id] }),
-    onError: notifyProblem,
   });
+  const close = () => {
+    setChoosing(false);
+    bring.reset();
+  };
   return (
     <div className={styles.transfer}>
       <Button
         size="small"
         look="quiet"
         icon={<Upload aria-hidden />}
-        busy={bring.isPending}
-        onClick={() => input.current?.click()}
+        onClick={() => setChoosing(true)}
       >
         Bring voices from another book
       </Button>
@@ -52,6 +60,70 @@ export function CastTransfer({ cast }: { cast: Cast }) {
         <Download aria-hidden />
         Save this cast
       </a>
+      <Dialog
+        title={bring.data ? "Voices from the other book" : "Bring voices from another book"}
+        open={choosing}
+        onClose={close}
+      >
+        {bring.data ? (
+          <Report report={bring.data} />
+        ) : (
+          <Sources
+            busy={bring.isPending}
+            problem={bring.error?.message ?? ""}
+            onChoose={(source) => bring.mutate(source)}
+          />
+        )}
+      </Dialog>
+    </div>
+  );
+}
+
+interface SourcesProps {
+  busy: boolean;
+  problem: string;
+  onChoose: (source: File | ProjectSummary) => void;
+}
+
+/** The books that have a cast to give: those in the library first, then a file. */
+function Sources({ busy, problem, onChoose }: SourcesProps) {
+  const { id } = useBook();
+  const input = useRef<HTMLInputElement>(null);
+  const projects = useQuery(queries.projects());
+  return (
+    <div className={styles.sources}>
+      <p>
+        People who are in both books keep the voice they have there. For somebody whose voice should
+        not be used again, say so in the other book first.
+      </p>
+      {problem && <Problem title="The voices could not be brought here">{problem}</Problem>}
+      <Loaded query={projects} what="your books">
+        {(books) => {
+          const others = books.filter((b) => b.id !== id && !b.problem && b.stages.analysed.done);
+          return others.length > 0 ? (
+            <ul>
+              {others.map((book) => (
+                <li key={book.id}>
+                  <button type="button" disabled={busy} onClick={() => onChoose(book)}>
+                    <Cover book={book} />
+                    <span>
+                      <strong>{book.title}</strong>
+                      {book.author && <span>{book.author}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No other book in your library has a cast yet.</p>
+          );
+        }}
+      </Loaded>
+      <div>
+        <Button busy={busy} onClick={() => input.current?.click()}>
+          Take them from a file
+        </Button>
+      </div>
       <input
         ref={input}
         hidden
@@ -60,17 +132,10 @@ export function CastTransfer({ cast }: { cast: Cast }) {
         aria-label="Cast file"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) bring.mutate(file);
+          if (file) onChoose(file);
           event.target.value = "";
         }}
       />
-      <Dialog
-        title="Voices from the other book"
-        open={bring.data !== undefined}
-        onClose={() => bring.reset()}
-      >
-        {bring.data && <Report report={bring.data} />}
-      </Dialog>
     </div>
   );
 }

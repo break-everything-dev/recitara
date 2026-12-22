@@ -62,8 +62,9 @@ export async function startJob<Kind extends keyof JobRequests>(
   projectId: string,
   kind: Kind,
   request: JobRequests[Kind] | null = null,
+  query = "",
 ): Promise<Job> {
-  const job = await api.post<Job>(at`/projects/${projectId}/${kind}`, request);
+  const job = await api.post<Job>(at`/projects/${projectId}/${kind}` + query, request);
   remember(client, projectId, job);
   return job;
 }

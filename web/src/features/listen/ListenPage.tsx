@@ -11,10 +11,10 @@ import { assignColours } from "@/model/voiceColour";
 import { useBook } from "@/shell/BookContext";
 
 import { ChapterChecks } from "./ChapterChecks";
-import { ExportFiles } from "./ExportFiles";
 import { FollowAlong } from "./FollowAlong";
 import styles from "./ListenPage.module.css";
 import { ListenChapters } from "./ListenChapters";
+import { TakeAway } from "./TakeAway";
 import { Transport } from "./Transport";
 
 /** The player, the text that follows it, and what should be listened to with care. */
@@ -81,6 +81,7 @@ function Player({ current, heard, recorded }: PlayerProps) {
 
   return (
     <div className={styles.page}>
+      <TakeAway />
       <div className={styles.layout}>
         <ListenChapters chapters={recorded} current={current.index} />
         <article className={styles.sheet}>
@@ -107,7 +108,6 @@ function Player({ current, heard, recorded }: PlayerProps) {
               <ChapterChecks report={found} characters={characters ?? []} onPlayFrom={playFrom} />
             )}
           </Loaded>
-          <ExportFiles />
         </aside>
       </div>
       <Transport

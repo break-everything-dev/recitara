@@ -32,6 +32,7 @@
     color: var(--on-go);
   }
 
+  .play[data-playing]:hover:enabled,
   .large:hover:enabled {
     background: color-mix(in oklab, var(--go) 88%, var(--ink));
   }

@@ -113,6 +113,7 @@ const KEYS: [string, string][] = [
   ["N", "Next line to check"],
   ["Shift N", "Previous line to check"],
   ["Y", "Yes, that is the right voice"],
+  ["S", "Add a sound to the line"],
   ["Esc", "Close the note"],
 ];
 
@@ -126,7 +127,10 @@ function KeyHelp() {
         onClick={() => setOpen(true)}
       />
       <Dialog title="Keys for the script" open={open} onClose={() => setOpen(false)}>
-        <p>Click a line first, or move to the text with Tab.</p>
+        <p>
+          Click a line first, or move to the text with Tab. To add a sound at certain words, select
+          them.
+        </p>
         <dl className={styles.keys}>
           {KEYS.map(([key, meaning]) => (
             <div key={key}>

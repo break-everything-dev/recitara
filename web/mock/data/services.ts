@@ -9,6 +9,20 @@ import type {
   ProviderEntry,
 } from "../../src/api/types";
 
+const capabilities = {
+  voice_design: false,
+  voice_cloning: false,
+  voice_blending: false,
+  emotion: false,
+  loudness: false,
+  pace: true,
+  vocalisations: false,
+  deterministic: true,
+  languages: ["en"],
+  max_chars: 400,
+  parallel_requests: 1,
+};
+
 const info = (
   changes: Partial<EngineInfo> & Pick<EngineInfo, "id" | "name" | "tier">,
 ): EngineInfo => ({
@@ -20,19 +34,7 @@ const info = (
   realtime_factor: null,
   tested: false,
   recommended_for: "",
-  capabilities: {
-    voice_design: false,
-    voice_cloning: false,
-    voice_blending: false,
-    emotion: false,
-    loudness: false,
-    pace: true,
-    vocalisations: false,
-    deterministic: true,
-    languages: ["en"],
-    max_chars: 400,
-    parallel_requests: 1,
-  },
+  capabilities,
   ...changes,
 });
 
@@ -45,6 +47,7 @@ export const engines: EngineEntry[] = [
       name: "Kokoro",
       tier: "local",
       realtime_factor: 0.07,
+      capabilities: { ...capabilities, voice_blending: true },
       summary: "Small, natural voices that can be blended. The best balance for most computers.",
       licence: "Apache 2.0. You may share and sell what you make.",
       download_mb: 340,
@@ -113,6 +116,20 @@ export const engines: EngineEntry[] = [
   },
   {
     info: info({
+      id: "openai-compatible",
+      name: "Your own speech server",
+      tier: "remote",
+      summary: "Any server that speaks the language of OpenAI, on this computer or elsewhere.",
+      licence: "Depends on the server.",
+    }),
+    status: {
+      available: false,
+      reason: "No server address has been set.",
+      fix: "Enter the address in the settings.",
+    },
+  },
+  {
+    info: info({
       id: "espeak",
       name: "eSpeak NG",
       tier: "classic",
@@ -172,6 +189,26 @@ export const providers: ProviderEntry[] = [
     base_url: "http://127.0.0.1:11434/v1",
     note: "Free and private. Slower, and less sure of who is speaking.",
   },
+  {
+    id: "openai-compatible",
+    name: "Another server",
+    models: [],
+    default_model: "",
+    configured: true,
+    needs_key: false,
+    base_url: "",
+    note: "LM Studio, vLLM or any server that speaks the same language.",
+  },
+  {
+    id: "relay",
+    name: "By hand, through any chat window",
+    models: [],
+    default_model: "",
+    configured: true,
+    needs_key: false,
+    base_url: "",
+    note: "Writes each question to a file.",
+  },
 ];
 
 export const config: ConfigView = {
@@ -179,6 +216,7 @@ export const config: ConfigView = {
   llm_provider: "anthropic",
   llm_model: "claude-opus-4-8",
   llm_base_url: "",
+  speech_base_url: "",
   llm_context_tokens: null,
   allow_sound_download: true,
   sound_folder: "",
@@ -191,6 +229,7 @@ export const settings: ProductionSettings = {
   engine: "auto",
   language: "en",
   seed: 7,
+  variation: 1,
   soundscape: { enabled: true, bed_level: 0.05, cue_level: 0.5, room_acoustics: true },
   pauses: {
     sentence: 0.35,

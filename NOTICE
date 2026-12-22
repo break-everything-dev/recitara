@@ -1,2 +1,7 @@
 Recitara is MIT licensed. It works with third-party software and media that carry
 their own terms. See docs/licensing.md for the full list.
+
+The built web app (src/recitara/server/static, part of the wheel) contains the fonts Besley,
+Cabin and Literata under the SIL Open Font License 1.1, and JavaScript libraries under the
+MIT and ISC licences and the Unlicense. Their copyright notices and licence texts are in the
+file licences.txt next to it, which the app shows under Settings, About.

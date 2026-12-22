@@ -11,6 +11,7 @@ import type {
   ProjectSummary,
 } from "../src/api/types";
 import { createProjects, linesToCheck, type MockProject, record, stagesOf } from "./data/projects";
+import { engineVoice } from "./data/cast";
 import * as services from "./data/services";
 import { Jobs, type Step } from "./jobs";
 
@@ -20,6 +21,7 @@ export type Scenario = "shelf" | "empty" | "recording" | "finished";
 export class MockState {
   readonly projects: MockProject[];
   readonly jobs: Jobs;
+  private casts = 0;
   config: ConfigView = structuredClone(services.config);
   engines = structuredClone(services.engines);
 
@@ -59,6 +61,17 @@ export class MockState {
     return character;
   }
 
+  /** A changed description leads to a new voice, unless the voice is locked. */
+  change(project: MockProject, character: Character): Character {
+    const before = this.character(project, character.id);
+    const voiced = <T extends Pick<Character, "design" | "voices">>(now: T, old: T | undefined) =>
+      character.voice_locked || JSON.stringify(now.design) === JSON.stringify(old?.design)
+        ? now
+        : { ...now, voices: { kokoro: engineVoice(`Voice ${++this.casts}`) } };
+    const phases = character.phases.map((phase, index) => voiced(phase, before.phases[index]));
+    return this.keep(project, { ...voiced(character, before), phases });
+  }
+
   summary(project: MockProject): ProjectSummary {
     const detail = this.detail(project);
     const recordings = [...project.recordings.values()];
@@ -92,6 +105,8 @@ export class MockState {
       has_cover: false,
       source_files: ["book.txt"],
       passed_over: [],
+      warnings: project.warnings,
+      output_folder: `/home/you/Recitara/${project.id}/output`,
       analysis: project.cast
         ? { model: project.analysedWith, finished_at: project.updatedAt }
         : null,
@@ -102,8 +117,9 @@ export class MockState {
     const row = project.chapters[index];
     if (!row) throw new Error("There is no such chapter.");
     const report = project.recordings.get(index)?.report;
-    const verdicts = report?.clips.map((clip) => clip.transcript.verdict) ?? [];
-    const having = (verdict: string) => verdicts.filter((v) => v === verdict).length;
+    const clips = report?.clips ?? [];
+    const having = (verdict: string) =>
+      clips.filter((clip) => !clip.accepted && clip.transcript.verdict === verdict).length;
     return {
       index,
       title: row.chapter.title,
@@ -112,9 +128,16 @@ export class MockState {
       has_script: project.scripts[index] !== undefined,
       has_audio: report !== undefined,
       stale: false,
+      remix_only: false,
       duration_s: report?.duration_s ?? null,
       checks: report
-        ? { passed: having("pass"), warnings: having("warn"), failed: having("fail"), skipped: 0 }
+        ? {
+            passed: having("pass"),
+            warnings: having("warn"),
+            failed: having("fail"),
+            accepted: clips.filter((clip) => clip.accepted).length,
+            skipped: 0,
+          }
         : null,
       lines_to_check: linesToCheck(project.scripts[index]),
     };
@@ -148,8 +171,10 @@ export class MockState {
     recording.report = { ...recording.report, clips };
   }
 
-  writeOutput(project: MockProject): void {
-    const included = project.chapters.filter((c) => !c.excluded);
+  writeOutput(project: MockProject, only: number[] = []): void {
+    const included = project.chapters.filter(
+      (c) => !c.excluded && (only.length === 0 || only.includes(c.chapter.index)),
+    );
     project.output = project.settings.output.formats.flatMap((format): OutputFile[] =>
       format === "m4b"
         ? [{ name: `${project.metadata.title}.m4b`, size: 61_400_000, format, chapter: null }]

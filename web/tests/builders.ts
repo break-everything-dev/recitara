@@ -39,6 +39,7 @@ export const character = (changes: Partial<Character> = {}): Character => ({
   design: neutralDesign(),
   voices: {},
   phases: [],
+  phases_edited: false,
   reuse_voice: true,
   voice_locked: false,
   line_count: 1,
@@ -56,6 +57,7 @@ export const job = (changes: Partial<Job> = {}): Job => ({
   message: "",
   chapter: null,
   line: "",
+  question: null,
   error: "",
   interrupted: false,
   result: null,
@@ -72,6 +74,7 @@ export const chapter = (index: number, changes: Partial<ChapterInfo> = {}): Chap
   has_script: true,
   has_audio: false,
   stale: false,
+  remix_only: false,
   duration_s: null,
   excluded: false,
   checks: null,
@@ -83,6 +86,7 @@ const stage = (done: boolean, pending: number[] = []): StageState => ({
   done,
   stale: false,
   pending,
+  remix_only: [],
   message: "",
 });
 
@@ -127,6 +131,9 @@ export const clip = (issues: WordIssue[], problems: string[] = []): ClipReport =
   start_s: 3,
   duration_s: 2,
   attempts: 3,
+  take_id: "t1",
+  accepted: false,
+  rewrites: [],
   audibility: {
     verdict: problems.length > 0 ? "warn" : "pass",
     problems,

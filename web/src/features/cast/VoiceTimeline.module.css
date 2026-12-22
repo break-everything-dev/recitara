@@ -99,6 +99,11 @@
     margin-top: var(--gap-2);
   }
 
+  .note {
+    font-size: var(--text-s);
+    color: var(--wait);
+  }
+
   .editor summary {
     font-weight: 600;
   }

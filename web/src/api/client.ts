@@ -1,6 +1,9 @@
 /** Talks to the local server. Every failure becomes a sentence a person can act on. */
 
 import { reportServerGone } from "./connection";
+import { Versions } from "./versions";
+
+const versions = new Versions();
 
 /** The server answered, and said no. `message` is meant for the user. */
 export class ApiError extends Error {
@@ -10,6 +13,18 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+  }
+}
+
+/** Somebody else changed the same thing first, for instance this user in another tab. */
+export class ConflictError extends ApiError {
+  constructor() {
+    super(
+      "This was changed somewhere else in the meantime, perhaps in another tab. You now see the " +
+        "latest version. Please make your change again.",
+      412,
+    );
+    this.name = "ConflictError";
   }
 }
 
@@ -37,6 +52,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     reportServerGone();
     throw new ServerGoneError();
   }
+  if (response.status === 412) throw new ConflictError();
   if (!response.ok) throw new ApiError(await explain(response), response.status);
   return response;
 }
@@ -49,7 +65,13 @@ async function explain(response: Response): Promise<string> {
   return `The server answered with error ${response.status}.`;
 }
 
-const withJson = (method: string, body: unknown): RequestInit => ({
+interface Content {
+  method: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+const withJson = (method: string, body: unknown): Content => ({
   method,
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
@@ -60,13 +82,35 @@ const read = async <T>(response: Promise<Response>): Promise<T> => {
   return (answer.status === 204 ? undefined : await answer.json()) as T;
 };
 
+interface DocumentChange {
+  /** The address the document was read from. */
+  document: string;
+  /** The larger document it is part of, if there is one. */
+  whole?: string;
+  method: "POST" | "PUT" | "PATCH" | "DELETE";
+  /** What to change, below the address of the document. */
+  path?: string;
+  body?: unknown;
+}
+
 /** The caller names the type it expects; the server's schema is what guarantees it. */
 export const api = {
-  get: <T>(path: string, signal?: AbortSignal) => read<T>(send(path, signal ? { signal } : {})),
+  get: <T>(path: string, signal?: AbortSignal) =>
+    read<T>(versions.seen(path, send(path, signal ? { signal } : {}))),
   post: <T>(path: string, body: unknown = null) => read<T>(send(path, withJson("POST", body))),
   put: <T>(path: string, body: unknown) => read<T>(send(path, withJson("PUT", body))),
   patch: <T>(path: string, body: unknown) => read<T>(send(path, withJson("PATCH", body))),
   delete: <T = undefined>(path: string) => read<T>(send(path, { method: "DELETE" })),
+  /** Changes a document, unless somebody else changed it since we read it. */
+  change: <T>(change: DocumentChange) => {
+    const { document, whole, method, path = "", body } = change;
+    const content: Content = body === undefined ? { method } : withJson(method, body);
+    return read<T>(
+      versions.changed(document, whole, (condition) =>
+        send(document + path, { ...content, headers: { ...content.headers, ...condition } }),
+      ),
+    );
+  },
   upload: <T>(method: "POST" | "PUT", path: string, form: FormData) =>
     read<T>(send(path, { method, body: form })),
   /** For sounds made on request. The headers say what can be heard. */

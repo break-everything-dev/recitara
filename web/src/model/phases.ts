@@ -68,3 +68,13 @@ export function laterPhase(character: Character, chapters: readonly ChapterInfo[
     voices: {},
   };
 }
+
+/** What the voice of a stretch is made of on an engine, e.g. "George 70 % + Lewis 30 %". */
+export function voiceLabel(
+  { voices, phases }: Pick<Character, "voices" | "phases">,
+  phase: number | null,
+  engine: string,
+): string {
+  const own = phase === null ? undefined : phases[phase]?.voices[engine];
+  return (own ?? voices[engine])?.label ?? "";
+}
