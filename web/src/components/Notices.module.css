@@ -16,6 +16,12 @@
     bottom: 7rem;
   }
 
+  @media (max-width: 40rem) {
+    :global(body:has([data-bottom-bar])) .stack {
+      bottom: 9rem;
+    }
+  }
+
   .notice {
     display: flex;
     align-items: center;
