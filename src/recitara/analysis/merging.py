@@ -130,7 +130,9 @@ def _absorb(into: Entry, entry: Entry) -> None:
     into.gender = into.gender or entry.gender
     into.speaks = into.speaks or entry.speaks
     into.weight = min(into.weight, entry.weight, key=list(Weight).index)
-    into.sightings += entry.sightings
+    # Parts overlap by a few paragraphs, so the same words may have been noted twice.
+    known = {(seen.about, seen.evidence) for seen in into.sightings if seen.evidence}
+    into.sightings += [s for s in entry.sightings if (s.about, s.evidence) not in known]
     into.parts = {**entry.parts, **into.parts}
     into.known_id = into.known_id or entry.known_id
 
