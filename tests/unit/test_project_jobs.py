@@ -153,6 +153,15 @@ def test_a_second_server_on_the_same_data_is_refused(runner: JobRunner, tmp_path
         JobRunner(tmp_path / "jobs.json")
 
 
+def test_only_recent_jobs_are_remembered(runner: JobRunner, tmp_path: Path) -> None:
+    for number in range(60):
+        last = runner.submit(JobKind.EXPORT, f"book-{number}", lambda _: None)
+    runner.wait(last.id, 20)
+    assert [job.subject for job in runner.all()][:2] == ["book-59", "book-58"]
+    assert len(runner.all()) == 50
+    assert (tmp_path / "jobs.json").read_text().count('"id"') == 50
+
+
 def test_unknown_jobs(runner: JobRunner) -> None:
     with pytest.raises(NotFoundError):
         runner.get("nope")

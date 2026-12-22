@@ -26,7 +26,7 @@ _STATUS: tuple[tuple[type[RecitaraError], int], ...] = (
     (BusyError, 409),
     (NotReadyError, 409),
     (EngineUnavailableError, 409),
-    (BrokenProjectError, 500),
+    (BrokenProjectError, 409),
     (RecitaraError, 400),
 )
 

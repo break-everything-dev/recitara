@@ -93,6 +93,24 @@ def test_discarded_projects_can_be_brought_back(store: ProjectStore) -> None:
     assert store.open("emma").book().metadata.title == "Emma"
 
 
+def test_a_folder_that_lost_its_manifest_can_be_discarded(store: ProjectStore) -> None:
+    project = add(store)
+    (project.root / "project.json").unlink()
+    assert "the file is missing" in store.all()[0].problem
+    store.discard("emma")
+    assert store.all() == []
+
+
+def test_leftovers_of_a_crash_are_cleared_away_after_a_day(store: ProjectStore) -> None:
+    add(store)
+    old, fresh = store.root / ".new-old", store.root / ".new-fresh"
+    old.mkdir()
+    fresh.mkdir()
+    os.utime(old, (1, 1))
+    add(store)
+    assert (old.exists(), fresh.exists()) == (False, True)
+
+
 def test_a_project_in_use_is_not_discarded(store: ProjectStore) -> None:
     project = add(store)
     with project.working(), pytest.raises(BusyError, match="Another job"):

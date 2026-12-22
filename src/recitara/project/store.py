@@ -3,6 +3,7 @@
 import math
 import shutil
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,13 +11,15 @@ from recitara.domain.base import Model
 from recitara.paths import projects_dir
 from recitara.project.errors import BrokenProjectError, NotFoundError
 from recitara.project.files import exclusive
-from recitara.project.folder import MANIFEST, Migration, ModelCache, Project
+from recitara.project.folder import Migration, ModelCache, Project
 from recitara.project.manifest import Manifest, now
 from recitara.project.naming import first_free, is_slug, slugify
 
 # One entry per released schema version that needs upgrading. Never remove one: projects
 # are archives, and people come back to them after years.
 MIGRATIONS: dict[int, Migration] = {}
+
+_DAY_S = 24 * 3600
 
 
 class ListedProject(Model):
@@ -46,7 +49,7 @@ class ProjectStore:
     def open(self, project_id: str) -> Project:
         """Return the project. Ids that are not plain names are treated as unknown."""
         root = self.root / project_id
-        if not is_slug(project_id) or not (root / MANIFEST).is_file():
+        if not is_slug(project_id) or not root.is_dir():
             raise NotFoundError(f"There is no project “{project_id}”.")
         return self._project(root)
 
@@ -73,6 +76,7 @@ class ProjectStore:
         there is no such thing as a half-created project.
         """
         self.root.mkdir(parents=True, exist_ok=True)
+        self._remove_leftovers()
         staging = Path(tempfile.mkdtemp(prefix=".new-", dir=self.root))
         staging.chmod(0o755)  # mkdtemp makes it private, which would surprise on a shared disk
         try:
@@ -96,6 +100,12 @@ class ProjectStore:
         stamp = now().strftime("%Y%m%d-%H%M%S")
         name = first_free(f"{project_id}-{stamp}", lambda n: (self.trash_dir / n).exists())
         return Path(shutil.move(project.root, self.trash_dir / name))
+
+    def _remove_leftovers(self) -> None:
+        """Delete what a crash in the middle of a creation left behind."""
+        for folder in self.root.glob(".new-*"):
+            if time.time() - folder.stat().st_mtime > _DAY_S:
+                shutil.rmtree(folder, ignore_errors=True)
 
     def _project(self, root: Path) -> Project:
         return Project(root, cache=self._cache, migrations=self._migrations)

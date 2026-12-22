@@ -219,6 +219,8 @@ class JobRunner:
     def _finish(self, entry: _Entry, state: JobState, **values: object) -> None:
         with self._changed:
             self._update(entry, state=state, finished_at=now(), **values)
+            if self._entries.pop(entry.job.id, None):  # Unless ``close`` has settled it.
+                self._past = [*self._past, entry.job][-_REMEMBERED:]
             self._save()
 
     def _update(self, entry: _Entry, **values: object) -> None:
@@ -232,10 +234,8 @@ class JobRunner:
         return [*self._past, *(entry.job for entry in self._entries.values())]
 
     def _save(self) -> None:
-        jobs = self._all()[-_REMEMBERED:]
-        write_atomically(
-            self._journal, _Journal(jobs=tuple(jobs)).model_dump_json(indent=2).encode()
-        )
+        journal = _Journal(jobs=tuple(self._all()))
+        write_atomically(self._journal, journal.model_dump_json(indent=2).encode())
 
 
 class _JobProgress:

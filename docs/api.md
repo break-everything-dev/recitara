@@ -22,7 +22,7 @@ server always sends is marked as required, even if a request may leave it out.
 | 400 | refused or failed, for the reason given |
 | 401, 403 | token missing; request from another website |
 | 404 | no such project, chapter, character, file or job |
-| 409 | not now: another job is busy with the book, or an earlier step is missing |
+| 409 | not now: another job is busy with the book, an earlier step is missing, or the project cannot be read |
 | 413 | upload too large |
 | 422 | the change is not valid, or would leave text unspoken |
 | 500 | a bug, with a reference into the log |

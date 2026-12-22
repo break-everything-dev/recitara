@@ -18,10 +18,13 @@ from recitara.ports import Progress
 
 _LINE_EVERY_S = 15.0
 _TITLES = {
-    "analyse": "Reading",
+    "characters": "Meeting the characters",
     "download": "Downloading",
     "export": "Writing files",
+    "install": "Installing",
+    "read": "Reading the files",
     "render": "Recording",
+    "script": "Working out who speaks",
 }
 
 
