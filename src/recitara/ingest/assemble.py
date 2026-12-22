@@ -7,7 +7,7 @@ from recitara.domain.book import Chapter, Emphasis, OmissionReason, Paragraph, P
 from recitara.ingest.document import Block, Document
 from recitara.ingest.headings import KEYWORD_LINE, SPECIAL, classify, key
 
-_GROUPING = re.compile(r"(book|part|volume)\b", re.I)
+_GROUPING = re.compile(r"(book|part|volume|(the )?\w+(st|nd|rd|th) (book|part))\b", re.I)
 _TITLE_PAGE = re.compile(r"copyright|printed|published|press\b|illustrat", re.I)
 
 
@@ -56,7 +56,9 @@ def _is_thin(section: Section) -> bool:
     words = sum(len(block.text.split()) for block in section.body)
     if not words:
         return True
-    if not section.heading or SPECIAL.fullmatch(section.title):
+    if not section.heading:  # a signature or half-title that only looked like a heading
+        return not section.title and words < 10
+    if SPECIAL.fullmatch(section.title):
         return False
     first = section.heading[0]
     if (first.level or first.nav_title) and not _GROUPING.match(section.title):

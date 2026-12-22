@@ -102,3 +102,14 @@ def test_contents_entries_without_a_chapter_are_said(tmp_path: Path) -> None:
     contents = "Contents\n\n" + "\n".join(f" Chapter {n}" for n in ("I", "II", "III", "IV", "V"))
     book = load(tmp_path, f"{contents}\n\n\n\n{chapters('Chapter I', 'Chapter II', 'Chapter III')}")
     assert "The contents page lists 5 chapters, 3 were found." in book.warnings
+
+
+def test_a_signature_at_the_end_is_not_a_chapter(tmp_path: Path) -> None:
+    contents = "Contents\n\n CHAPTER I\n CHAPTER II\n ANN WRITER"
+    text = chapters("CHAPTER I", "CHAPTER II") + "\n\nANN WRITER\n\nTHE END"
+    assert titles(load(tmp_path, f"{contents}\n\n\n\n{text}")) == ["CHAPTER I", "CHAPTER II"]
+
+
+def test_a_part_named_by_ordinal_joins_the_chapter_after_it(tmp_path: Path) -> None:
+    text = f"FIRST PART\n\n\n{chapters('CHAPTER I', 'CHAPTER II')}"
+    assert titles(load(tmp_path, text)) == ["FIRST PART: CHAPTER I", "CHAPTER II"]
