@@ -1,0 +1,124 @@
+"""The curated catalogue: real recordings that anyone may use for anything.
+
+Only the list is part of Recitara. A recording is downloaded from its host the first time
+a book needs it, checked against its checksum and kept. ``docs/sounds.md`` says how to add
+one.
+"""
+
+import logging
+from functools import cache
+from importlib import resources
+from pathlib import Path
+from typing import Literal
+
+import httpx
+from pydantic import Field, TypeAdapter
+
+from recitara.domain.base import Model
+from recitara.domain.clip import Samples
+from recitara.fetch import DownloadError, fetch
+from recitara.soundscape.decode import decode_stereo
+from recitara.soundscape.looping import seamless_loop
+from recitara.soundscape.matching import Tags
+from recitara.soundscape.prepare import finish_bed, finish_event
+from recitara.soundscape.shelf import Shelf
+from recitara.soundscape.sound import Sound, SoundUnavailableError
+
+_LOG = logging.getLogger(__name__)
+
+
+class Recording(Model):
+    """One entry of ``data/catalogue.json``."""
+
+    id: str = Field(pattern=r"^[a-z0-9-]+$")
+    title: str
+    kind: Literal["bed", "event"]
+    tags: tuple[str, ...] = Field(
+        min_length=1, description="First what is heard, in full; then other ways to ask for it"
+    )
+    source: str = Field(description="The page that describes the file and states its licence")
+    url: str = Field(description="The file itself")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    licence: Literal["CC0-1.0", "Public domain"]
+    author: str
+    start_s: float = Field(default=0.0, ge=0)
+    end_s: float | None = Field(default=None, gt=0)
+    repeats_every_s: float | None = Field(
+        default=None, gt=0, description="Events only: also usable as a bed in which it recurs"
+    )
+    on_the_beat: bool = Field(
+        default=False, description="Beds only: trimmed to whole beats, to be looped as it is"
+    )
+    notes: str = Field(default="", description="What was heard or measured; why it was trimmed")
+
+
+@cache
+def load_catalogue() -> tuple[Recording, ...]:
+    """Read the list that ships with Recitara."""
+    text = resources.files("recitara.soundscape").joinpath("data/catalogue.json").read_bytes()
+    return TypeAdapter(tuple[Recording, ...]).validate_json(text)
+
+
+class RecordingShop:
+    """Turns catalogue entries into prepared sounds, fetching each recording once."""
+
+    def __init__(self, folder: Path, shelf: Shelf, *, allow_download: bool) -> None:
+        self._folder = folder
+        self._shelf = shelf
+        self._allow_download = allow_download
+
+    def sounds(self, recordings: tuple[Recording, ...]) -> list[Sound]:
+        """Offer every recording."""
+        return [self._offer(recording) for recording in recordings]
+
+    def _offer(self, recording: Recording) -> Sound:
+        return Sound(
+            id=recording.id,
+            title=recording.title,
+            tags=Tags.of(recording.tags),
+            loops=recording.kind == "bed",
+            # A recording sounds the same whatever the seed.
+            load=lambda _seed: self._load(recording),
+            licence=recording.licence,
+            author=recording.author,
+            source_url=recording.source,
+            preference=0.1,
+            repeats_every_s=recording.repeats_every_s,
+        )
+
+    def _load(self, recording: Recording) -> Samples:
+        ingredients = (
+            recording.sha256,
+            recording.start_s,
+            recording.end_s,
+            recording.kind,
+            recording.on_the_beat,
+        )
+        return self._shelf.get(recording.id, ingredients, lambda: self._prepare(recording))
+
+    def _prepare(self, recording: Recording) -> Samples:
+        original = self._original(recording)
+        is_bed = recording.kind == "bed"
+        part = decode_stereo(
+            original,
+            start_s=recording.start_s,
+            end_s=recording.end_s,
+            width=0.6 if is_bed else 0.3,
+        )
+        if is_bed:
+            return finish_bed(seamless_loop(part, on_the_beat=recording.on_the_beat))
+        return finish_event(part)
+
+    def _original(self, recording: Recording) -> Path:
+        suffix = Path(httpx.URL(recording.url).path).suffix
+        target = self._folder / f"{recording.id}-{recording.sha256[:8]}{suffix}"
+        if not target.exists() and not self._allow_download:
+            raise SoundUnavailableError(f"“{recording.title}” is not downloaded yet.")
+        try:
+            return fetch(recording.url, target, sha256=recording.sha256)
+        except DownloadError as error:
+            if isinstance(error.__cause__, httpx.TransportError):
+                # No connection: do not make the user wait for the same timeout every time.
+                self._allow_download = False
+                _LOG.info("Sound downloads are off for now: %s", error)
+            raise SoundUnavailableError(str(error)) from error
