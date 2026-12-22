@@ -6,6 +6,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from recitara.domain.engine import EngineStatus
+from recitara.extras import install_command, recitara_command
 from recitara.fetch import fetch
 from recitara.paths import models_dir
 from recitara.ports import EngineUnavailableError, Progress
@@ -39,15 +40,14 @@ class DownloadedEngine(Engine):
             return EngineStatus(
                 available=False,
                 reason=f"The {self.info.name} package is not installed.",
-                fix=f'pip install "recitara[{self.info.id}]" '
-                f"&& recitara engines install {self.info.id}",
+                fix=f"{install_command(self.info.id)} && {self._download_command}",
             )
         if not all(file.path.exists() for file in self.files):
             return EngineStatus(
                 available=False,
                 reason=f"The {self.info.name} voices have not been downloaded "
                 f"({self.info.download_mb} MB).",
-                fix=f"recitara engines install {self.info.id}",
+                fix=self._download_command,
             )
         return EngineStatus(available=True)
 
@@ -56,7 +56,7 @@ class DownloadedEngine(Engine):
         if find_spec(self.package) is None:
             raise EngineUnavailableError(
                 f"{self.info.name} needs a Python package first. "
-                f'Run: pip install "recitara[{self.info.id}]"'
+                f"Run: {install_command(self.info.id)}"
             )
         for file in self.files:
             fetch(file.url, file.path, sha256=file.sha256, progress=progress)
@@ -67,6 +67,10 @@ class DownloadedEngine(Engine):
         for file in self.files:
             file.path.unlink(missing_ok=True)
 
+    @property
+    def _download_command(self) -> str:
+        return recitara_command(f"engines install {self.info.id}")
+
     @abstractmethod
-    def close(self) -> None:
+    def _release(self) -> None:
         """Forget the loaded model."""

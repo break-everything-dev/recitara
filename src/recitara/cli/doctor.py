@@ -11,6 +11,7 @@ from rich.text import Text
 from recitara.cli.options import JsonOption
 from recitara.cli.session import Exit, session
 from recitara.domain.base import Model
+from recitara.extras import install_command
 from recitara.paths import home_dir
 from recitara.project import ffmpeg
 from recitara.project.config import NO_MODEL
@@ -87,7 +88,7 @@ def _recogniser(studio: Studio) -> Verdict:
     return (
         Health.ADVICE,
         "None installed, so recordings are not compared with the text. "
-        "Install one with: pip install 'recitara[asr]'",
+        f"Install one with: {install_command('asr')}",
     )
 
 
