@@ -35,6 +35,21 @@ child. `quiet=True` accepts a whisper.
 
 The recogniser is never told what to expect. With the text as a hint it would confirm it.
 
+## Who checks the rules?
+
+The transcript is compared with the *spoken form* of a line, because the voice was asked to say
+"Mister", not "Mr.". That left a hole: a wrong rule vouched for itself. "A decent chap. I liked
+him" was read as "a decent chapter I liked him", and the check agreed.
+
+`validation/rewrites.py` closes it. It compares the page with the spoken form without knowing the
+rules: a word may only be replaced if it is no word at all ("Mr"), goes with a number ("No. 5") or
+with a name ("Col. Mustard"). Anything else becomes a `WARN`, and `ClipReport.rewrites` says which
+word was replaced by what. We chose this over accepting either form in the transcript, because
+that would have let the wrong word pass as well.
+
+Over 28 Gutenberg novels it raises one alarm, on leftover markup. With the rules as they were
+before, it finds exactly the words they got wrong.
+
 ## Why the small model
 
 `auto` means `base.en`, on every machine. The bigger `small.en` transcribes better and checks

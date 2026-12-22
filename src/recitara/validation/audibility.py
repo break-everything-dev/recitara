@@ -40,7 +40,7 @@ _GAP_S = _Limit(warn=1.6, fail=2.5)
 _SLOWNESS = _Limit(warn=2.6, fail=3.6)
 _HASTE = _Limit(warn=2.4, fail=3.3)
 _OFFSET = _Limit(warn=0.03, fail=0.2)
-_FAINT_DB = _Limit(warn=38.0, fail=46.0)
+_FAINT_DB = _Limit(warn=36.0, fail=42.0)
 _FAINT_WHISPER_DB = _Limit(warn=50.0, fail=56.0)
 _STEADY_DB = 1.5
 
