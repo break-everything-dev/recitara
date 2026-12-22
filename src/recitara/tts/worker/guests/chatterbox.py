@@ -3,8 +3,8 @@
 from functools import cache, lru_cache
 from typing import Any
 
-import torch  # type: ignore[import-not-found]
-from chatterbox.tts_turbo import ChatterboxTurboTTS  # type: ignore[import-not-found]
+import torch
+from chatterbox.tts_turbo import ChatterboxTurboTTS
 from huggingface_hub import snapshot_download
 
 

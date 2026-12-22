@@ -8,9 +8,9 @@ import gc
 from functools import lru_cache
 from typing import Any
 
-import torch  # type: ignore[import-not-found]
+import torch
 from huggingface_hub import snapshot_download
-from qwen_tts import Qwen3TTSModel  # type: ignore[import-not-found]
+from qwen_tts import Qwen3TTSModel
 
 DESIGNER = ("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "5ecdb67327fd37bb2e042aab12ff7391903235d3")
 READER = ("Qwen/Qwen3-TTS-12Hz-0.6B-Base", "5d83992436eae1d760afd27aff78a71d676296fc")

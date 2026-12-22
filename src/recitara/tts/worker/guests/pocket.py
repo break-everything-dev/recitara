@@ -3,8 +3,8 @@
 from functools import cache
 from typing import Any
 
-import torch  # type: ignore[import-not-found]
-from pocket_tts import TTSModel  # type: ignore[import-not-found]
+import torch
+from pocket_tts import TTSModel
 
 
 @cache

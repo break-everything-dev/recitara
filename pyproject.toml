@@ -91,7 +91,11 @@ mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["soundfile.*", "kokoro_onnx.*", "piper.*", "faster_whisper.*", "espeakng_loader.*"]
+module = [
+  "soundfile.*", "kokoro_onnx.*", "piper_tts.*", "faster_whisper.*", "espeakng_loader.*",
+  # Installed only in the private environments of isolated engines.
+  "chatterbox.*", "huggingface_hub.*", "pocket_tts.*", "qwen_tts.*", "torch.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
