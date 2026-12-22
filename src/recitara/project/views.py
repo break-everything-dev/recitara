@@ -51,10 +51,10 @@ class ProjectDetail(Model):
 class CheckCounts(Model):
     """How many lines of a chapter came through the checks."""
 
-    passed: int = 0
+    passed: int = Field(default=0, description="Audible, and the words match the text")
     warnings: int = 0
     failed: int = 0
-    skipped: int = 0
+    skipped: int = Field(default=0, description="Words not compared, but nothing else wrong")
 
 
 class ChapterInfo(Model):
@@ -158,8 +158,16 @@ def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
 
 
 def count_checks(report: ChapterReport) -> CheckCounts:
-    """Count the lines of a chapter by outcome."""
-    counts = Counter(clip.verdict for clip in report.clips)
+    """Count the lines of a chapter by outcome.
+
+    A line that is merely audible has not passed: nobody has compared the words.
+    """
+    counts = Counter(
+        Verdict.SKIPPED
+        if clip.verdict is Verdict.PASS and clip.transcript.verdict is Verdict.SKIPPED
+        else clip.verdict
+        for clip in report.clips
+    )
     return CheckCounts(
         passed=counts[Verdict.PASS],
         warnings=counts[Verdict.WARN],

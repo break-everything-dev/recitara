@@ -52,7 +52,7 @@ class Gatekeeper:
 
     def __init__(self, app: ASGIApp, *, token: str | None = None) -> None:
         self._app = app
-        self._token = token
+        self._token = token or None  # An empty token must not mean "everybody".
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Let the request pass, or answer it here."""
@@ -88,7 +88,8 @@ class Gatekeeper:
         offered = parse_qs(scope["query_string"].decode("latin-1")).get("token", [""])[0]
         if offered and self._is_token(offered):
             # Out of the address bar and the history, into a cookie scripts cannot read.
-            welcome = RedirectResponse(scope["path"], status_code=303)
+            # One slash only: a browser takes “//name” for another server.
+            welcome = RedirectResponse("/" + scope["path"].lstrip("/"), status_code=303)
             welcome.set_cookie(TOKEN_COOKIE, offered, max_age=_MONTH, httponly=True, samesite="lax")
             return welcome
         bearer = headers.get("authorization", "").removeprefix("Bearer ")

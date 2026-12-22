@@ -514,6 +514,7 @@ def test_a_missing_recogniser_is_reported_as_unchecked(make_studio, book_file: P
     studio.reading.analyse(project_id)
     outcome = studio.production.render(project_id)
     assert "words were not compared" in " ".join(outcome.warnings)
+    assert (outcome.checks.passed, outcome.checks.skipped) == (0, 12)
 
 
 def test_real_tools_are_the_default() -> None:

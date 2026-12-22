@@ -122,13 +122,12 @@ def _only(cast: Cast, character: Character) -> Cast:
 
 def _own_line(project: Project, character_id: str) -> str:
     """Find something the character says in the book, or else something the narrator says."""
-    own = list(_lines(project, character_id))
-    if own:
-        return _shortened(next((w for w in own if len(w) in _GOOD_LENGTH), max(own, key=len)))
-    narration = next(_lines(project, NARRATOR_ID), None)
-    if narration is None:
+    lines = list(_lines(project, character_id)) or list(_lines(project, NARRATOR_ID))
+    if not lines:
         raise NotFoundError("There is no line to try the voice with. Please type one.")
-    return _shortened(narration)
+    fitting = [line for line in lines if len(line) in _GOOD_LENGTH]
+    whole = (line for line in fitting if line[0].isupper() or not line[0].isalpha())
+    return _shortened(next(whole, None) or next(iter(fitting), None) or max(lines, key=len))
 
 
 def _lines(project: Project, speaker: str) -> Iterator[str]:

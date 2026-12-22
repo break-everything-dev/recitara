@@ -426,8 +426,17 @@ def test_other_machines_need_the_token(make_client) -> None:
     assert (welcome.status_code, welcome.headers["location"]) == (303, "/")
     assert "HttpOnly" in welcome.headers["set-cookie"]
     assert client.get("/api/projects").status_code == 200  # The cookie is enough now.
+    astray = client.get(
+        "http://192.168.1.20:8000//evil.example?token=letmein", follow_redirects=False
+    )
+    assert astray.headers["location"] == "/evil.example"
     stolen = client.post("/api/projects", headers={"Origin": "http://evil.example"})
     assert stolen.status_code == 403
+
+
+def test_an_empty_token_does_not_open_the_door(make_client) -> None:
+    client = make_client(host="192.168.1.20:8000", token="")
+    assert client.get("/api/projects").status_code == 400
 
 
 def test_every_answer_carries_the_protective_headers(client: TestClient) -> None:
