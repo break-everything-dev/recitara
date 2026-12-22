@@ -94,7 +94,8 @@ class JobRunner:
     def __init__(self, journal: Path | None = None) -> None:
         self._journal = journal or home_dir() / "jobs.json"
         self._journal.parent.mkdir(parents=True, exist_ok=True)
-        self._only_one = FileLock(self._journal.with_name(".jobs.lock"))
+        # Not bound to a thread: a web server starts and stops in different ones.
+        self._only_one = FileLock(self._journal.with_name(".jobs.lock"), thread_local=False)
         try:
             self._only_one.acquire(timeout=0)
         except Timeout:

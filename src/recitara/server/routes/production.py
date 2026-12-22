@@ -21,9 +21,10 @@ _NO_AUDIO = "This chapter has not been recorded yet."
 
 @router.post("/analyse", status_code=202)
 def analyse_project(
-    studio: StudioDep, runner: RunnerDep, project_id: str, request: AnalyseRequest
+    studio: StudioDep, runner: RunnerDep, project_id: str, request: AnalyseRequest | None = None
 ) -> Job:
     """Start finding out who speaks, how, and what is heard."""
+    request = request or AnalyseRequest()
     studio.store.open(project_id)
     return runner.submit(
         JobKind.ANALYSE,
@@ -41,9 +42,10 @@ def analyse_project(
 
 @router.post("/render", status_code=202)
 def render_project(
-    studio: StudioDep, runner: RunnerDep, project_id: str, request: RenderRequest
+    studio: StudioDep, runner: RunnerDep, project_id: str, request: RenderRequest | None = None
 ) -> Job:
     """Start recording. Chapters that are up to date are skipped."""
+    request = request or RenderRequest()
     studio.store.open(project_id)
     return runner.submit(
         JobKind.RENDER,

@@ -13,7 +13,7 @@ _NOT_BUILT = """<!doctype html>
 <meta name="viewport" content="width=device-width">
 <title>Recitara</title>
 <style>
-  body { font: 1.05rem/1.6 system-ui, sans-serif; max-width: 36rem; margin: 15vh auto; padding: 0 1rem }
+  body { font: 1.05rem/1.6 system-ui, sans-serif; max-width: 36rem; margin: 15vh auto }
   code { background: #8882; padding: .15em .4em; border-radius: .3em }
   :root { color-scheme: light dark }
 </style>

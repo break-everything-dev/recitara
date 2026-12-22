@@ -73,9 +73,10 @@ def recast_character(studio: StudioDep, project_id: str, character: str) -> Char
 
 @router.post("/{character}/audition", response_class=Response, responses=media("audio/wav"))
 def audition_character(
-    studio: StudioDep, project_id: str, character: str, request: AuditionRequest
+    studio: StudioDep, project_id: str, character: str, request: AuditionRequest | None = None
 ) -> Response:
     """Hear a character say something."""
+    request = request or AuditionRequest()
     clip = studio.listening.audition(
         project_id,
         character,

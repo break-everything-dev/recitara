@@ -150,7 +150,7 @@ class Services:
             self._require_engine(chosen.engine)
         self._ws.config.update(chosen, keys)
         if keys:
-            self._ws.share_speech_keys()
+            self._ws.renew_speech_keys()
         return self.config()
 
     # --- Sounds ------------------------------------------------------------------------

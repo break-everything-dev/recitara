@@ -1,6 +1,7 @@
 """Hearing one voice or one line, exactly as it would sound in the book."""
 
 import io
+from collections.abc import Iterator
 
 import soundfile
 
@@ -111,21 +112,23 @@ def _only(cast: Cast, character: Character) -> Cast:
 
 
 def _own_line(project: Project, character_id: str) -> str:
-    """Find something the character says in the book, or something the narrator says."""
-    fallback = ""
+    """Find something the character says in the book, or else something the narrator says."""
+    own = list(_lines(project, character_id))
+    if own:
+        return _shortened(next((w for w in own if len(w) in _GOOD_LENGTH), max(own, key=len)))
+    narration = next(_lines(project, NARRATOR_ID), None)
+    if narration is None:
+        raise NotFoundError("There is no line to try the voice with. Please type one.")
+    return _shortened(narration)
+
+
+def _lines(project: Project, speaker: str) -> Iterator[str]:
     for chapter in project.book().chapters:
         script = project.script(chapter.index)
         for segment in script.segments if script else ():
             line = " ".join(chapter.slice(segment.start, segment.end).split())
-            if segment.kind is SegmentKind.HEADING or not line:
-                continue
-            if segment.speaker == character_id and len(line) in _GOOD_LENGTH:
-                return line
-            if segment.speaker in {character_id, NARRATOR_ID} and not fallback:
-                fallback = line
-    if not fallback:
-        raise NotFoundError("There is no line to try the voice with. Please type one.")
-    return _shortened(fallback)
+            if line and segment.speaker == speaker and segment.kind is not SegmentKind.HEADING:
+                yield line
 
 
 def _shortened(line: str) -> str:

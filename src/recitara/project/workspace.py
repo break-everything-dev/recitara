@@ -36,7 +36,7 @@ class Workspace:
     def get_engine(self, engine_id: str) -> SpeechEngine:
         """Return an engine that has been given its keys, but may still be unavailable."""
         if not self._keys_shared:
-            self.share_speech_keys()
+            self._share_speech_keys()
         return self.tools.get_engine(engine_id)
 
     @contextmanager
@@ -106,13 +106,17 @@ class Workspace:
             self._recognisers[name] = self.tools.create_recogniser(name)
         return self._recognisers[name]
 
-    def share_speech_keys(self) -> None:
-        """Give each speech service its keys. Engines start without any."""
+    def renew_speech_keys(self) -> None:
+        """Make speech services use the keys that are stored now."""
+        for engine_id in self._share_speech_keys():
+            self.engines.forget(engine_id)
+
+    def _share_speech_keys(self) -> list[str]:
         self._keys_shared = True
-        for engine in self.tools.list_engines():
-            if engine.tier is EngineTier.REMOTE:
-                self.tools.set_speech_keys(engine.id, self.config.keys_of(engine.id))
-                self.engines.forget(engine.id)
+        remote = [e.id for e in self.tools.list_engines() if e.tier is EngineTier.REMOTE]
+        for engine_id in remote:
+            self.tools.set_speech_keys(engine_id, self.config.keys_of(engine_id))
+        return remote
 
     def close(self) -> None:
         """Release models and processes."""
