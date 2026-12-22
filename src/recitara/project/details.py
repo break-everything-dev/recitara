@@ -1,0 +1,160 @@
+"""Looks at projects and changes what is printed on the cover."""
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import TypeVar
+
+from pydantic import JsonValue, ValidationError
+
+from recitara.domain.base import Model
+from recitara.domain.book import Omission, OmissionReason
+from recitara.ports import EngineUnavailableError
+from recitara.project import views
+from recitara.project.casts import Casts
+from recitara.project.errors import InvalidChangeError
+from recitara.project.stages import current_stages
+from recitara.project.workspace import Workspace
+
+ModelT = TypeVar("ModelT", bound=Model)
+Patch = Mapping[str, JsonValue]
+
+
+class Details:
+    """Projects as things to list, describe, adjust and throw away."""
+
+    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+        self._ws = workspace
+        self._casts = casts
+
+    def all(self) -> list[views.ProjectSummary]:
+        """Return a summary of every project, last changed first."""
+        return [views.summary(listed) for listed in self._ws.store.all()]
+
+    def get(self, project_id: str) -> views.ProjectDetail:
+        """Describe a project as its files are now, even if they were edited by hand."""
+        project = self._ws.store.open(project_id)
+        return views.detail(project, current_stages(project, project.manifest()))
+
+    def chapters(self, project_id: str) -> list[views.ChapterInfo]:
+        """Describe every chapter."""
+        return views.chapters(self._ws.store.open(project_id))
+
+    def discard(self, project_id: str) -> Path:
+        """Move the project to the trash folder."""
+        return self._ws.store.discard(project_id)
+
+    def update(
+        self, project_id: str, *, metadata: Patch | None = None, settings: Patch | None = None
+    ) -> views.ProjectDetail:
+        """Change only the given fields, however deeply nested.
+
+        A new engine gives everyone a voice there at once. The voices on the old engine are
+        kept, so switching back restores them.
+        """
+        project = self._ws.store.open(project_id)
+        with project.changing() as changes:
+            old = changes.manifest.settings
+            new = _patched(old, settings or {})
+            book = project.book()
+            if metadata:
+                described = _patched(book.metadata, metadata)
+                if described.language != book.metadata.language and "language" not in (
+                    settings or {}
+                ):
+                    new = new.model_copy(update={"language": described.language})
+                project.save_book(book.model_copy(update={"metadata": described}))
+            changes.set(settings=new)
+            if new.engine != old.engine:
+                changes.set(engine_in_use="")  # 'auto' may choose afresh
+        if new.engine != old.engine and project.cast() is not None:
+            self._voice_everyone(project_id)
+        return self.get(project_id)
+
+    def _voice_everyone(self, project_id: str) -> None:
+        try:
+            self._casts.voice_everyone(project_id)
+        except EngineUnavailableError:
+            # Choosing an engine before installing it is fine. The cast shows as voiceless
+            # until then, and rendering says what to install.
+            return
+
+    def update_chapter(
+        self,
+        project_id: str,
+        index: int,
+        *,
+        title: str | None = None,
+        excluded: bool | None = None,
+    ) -> views.ChapterInfo:
+        """Rename a chapter in the player's list, or leave it out of the audiobook.
+
+        The title is a label. The heading that is read aloud is part of the text and stays.
+        """
+        project = self._ws.store.open(project_id)
+        chapter = project.chapter(index)
+        with project.changing() as changes:
+            book = project.book()
+            if title is not None:
+                if not title.strip():
+                    raise InvalidChangeError("A chapter needs a title.")
+                renamed = chapter.model_copy(update={"title": title.strip()})
+                chapters = tuple(renamed if c.index == index else c for c in book.chapters)
+                project.save_book(book.model_copy(update={"chapters": chapters}))
+            if excluded is not None:
+                others = set(changes.manifest.excluded) - {index}
+                left_out = sorted({*others, index} if excluded else others)
+                if len(left_out) == len(book.chapters):
+                    raise InvalidChangeError("At least one chapter has to stay in.")
+                changes.set(excluded=tuple(left_out))
+        return next(c for c in self.chapters(project_id) if c.index == index)
+
+    def omissions(self, project_id: str) -> list[Omission]:
+        """Return all text that will not be heard, chapters left out by the user included."""
+        project = self._ws.store.open(project_id)
+        excluded = project.manifest().excluded
+        book = project.book()
+        return [
+            *book.omissions,
+            *(
+                Omission(
+                    source=chapter.paragraphs[0].source,
+                    text=chapter.text,
+                    reason=OmissionReason.EXCLUDED_BY_USER,
+                )
+                for chapter in book.chapters
+                if chapter.index in excluded and chapter.paragraphs
+            ),
+        ]
+
+    def set_cover(self, project_id: str, image: bytes) -> None:
+        """Store a cover image."""
+        project = self._ws.store.open(project_id)
+        with project.changing():
+            project.save_cover(image)
+
+    def set_pronunciations(self, project_id: str, entries: Mapping[str, str]) -> dict[str, str]:
+        """Replace the list of written forms and how they are said."""
+        cleaned = {k.strip(): v.strip() for k, v in entries.items() if k.strip() and v.strip()}
+        with self._ws.store.open(project_id).changing() as changes:
+            changes.set(pronunciations=cleaned)
+        return cleaned
+
+
+def _patched(current: ModelT, patch: Patch) -> ModelT:
+    try:
+        return type(current).model_validate(_merged(current.model_dump(mode="json"), patch))
+    except ValidationError as error:
+        first = error.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        raise InvalidChangeError(f"{where}: {first['msg']}") from error
+
+
+def _merged(current: dict[str, JsonValue], patch: Patch) -> dict[str, JsonValue]:
+    merged = dict(current)
+    for key, value in patch.items():
+        old = merged.get(key)
+        if isinstance(old, dict) and isinstance(value, dict):
+            merged[key] = _merged(old, value)
+        else:
+            merged[key] = value
+    return merged

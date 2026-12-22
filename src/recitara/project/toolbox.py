@@ -1,0 +1,157 @@
+"""Everything the use cases need from the feature packages, in one replaceable box.
+
+The protocols repeat the public signatures as the use cases call them, so the type checker
+compares the two. Tests pass a box of fakes; nothing is ever patched.
+"""
+
+# ruff: noqa: D102 -- the protocols say where to read about their one method.
+
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from recitara import analysis, casting, export, ingest, llm, render, soundscape, validation
+from recitara.domain.book import Book, BookMetadata, Chapter
+from recitara.domain.cast import Cast, Character
+from recitara.domain.clip import AudioClip
+from recitara.domain.engine import EngineInfo
+from recitara.domain.script import ChapterScript
+from recitara.domain.settings import OutputSettings, ProductionSettings
+from recitara.ports import LanguageModel, Progress, Recogniser, SoundLibrary, SpeechEngine
+from recitara.project import adapters
+from recitara.speechtext import Lexicon
+from recitara.tts import registry
+
+
+class LoadBook(Protocol):
+    """See ``recitara.ingest.load_book``."""
+
+    def __call__(
+        self,
+        paths: Sequence[Path],
+        *,
+        options: ingest.IngestOptions | None = None,
+        progress: Progress | None = None,
+    ) -> Book: ...
+
+
+class AnalyseBook(Protocol):
+    """See ``recitara.analysis.analyse_book``."""
+
+    def __call__(
+        self,
+        book: Book,
+        model: LanguageModel | None,
+        *,
+        existing_cast: Cast | None = None,
+        chapters: Sequence[int] | None = None,
+        cache_dir: Path | None = None,
+        progress: Progress | None = None,
+    ) -> analysis.Analysis: ...
+
+
+class AssignVoices(Protocol):
+    """See ``recitara.casting.assign_voices``."""
+
+    def __call__(
+        self,
+        cast: Cast,
+        engine: SpeechEngine,
+        *,
+        seed: int = 0,
+        only: Collection[str] | None = None,
+        force: bool = False,
+    ) -> Cast: ...
+
+
+class RenderChapter(Protocol):
+    """See ``recitara.render.render_chapter``."""
+
+    def __call__(
+        self,
+        chapter: Chapter,
+        script: ChapterScript,
+        cast: Cast,
+        settings: ProductionSettings,
+        *,
+        engine: SpeechEngine,
+        sounds: SoundLibrary | None,
+        recogniser: Recogniser | None,
+        target: Path,
+        cache_dir: Path,
+        lexicon: Lexicon | None = None,
+        progress: Progress | None = None,
+    ) -> render.RenderedChapter: ...
+
+
+class RenderSegment(Protocol):
+    """See ``recitara.render.render_segment``."""
+
+    def __call__(
+        self,
+        chapter: Chapter,
+        script: ChapterScript,
+        segment_id: str,
+        cast: Cast,
+        settings: ProductionSettings,
+        *,
+        engine: SpeechEngine,
+        cache_dir: Path,
+        lexicon: Lexicon | None = None,
+    ) -> AudioClip: ...
+
+
+class ExportBook(Protocol):
+    """See ``recitara.export.export_book``."""
+
+    def __call__(
+        self,
+        metadata: BookMetadata,
+        chapters: Sequence[export.FinishedChapter],
+        settings: OutputSettings,
+        out_dir: Path,
+        *,
+        cover: Path | None = None,
+        credits: str = "",
+        progress: Progress | None = None,
+    ) -> list[Path]: ...
+
+
+class InstallEngine(Protocol):
+    """See ``recitara.tts.registry.install_engine``."""
+
+    def __call__(self, engine_id: str, *, progress: Progress | None = None) -> None: ...
+
+
+@dataclass(frozen=True)
+class Toolbox:
+    """The feature packages as seen by the use cases. The defaults are the real ones."""
+
+    load_book: LoadBook = ingest.load_book
+    search_gutenberg: Callable[[str], list[adapters.CatalogueEntry]] = adapters.search_gutenberg
+    download_gutenberg: Callable[[int, Path], None] = adapters.download_gutenberg
+    extract_cover: Callable[[Path], bytes | None] = adapters.extract_cover
+    list_providers: Callable[[], list[llm.ProviderInfo]] = llm.list_providers
+    create_language_model: Callable[[llm.LanguageModelConfig], LanguageModel] = (
+        llm.create_language_model
+    )
+    list_models: Callable[[llm.LanguageModelConfig], list[str]] = adapters.list_models
+    analyse_book: AnalyseBook = analysis.analyse_book
+    design_voice: Callable[[Character], Character] = casting.design_voice
+    assign_voices: AssignVoices = casting.assign_voices
+    export_cast: Callable[[Cast, Path], Path] = casting.export_cast
+    import_cast: Callable[[Path, Path], Cast] = casting.import_cast
+    merge_cast: Callable[[Cast, Cast], tuple[Cast, casting.MergeReport]] = casting.merge_cast
+    list_engines: Callable[[], list[EngineInfo]] = registry.list_engines
+    get_engine: Callable[[str], SpeechEngine] = registry.get_engine
+    install_engine: InstallEngine = registry.install_engine
+    remove_engine: Callable[[str], None] = registry.remove_engine
+    set_speech_keys: Callable[[str, dict[str, str]], None] = adapters.set_speech_keys
+    create_recogniser: Callable[[str], Recogniser | None] = validation.create_recogniser
+    create_sound_library: Callable[[soundscape.SoundscapeConfig], SoundLibrary] = (
+        soundscape.create_library
+    )
+    render_chapter: RenderChapter = render.render_chapter
+    render_segment: RenderSegment = render.render_segment
+    export_book: ExportBook = export.export_book

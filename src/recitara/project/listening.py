@@ -1,0 +1,158 @@
+"""Hearing one voice or one line, exactly as it would sound in the book."""
+
+import io
+
+import soundfile
+
+from recitara.domain.book import Chapter, Paragraph, SourceRef
+from recitara.domain.cast import NARRATOR_ID, Cast, Character
+from recitara.domain.clip import AudioClip
+from recitara.domain.delivery import Delivery
+from recitara.domain.script import ChapterScript, Segment, SegmentKind
+from recitara.domain.settings import CastMode
+from recitara.project.casts import Casts, require_character
+from recitara.project.errors import InvalidChangeError, NotFoundError
+from recitara.project.folder import Project
+from recitara.project.production import speech_cache
+from recitara.project.scripts import require_script, require_segment
+from recitara.project.workspace import Workspace
+from recitara.speechtext import Lexicon
+
+_GOOD_LENGTH = range(40, 200)
+_LONGEST = 600
+
+
+class Listening:
+    """Use cases that return sound at once instead of writing chapters."""
+
+    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+        self._ws = workspace
+        self._casts = casts
+
+    def audition(
+        self,
+        project_id: str,
+        character_id: str,
+        *,
+        text: str = "",
+        phase: int | None = None,
+        delivery: Delivery | None = None,
+    ) -> AudioClip:
+        """Let a character speak: ``text``, or else one of their own lines from the book.
+
+        ``phase`` is the position in the character's list of phases; without it the voice
+        they start out with is heard.
+        """
+        project = self._ws.store.open(project_id)
+        if len(text) > _LONGEST:
+            raise InvalidChangeError(f"An audition can be up to {_LONGEST} characters long.")
+        with self._ws.engine_for(project) as engine:
+            cast = self._casts.complete(project, engine)
+            character = _in_phase(require_character(cast, character_id), phase)
+            # The same path as in the book, fed with a book of one line. In the single
+            # reader mode everyone sounds like the narrator, which is not the question here.
+            manifest = project.manifest()
+            page, script = _one_line(
+                text.strip() or _own_line(project, character_id), character_id, delivery
+            )
+            return self._ws.tools.render_segment(
+                page,
+                script,
+                script.segments[0].id,
+                _only(cast, character),
+                manifest.settings.model_copy(update={"cast_mode": CastMode.FULL_CAST}),
+                engine=engine,
+                cache_dir=project.cache_dir / "auditions",
+                lexicon=Lexicon(entries=manifest.pronunciations),
+            )
+
+    def preview(self, project_id: str, chapter: int, segment_id: str) -> AudioClip:
+        """Return one line of the script as it sounds in the chapter, without ambience."""
+        project = self._ws.store.open(project_id)
+        script = require_script(project, chapter)
+        require_segment(script, segment_id)
+        with self._ws.engine_for(project) as engine:
+            manifest = project.manifest()
+            return self._ws.tools.render_segment(
+                project.chapter(chapter),
+                script,
+                segment_id,
+                self._casts.complete(project, engine),
+                manifest.settings,
+                engine=engine,
+                cache_dir=speech_cache(project, chapter),
+                lexicon=Lexicon(entries=manifest.pronunciations),
+            )
+
+
+def to_wav(clip: AudioClip) -> bytes:
+    """Encode a clip as a 16-bit WAV file."""
+    buffer = io.BytesIO()
+    soundfile.write(buffer, clip.samples, clip.sample_rate, format="WAV", subtype="PCM_16")
+    return buffer.getvalue()
+
+
+def _in_phase(character: Character, phase: int | None) -> Character:
+    """Return the character as they sound in one phase, and in no other."""
+    if phase is None:
+        return character.model_copy(update={"phases": ()})
+    if not 0 <= phase < len(character.phases):
+        raise NotFoundError(f"{character.name} has no phase {phase}.")
+    chosen = character.phases[phase]
+    return character.model_copy(
+        update={"design": chosen.design, "voices": chosen.voices, "phases": ()}
+    )
+
+
+def _only(cast: Cast, character: Character) -> Cast:
+    """Return a cast in which ``character`` speaks for themselves."""
+    itself = {"narrator_is": None} if character.id == cast.narrator_is else {}
+    return cast.replace(character).model_copy(update=itself)
+
+
+def _own_line(project: Project, character_id: str) -> str:
+    """Find something the character says in the book, or something the narrator says."""
+    fallback = ""
+    for chapter in project.book().chapters:
+        script = project.script(chapter.index)
+        for segment in script.segments if script else ():
+            line = " ".join(chapter.slice(segment.start, segment.end).split())
+            if segment.kind is SegmentKind.HEADING or not line:
+                continue
+            if segment.speaker == character_id and len(line) in _GOOD_LENGTH:
+                return line
+            if segment.speaker in {character_id, NARRATOR_ID} and not fallback:
+                fallback = line
+    if not fallback:
+        raise NotFoundError("There is no line to try the voice with. Please type one.")
+    return _shortened(fallback)
+
+
+def _shortened(line: str) -> str:
+    """Cut after a sentence if there is one early enough, else after a word."""
+    if len(line) <= _GOOD_LENGTH.stop:
+        return line
+    start = line[: _GOOD_LENGTH.stop]
+    sentence = max(start.rfind(mark) for mark in (". ", "! ", "? "))
+    return start[: sentence + 1] if sentence > 0 else start.rpartition(" ")[0]
+
+
+def _one_line(text: str, speaker: str, delivery: Delivery | None) -> tuple[Chapter, ChapterScript]:
+    source = SourceRef(file="audition", line=1)
+    page = Chapter(
+        index=0,
+        title="",
+        text=text,
+        paragraphs=(Paragraph(index=0, start=0, end=len(text), source=source),),
+    )
+    kind = SegmentKind.NARRATION if speaker == NARRATOR_ID else SegmentKind.DIALOGUE
+    segment = Segment(
+        id="audition",
+        start=0,
+        end=len(text),
+        paragraph=0,
+        kind=kind,
+        speaker=speaker,
+        delivery=delivery or Delivery(),
+    )
+    return page, ChapterScript(chapter=0, segments=(segment,))
