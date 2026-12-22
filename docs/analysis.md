@@ -45,7 +45,7 @@ changes halfway.
 | 1a | `people.py` | `people.md` | once per ~24,000 tokens of text | numbered paragraphs of the whole book | everyone in them, with quotations |
 | 1b | `merging.py` | `merge.md` | once, if the book took several parts | the list of people | who is the same person, who says "I" |
 | 1c | `voices.py` | `voices.md` | once per ~20 people | numbered observations | voice, summary, stages of life |
-| 2 | `lines.py` | `lines.md` | once per ~6,000 tokens | numbered pieces and the cast | speaker and delivery per piece |
+| 2 | `lines.py`, `deciding.py` | `lines.md` | once per ~6,000 tokens | numbered pieces and the cast | speaker and delivery per piece |
 | 3 | `scenes.py` | `scenes.md` | once per chapter | numbered paragraphs | scenes, backgrounds, cues |
 
 Parts shrink to fit smaller models: the window is shared between instructions, text and
@@ -60,6 +60,8 @@ answer by `share_context`.
   of one family, never two proper names the model listed side by side.
 - *The text overrules the model*: if a tag names the speaker ("said Mrs. Otis"), that is
   who speaks. If it says "whispered", the line is whispered.
+- *The text examines the model*: those same lines show whether it can be trusted. Below four
+  in five right, the rules decide about the other lines as well, and a warning says so.
 - *Gaps are filled by rule*: unknown ids, missing numbers and unusable answers. An unusable
   answer is first retried in halves. What the rules had to do alone is listed in
   `Analysis.warnings`.

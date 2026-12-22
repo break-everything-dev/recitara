@@ -20,7 +20,26 @@ Prices are those of December 2026; see [what it costs](analysis.md#what-it-costs
 **Tested against a simulated server only:** Anthropic, OpenAI and OpenAI-compatible servers,
 because no key was available. Their request formats follow the vendors' documentation.
 
-LOCAL_RESULT
+## How small may a local model be?
+
+Tried on the conversation in the library from chapter I of *The Canterville Ghost*, eleven
+lines, most of them with a plain "said Mrs. Otis" (December 2026, two processor cores, no
+graphics card):
+
+| Model | Speakers right, alone | Together with the rules | Delivery | Needs |
+|---|---|---|---|---|
+| `qwen3.5:2b` | 2 of 11 | 11 of 11, by ignoring the model | useless | 3 GB |
+| `qwen3.5:4b` | 10 of 11 | 11 of 11 | plausible but nearly always neutral | 5 GB |
+| no model | | 11 of 11 | what verbs and adverbs say | nothing |
+
+- **4 billion parameters are the least that helps**, and 8 to 12 billion is what we suggest.
+  Larger local models are a recommendation, not a measurement: they did not fit the test
+  machine.
+- A model that fails on lines whose speaker the text names outright is not believed about
+  the others. The rules take over and the project shows a warning. So a small model wastes
+  time, but does not spoil the reading.
+- **Without a graphics card, a local model is not practical for a book.** The eleven lines
+  took ten minutes on the busy test machine. Use no model, or a hosted one.
 
 ## Setting up
 
