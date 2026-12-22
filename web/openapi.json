@@ -4395,6 +4395,12 @@
             "type": "string",
             "title": "Expected"
           },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "description": "Somebody listened and found it fine",
+            "default": false
+          },
           "start_s": {
             "type": "number",
             "title": "Start S",
@@ -4422,12 +4428,6 @@
           },
           "transcript": {
             "$ref": "#/components/schemas/TranscriptCheck"
-          },
-          "accepted": {
-            "type": "boolean",
-            "title": "Accepted",
-            "description": "Somebody listened and found it fine",
-            "default": false
           }
         },
         "additionalProperties": false,
@@ -4437,13 +4437,13 @@
           "segment_ids",
           "speaker",
           "expected",
+          "accepted",
           "start_s",
           "duration_s",
           "attempts",
           "take_id",
           "audibility",
-          "transcript",
-          "accepted"
+          "transcript"
         ],
         "title": "ClipReport",
         "description": "Everything known about one synthesised utterance."
