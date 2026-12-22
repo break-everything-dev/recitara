@@ -218,6 +218,95 @@ def test_the_storm_of_last_night_is_over_in_the_morning() -> None:
     assert script.scenes[0].ambience == ()
 
 
+def heard(*chapters: str) -> list[list[tuple[str, list[str]]]]:
+    """Setting and backgrounds of every scene, chapter by chapter."""
+    return [
+        [(scene.setting, [bed.sound for bed in scene.ambience]) for scene in script.scenes]
+        for script in read(*chapters).scripts
+    ]
+
+
+def test_a_forest_has_leaves_all_the_time_and_more_of_them_where_they_are_mentioned() -> None:
+    first = (
+        "The forest of Aldermoor began where the last garden ended. The leaves rustled softly.\n\n"
+        "“I am going in,” said Nell."
+    )
+    second = (
+        "A woman burst out of the brambles.\n\n“Into the woods?” said Nell.\n\n"
+        "Rain began to fall. Thunder grumbled over the hills."
+    )
+    third = "The rain had stopped, and somewhere an owl hooted. The leaves rustled at dusk."
+    leaves = "wind in the leaves of a forest"
+    assert heard(first, second, third) == [
+        [("in a forest", [leaves, "birds in a forest"])],
+        [
+            ("in a forest", [leaves, "birds in a forest"]),
+            ("in a forest", [leaves, "steady rain"]),
+        ],
+        [("in a forest, at night", [leaves, "crickets at night"])],
+    ]
+    cues = [[cue.sound for cue in script.cues] for script in read(first, second, third).scripts]
+    assert cues == [[leaves], ["steady rain", "thunder"], ["owl hooting", leaves]]
+
+
+@pytest.mark.parametrize(
+    ("text", "setting", "sound"),
+    [
+        ("They walked along the beach.", "by the sea", "waves breaking on the shore"),
+        ("He sat in the tavern with his ale.", "in a tavern", "murmuring crowd in a tavern"),
+        ("She ran through the crowded streets.", "in a street", "people in a busy street"),
+        ("They climbed down into the cave.", "in a cave", "water dripping in a cave"),
+        ("They crept through the hall into the library.", "in a large room", ""),
+        ("They rode over the moor. The heather and the rocks were grey.", "in open country",
+         "wind over open country"),
+    ],
+)  # fmt: skip
+def test_places_bring_their_own_background(text: str, setting: str, sound: str) -> None:
+    ((found, sounds),) = heard(text)[0]
+    assert (found, sounds[:1]) == (setting, [sound] if sound else [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "He thought of the forest and its trees.",
+        "It was as if the whole forest had turned over in its sleep.",
+        "He had once been in the forest.",
+        "She lifted the box, which was made of wood. A wood-pigeon looked on.",
+        "There was a sea of faces.",
+        "“My aunt lives by the sea,” said Tom.",
+        "The church clock was slow.",
+    ],
+)
+def test_a_place_that_is_only_mentioned_is_not_where_we_are(text: str) -> None:
+    assert heard(text) == [[("", [])]]
+
+
+def test_going_indoors_changes_the_room_and_puts_the_rain_on_the_windows() -> None:
+    text = (
+        "They walked through the forest among the trees.\n\nIt was raining hard.\n\n"
+        "They came into the kitchen and shut the door."
+    )
+    assert heard(text)[0][-1] == ("in a room", ["rain on the windows"])
+    script = read(text).scripts[0]
+    assert [scene.room.value for scene in script.scenes] == ["outdoors", "outdoors", "small_room"]
+
+
+def test_a_background_says_why_it_is_there() -> None:
+    (script,) = read("They walked through the forest. The rain poured down.").scripts
+    leaves, rain = script.scenes[0].ambience
+    assert (leaves.basis, leaves.reason) == (Basis.INFERRED, "The scene is set in a forest.")
+    assert leaves.evidence[0].quote == "forest"
+    assert (rain.basis, rain.evidence[0].quote) == (Basis.DOCUMENTED, "rain poured")
+
+
+def test_a_new_day_forgets_the_place_unless_it_is_still_there() -> None:
+    text = "They slept in the forest.\n\nThe next morning he bought a hat."
+    assert heard(text)[0][-1] == ("", [])
+    text = "They slept in the forest.\n\nThe next morning the trees were white."
+    assert heard(text)[0][-1][0] == "in a forest"
+
+
 # --- The whole --------------------------------------------------------------------------------
 
 
