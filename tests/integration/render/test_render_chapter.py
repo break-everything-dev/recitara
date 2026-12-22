@@ -339,6 +339,27 @@ def test_a_second_run_speaks_only_what_changed(render: Render, engine: VowelEngi
     assert len(engine.requests) == 4
 
 
+@pytest.mark.parametrize("deterministic", [False, True])
+def test_a_retake_speaks_one_line_again_and_differently(
+    render: Render, engine: VowelEngine, deterministic: bool
+) -> None:
+    engine.capabilities = engine.capabilities.model_copy(update={"deterministic": deterministic})
+    chapter, script = build(f"{LINE}.", [f"ann:“{LINE}.”"], f"{LINE}!")
+    render((chapter, script))
+    before = engine.requests[1]
+    engine.requests.clear()
+    segments = [
+        s.model_copy(update={"take": 1}) if s.id == "c0-p1-s0" else s for s in script.segments
+    ]
+
+    render((chapter, script.model_copy(update={"segments": tuple(segments)})))
+
+    (again,) = engine.requests
+    assert again.text == before.text
+    assert again.seed != before.seed
+    assert (again.delivery.pace != before.delivery.pace) is deterministic
+
+
 def test_a_bad_take_is_repeated_and_a_hopeless_one_is_reported(
     render: Render, engine: VowelEngine
 ) -> None:

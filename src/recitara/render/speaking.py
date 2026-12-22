@@ -8,6 +8,7 @@ from pathlib import Path
 from recitara import casting, speechtext
 from recitara.domain.book import Chapter
 from recitara.domain.cast import Cast
+from recitara.domain.delivery import Delivery
 from recitara.domain.report import ClipReport, Verdict
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import (
@@ -23,6 +24,9 @@ from recitara.speechtext import Lexicon
 
 _CONTEXT_CHARS = 200
 _MOST_WORKERS = 8
+_TAKE_SEED = 7919
+_TAKE_PACES = (1.0, 0.95, 1.04, 0.91)
+"""An engine that always gives the same answer has to be asked a little differently."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,12 +161,18 @@ class Performer:
                 chapter=self._chapter.index,
                 paragraph=utterance.paragraph,
             ),
-            delivery=utterance.delivery,
+            delivery=self._delivery(utterance),
             language=self._settings.language,
-            seed=self._settings.seed,
+            seed=self._settings.seed + _TAKE_SEED * utterance.take,
             previous_text=text[max(0, utterance.start - _CONTEXT_CHARS) : utterance.start].strip(),
             next_text=text[utterance.end : utterance.end + _CONTEXT_CHARS].strip(),
         )
+
+    def _delivery(self, utterance: Utterance) -> Delivery:
+        if not self._engine.info.capabilities.deterministic:
+            return utterance.delivery
+        pace = utterance.delivery.pace * _TAKE_PACES[utterance.take % len(_TAKE_PACES)]
+        return utterance.delivery.model_copy(update={"pace": min(1.6, max(0.6, pace))})
 
     def _spoken(self, written: str) -> str:
         return speechtext.to_spoken(

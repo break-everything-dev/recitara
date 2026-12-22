@@ -338,6 +338,18 @@ const production: [Method, string, Handler][] = [
   ],
   [
     "POST",
+    "/projects/:id/script/:n/segments/:segment/retake",
+    (call) => {
+      const script = scriptOf(call);
+      const segment = script.segments.find((s) => s.id === call.part("segment"));
+      if (!segment) throw new Error("This line is not in the script any more.");
+      const changed = { ...segment, take: segment.take + 1 };
+      script.segments = script.segments.map((s) => (s.id === segment.id ? changed : s));
+      return json(changed);
+    },
+  ],
+  [
+    "POST",
     "/projects/:id/script/:n/segments/:segment/preview",
     (call) => {
       const segment = scriptOf(call).segments.find((s) => s.id === call.part("segment"));

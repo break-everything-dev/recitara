@@ -384,6 +384,19 @@ def test_a_line_can_be_given_to_somebody_else_but_not_to_a_stranger(
         studio.scripts.update_segment(analysed, 0, "c9", speaker="tom")
 
 
+def test_a_retake_outdates_its_chapter_and_survives_a_new_analysis(
+    studio: Studio, rendered: str
+) -> None:
+    line = studio.scripts.get(rendered, 0).segments[1]
+
+    assert studio.scripts.retake(rendered, 0, line.id).take == 1
+    assert studio.production.render(rendered).recorded == (0,)
+    studio.reading.analyse(rendered)
+
+    kept = next(s for s in studio.scripts.get(rendered, 0).segments if s.start == line.start)
+    assert kept.take == 1
+
+
 def test_uncertain_lines_are_counted_until_somebody_confirms_them(
     studio: Studio, analysed: str
 ) -> None:
