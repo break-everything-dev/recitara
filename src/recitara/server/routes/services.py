@@ -9,7 +9,7 @@ from recitara import __version__
 from recitara.domain.clip import AudioClip
 from recitara.domain.voice import VoiceCard
 from recitara.project import ffmpeg
-from recitara.project.adapters import CatalogueEntry
+from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.project.jobs import Job, JobKind
 from recitara.project.listening import to_wav
 from recitara.project.services import ConfigView, EngineEntry, ProviderEntry

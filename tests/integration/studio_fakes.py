@@ -48,7 +48,7 @@ from recitara.ports import (
     SoundAsset,
     SpeechRequest,
 )
-from recitara.project.adapters import CatalogueEntry
+from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.project.toolbox import Toolbox
 from recitara.render import RenderedChapter, SoundCredit, TimelineEntry
 

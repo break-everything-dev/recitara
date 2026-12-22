@@ -69,7 +69,7 @@ class Reading:
             )
             cast = self._save(project, before, found.cast, found.scripts, reader)
             warnings = [] if reader else [_BY_RULES]
-            warnings += getattr(found, "warnings", ())  # Not every reader has any.
+            warnings += found.warnings
             warnings += self._voice_everyone(project_id)
         return AnalyseOutcome(
             summary=f"Found {len(cast.characters)} voices in {chapters_text(len(wanted))}.",

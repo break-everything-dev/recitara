@@ -10,6 +10,7 @@ from recitara.domain.book import Chapter
 from recitara.domain.cast import Cast
 from recitara.domain.delivery import Delivery
 from recitara.domain.report import ClipReport, Verdict
+from recitara.domain.script import SegmentKind
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import (
     Progress,
@@ -153,7 +154,7 @@ class Performer:
     def _request(self, utterance: Utterance, written: str) -> SpeechRequest:
         text = self._chapter.text
         return SpeechRequest(
-            text=self._spoken(written),
+            text=self._spoken(utterance, written),
             voice=casting.voice_for(
                 self._cast,
                 utterance.speaker,
@@ -174,9 +175,12 @@ class Performer:
         pace = utterance.delivery.pace * _TAKE_PACES[utterance.take % len(_TAKE_PACES)]
         return utterance.delivery.model_copy(update={"pace": min(1.6, max(0.6, pace))})
 
-    def _spoken(self, written: str) -> str:
+    def _spoken(self, utterance: Utterance, written: str) -> str:
         return speechtext.to_spoken(
-            written, language=self._settings.language, lexicon=self._lexicon
+            written,
+            language=self._settings.language,
+            lexicon=self._lexicon,
+            heading=utterance.kind is SegmentKind.HEADING,
         ).strip()
 
     def _excerpt(self, utterance: Utterance) -> str:

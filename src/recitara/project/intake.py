@@ -7,7 +7,7 @@ from typing import BinaryIO
 
 from recitara.domain.settings import ProductionSettings
 from recitara.ingest import IngestOptions
-from recitara.project.adapters import CatalogueEntry
+from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
