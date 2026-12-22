@@ -1,0 +1,99 @@
+"""Chatterbox Turbo by Resemble AI: copies a voice and really laughs, sighs and gasps.
+
+Its makers retired it in 2026, so expect no fixes. It stays useful for the sounds no other
+local engine makes. Everything it says carries an inaudible watermark ("PerTh").
+"""
+
+from collections.abc import Sequence
+from pathlib import Path
+
+from recitara.domain.clip import AudioClip
+from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
+from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineTier
+from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
+from recitara.ports import SpeechRequest
+from recitara.tts.base import CastFromCards
+from recitara.tts.matching import Candidate
+from recitara.tts.references import reference_clip, reference_voices
+from recitara.tts.residual import shaping_for
+from recitara.tts.worker.engine import IsolatedEngine
+from recitara.tts.worker.environment import PrivateEnvironment
+
+# The complete set of emotion and sound tags the model was trained with. Anything else in
+# brackets would be read aloud.
+_EMOTION_TAGS = {
+    Emotion.HAPPY: "[happy]",
+    Emotion.AMUSED: "[chuckle]",
+    Emotion.SAD: "[crying]",
+    Emotion.ANGRY: "[angry]",
+    Emotion.AFRAID: "[fear]",
+    Emotion.SURPRISED: "[surprised]",
+    Emotion.SARCASTIC: "[sarcastic]",
+}
+_SOUND_TAGS = {
+    Vocalisation.LAUGHING: "[laugh]",
+    Vocalisation.SIGHING: "[sigh]",
+    Vocalisation.COUGHING: "[cough]",
+    Vocalisation.SOBBING: "[crying]",
+    Vocalisation.PANTING: "[gasp]",
+}
+
+
+class ChatterboxEngine(CastFromCards, IsolatedEngine):
+    """Drives ``worker/guests/chatterbox.py``."""
+
+    info = EngineInfo(
+        id="chatterbox",
+        name="Chatterbox Turbo",
+        tier=EngineTier.LOCAL,
+        summary="Expressive copies of real readers, with audible laughs, sighs and gasps. "
+        "Adds an inaudible watermark. No longer maintained by its makers.",
+        licence="MIT; reference recordings CC BY 4.0 (VCTK). Finished audio may be sold.",
+        homepage="https://github.com/resemble-ai/chatterbox",
+        capabilities=EngineCapabilities(
+            voice_cloning=True, emotion=True, vocalisations=True, max_chars=300
+        ),
+        needs_gpu=True,
+        download_mb=4500,
+        recommended_for="Dramatic books on a graphics card with 4 GB of memory or more.",
+    )
+    # Its watermarking package needs pkg_resources, which newer setuptools no longer have.
+    environment = PrivateEnvironment(
+        "chatterbox", ("chatterbox-tts==0.1.7", "setuptools<81"), cuda="cu124"
+    )
+
+    def voices(self, language: str = "en") -> Sequence[VoiceCard]:
+        """The readers whose recordings it can copy."""
+        return reference_voices() if language.startswith("en") else []
+
+    def _parts(self, voice: EngineVoice) -> dict[str, float]:
+        clip = Path(str(voice.params.get("reference_audio")))
+        return {clip.stem.removeprefix("vctk-"): 1.0}
+
+    def _engine_voice(self, match: Candidate, design: VoiceDesign) -> EngineVoice:
+        return EngineVoice(
+            engine=self.info.id,
+            params={"reference_audio": str(reference_clip(match.card.id))},
+            shaping=shaping_for(design, match.card, native_pace=False),
+            label=match.card.name,
+        )
+
+    def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
+        return self._ask(
+            "speak",
+            {
+                "text": f"{tags_for(request.delivery)} {text}".strip(),
+                "reference_audio": str(request.voice.params.get("reference_audio")),
+                "seed": request.seed,
+            },
+        )
+
+
+def tags_for(delivery: Delivery) -> str:
+    """The tags to put in front of a line; they are performed, not read."""
+    tags = [_SOUND_TAGS[state] for state in delivery.vocalisations if state in _SOUND_TAGS]
+    if delivery.loudness is Loudness.WHISPER:
+        tags.insert(0, "[whispering]")
+    elif emotion := _EMOTION_TAGS.get(delivery.emotion):
+        tags.insert(0, emotion)
+    return " ".join(dict.fromkeys(tags))
