@@ -12,7 +12,7 @@ from pydantic import JsonValue
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard, VoiceDesign
-from recitara.ports import SpeechRequest
+from recitara.ports import EngineUnavailableError, SpeechRequest
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import decode_audio
 from recitara.tts.credentials import credential
@@ -35,9 +35,11 @@ class OpenAICompatibleEngine(CastFromCards):
         summary="Any server with OpenAI's speech API, on this computer or elsewhere.",
         licence="Depends on the server and its model.",
         homepage="https://github.com/remsky/Kokoro-FastAPI",
-        capabilities=EngineCapabilities(pace=True, max_chars=1000),
+        capabilities=EngineCapabilities(pace=True, languages=(), max_chars=1000),
         recommended_for="Speech models that Recitara does not support by itself.",
     )
+
+    reads_every_script = True
 
     def status(self) -> EngineStatus:
         """Usable once an address is known. Whether it answers shows on first use."""
@@ -54,7 +56,7 @@ class OpenAICompatibleEngine(CastFromCards):
         """What the server lists, if it lists anything."""
         return _voices_at(_address()) if _address() else ()
 
-    def close(self) -> None:
+    def _release(self) -> None:
         """Ask for the voices again next time."""
         _voices_at.cache_clear()
 
@@ -63,6 +65,10 @@ class OpenAICompatibleEngine(CastFromCards):
             engine=self.info.id,
             params={
                 "voice": match.card.id,
+                # The same name is another voice on another server or model, so both are part
+                # of what a voice is, and of what makes a finished recording reusable.
+                "server": _address(),
+                "model": _model(),
                 "speed": round(design.pace.value, 3),
                 "instructions": describe_voice(design),
             },
@@ -73,23 +79,35 @@ class OpenAICompatibleEngine(CastFromCards):
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         self._require_available()
         params = request.voice.params
+        address = _address()
+        # Only compared, never called: a cast from a stranger must not choose who gets the key.
+        if (server := params.get("server", address)) != address:
+            raise EngineUnavailableError(
+                f"This character's voice comes from the speech server at {server}, but the "
+                f"settings now name {address}. Change the address back, or cast the character "
+                "again to get a voice from the new server."
+            )
         wishes = [str(params.get("instructions", "")), describe_delivery(request.delivery)]
         speed = number(params, "speed", 1.0) * request.delivery.pace
         body: dict[str, JsonValue] = {
-            "model": credential(_ID, "model", "OPENAI_COMPATIBLE_MODEL") or "tts-1",
+            "model": str(params.get("model") or _model()),
             "input": text,
             "voice": str(params.get("voice", "")),
             "speed": round(min(4.0, max(0.25, speed)), 3),
             "response_format": "wav",
             "instructions": " ".join(filter(None, wishes)),
         }
-        url = f"{_address()}/audio/speech"
+        url = f"{address}/audio/speech"
         response = send(self.info.name, "POST", url, headers=_headers(), json=body)
         return decode_audio(response.content, source=self.info.name)
 
 
 def _address() -> str:
     return credential(_ID, "base_url", "OPENAI_COMPATIBLE_BASE_URL").rstrip("/")
+
+
+def _model() -> str:
+    return credential(_ID, "model", "OPENAI_COMPATIBLE_MODEL") or "tts-1"
 
 
 def _headers() -> dict[str, str]:

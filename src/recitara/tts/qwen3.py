@@ -18,6 +18,7 @@ from recitara.paths import models_dir
 from recitara.ports import SpeechRequest
 from recitara.tts.clips import SpeechError, trim_silence
 from recitara.tts.direction import describe_voice
+from recitara.tts.languages import language_name
 from recitara.tts.worker.engine import IsolatedEngine
 from recitara.tts.worker.environment import PrivateEnvironment
 
@@ -25,10 +26,6 @@ _REFERENCE_TEXT = (
     "It was a grey and quiet morning, and nobody in the village had lit a lamp. "
     "I remember it well, for I was the first to open the door and look outside."
 )
-_LANGUAGES = {
-    "en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian",
-    "pt": "Portuguese", "ru": "Russian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese",
-}  # fmt: skip
 
 
 class Qwen3Engine(IsolatedEngine):
@@ -45,7 +42,7 @@ class Qwen3Engine(IsolatedEngine):
         capabilities=EngineCapabilities(
             voice_design=True,
             voice_cloning=True,
-            languages=tuple(_LANGUAGES),
+            languages=("en", "de", "fr", "es", "it", "pt", "ru", "ja", "ko", "zh"),
             max_chars=400,
         ),
         needs_gpu=True,
@@ -54,6 +51,7 @@ class Qwen3Engine(IsolatedEngine):
         tested=True,
         recommended_for="Best local quality, on a recent graphics card.",
     )
+    reads_every_script = True
     environment = PrivateEnvironment("qwen3", ("qwen-tts==0.1.1",))
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
@@ -98,7 +96,7 @@ class Qwen3Engine(IsolatedEngine):
             "speak",
             {
                 "text": text,
-                "language": _LANGUAGES.get(request.language[:2], "English"),
+                "language": language_name(request.language),
                 "reference_audio": str(reference),
                 "reference_text": str(params.get("reference_text", _REFERENCE_TEXT)),
                 "seed": request.seed,

@@ -20,6 +20,18 @@ def split_text(text: str, max_chars: int) -> list[str]:
     return _split(text.strip(), max_chars, 0)
 
 
+def with_ending(text: str, *, is_last: bool = True) -> str:
+    """Close ``text`` with a full stop, or a comma if more follows, unless it has an ending.
+
+    Neural voices learned from whole sentences. A title such as "BY" that just stops came
+    out 25 dB too quiet; "BY." is as loud as everything else.
+    """
+    letters = text.rstrip("\"'”’)]» ")
+    if not letters or not letters[-1].isalnum():
+        return text
+    return f"{text}." if is_last else f"{text},"
+
+
 def _split(text: str, limit: int, level: int) -> list[str]:
     if len(text) <= limit:
         return [text] if text else []

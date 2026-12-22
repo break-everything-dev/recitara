@@ -7,8 +7,9 @@ from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus,
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
 from recitara.tts.base import CastFromCards, number
+from recitara.tts.letters import to_ascii
 from recitara.tts.matching import Candidate
-from recitara.tts.programs import program_status, speak_to_file
+from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for
 
 
@@ -77,11 +78,11 @@ class FliteEngine(CastFromCards):
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace
         settings = [
-            "-voice", str(request.voice.params.get("voice", "slt")),
+            "-voice", self._known_voice(request.voice),
             "--setf", f"duration_stretch={1 / speed:.3f}",
         ]  # fmt: skip
         return speak_to_file(
             self.info.name,
-            text,
-            lambda script, sound: ["flite", *settings, "-o", str(sound), str(script)],
+            to_ascii(text, self.info.name),
+            lambda script, sound: Command(["flite", *settings, "-o", str(sound), str(script)]),
         )

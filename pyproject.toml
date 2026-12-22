@@ -129,5 +129,5 @@ layers = [
   "recitara.audio | recitara.speechtext",
   "recitara.fetch",
   "recitara.ports",
-  "recitara.paths | recitara.domain",
+  "recitara.extras | recitara.paths | recitara.domain",
 ]

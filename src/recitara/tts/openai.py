@@ -7,14 +7,13 @@ with the text, and a take that strays is thrown away.
 """
 
 import base64
-import re
 from collections.abc import Sequence
-from difflib import SequenceMatcher
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.speechtext import to_words
 from recitara.tts.base import CastFromCards
 from recitara.tts.clips import SpeechError, decode_audio
 from recitara.tts.credentials import credential
@@ -25,8 +24,6 @@ from recitara.tts.web import key_status, send
 _URL = "https://api.openai.com/v1/chat/completions"
 _MODEL = "gpt-audio-1.5"
 _TAKES = 3
-_FAITHFUL = 0.9
-"""Share of words that must match. The transcript writes some names and numbers its own way."""
 
 _ROLE = (
     "You are the reader of an audiobook. The user message is a passage from the book, "
@@ -81,6 +78,8 @@ class OpenAIEngine(CastFromCards):
         recommended_for="Expressive readings if you already have an OpenAI account.",
     )
 
+    reads_every_script = True
+
     def status(self) -> EngineStatus:
         """Usable once there is a key."""
         where = "https://platform.openai.com/api-keys"
@@ -88,7 +87,7 @@ class OpenAIEngine(CastFromCards):
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The built-in voices. They speak every supported language."""
-        return _VOICES if language[:2] in self.info.capabilities.languages else ()
+        return _VOICES if self.info.capabilities.speaks(language) else ()
 
     def _engine_voice(self, match: Candidate, design: VoiceDesign) -> EngineVoice:
         # No shaping: the actor is told to be ten or eighty, and shaping would do it twice.
@@ -109,7 +108,7 @@ class OpenAIEngine(CastFromCards):
         body = {
             "model": str(params.get("model", _MODEL)),
             "modalities": ["text", "audio"],
-            "audio": {"voice": str(params.get("voice", "marin")), "format": "wav"},
+            "audio": {"voice": self._known_voice(request.voice), "format": "wav"},
             "messages": [
                 {
                     "role": "system",
@@ -125,7 +124,7 @@ class OpenAIEngine(CastFromCards):
             answer = send("OpenAI", "POST", _URL, headers=headers, json=body).json()
             audio = answer["choices"][0]["message"].get("audio") or {}
             said = audio.get("transcript", "")
-            if _same_words(text, said):
+            if _same_words(text, said, request.language):
                 return decode_audio(base64.b64decode(audio["data"]), source="OpenAI")
         raise SpeechError(f"OpenAI did not read the text as written. It said: {said[:120]!r}")
 
@@ -134,6 +133,7 @@ def _key() -> str:
     return credential("openai", "api_key", "OPENAI_API_KEY")
 
 
-def _same_words(text: str, said: str) -> bool:
-    wanted, got = (re.findall(r"\w+", words.lower()) for words in (text, said))
-    return SequenceMatcher(None, wanted, got, autojunk=False).ratio() >= _FAITHFUL
+def _same_words(text: str, said: str, language: str) -> bool:
+    """Whether every word was read. Spelling may differ: gray for grey, everyone for every one."""
+    wanted, got = ("".join(to_words(words, language=language)) for words in (text, said))
+    return wanted == got

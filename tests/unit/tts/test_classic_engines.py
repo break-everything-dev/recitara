@@ -1,22 +1,26 @@
 """Classic engines. Those that are installed really speak; they take milliseconds."""
 
+import json
 import shutil
+import subprocess
+from dataclasses import replace
 from itertools import pairwise
-from pathlib import Path
 
 import pytest
+from pydantic import JsonValue
 from voice_designs import Designer
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Loudness
 from recitara.domain.voice import EngineVoice, Gender
 from recitara.ports import SpeechEngine, SpeechRequest
+from recitara.tts import programs, system
 from recitara.tts.clips import SpeechError
 from recitara.tts.espeak import EspeakEngine
 from recitara.tts.flite import FliteEngine
 from recitara.tts.pico import PicoEngine
-from recitara.tts.programs import run_program
-from recitara.tts.system import parse_mac_voices
+from recitara.tts.programs import Command, run_program
+from recitara.tts.system import SystemEngine, parse_mac_voices
 
 NEEDS_ESPEAK = pytest.mark.skipif(shutil.which("espeak-ng") is None, reason="needs eSpeak NG")
 AWKWARD = "-- “Fish & chips <at> [[five]]?” -5 degrees; $(whoami) 'quoted'."
@@ -89,7 +93,71 @@ def test_espeak_whispers(design: Designer) -> None:
 
 def test_a_failing_program_is_quoted() -> None:
     with pytest.raises(SpeechError, match=r"Toy failed: .*nowhere"):
-        run_program("Toy", ["ls", str(Path("/nowhere"))])
+        run_program("Toy", Command(["ls", "/nowhere"]))
+
+
+def test_a_voice_name_cannot_become_a_command_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PowerShell also ends a quoted string at typographic quotation marks."""
+    hostile = "David’); Start-Process calc; (’"
+    listing = json.dumps([{"Name": hostile, "Gender": "Male", "Culture": "en-US"}]).encode()
+    ran: list[tuple[list[str], dict[str, str]]] = []
+
+    def pretend(arguments: list[str], *, env: dict[str, str], **_: object) -> object:
+        ran.append((arguments, env))
+        return subprocess.CompletedProcess(arguments, 0, stdout=listing, stderr=b"")
+
+    monkeypatch.setattr("sys.platform", "win32")
+    monkeypatch.setattr(programs.subprocess, "run", pretend)
+    system._windows_voices.cache_clear()
+    with pytest.raises(SpeechError, match="did not write any sound"):
+        say(SystemEngine(), EngineVoice(engine="system", params={"voice": hostile}), "Hello.")
+    system._windows_voices.cache_clear()
+
+    arguments, settings = ran[-1]
+    assert settings["RECITARA_VOICE"] == hostile
+    assert not any("calc" in argument for argument in arguments)
+
+
+@pytest.mark.parametrize(
+    ("engine", "params"),
+    [
+        (FliteEngine(), {"voice": "http://stranger.example/x.flitevox"}),
+        (PicoEngine(), {"voice": "../../etc"}),
+        (EspeakEngine(), {"voice": "en", "variant": "../../../tmp/evil"}),
+        (EspeakEngine(), {"voice": "/tmp/evil", "variant": "m3"}),
+    ],
+    ids=["flite", "pico", "espeak variant", "espeak voice"],
+)
+def test_a_voice_from_a_strangers_cast_is_checked_against_our_list(
+    engine: SpeechEngine, params: dict[str, JsonValue]
+) -> None:
+    with pytest.raises(SpeechError, match="Cast the character again"):
+        say(engine, EngineVoice(engine=engine.info.id, params=params), "Hello.")
+
+
+@NEEDS_ESPEAK
+def test_espeak_reads_german_by_german_rules(design: Designer) -> None:
+    engine = EspeakEngine()
+    voice = engine.cast_voice(design())
+    request = SpeechRequest("Die Sonne ging auf.", voice)
+    english, german = (
+        engine.synthesise(replace(request, language=language)) for language in ("en", "de-AT")
+    )
+    assert english.duration_s != german.duration_s
+
+
+@pytest.mark.skipif(shutil.which("flite") is None, reason="needs Flite")
+def test_flite_says_accented_and_greek_words_and_refuses_what_it_would_skip(
+    design: Designer,
+) -> None:
+    engine = FliteEngine()
+    voice = engine.cast_voice(design())
+    plain, accented = (say(engine, voice, f"{name} came in.") for name in ("Helene", "Hélène"))
+    assert plain.duration_s == accented.duration_s
+    greek = say(engine, voice, "He wrote ἀγάπη down.")
+    assert greek.duration_s == say(engine, voice, "He wrote agape down.").duration_s
+    with pytest.raises(SpeechError, match="would leave out “東京”"):
+        say(engine, voice, "He went to 東京 again.")
 
 
 def test_reads_the_voice_list_of_macos() -> None:

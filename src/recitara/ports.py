@@ -157,7 +157,11 @@ class SpeechEngine(Protocol):
         ...
 
     def close(self) -> None:
-        """Release models and processes. Safe to call twice."""
+        """Release models and processes. Safe to call twice, and from another thread.
+
+        A request in progress then ends with ``CancelledByUserError``, at once or after the
+        current sentence. The engine can be used again afterwards.
+        """
         ...
 
 

@@ -6,6 +6,7 @@ aloud, so they only ever get the plain text.
 
 from collections.abc import Sequence
 from functools import cache
+from urllib.parse import quote
 
 from pydantic import JsonValue
 
@@ -74,6 +75,8 @@ class ElevenLabsEngine(CastFromCards):
         recommended_for="The most expressive reading by reputation, if you are willing to pay.",
     )
 
+    reads_every_script = True
+
     def status(self) -> EngineStatus:
         """Usable once there is a key."""
         where = "https://elevenlabs.io/app/developers/api-keys"
@@ -81,11 +84,11 @@ class ElevenLabsEngine(CastFromCards):
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The voices in the account, best first. They speak every supported language."""
-        if not _key() or language[:2] not in self.info.capabilities.languages:
+        if not _key() or not self.info.capabilities.speaks(language):
             return ()
         return _account_voices(_key())
 
-    def close(self) -> None:
+    def _release(self) -> None:
         """Ask for the voices again next time."""
         _account_voices.cache_clear()
 
@@ -118,7 +121,7 @@ class ElevenLabsEngine(CastFromCards):
         response = send(
             self.info.name,
             "POST",
-            f"{_API}/v1/text-to-speech/{params.get('voice')}",
+            f"{_API}/v1/text-to-speech/{quote(str(params.get('voice')), safe='')}",
             headers={"xi-api-key": _key()},
             params={"output_format": "mp3_44100_128"},
             json=body,

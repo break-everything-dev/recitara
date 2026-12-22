@@ -14,8 +14,10 @@ from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus,
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
 from recitara.tts.base import CastFromCards, number
+from recitara.tts.clips import SpeechError
+from recitara.tts.languages import primary
 from recitara.tts.matching import Candidate, HeardVoice
-from recitara.tts.programs import program_status, speak_to_file
+from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for, target_pitch_hz
 
 _WORDS_PER_MINUTE = 165
@@ -28,6 +30,13 @@ _AMPLITUDE = {
 }
 # British is plain "en": with "en-gb", version 1.51 silently ignores the variant.
 _ACCENTS = {"en-GB": "en", "en-US": "en-us", "en-GB (Scottish)": "en-gb-scotland"}
+_READS = (
+    "en", "bg", "ca", "cs", "cy", "da", "de", "el", "eo", "es", "et", "fi", "fr", "ga", "hr",
+    "hu", "is", "it", "la", "lt", "lv", "nb", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sl",
+    "sr", "sv", "tr", "uk",
+)  # fmt: skip
+"""Only alphabets: it spells out Japanese and Chinese characters."""
+_CODES = {"no": "nb"}
 _STEPS_PER_OCTAVE = 70
 """Measured: this many steps of the pitch setting double the pitch, around the middle."""
 _PITCH_LIMITS = (0.72, 1.6)
@@ -81,7 +90,12 @@ class EspeakEngine(CastFromCards):
         licence="GPL-3.0 program, run separately. Finished audio may be sold.",
         homepage="https://github.com/espeak-ng/espeak-ng",
         capabilities=EngineCapabilities(
-            loudness=True, pace=True, deterministic=True, max_chars=2000, parallel_requests=2
+            loudness=True,
+            pace=True,
+            deterministic=True,
+            languages=_READS,
+            max_chars=2000,
+            parallel_requests=2,
         ),
         download_mb=5,
         realtime_factor=0.005,
@@ -100,27 +114,22 @@ class EspeakEngine(CastFromCards):
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """Every variant in every accent."""
-        if not language.startswith("en"):
+        if not self.info.capabilities.speaks(language):
             return []
         return [_card(variant, accent) for variant in _VARIANTS for accent in _ACCENTS]
 
     def _candidates(self, design: VoiceDesign) -> list[Candidate]:
         """Offer each variant at the wanted pitch, or as near to it as it can get."""
-        wanted = target_pitch_hz(design)
         low, high = _PITCH_LIMITS
-        return [
-            Candidate(
-                {variant.name: 1.0},
-                _card(variant, accent).model_copy(
-                    update={
-                        "pitch_hz": variant.pitch_hz
-                        * min(high, max(low, wanted / variant.pitch_hz))
-                    }
-                ),
-            )
-            for variant in _VARIANTS
-            for accent in _ACCENTS
-        ]
+        candidates = []
+        for variant in _VARIANTS:
+            factor = target_pitch_hz(design, variant.gender) / variant.pitch_hz
+            reached = {"pitch_hz": variant.pitch_hz * min(high, max(low, factor))}
+            candidates += [
+                Candidate({variant.name: 1.0}, _card(variant, accent).model_copy(update=reached))
+                for accent in _ACCENTS
+            ]
+        return candidates
 
     def _heard(self, voice: EngineVoice) -> HeardVoice:
         name = str(voice.params.get("variant"))
@@ -146,13 +155,13 @@ class EspeakEngine(CastFromCards):
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         params, delivery = request.voice.params, request.delivery
-        variant = str(params.get("variant", "m3"))
+        accent, variant = self._accent_and_variant(request)
         if delivery.loudness is Loudness.WHISPER:
             female = any(v.name == variant and v.gender is _F for v in _VARIANTS)
             variant = "whisperf" if female else "whisper"
         speed = number(params, "words_per_minute", _WORDS_PER_MINUTE) * delivery.pace
         settings = {
-            "-v": f"{params.get('voice', 'en')}+{variant}",
+            "-v": f"{accent}+{variant}",
             "-p": round(min(99, max(0, number(params, "pitch", 50)))),
             "-s": round(max(80, speed)),
             "-a": _AMPLITUDE[delivery.loudness],
@@ -163,8 +172,22 @@ class EspeakEngine(CastFromCards):
         return speak_to_file(
             self.info.name,
             text.replace("[[", "[ ["),
-            lambda script, sound: ["espeak-ng", *options, "-f", str(script), "-w", str(sound)],
+            lambda script, sound: Command(
+                ["espeak-ng", *options, "-f", str(script), "-w", str(sound)]
+            ),
         )
+
+    def _accent_and_variant(self, request: SpeechRequest) -> tuple[str, str]:
+        """Return who speaks, checked, since a cast can come from a stranger.
+
+        Any throat can speak any language, so a book in German is read by the same cast with
+        German rules of pronunciation instead of an English accent.
+        """
+        accent, variant = (str(request.voice.params.get(key)) for key in ("voice", "variant"))
+        if accent not in _ACCENTS.values() or variant not in {v.name for v in _VARIANTS}:
+            raise SpeechError(f"eSpeak has no voice {accent}+{variant}. Cast the character again.")
+        language = primary(request.language)
+        return (accent if language == "en" else _CODES.get(language, language)), variant
 
 
 def _card(variant: _Variant, accent: str) -> VoiceCard:

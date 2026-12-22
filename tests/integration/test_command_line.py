@@ -288,7 +288,7 @@ def test_the_doctor_says_what_to_do(make_run) -> None:
     engine = ToneEngine()
     run = make_run(engine, create_recogniser=lambda name: None)
     healthy = ok(run("doctor"))
-    assert "pip install 'recitara[asr]'" in healthy
+    assert "uv sync --extra recommended" in healthy
     engine.available = False
     sick = run("doctor", "--json")
     assert sick.exit_code == 1

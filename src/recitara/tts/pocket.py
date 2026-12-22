@@ -56,5 +56,5 @@ class PocketEngine(CastFromCards, IsolatedEngine):
         )
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
-        voice = str(request.voice.params.get("voice"))
+        voice = self._known_voice(request.voice)
         return self._ask("speak", {"text": text, "voice": voice, "seed": request.seed})

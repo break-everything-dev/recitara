@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from recitara.domain.voice import Gender, Timbre, VoiceCard, VoiceDesign
-from recitara.tts.residual import pitch_of, semitones, target_pitch_hz
+from recitara.tts.residual import ADULT_AGE, pitch_of, semitones, target_pitch_hz
 
 _WRONG_GENDER = 12.0
 _VOICE_BREAKS = 13
@@ -28,7 +28,7 @@ _MISSING_TIMBRE = 0.8
 _OPPOSITE_TIMBRE = 1.2
 _UNASKED_TIMBRE = 1.2
 """For a whisperer or a croaker who was not called for."""
-_POOR_QUALITY = 5.0
+_POOR_QUALITY = 7.0
 _ALREADY_HEARD = 7.0
 _LUCK = 0.25
 """Lets another seed offer another voice when several fit about equally well."""
@@ -97,12 +97,14 @@ def best_match(
 
 def misfit(design: VoiceDesign, card: VoiceCard) -> float:
     """How far a voice is from the design. Zero is perfect; about 10 is another person."""
-    pitch_gap = abs(semitones(target_pitch_hz(design), pitch_of(card)))
+    pitch_gap = abs(semitones(target_pitch_hz(design, card.gender), pitch_of(card)))
+    # A child's pitch has to be reached by shifting, and every semitone of that is heard.
+    pitch_weight = _PITCH_PER_SEMITONE * (2 if design.age.value < ADULT_AGE else 1)
     return (
         _gender_gap(design, card)
         + _AGE_PER_DECADE * min(abs(design.age.value - card.age) / 10, _MOST_DECADES)
         + _accent_gap(design.accent.value, card.accent)
-        + _PITCH_PER_SEMITONE * min(pitch_gap, 12.0)
+        + pitch_weight * min(pitch_gap, 12.0)
         + _timbre_gap(design.timbre.value, card.timbre)
         + _POOR_QUALITY * (1 - card.quality) ** 2
     )

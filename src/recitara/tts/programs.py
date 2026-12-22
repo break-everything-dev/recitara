@@ -1,10 +1,12 @@
 """Runs classic synthesisers, which are small command-line programs."""
 
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from recitara.domain.clip import AudioClip
@@ -13,6 +15,14 @@ from recitara.ports import EngineUnavailableError
 from recitara.tts.clips import SpeechError, decode_audio
 
 _TIMEOUT_S = 120
+
+
+@dataclass(frozen=True, slots=True)
+class Command:
+    """A program with its arguments, and settings it finds in environment variables."""
+
+    arguments: Sequence[str]
+    settings: Mapping[str, str] = field(default_factory=dict)
 
 
 def program_status(program: str, *, package: str, elsewhere: str) -> EngineStatus:
@@ -30,7 +40,7 @@ def program_status(program: str, *, package: str, elsewhere: str) -> EngineStatu
 
 
 def speak_to_file(
-    name: str, text: str, command: Callable[[Path, Path], Sequence[str]], *, suffix: str = ".wav"
+    name: str, text: str, command: Callable[[Path, Path], Command], *, suffix: str = ".wav"
 ) -> AudioClip:
     """Run a program that reads a text file and writes a sound file.
 
@@ -46,12 +56,19 @@ def speak_to_file(
         return decode_audio(sound.read_bytes(), source=name)
 
 
-def run_program(name: str, command: Sequence[str]) -> str:
+def run_program(name: str, command: Command) -> str:
     """Run ``command`` and return what it printed."""
     try:
-        done = subprocess.run(command, capture_output=True, timeout=_TIMEOUT_S, check=False)
+        done = subprocess.run(
+            command.arguments,
+            env={**os.environ, **command.settings},
+            capture_output=True,
+            timeout=_TIMEOUT_S,
+            check=False,
+        )
     except FileNotFoundError as error:
-        raise EngineUnavailableError(f"{name} is not installed: {command[0]} not found.") from error
+        missing = command.arguments[0]
+        raise EngineUnavailableError(f"{name} is not installed: {missing} not found.") from error
     except subprocess.TimeoutExpired as error:
         raise SpeechError(f"{name} did not finish within {_TIMEOUT_S} seconds.") from error
     if done.returncode != 0:

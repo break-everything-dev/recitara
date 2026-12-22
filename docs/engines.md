@@ -16,7 +16,14 @@ lists them, `recitara engines install <id>` sets one up.
 | Nothing else works | `espeak` | Speaks on everything, sounds like it |
 
 `auto` takes the first available of `kokoro`, `piper`, `pocket`, `system`, `flite` and
-`espeak`. It never chooses an engine that costs money or crawls without a graphics card.
+`espeak` that reads the language of the book. It never chooses an engine that costs money or
+crawls without a graphics card.
+
+**Other languages than English:** the free choices are `qwen3` (German, French, Spanish,
+Italian, Portuguese, Russian, Japanese, Korean, Chinese) and `espeak` (34 languages, all of
+them spoken by a robot). The remote engines read most. Everything else reads English only and
+says so instead of reading German with an English accent. Single Greek and Russian words in
+an English book are respelt by sound (`tts/letters.py`).
 
 ## All engines
 
@@ -52,6 +59,9 @@ Things to know before you choose:
   that is told to read. It returns a transcript, and any take that strays from the text is
   rejected. Until that date the old models can be reached through `openai-compatible` with
   the address `https://api.openai.com/v1`.
+- **Compatible servers**: a voice remembers its server and model, because the same name
+  sounds different elsewhere. Another model in the settings applies to voices cast from then
+  on; after another address, characters have to be cast again.
 - **ElevenLabs** gets stage directions in square brackets only if the model acts on them
   (v3 and v4). Older models would read them aloud.
 - **Chatterbox** was retired by its makers in August 2026 and marks everything it says with
@@ -69,14 +79,22 @@ Every engine that comes with ready-made voices describes them on `VoiceCard`s. C
 then accent, age, pitch, timbre and quality, with a penalty for sounding like someone who
 is already in the cast. What the best voice still lacks is written into `VoiceShaping`
 (`tts/residual.py`) and done by signal processing afterwards. This is kept small, because a
-voice that has been moved far sounds processed.
+voice that has been moved far sounds processed: formants move by 1.5 semitones at most and
+roughness ends at 0.2, the limits up to which a listening model saw no loss of quality.
 
 - **Kokoro** voices are vectors, so two can be mixed: `{"blend": {"bm_george": 0.7,
-  "bm_lewis": 0.3}, "speed": 0.95}`. Mixes stay within one accent and one gender. For
+  "bm_lewis": 0.3}, "speed": 0.95}`. Mixes stay within one accent and one gender. It is the
+  only engine whose voices can change gradually over the years; the others, which declare no
+  `voice_blending`, switch from one voice to the next. For
   eight characters of a test cast, a speaker-recognition model rated two lines of one
   character 0.84 alike on average, and lines of different characters 0.68 at most and
   mostly below 0.3. The most alike share a base voice: there are only four British men to
   mix.
+  Left alone, Kokoro sings every sentence to nearly the same tune. Each line therefore takes
+  60 % of its melody, not of its sound, from another good voice of the same gender. Lines of
+  up to 60 characters are spoken between their neighbours and cut out by the times the
+  network gives for each phoneme: of 36 single words, a recogniser understood 31 when they
+  were spoken alone and all 36 in context.
 - **Children** up to 13 are played by women, boys too, as in animation films. Pitch and
   size of the voice are then moved towards published averages for that age.
 - **Old people** get the oldest voice there is, plus some unsteadiness and, unless the
@@ -160,7 +178,11 @@ The base class splits long text, trims silence, keeps callers in line and casts.
 - Declare in `capabilities` only what the engine truly does. The renderer imitates the rest,
   and would otherwise do nothing or do it twice.
 - `params` must be enough to get the same voice again, on another computer too.
-- `status()` is quick, never raises, and `fix` is something the user can do.
+- `status()` is quick, never raises, and `fix` is something the user can do. Commands come
+  from `recitara.extras`, which knows how Recitara was installed.
+- Whatever takes memory is let go in `_release()`. `close()` calls it, possibly from another
+  thread while a line is being spoken; that is how a cancelled job stops an engine.
+- `_known_voice` checks the voice against `voices()`. Casts can come from strangers.
 - `tested=True` is for engines whose speech was heard and understood, not for passing tests.
 - Anything that needs PyTorch derives from `IsolatedEngine` and brings a script in
   `tts/worker/guests/` that defines `download()` and `speak(...)`. It runs in an

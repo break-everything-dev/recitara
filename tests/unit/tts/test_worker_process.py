@@ -1,6 +1,7 @@
 """The worker protocol, exercised with a real process that stands in for an engine."""
 
 import sys
+import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -80,6 +81,16 @@ def test_cancelling_stops_the_process(worker: Worker) -> None:
 
     with pytest.raises(CancelledByUserError):
         worker.call("hang", {}, timeout_s=30, while_waiting=cancel)
+    assert worker.call("add", {"a": 1, "b": 1}, timeout_s=20)["calls"] == 1
+
+
+def test_closing_from_another_thread_ends_a_request_within_moments(worker: Worker) -> None:
+    worker.call("add", {"a": 1, "b": 1}, timeout_s=20)
+    threading.Timer(0.3, worker.close).start()
+    started = time.monotonic()
+    with pytest.raises(CancelledByUserError, match="Toy was stopped"):
+        worker.call("hang", {}, timeout_s=60)
+    assert time.monotonic() - started < 3
     assert worker.call("add", {"a": 1, "b": 1}, timeout_s=20)["calls"] == 1
 
 

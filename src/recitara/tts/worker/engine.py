@@ -10,6 +10,7 @@ import numpy as np
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineStatus
+from recitara.extras import recitara_command
 from recitara.ports import Progress
 from recitara.tts.base import Engine
 from recitara.tts.clips import to_clip
@@ -49,7 +50,7 @@ class IsolatedEngine(Engine):
             available=False,
             reason=f"{self.info.name} is not installed. It needs about "
             f"{self.info.download_mb / 1000:.0f} GB of disk space.",
-            fix=f"recitara engines install {self.info.id}",
+            fix=recitara_command(f"engines install {self.info.id}"),
         )
 
     def install(self, progress: Progress) -> None:
@@ -81,7 +82,7 @@ class IsolatedEngine(Engine):
         self.close()
         self.environment.delete()
 
-    def close(self) -> None:
+    def _release(self) -> None:
         """Stop the process, which frees its memory."""
         self._worker.close()
 

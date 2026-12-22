@@ -88,6 +88,8 @@ class GeminiEngine(CastFromCards):
         recommended_for="A large, well-directed cast for little money.",
     )
 
+    reads_every_script = True
+
     def status(self) -> EngineStatus:
         """Usable once there is a key."""
         where = "https://aistudio.google.com/apikey"
@@ -95,7 +97,7 @@ class GeminiEngine(CastFromCards):
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The prebuilt voices. Accents come from direction, so none is listed."""
-        if language[:2] not in self.info.capabilities.languages:
+        if not self.info.capabilities.speaks(language):
             return ()
         return [
             VoiceCard(id=name, name=name, gender=gender, age=age, timbre=timbre, quality=0.9)
@@ -130,7 +132,7 @@ class GeminiEngine(CastFromCards):
             "model": str(params.get("model", _MODEL)),
             "input": [{"type": "user_input", "content": [content]}],
             "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": str(params.get("voice", "Kore"))}]},
+            "generation_config": {"speech_config": [{"voice": self._known_voice(request.voice)}]},
         }
         answer = send(
             self.info.name, "POST", _URL, headers={"x-goog-api-key": _key()}, json=body
