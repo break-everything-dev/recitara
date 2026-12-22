@@ -40,7 +40,9 @@ Human-Labeled Sound Events*, 2020, [arXiv:2010.00475](https://arxiv.org/abs/2010
 The collection as such is CC BY; each clip has its own licence, and we take only CC0 clips.
 
 Considered and left out: **BigSoundBank** (CC0, but its `robots.txt` closes the audio files
-to every automated client) and **Freesound itself** (downloads need an account).
+to every automated client), **iNaturalist** (many CC0 birds, but closed to automated
+clients as well; a person may pick from it by hand) and **Freesound itself** (downloads
+need an account).
 
 ## Adding a recording
 
@@ -71,6 +73,9 @@ to every automated client) and **Freesound itself** (downloads need an account).
 | `repeats_every_s` | An event that also makes sense as a bed, in which it recurs at about this interval: an owl, but not a door slamming |
 | `on_the_beat` | A bed cut to a whole number of beats, to be looped exactly: a clock |
 | `low_cut_hz` | Removes everything below it. The default of 40 Hz takes out rumble; raise it where traffic can be heard under a bird |
+| `high_cut_hz` | Dulls everything above it: the same children under a blanket, the same cannon miles away |
+| `strokes` | Clocks and bells: how often it strikes in the recording. It then only answers to that hour |
+| `stroke_every_s` | A clean single stroke that may be repeated at this interval, up to twelve times |
 | `notes` | What a colleague should know, such as why it was trimmed |
 
 Good recordings are longer than 12 s if they are beds, free of speech, music and traffic,
@@ -96,10 +101,26 @@ your own files is between you and their authors; the credits will repeat what yo
 `matching.py` reduces description and tags to concepts, so "the clank of chains" and
 "rattling chains" are the same. Each concept has a weight: things that sound by themselves
 count most, then objects and actions, then materials, places and moods; shades such as
-"soft" or "old" only decide between candidates. A sound needs to cover 42 % of the description. Beds may be layered:
-"rain and wind" becomes two sounds if no single one has both. Voices, music and silence are
-known words with no sound behind them, so they count against a match. Voices belong to the
-cast.
+"soft" or "old" only decide between candidates. A sound needs to cover 42 % of the
+description. Beds may be layered: "rain and wind" becomes two sounds if no single one has
+both. A request for something special may be met with something more general, a nightingale
+with birds, but only if there is nothing better.
+
+Voices, music and silence are known words with no sound behind them, so they count against
+a match. Voices belong to the cast. What nobody in particular utters without words is a
+sound like any other: a ghost's groan, somebody snoring next door, children giggling.
+
+**Clocks strike as often as they should.** Listeners count. When a description names the
+hour ("striking midnight", "tolling three", "the half hour"), `strokes.py` works out the
+number and a single stroke is repeated that often, each ringing on under the next: every
+2.3 s for a tower bell, 1.3 s for a house clock. Without a number there are three. Twelve
+strokes of a tower bell take half a minute, so such an asset has `whole` set: it only makes
+sense when heard to its end, and a mixer should not fade it out early.
+
+`tests/unit/soundscape/test_coverage.py` holds the wishes of a real production, all wordings
+that reading by rules can produce, and some 120 staples of old novels, each with what may
+answer. `uv run pytest -s` on it prints what is not met. Add a line when a book asks for
+something new.
 
 An event cut from a bed is a seven-second swell ("a gust of wind"). Moods never become
 events. The seed only decides between equally good sounds and between variations of
@@ -137,10 +158,12 @@ Prepared sounds are kept as FLAC in `sounds_dir()/prepared`. Raise `PREPARATION`
 | `weather` | wind, howling wind, rustling leaves, light and heavy rain, rain on a window, distant and close thunder |
 | `water` | waves, stream, dripping cave |
 | `fire_and_night` | crackling fire, crickets |
-| `places` | room tone, hall tone, murmuring company, ship's timbers |
-| `objects` | clock ticking and striking, church bell, heartbeat, knock, chains, footsteps |
-| `friction` | creaking door, creaking boards |
-| `moods` | eerie, tense, dreamy, melancholy, magical |
+| `places` | room tone, hall tone, draught in old walls, murmuring company, ship's timbers |
+| `objects` | clock ticking and striking, church bell, heartbeat, knock, footsteps |
+| `metal` | rattling chains, a suit of armour falling |
+| `friction` | creaking door, creaking boards, scrubbing, rustling cloth |
+| `horns` | hunting horns far away |
+| `moods` | eerie, tense, dreamy, melancholy, magical, "strange music" |
 
 Three ideas do most of the work:
 
@@ -171,6 +194,13 @@ uneasy: signs of something that cannot be placed.
 *Tense* swaps the space for pressure: a tight low cluster and a thin high edge. *Dreamy*
 uses open fifths in a slow haze, *melancholy* a low minor colour under a tired wind,
 *magical* sparse high glints over a faint glow.
+
+### Music that is not music
+
+The library has no music, but books are full of "strange, ethereal music" and of horns
+behind the hills. Both are answered with a colour rather than a tune: one slow swell of the
+*dreamy* bed, and a call on the natural harmonics that are all a horn without valves can
+play.
 
 ### How the sounds were judged
 

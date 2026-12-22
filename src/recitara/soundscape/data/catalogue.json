@@ -2520,8 +2520,8 @@
     "licence": "CC0-1.0",
     "author": "mattyharm",
     "start_s": 0.2,
-    "end_s": 11.2,
-    "repeats_every_s": 11.5
+    "end_s": 10.4,
+    "repeats_every_s": 11.0
   },
   {
     "id": "splash",
