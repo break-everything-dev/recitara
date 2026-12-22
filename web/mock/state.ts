@@ -171,8 +171,10 @@ export class MockState {
     recording.report = { ...recording.report, clips };
   }
 
-  writeOutput(project: MockProject): void {
-    const included = project.chapters.filter((c) => !c.excluded);
+  writeOutput(project: MockProject, only: number[] = []): void {
+    const included = project.chapters.filter(
+      (c) => !c.excluded && (only.length === 0 || only.includes(c.chapter.index)),
+    );
     project.output = project.settings.output.formats.flatMap((format): OutputFile[] =>
       format === "m4b"
         ? [{ name: `${project.metadata.title}.m4b`, size: 61_400_000, format, chapter: null }]

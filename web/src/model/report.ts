@@ -15,8 +15,9 @@ export function verdictOf(clip: ClipReport): Verdict {
   return SEVERITY[worst] ?? "skipped";
 }
 
+/** Lines the check had doubts about, except those a person has listened to and found fine. */
 export const linesToHear = (report: ChapterReport): ClipReport[] =>
-  report.clips.filter((clip) => ["warn", "fail"].includes(verdictOf(clip)));
+  report.clips.filter((clip) => !clip.accepted && ["warn", "fail"].includes(verdictOf(clip)));
 
 export const wasChecked = (report: ChapterReport): boolean =>
   report.clips.some((clip) => verdictOf(clip) !== "skipped");

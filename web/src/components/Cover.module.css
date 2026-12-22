@@ -53,4 +53,13 @@
     color: var(--cloth-second);
     user-select: none;
   }
+
+  /* As small as a stamp, a cover is known by its cloth and its mark. */
+  @container (max-width: 5rem) {
+    .title,
+    .subtitle,
+    .author {
+      display: none;
+    }
+  }
 }

@@ -68,14 +68,15 @@ export function OutputChoice() {
             label="Resolution"
             hint={
               output.formats.some((f) => LOSSLESS.has(f))
-                ? "24 bit applies to FLAC and WAV."
-                : "24 bit needs FLAC or WAV."
+                ? "24 bit applies to FLAC and WAV. Finished chapters are put together again, nothing is spoken anew."
+                : "24 bit needs FLAC or WAV. Finished chapters are put together again, nothing is spoken anew."
             }
             value={`${output.sample_rate}/${output.bit_depth}`}
             options={[
               ["44100/16", "CD, 44.1 kHz and 16 bit"],
               ["48000/24", "Studio, 48 kHz and 24 bit"],
               ["96000/24", "High resolution, 96 kHz and 24 bit"],
+              ["192000/24", "Highest resolution, 192 kHz and 24 bit"],
             ]}
             onChange={(value) => {
               const [sample_rate = 44100, bit_depth = 16] = value.split("/").map(Number);

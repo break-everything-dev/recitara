@@ -33,7 +33,7 @@ export function FromGutenberg() {
     <section className={styles.way} aria-labelledby="from-gutenberg">
       <h2 id="from-gutenberg">From Project Gutenberg</h2>
       <p className={styles.soft}>
-        More than 70,000 books that are free of copyright in the United States. Laws differ
+        More than 75,000 books that are free of copyright in the United States. Laws differ
         elsewhere.
       </p>
       <TextField

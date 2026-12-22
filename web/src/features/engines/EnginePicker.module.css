@@ -18,6 +18,20 @@
     color: var(--soft);
   }
 
+  .chosen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-3) var(--gap-5);
+    padding: var(--gap-4);
+    background: var(--well);
+  }
+
+  .chosen > div {
+    flex: 1 1 16rem;
+  }
+
   .engine {
     display: grid;
     grid-template-columns: 1.25rem auto minmax(0, 1fr);

@@ -355,6 +355,48 @@ describe("when the server goes away", () => {
   });
 });
 
+describe("what the listener decides", () => {
+  it("settles a remark that is none, and can be taken back", async () => {
+    const { user } = startApp("/books/canterville/listen/1");
+    expect(await screen.findByText(/2 lines need your ear/)).toBeInTheDocument();
+    const [first] = screen.getAllByRole("button", { name: "Sounds fine" });
+    if (first) await user.click(first);
+    expect(await screen.findByText(/1 line needs your ear/)).toBeInTheDocument();
+    expect(await screen.findAllByText(/1 line to hear/)).not.toHaveLength(0);
+    expect(screen.queryByText("“Eleanore” sounded like “Eleanor”.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(/2 lines need your ear/)).toBeInTheDocument();
+  });
+
+  it("can be taken home as one download, with the name of the folder", async () => {
+    const { user } = startApp("/books/canterville/listen/1", "finished");
+    expect(await screen.findByRole("link", { name: "Download everything" })).toHaveAttribute(
+      "href",
+      "/api/projects/canterville/output.zip",
+    );
+    await user.click(screen.getByText("Single files, and where they are"));
+    await user.click(screen.getByRole("button", { name: "Copy the folder’s name" }));
+    expect(await navigator.clipboard.readText()).toMatch(/canterville\/output$/);
+  });
+
+  it("writes only what is recorded, because the server refuses an incomplete book", async () => {
+    const { user, server } = startApp("/books/canterville/listen/1");
+    expect(await screen.findByText(/5 chapters are not recorded yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Write MP3 files" }));
+    expect(
+      await screen.findByRole("heading", { name: "Your audiobook is ready" }),
+    ).toBeInTheDocument();
+    expect(server.state.project("canterville").output.map((file) => file.chapter)).toEqual([0, 1]);
+  });
+
+  it("brings voices from a book in the library", async () => {
+    const { user } = startApp("/books/canterville/cast");
+    await user.click(await screen.findByRole("button", { name: /^Bring voices from another/ }));
+    await user.click(await screen.findByRole("button", { name: /^Middlemarch/ }));
+    expect(await screen.findByText(/voices from the other book will be heard/)).toBeInTheDocument();
+  });
+});
+
 describe("choices made in quick succession", () => {
   it("do not undo each other", async () => {
     const { user, server } = startApp("/books/canterville/make");

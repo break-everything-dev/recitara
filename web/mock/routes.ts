@@ -427,8 +427,11 @@ const production: [Method, string, Handler][] = [
     "/projects/:id/export",
     (call) => {
       const project = projectOf(call);
+      const missing = stagesOf(project).rendered.pending.length;
+      const only = call.query.getAll("chapters").map(Number);
+      if (missing > 0 && only.length === 0) throw new Error("Some chapters are not recorded yet.");
       const steps: Step[] = project.chapters.map(() => ({ stage: "encode" }));
-      steps.push({ stage: "tag", effect: () => call.state.writeOutput(project) });
+      steps.push({ stage: "tag", effect: () => call.state.writeOutput(project, only) });
       return json(call.state.jobs.start("export", project.id, steps), 202);
     },
   ],

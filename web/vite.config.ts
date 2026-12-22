@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+import { licences } from "./tools/licences.ts";
 import { mockBackend } from "./mock/vitePlugin.ts";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -11,7 +12,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BACKEND = process.env.RECITARA_BACKEND ?? "http://127.0.0.1:8765";
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === "mock" ? [mockBackend()] : [])],
+  plugins: [react(), licences(), ...(mode === "mock" ? [mockBackend()] : [])],
   resolve: { alias: { "@mock": here("./mock"), "@": here("./src") } },
   build: {
     outDir: here("../src/recitara/server/static"),

@@ -22,6 +22,14 @@ globalThis.ResizeObserver = NoLayout;
 Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() } });
 Element.prototype.scrollIntoView = () => undefined;
 Range.prototype.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+Object.assign(HTMLDialogElement.prototype, {
+  showModal(this: HTMLDialogElement) {
+    this.open = true;
+  },
+  close(this: HTMLDialogElement) {
+    this.open = false;
+  },
+});
 URL.createObjectURL = () => "blob:sound";
 URL.revokeObjectURL = () => undefined;
 HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {

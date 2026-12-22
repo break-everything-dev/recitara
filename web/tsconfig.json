@@ -19,5 +19,5 @@
     "allowImportingTsExtensions": true,
     "paths": { "@/*": ["./src/*"], "@mock/*": ["./mock/*"] }
   },
-  "include": ["src", "mock", "tests", "vite.config.ts", "eslint.config.js"]
+  "include": ["src", "mock", "tests", "tools", "vite.config.ts", "eslint.config.js"]
 }

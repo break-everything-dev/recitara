@@ -28,8 +28,8 @@ export function About() {
       </Loaded>
       <p className={styles.soft}>
         Set in Besley, Cabin and Literata, all under the SIL Open Font Licence. Symbols by Lucide,
-        ISC licence. Every speech engine names its own licence above, and every recording lists the
-        sounds it uses.
+        ISC licence. <a href="/licences.txt">Read the licences of everything in this app</a>. Every
+        speech engine names its own licence above, and every recording lists the sounds it uses.
       </p>
     </section>
   );

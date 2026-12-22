@@ -100,19 +100,18 @@
     }
   }
 
+  /* A column of its own accord, not a grid: the bar with the button sticks across all of it. */
   @media (max-width: 64rem) {
     .layout {
-      grid-template-columns: minmax(0, 1fr);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
     }
   }
 
   @media (max-width: 40rem) {
     .layout {
       padding: var(--gap-4) 0;
-    }
-
-    .layout > aside {
-      padding: 0 var(--gap-4);
     }
   }
 }

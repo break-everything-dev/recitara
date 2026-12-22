@@ -8,6 +8,11 @@
     overflow-y: auto;
   }
 
+  .news:empty {
+    display: none;
+  }
+
+  .news,
   .action {
     display: grid;
     gap: var(--gap-4);
@@ -81,10 +86,50 @@
     }
   }
 
+  /*
+   * Below the choices the button would be screens away. It becomes a bar at the bottom of
+   * the window; without a box of its own, the panel lets it reach that far.
+   */
   @media (max-width: 64rem) {
     .panel {
-      position: static;
-      max-height: none;
+      display: contents;
+    }
+
+    .action {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--gap-3) var(--gap-4);
+      margin-inline: calc(-1 * var(--gap-5));
+      padding: var(--gap-3) var(--gap-5);
+      border-top: 1px solid var(--hair);
+      background: var(--page);
+    }
+
+    .action .summary {
+      font: 400 var(--text-s) / 1.35 var(--font-ui);
+    }
+
+    .action > button,
+    .listen {
+      min-height: 3rem;
+      padding-inline: 1.25rem;
+      font-size: var(--text-m);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .news,
+    .panel > p,
+    .panel > section {
+      margin-inline: var(--gap-4);
+    }
+
+    .action {
+      margin-inline: 0;
+      padding-inline: var(--gap-4);
     }
   }
 }

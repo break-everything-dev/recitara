@@ -1,0 +1,118 @@
+@layer components {
+  .band {
+    display: grid;
+    gap: var(--gap-3);
+    margin: var(--gap-6) var(--gap-6) 0;
+    padding: var(--gap-4) var(--gap-5);
+    background: color-mix(in oklab, var(--page) 55%, transparent);
+  }
+
+  .band[data-ready] {
+    border-left: 6px solid var(--go);
+    background: var(--page);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-3) var(--gap-6);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-2);
+  }
+
+  .all {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-2);
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border-radius: var(--round);
+    background: var(--ink);
+    color: var(--page);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .all:hover {
+    background: color-mix(in oklab, var(--ink) 85%, var(--page));
+  }
+
+  .all svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .soft {
+    flex: none;
+    color: var(--soft);
+  }
+
+  .stale {
+    color: var(--wait);
+  }
+
+  .single summary {
+    width: fit-content;
+    font-weight: 600;
+  }
+
+  .folder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-2) var(--gap-4);
+    margin: var(--gap-3) 0;
+  }
+
+  .folder code {
+    font: inherit;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .single ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 0 var(--gap-6);
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .single li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--gap-3);
+    padding: var(--gap-2) 0;
+    border-top: 1px solid var(--hair);
+  }
+
+  .single li a {
+    display: flex;
+    gap: var(--gap-2);
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .single li svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.2rem;
+  }
+
+  @media (max-width: 40rem) {
+    .band {
+      margin: 0;
+      padding-inline: var(--gap-4);
+    }
+  }
+}

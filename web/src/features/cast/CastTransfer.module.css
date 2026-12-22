@@ -28,6 +28,41 @@
     height: 1.125em;
   }
 
+  .sources {
+    display: grid;
+    gap: var(--gap-4);
+  }
+
+  .sources ul {
+    max-height: 45dvh;
+    overflow-y: auto;
+  }
+
+  .sources li {
+    border-top: 1px solid var(--hair);
+  }
+
+  .sources li button {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--gap-4);
+    width: 100%;
+    padding: var(--gap-2);
+  }
+
+  .sources li button:hover:enabled {
+    background: var(--well);
+  }
+
+  .sources li button:disabled {
+    opacity: 0.5;
+  }
+
+  .sources li strong {
+    display: block;
+  }
+
   .report {
     display: grid;
     max-height: 60dvh;

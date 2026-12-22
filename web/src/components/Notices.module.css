@@ -11,6 +11,11 @@
     pointer-events: none;
   }
 
+  /* Some pages have controls along the lower edge that a notice must not cover. */
+  :global(body:has([data-bottom-bar])) .stack {
+    bottom: 7rem;
+  }
+
   .notice {
     display: flex;
     align-items: center;
