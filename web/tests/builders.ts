@@ -133,6 +133,7 @@ export const clip = (issues: WordIssue[], problems: string[] = []): ClipReport =
   attempts: 3,
   take_id: "t1",
   accepted: false,
+  rewrites: [],
   audibility: {
     verdict: problems.length > 0 ? "warn" : "pass",
     problems,

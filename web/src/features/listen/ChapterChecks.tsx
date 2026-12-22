@@ -33,6 +33,11 @@ export function ChapterChecks({ report, characters, onPlayFrom }: ChapterChecksP
     <section aria-labelledby="checks" className={styles.checks}>
       <h2 id="checks">Compared with the book</h2>
       <p className={styles.soft}>{summary(report, lines.length)}</p>
+      {report.remarks.map((remark) => (
+        <p key={remark} className={styles.soft}>
+          {remark}
+        </p>
+      ))}
       <ul>
         {lines.map((clip) => (
           <Finding

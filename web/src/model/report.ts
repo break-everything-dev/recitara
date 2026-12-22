@@ -11,6 +11,7 @@ export function verdictOf(clip: ClipReport): Verdict {
   const worst = Math.max(
     SEVERITY.indexOf(clip.audibility.verdict),
     SEVERITY.indexOf(clip.transcript.verdict),
+    clip.rewrites.length > 0 ? SEVERITY.indexOf("warn") : 0,
   );
   return SEVERITY[worst] ?? "skipped";
 }
@@ -34,6 +35,9 @@ export function describeProblem(clip: ClipReport): string {
     ...clip.audibility.problems.map((problem) => `${problem.replace(/\.$/, "")}.`),
     ...(missing.length > 0 ? [`We could not hear ${quoted(missing)}.`] : []),
     ...(extra.length > 0 ? [`We heard ${quoted(extra)}, which is not in the book.`] : []),
+    ...clip.rewrites.map(
+      (r) => `The voice was asked to say “${typeset(r.spoken)}” for “${typeset(r.written)}”.`,
+    ),
     ...swapped.map((i) => `“${typeset(i.expected)}” sounded like “${typeset(i.heard)}”.`),
   ];
   return sentences.join(" ") || "The recording and the page do not quite agree.";

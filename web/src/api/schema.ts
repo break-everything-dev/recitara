@@ -1489,6 +1489,12 @@ export interface components {
             loudness_lufs: number | null;
             /** Peak Dbtp */
             peak_dbtp: number | null;
+            /**
+             * Remarks
+             * @description Sentences for the user about the chapter as a whole
+             * @default []
+             */
+            remarks: string[];
         };
         /**
          * ChapterScript
@@ -1716,6 +1722,12 @@ export interface components {
             take_id: string;
             audibility: components["schemas"]["AudibilityCheck"];
             transcript: components["schemas"]["TranscriptCheck"];
+            /**
+             * Rewrites
+             * @description Real words that were replaced, which no abbreviation or number explains
+             * @default []
+             */
+            rewrites: components["schemas"]["Rewrite"][];
         };
         /**
          * ConfigUpdate
@@ -2440,31 +2452,33 @@ export interface components {
         /**
          * PauseSettings
          * @description Silences in seconds, before being scaled by context.
+         *
+         *     The defaults follow people reading aloud; see ``docs/rendering.md``.
          */
         PauseSettings: {
             /**
              * Sentence
-             * @default 0.35
+             * @default 0.58
              */
             sentence: number;
             /**
              * Paragraph
-             * @default 0.7
+             * @default 1.2
              */
             paragraph: number;
             /**
              * Speaker Change
-             * @default 0.4
+             * @default 0.75
              */
             speaker_change: number;
             /**
              * Scene Break
-             * @default 2
+             * @default 2.4
              */
             scene_break: number;
             /**
              * After Heading
-             * @default 1.4
+             * @default 1.6
              */
             after_heading: number;
             /**
@@ -2499,6 +2513,12 @@ export interface components {
              */
             seed: number;
             /**
+             * Variation
+             * @description How much pitch, speed, loudness and pauses vary from line to line, as they do when people read. 0 leaves every line as the engine says it
+             * @default 1
+             */
+            variation: number;
+            /**
              * @default {
              *       "enabled": true,
              *       "bed_level": 0.05,
@@ -2509,11 +2529,11 @@ export interface components {
             soundscape: components["schemas"]["SoundscapeSettings"];
             /**
              * @default {
-             *       "sentence": 0.35,
-             *       "paragraph": 0.7,
-             *       "speaker_change": 0.4,
-             *       "scene_break": 2,
-             *       "after_heading": 1.4,
+             *       "sentence": 0.58,
+             *       "paragraph": 1.2,
+             *       "speaker_change": 0.75,
+             *       "scene_break": 2.4,
+             *       "after_heading": 1.6,
              *       "chapter_end": 2.5
              *     }
              */
@@ -2768,6 +2788,16 @@ export interface components {
              * @default false
              */
             force: boolean;
+        };
+        /**
+         * Rewrite
+         * @description A word of the page for which the voice was asked to say something else.
+         */
+        Rewrite: {
+            /** Written */
+            written: string;
+            /** Spoken */
+            spoken: string;
         };
         /**
          * Room

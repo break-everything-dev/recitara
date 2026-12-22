@@ -101,6 +101,7 @@ export function record(project: MockProject, index: number): void {
       duration_s: duration,
       attempts: 1,
       accepted: false,
+      rewrites: [],
       take_id: `${segment.id}-${segment.take}`,
       audibility: {
         verdict: "pass",
@@ -126,6 +127,7 @@ export function record(project: MockProject, index: number): void {
       duration_s: time + 2.5,
       loudness_lufs: -19.1,
       peak_dbtp: -3.2,
+      remarks: [],
     },
   });
 }
@@ -237,6 +239,7 @@ export function createProjects(): MockProject[] {
       duration_s: 3300 + index * 95,
       loudness_lufs: -19,
       peak_dbtp: -3,
+      remarks: [],
     };
     holmes.recordings.set(index, { timeline: [], report });
   });

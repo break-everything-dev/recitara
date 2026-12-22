@@ -4438,6 +4438,15 @@
           },
           "transcript": {
             "$ref": "#/components/schemas/TranscriptCheck"
+          },
+          "rewrites": {
+            "items": {
+              "$ref": "#/components/schemas/Rewrite"
+            },
+            "type": "array",
+            "title": "Rewrites",
+            "description": "Real words that were replaced, which no abbreviation or number explains",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4453,7 +4462,8 @@
           "attempts",
           "take_id",
           "audibility",
-          "transcript"
+          "transcript",
+          "rewrites"
         ],
         "title": "ClipReport",
         "description": "Everything known about one synthesised utterance."
@@ -6224,6 +6234,26 @@
         "type": "object",
         "title": "RenderRequest",
         "description": "What to record. Chapters that are up to date are skipped unless forced."
+      },
+      "Rewrite": {
+        "properties": {
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "spoken": {
+            "type": "string",
+            "title": "Spoken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "written",
+          "spoken"
+        ],
+        "title": "Rewrite",
+        "description": "A word of the page for which the voice was asked to say something else."
       },
       "Room": {
         "type": "string",

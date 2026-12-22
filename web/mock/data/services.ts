@@ -229,6 +229,7 @@ export const settings: ProductionSettings = {
   engine: "auto",
   language: "en",
   seed: 7,
+  variation: 1,
   soundscape: { enabled: true, bed_level: 0.05, cue_level: 0.5, room_acoustics: true },
   pauses: {
     sentence: 0.35,
