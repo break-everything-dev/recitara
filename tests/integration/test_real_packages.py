@@ -5,6 +5,7 @@ asked to say, and all sounds are synthetic. That is where words would get lost b
 packages that are each fine on their own.
 """
 
+import re
 import shutil
 from collections.abc import Iterator
 from dataclasses import replace
@@ -177,3 +178,19 @@ def test_a_story_told_in_the_first_person_finishes_casting(studio: Studio, tmp_p
     assert studio.listening.preview(book, 0, line).duration_s > 0
     assert studio.listening.audition(book, NARRATOR_ID).clip.duration_s > 0
     assert file.stat().st_mtime_ns == before
+
+
+@pytest.mark.parametrize(
+    ("line", "must_be_said"),
+    [
+        ("Do not exclude me from P. I shall never be quite happy.", "I shall never be"),
+        ("He was a decent chap. I liked him very much indeed.", "chap I liked"),
+    ],
+)
+def test_not_one_word_is_changed_unnoticed(
+    studio: Studio, talker: Talker, tmp_path: Path, line: str, must_be_said: str
+) -> None:
+    book = make(studio, tmp_path, "chap.txt", f"CHAPTER I\n\n{line}\n")
+    outcome = studio.production.render(book)
+    spoken = " ".join(re.findall(r"[\w']+", " ".join(talker.said)))
+    assert must_be_said in spoken or outcome.checks.failed or outcome.checks.warnings
