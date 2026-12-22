@@ -11,8 +11,8 @@ from recitara.validation.transcript import check_transcript
 SENTENCE = "The old housekeeper tottered off to her own room, wringing her hands in despair."
 
 
-def verdict(expected: str, heard: str, unheard_s: float = 0.0) -> Verdict:
-    return check_transcript(expected, heard, min_match=0.9, unheard_s=unheard_s).verdict
+def verdict(expected: str, heard: str) -> Verdict:
+    return check_transcript(expected, heard, min_match=0.9).verdict
 
 
 @pytest.mark.parametrize(
@@ -73,19 +73,13 @@ def test_faults_fail(heard: str) -> None:
     assert verdict(SENTENCE, heard) is Verdict.FAIL
 
 
-def test_unrecognisable_sounds_after_the_last_word_fail() -> None:
-    check = check_transcript(SENTENCE, SENTENCE, min_match=0.9, unheard_s=2.4)
-    assert check.verdict is Verdict.FAIL
-    assert check.issues[-1].heard == "(babble)"
-
-
 @pytest.mark.parametrize(
     ("page", "heard", "expected"),
     [
         ("“Oh!”", "Oh.", Verdict.PASS),
         ("“Oh!”", "Ugh.", Verdict.WARN),
         ("“Oh!”", "", Verdict.WARN),
-        ("“I will.”", "I willed", Verdict.WARN),
+        ("“I will.”", "I wish.", Verdict.WARN),
         ("“Papa!”", "Papar!", Verdict.PASS),
         ("“Sir!”", "Sir, sir, sir.", Verdict.FAIL),
         ("“Never!”", "I should say that this is never enough", Verdict.FAIL),

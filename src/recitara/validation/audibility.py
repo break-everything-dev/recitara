@@ -10,13 +10,11 @@ import numpy.typing as npt
 from recitara.domain.clip import AudioClip, Samples
 from recitara.domain.report import AudibilityCheck, Verdict
 
-_FRAME_S = 0.02
+FRAME_S = 0.02
 _FLOOR_DB = -120.0
 _SILENCE_DB = -60.0
 _BELOW_LOUDEST_DB = 40.0
 """A frame this far below the loudest one is a pause, whatever its absolute level."""
-
-_VOICE_BELOW_LOUDEST_DB = 30.0
 
 _LETTERS_PER_S = 14.0
 """How fast an unhurried reader gets through a text. Letters are steadier than words."""
@@ -52,13 +50,13 @@ def check_audibility(clip: AudioClip, text: str, *, quiet: bool = False) -> Audi
 
     ``text`` only serves to judge the speed. ``quiet`` accepts a whisper.
     """
-    if clip.duration_s < _FRAME_S:
+    if clip.duration_s < FRAME_S:
         return _silent("The recording is empty.")
     if not np.isfinite(clip.samples).all():
         return _silent("The recording is damaged: it contains invalid samples.")
     samples = clip.samples if clip.samples.ndim == 1 else clip.samples.mean(axis=1)
     offset = abs(float(samples.mean()))
-    levels = _levels(samples - samples.mean(), clip.sample_rate)
+    levels = frame_levels(samples - samples.mean(), clip.sample_rate)
     active = levels > max(_SILENCE_DB, float(levels.max()) - _BELOW_LOUDEST_DB)
     if not active.any():
         return _silent("Nothing can be heard: the recording is silent.")
@@ -66,7 +64,7 @@ def check_audibility(clip: AudioClip, text: str, *, quiet: bool = False) -> Audi
     loudness = _mean_level(levels[active])
     voiced = np.flatnonzero(active)
     gap = _longest_gap(voiced)
-    speech_s = float(voiced[-1] - voiced[0] + 1) * _FRAME_S
+    speech_s = float(voiced[-1] - voiced[0] + 1) * FRAME_S
     clipped = _clipped_share(samples)
     faint = _FAINT_WHISPER_DB if quiet else _FAINT_DB
     findings = [
@@ -91,17 +89,6 @@ def check_audibility(clip: AudioClip, text: str, *, quiet: bool = False) -> Audi
     )
 
 
-def voice_after(clip: AudioClip, moment_s: float) -> float:
-    """Return for how many seconds something loud can be heard after ``moment_s``."""
-    samples = clip.samples if clip.samples.ndim == 1 else clip.samples.mean(axis=1)
-    if clip.duration_s < _FRAME_S or not np.isfinite(samples).all():
-        return 0.0
-    levels = _levels(samples - samples.mean(), clip.sample_rate)
-    # Stricter than for silence: the echo of the last word is not a voice.
-    loud = levels > max(_SILENCE_DB, float(levels.max()) - _VOICE_BELOW_LOUDEST_DB)
-    return float(loud[int(moment_s / _FRAME_S) :].sum()) * _FRAME_S
-
-
 def _pace(text: str, speech_s: float) -> list[tuple[Verdict, str]]:
     letters = len(re.findall(r"\w", text))
     if not letters:
@@ -114,9 +101,9 @@ def _pace(text: str, speech_s: float) -> list[tuple[Verdict, str]]:
     ]
 
 
-def _levels(samples: Samples, sample_rate: int) -> npt.NDArray[np.float64]:
-    """Return the level of each 20 ms frame in dB relative to full scale."""
-    frame = max(1, int(_FRAME_S * sample_rate))
+def frame_levels(samples: Samples, sample_rate: int) -> npt.NDArray[np.float64]:
+    """Return the level of each ``FRAME_S`` of mono sound in dB relative to full scale."""
+    frame = max(1, int(FRAME_S * sample_rate))
     count = len(samples) // frame
     power = np.square(samples[: count * frame].reshape(count, frame), dtype=np.float64).mean(axis=1)
     levels: npt.NDArray[np.float64] = 10 * np.log10(np.maximum(power, 10 ** (_FLOOR_DB / 10)))
@@ -133,7 +120,7 @@ def _db(amplitude: float) -> float:
 
 def _longest_gap(voiced: npt.NDArray[np.int64]) -> float:
     """Return the longest pause between two sounds, in seconds. Silence at the ends is fine."""
-    return float(np.diff(voiced).max() - 1) * _FRAME_S if len(voiced) > 1 else 0.0
+    return float(np.diff(voiced).max() - 1) * FRAME_S if len(voiced) > 1 else 0.0
 
 
 def _clipped_share(samples: Samples) -> float:

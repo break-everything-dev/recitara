@@ -17,12 +17,9 @@ from recitara.validation.phonetics import similarity
 _SHORT = 3
 """Up to this many words a recogniser has too little to go on to be trusted alone."""
 
-_BABBLE_S = 0.9
-"""Voice after the last recognised word: more than a drawn-out ending, so it is babble."""
-
 _ANOTHER_WORD = 0.35
 """Less alike than this is not a mishearing. The worst honest slips we measured, such as
-'Gardenias' for 'thadine', still scored above 0.4; words swapped on purpose below 0.3."""
+'thadine' for 'Gardenias', still scored above 0.4; words swapped on purpose below 0.3."""
 
 _UNSTRESSED_WORDS = (
     "a an the and or but of to in on at by for from with as if is are was were be been am it its "
@@ -58,17 +55,9 @@ class _Stretch:
 
 
 def check_transcript(
-    expected: str,
-    heard: str,
-    *,
-    min_match: float,
-    unheard_s: float = 0.0,
-    language: str = "en",
+    expected: str, heard: str, *, min_match: float, language: str = "en"
 ) -> TranscriptCheck:
-    """Compare the text of a line with what a recogniser heard.
-
-    ``unheard_s`` is how long the voice went on after the last word that was recognised.
-    """
+    """Compare the text of a line with what a recogniser heard."""
     page = to_words(expected, language=language)
     said = to_words(heard, language=language)
     if not page:
@@ -76,19 +65,15 @@ def check_transcript(
     steps = align(page, said)
     accounted = sum(len(s.expected) for s in steps if s.fit in (Fit.SAME, Fit.ALIKE))
     match = accounted / len(page)
-    issues = list(_issues(steps))
-    if said and unheard_s > _BABBLE_S:
-        verdict = Verdict.FAIL
-        issues.append(WordIssue(kind=WordIssueKind.EXTRA, heard="(babble)", word_index=len(page)))
-    elif len(page) <= _SHORT:
-        verdict = _judge_short(page, said, match)
-    else:
-        verdict = _judge(steps, page, match, min_match)
     return TranscriptCheck(
-        verdict=verdict,
+        verdict=(
+            _judge_short(page, said, match)
+            if len(page) <= _SHORT
+            else _judge(steps, page, match, min_match)
+        ),
         match=round(match, 3),
         heard=heard,
-        issues=tuple(issues),
+        issues=tuple(_issues(steps)),
     )
 
 

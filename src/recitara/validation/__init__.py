@@ -5,12 +5,15 @@ from recitara.domain.report import (
     ClipReport,
     TranscriptCheck,
     Verdict,
+    WordIssue,
+    WordIssueKind,
 )
 from recitara.domain.settings import ValidationSettings
 from recitara.ports import Recogniser
-from recitara.speechtext import to_spoken
-from recitara.validation.audibility import check_audibility, voice_after
+from recitara.speechtext import to_spoken, to_words
+from recitara.validation.audibility import check_audibility
 from recitara.validation.recogniser import RecogniserError, create_recogniser
+from recitara.validation.timing import listen
 from recitara.validation.transcript import check_transcript
 
 __all__ = ["RecogniserError", "check_clip", "create_recogniser"]
@@ -56,11 +59,24 @@ def check_clip(
 def _check_words(
     clip: AudioClip, spoken: str, recogniser: Recogniser, min_match: float, language: str
 ) -> TranscriptCheck:
-    words = recogniser.transcribe(clip, language=language)
-    return check_transcript(
-        spoken,
-        " ".join(word.text for word in words),
-        min_match=min_match,
-        unheard_s=voice_after(clip, words[-1].end_s) if words else 0.0,
-        language=language,
+    heard = listen(clip, recogniser.transcribe(clip, language=language))
+    check = check_transcript(spoken, heard.text, min_match=min_match, language=language)
+    surplus = _words_after_the_end(check, len(to_words(spoken, language=language)))
+    if surplus and heard.is_impossibly_fast(surplus):
+        heard = heard.without_last(surplus)
+        check = check_transcript(spoken, heard.text, min_match=min_match, language=language)
+    index = heard.hidden_speech()
+    if index is None:
+        return check
+    # The transcript may look perfect, but there is more in the recording than it says.
+    hidden = WordIssue(
+        kind=WordIssueKind.EXTRA,
+        heard=f"(more than ‘{heard.words[index].text}’)",
+        word_index=index,
     )
+    return check.model_copy(update={"verdict": Verdict.FAIL, "issues": (*check.issues, hidden)})
+
+
+def _words_after_the_end(check: TranscriptCheck, end: int) -> int:
+    """Return how many words were heard after the last one on the page."""
+    return sum(i.kind is WordIssueKind.EXTRA and i.word_index == end for i in check.issues)

@@ -18,6 +18,7 @@ _SOUNDS = tuple(
         (r"^ps", "s"),
         (r"^who", "hu"),
         (r"eau", "o"),
+        (r"ew", "u"),
         (r"ough", "o"),
         (r"igh", "i"),
         (r"gh(?=t|$|n)", ""),
@@ -53,10 +54,21 @@ _CONFUSED = {
     for cost, pairs in (
         (0.15, ("pb", "td", "kg", "fv", "sz", "CJ", "SC", "gJ")),
         (0.35, ("SJ", "Ss", "Sz", "Tt", "Td", "Tf", "Tv", "Ts", "mn", "kC", "tC", "dJ", "zJ")),
+        # The three voiceless stops, and the three voiced, differ by a few milliseconds.
+        (0.5, ("pk", "pt", "tk", "bd", "bg", "dg")),
         (0.6, ("lr", "wv", "wr", "wl", "sk", "bv", "pf", "ln")),
     )
     for pair in pairs
 }
+
+
+_LETTER_NAMES = {"b": "bee", "c": "see", "e": "ee", "g": "gee", "k": "kay", "l": "ell"} | {
+    "m": "em", "n": "en", "p": "pee", "q": "cue", "r": "are", "s": "ess", "t": "tee",
+    "u": "yu", "x": "ex", "y": "why"
+}  # fmt: skip
+_ENDINGS = ("s", "es", "d", "ed")
+_INFLECTED = 0.8
+"""'Eye' for 'eyes' is the commonest slip of all, so it counts as the same word."""
 
 
 @lru_cache(maxsize=8192)
@@ -72,7 +84,10 @@ def similarity(one: str, other: str) -> float:
     """Return how alike two lower-case words sound, from 0 to 1."""
     if one == other:
         return 1.0
-    a, b = sounds(one), sounds(other)
+    short, long = sorted((one, other), key=len)
+    if len(short) > 2 and long.startswith(short) and long[len(short) :] in _ENDINGS:
+        return _INFLECTED
+    a, b = (sounds(_LETTER_NAMES.get(word, word)) for word in (one, other))
     longest = max(_length(a), _length(b))
     return max(0.0, 1.0 - _distance(a, b) / longest) if longest else 0.0
 

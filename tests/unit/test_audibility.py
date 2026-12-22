@@ -7,7 +7,7 @@ import pytest
 
 from recitara.domain.clip import AudioClip, Samples
 from recitara.domain.report import AudibilityCheck, Verdict
-from recitara.validation.audibility import check_audibility, voice_after
+from recitara.validation.audibility import check_audibility
 
 RATE = 16_000
 TEXT = "We have not cared to live in the place ourselves, said Lord Canterville."
@@ -84,9 +84,3 @@ def test_a_slow_old_and_a_hasty_young_reader_both_pass() -> None:
 def test_stereo_is_judged_like_mono() -> None:
     mono = speech()
     assert check(np.stack([mono, mono], axis=1)) == check(mono)
-
-
-def test_measures_the_voice_after_a_moment() -> None:
-    clip = AudioClip(np.concatenate([speech(3), np.zeros(RATE, dtype=np.float32)]), RATE)
-    assert voice_after(clip, 3.0) == 0
-    assert 0.4 < voice_after(clip, 2.0) < 1.01
