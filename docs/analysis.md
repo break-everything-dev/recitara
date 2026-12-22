@@ -8,7 +8,7 @@ around it). `analyse_book` in `recitara/analysis/__init__.py` is the only entry 
 Book ─► segmentation ─► pieces ──┬─► with a model:  people ► merging ► voices ► lines, scenes
         (code only)              └─► without:       rules/
                                           │
-                        existing cast ► combine ► verify_coverage ► Analysis
+           existing cast ► recognise ► combine ► verify_coverage ► Analysis
 ```
 
 The one rule behind everything is [decision 1](decisions/0001-labels-not-text.md): code cuts
@@ -43,7 +43,7 @@ changes halfway.
 | Pass | File | Prompt | Asked | Gets | Answers |
 |---|---|---|---|---|---|
 | 1a | `people.py` | `people.md` | once per ~24,000 tokens of text | numbered paragraphs of the whole book | everyone in them, with quotations |
-| 1b | `merging.py` | `merge.md` | once, if the book took several parts | the list of people | who is the same person, who says "I" |
+| 1b | `merging.py` | `merge.md` | once, if the book took several parts; once more when a cast from another book is first used | the list of people | who is the same person, who says "I" |
 | 1c | `voices.py` | `voices.md` | once per ~20 people | numbered observations | voice, summary, stages of life |
 | 2 | `lines.py`, `deciding.py` | `lines.md` | once per ~6,000 tokens | numbered pieces and the cast | speaker and delivery per piece |
 | 3 | `scenes.py` | `scenes.md` | once per chapter | numbered paragraphs | scenes, backgrounds, cues |
@@ -68,9 +68,29 @@ answer by `share_context`.
 - *Text is data*: it stands between tags, and every prompt says that nothing inside is an
   instruction.
 
-**Answers are remembered** in `cache_dir`, keyed by model, prompt version and the complete
-question. An interrupted run resumes, and a second run costs nothing. Change a prompt's
-`version` when you change its meaning.
+**Reading again is free.** Answers are kept in `cache_dir`, keyed by model, prompt version
+and the complete question. That only helps if the same question is asked again, so questions
+depend on the book alone:
+
+- The book is read as if no cast existed. Only afterwards does `recognising.py` find out who
+  of the stored cast each person is, by id and name, and put the known ids into the scripts.
+  Renaming somebody or changing a voice therefore changes no question.
+- The lines of a chapter mention the newcomers of that chapter, not of earlier ones, so one
+  chapter alone asks what the whole book asked.
+- `tests/unit/analysis/test_reading_again.py` holds this with all sixteen answers of a real
+  production.
+
+Change a prompt's `version` when you change its meaning; every answer to it is then asked
+for again. The descriptions in `answers.py` are not part of the key. A few clarifications
+stand there for that reason (scenes begin with a whole paragraph, `quoted` belongs to the
+narrator, groans may be cues, `room` is for characters); move them into the prompts when
+their versions are next raised.
+
+**Who joins the cast.** People from the text join only if they have a line in the chapters
+read, or tell the story. `line_count` counts the chapters that were read; the project counts
+again over every chapter that will be heard. Somebody already in the cast stays with
+`line_count` 0, which means: needs no voice. What the user decided is kept by `existing.py`:
+values with the basis `user`, stages of life if `phases_edited`, and locked voices.
 
 ### What it costs
 
@@ -91,16 +111,25 @@ Claude Opus 5.6. The upper ends allow for the model's own thinking.
 
 ## Reading by rule: `rules/`
 
-`analyse_book(book, None)` needs no model, no network and less than a second for a novel. It
-also fills the gaps in the other mode.
+`analyse_book(book, None)` needs no model, no network and a few seconds for a novel. It also
+fills the gaps in the other mode.
 
 - Speakers (`speakers.py`, `situation.py`) come from tags, then from who else spoke in the
   paragraph, who acts in it, who was addressed, and turn-taking. "He" is resolved by gender,
   "his wife" by surname.
 - People (`people.py`) are joined by name and by introductions such as "Mrs. Umney, the
-  housekeeper,". Ages come from "a girl of fifteen" or from "old", "young", "little".
-- Delivery comes from the verb and its adverbs (`lexicon.py`), sounds from a list of words
-  (`sound_words.py`) that skips the denied, compared, imagined and remembered.
+  housekeeper,". A description without a name ("a porter") enters somebody new only beside a
+  speech verb, or if its noun is a person anywhere.
+- Ages (`ages.py`) come from "a girl of fifteen" or "He was eighty-one", and only then from
+  "old", "young", "little". "When Jane was sixteen" is a memory and does not count.
+- Delivery comes from the verb and its adverbs (`lexicon.py`), even if the tag does not say
+  who speaks ("she panted").
+- Scenes (`sounds.py`, `whereabouts.py`) follow place, weather and darkness from paragraph to
+  paragraph and across chapters. `places.py` says which words speak for a place and what is
+  heard there. One word in passing is not enough: the clues must add up.
+- Cues come from `sound_words.py`. If the text mentions what already runs in the background,
+  the cue has the same words, and the mixer lets the background swell. Everything denied,
+  compared, imagined or remembered is skipped.
 
 Share of spoken pieces with the right speaker, against labels made by hand. A person who
 appears under two entries counts as wrong.

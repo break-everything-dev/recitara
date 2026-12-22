@@ -3,6 +3,9 @@
 Two rules shape them. Values outside a vocabulary fall back to a harmless one, because one
 odd word must not cost a whole answer. And the last field of every list item is short:
 constrained decoding tends to end a list after an item that ends in free text.
+
+The descriptions reach the model with the form but are not part of the key under which an
+answer is stored: rewording one here keeps every stored answer, rewording a prompt does not.
 """
 
 from enum import StrEnum
@@ -255,7 +258,10 @@ class LineNote(BaseModel):
     """Labels for one numbered piece."""
 
     number: Whole
-    speaker: Text = Field(default="", description="Id from the cast, or a new speaker's name")
+    speaker: Text = Field(
+        default="",
+        description="Id from the cast, or a new speaker's name; narrator if kind is quoted",
+    )
     kind: Annotated[LineKind, _or(LineKind.SPEECH)] = LineKind.SPEECH
     said_how: Text = Field(default="", description="Exact words that tell how it is said")
     note: Text = Field(default="", description="Direction in a few words, or empty")
@@ -289,18 +295,27 @@ class BackgroundNote(BaseModel):
 class SceneNote(BaseModel):
     """A run of paragraphs in one place."""
 
-    first_paragraph: Whole
+    first_paragraph: Whole = Field(
+        description="A scene begins with a whole paragraph. If the place changes in the middle "
+        "of one, choose the nearer border"
+    )
     last_paragraph: Whole
     setting: Text = ""
     mood: Text = ""
     background: list[BackgroundNote] = []
-    room: Annotated[Room, _or(Room.NONE)] = Room.NONE
+    room: Annotated[Room, _or(Room.NONE)] = Field(
+        default=Room.NONE,
+        description="Where the characters' voices sound; the narrator always stays close",
+    )
 
 
 class CueNote(BaseModel):
     """A sound that happens at one moment."""
 
-    sound: Text
+    sound: Text = Field(
+        description="Also a groan, laughter or snoring that is told and not spoken as a line; "
+        "never words"
+    )
     quote: Text = Field(description="Exact words that mention it, at most 8")
     reason: Text = ""
     paragraph: Whole
