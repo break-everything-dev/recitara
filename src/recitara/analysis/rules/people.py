@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from recitara.analysis.names import (
     clearly_different,
     gender_of_name,
+    introduces_somebody,
     is_generic,
     is_plural,
     most_complete,
@@ -27,7 +28,10 @@ _TITLED = re.compile(
     rf"Uncle|Aunt|Father|Mother|Inspector)\s+(?:[A-Z]\.\s+)*{_NAME_WORD}"
     rf"(?:\s+(?:[A-Z]\.\s+|de\s+|von\s+)?{_NAME_WORD})?"
 )
-_APPOSITION = re.compile(r",\s+(?P<what>the\s+(?:[\w-]+\s+){0,3}?[\w-]+),")
+_APPOSITION = re.compile(
+    r",\s+(?P<what>the\s+(?:[\w-]+\s+){0,3}?[\w-]+),(?!\s+(?:and|or|the|an?)\b)"
+)
+"""Not in a list: "the King, the Queen, and Alice" are three people."""
 _PRONOUN = re.compile(r"\b(?:(he|his|him|himself)|(she|her|hers|herself))\b", re.IGNORECASE)
 _VOTING_REACH = 90
 """Characters after a name in which a pronoun is taken to mean that person."""
@@ -36,6 +40,7 @@ _VOTING_REACH = 90
 def find_people(book: Book, pieces: Mapping[int, Sequence[Piece]]) -> Directory:
     """Collect everybody who is said to speak, and everybody with a title."""
     names: Counter[str] = Counter()
+    doubtful: list[str] = []
     for chapter in book.chapters:
         for piece in pieces[chapter.index]:
             if piece.kind is not SegmentKind.NARRATION:
@@ -43,8 +48,17 @@ def find_people(book: Book, pieces: Mapping[int, Sequence[Piece]]) -> Directory:
             text = chapter.text[piece.start : piece.end]
             names.update(_tidy(match.group()) for match in _TITLED.finditer(text))
             for tag in (tag_after(text), tag_before(text)):
-                if tag and tag.subject.lower() not in PRONOUNS:
-                    names[_tidy(tag.subject)] += 1
+                if not tag or tag.subject.lower() in PRONOUNS:
+                    continue
+                name = _tidy(tag.subject)
+                is_proper = parse_name(name).is_proper
+                if is_proper or introduces_somebody(name, speaks=tag.is_direct):
+                    names[name] += 1
+                else:
+                    doubtful.append(name)
+    # "The kettle sighed, and said": a person only if it is said to speak elsewhere.
+    speaking = {parse_name(name).noun for name in names}
+    names.update(name for name in doubtful if parse_name(name).noun in speaking)
     text = "\n".join(chapter.text for chapter in book.chapters)
     names = Counter({name: count for name, count in names.items() if _is_a_name(name, text)})
     names = _without_epithets(names)
@@ -123,8 +137,12 @@ def _join_descriptions(groups: list[list[str]], text: str) -> list[list[str]]:
     for number, group in enumerate(groups):
         described = parse_name(group[0])
         owner = owners.get(described.noun, set()) - {number}
-        if not described.is_proper and len(owner) == 1:
-            joined[owner.pop()] += group
+        if described.is_proper or len(owner) != 1:
+            continue
+        target = joined[owner.pop()]
+        genders = {gender_of_name(name) for name in (*target, *group)} - {None}
+        if target and len(genders) < 2:
+            target += group
             joined[number] = []
     return [group for group in joined if group]
 

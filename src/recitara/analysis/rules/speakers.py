@@ -2,10 +2,15 @@
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby
 
-from recitara.analysis.names import gender_of_name, is_generic, parse_name
+from recitara.analysis.names import (
+    gender_of_name,
+    introduces_somebody,
+    is_generic,
+    parse_name,
+)
 from recitara.analysis.rules.directory import Directory
 from recitara.analysis.rules.situation import GENDER_OF, LARGEST_GAP, Situation, Turn
 from recitara.analysis.segmentation import Piece
@@ -80,6 +85,8 @@ class _ChapterReading:
         self._pieces = pieces
         self._now = Situation(directory, chapter, pieces)
         self._guesses: list[Guess | None] = [None] * len(pieces)
+        self._nameless: dict[int, tuple[Tag, int]] = {}
+        """Tags that do not say who speaks, but how: "she panted" with no woman in sight."""
 
     def run(self) -> list[Guess | None]:
         waiting: list[list[int]] = []
@@ -101,6 +108,10 @@ class _ChapterReading:
             self._now.turns.append(Turn(paragraph, last.speaker, speech))
         for spoken in reversed(waiting):
             self._look_ahead(spoken)
+        for n, (tag, offset) in self._nameless.items():
+            guess = self._guesses[n]
+            if guess is not None and guess.tag is None:
+                self._guesses[n] = replace(guess, tag=tag, tag_offset=offset)
         return self._guesses
 
     def _text(self, number: int) -> str:
@@ -133,6 +144,8 @@ class _ChapterReading:
             tag = tag_after(self._text(n + 1))
             if tag and tag.subject:
                 return self._from_tag(tag, after.start, n, previous)
+            if tag and self._text(n + 1)[tag.start :].startswith(tag.verb):
+                self._nameless[n] = (tag, after.start)  # “Who is there?” whispered a low voice.
         before = self._pieces[n - 1] if n else None
         if before is None or before.kind is not SegmentKind.NARRATION:
             return None
@@ -155,8 +168,9 @@ class _ChapterReading:
             speaker = self._directory.get(previous.speaker)
             if speaker is not None and speaker.gender in (wanted, None):
                 return Guess(speaker.id, 0.9, previous.basis, tag=tag, tag_offset=offset)
-        person, is_named = self._resolve(tag.subject, offset + tag.start, n)
+        person, is_named = self._resolve(tag.subject, offset + tag.start, n, speaks=tag.is_direct)
         if person is None:
+            self._nameless[n] = (tag, offset)
             return None
         certain = is_named and tag.is_direct
         confidence = (0.97 if certain else 0.9) if is_named else 0.8
@@ -173,7 +187,9 @@ class _ChapterReading:
                     return Guess(person, 0.65 if is_named else 0.5)
         return None
 
-    def _resolve(self, subject: str, offset: int, n: int) -> tuple[str | None, bool]:
+    def _resolve(
+        self, subject: str, offset: int, n: int, *, speaks: bool = False
+    ) -> tuple[str | None, bool]:
         """The id behind a subject, and whether the text names it rather than hinting."""
         if not subject:
             return None, False
@@ -194,7 +210,16 @@ class _ChapterReading:
             pronoun = "she" if gender is Gender.FEMALE else "he"
             if person := self._now.behind_pronoun(pronoun, offset, paragraph, speech):
                 return person.id, False
-        if self._may_add and not parse_name(subject).is_proper:
+        if parse_name(subject).noun == "child" and subject.lower().startswith("the "):
+            # "The poor child" is somebody the reader knows, if only one can be meant.
+            either = [
+                person
+                for pronoun in GENDER_OF
+                if (person := self._now.behind_pronoun(pronoun, offset, paragraph, speech))
+            ]
+            if len({person.id for person in either}) == 1:
+                return either[0].id, False
+        if self._may_add and introduces_somebody(subject, speaks=speaks):
             return self._directory.add(subject).id, True
         return None, False
 

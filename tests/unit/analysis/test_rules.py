@@ -133,6 +133,44 @@ def test_a_line_nobody_can_place_is_marked_as_such() -> None:
     assert line.speaker_confidence == 0
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "A new idea came into her head, and gave her courage to add, “It is late.”",
+        "In a moment the noise died away, and nothing was heard to answer, “It is late.”",
+        "“It is late,” said a sleepy voice behind her.",
+        "“It is late!” And the constant heavy sobbing went on.",
+        "“It is late,” said the one who had spoken first.",
+    ],
+)
+def test_things_are_not_entered_as_people(text: str) -> None:
+    assert [c.name for c in read(text).cast.characters] == ["Narrator"]
+
+
+def test_a_description_beside_the_verb_ends_before_the_verb() -> None:
+    assert tag_before("The jury all wrote down, and one of them said,") is not None
+    names = {c.name for c in read("The jury all wrote, “It is late.”").cast.characters}
+    assert names <= {"Narrator", "The jury"}
+
+
+def test_a_porter_may_speak_without_a_name() -> None:
+    assert speakers("“It is late,” said a porter.") == ["a-porter"]
+    assert speakers("A woman came up to them, and said, “It is late.”") == ["a-woman"]
+
+
+def test_people_in_a_list_are_not_one_person() -> None:
+    text = (
+        "They bowed to the King, the Queen, and Alice. “Rise!” said the King.\n\n"
+        "“Off with their heads!” said the Queen."
+    )
+    assert speakers(text) == ["the-king", "the-queen"]
+
+
+def test_an_epithet_in_front_of_a_name_makes_no_second_person() -> None:
+    text = "“Yes,” said Dorothy.\n\nThe astonished Dorothy looked round. “No!”"
+    assert set(speakers(text)) == {"dorothy"}
+
+
 def test_gender_comes_from_pronouns_where_names_are_silent() -> None:
     text = "Ariel laughed, and tossed her head. “Never!” said Ariel, folding her arms."
     ariel = read(text).cast.get("ariel")
@@ -145,6 +183,15 @@ def test_gender_comes_from_pronouns_where_names_are_silent() -> None:
     [
         ("Tom was a boy of twelve. “Yes,” said Tom.", 12, Basis.DOCUMENTED),
         ("Tom, who was sixty-three years old, sat. “Yes,” said Tom.", 63, Basis.DOCUMENTED),
+        ("Tom was eighty-one. “Yes,” said Tom.", 81, Basis.DOCUMENTED),
+        ("Tom was nineteen now, and tall. “Yes,” said Tom.", 19, Basis.DOCUMENTED),
+        ("“Yes,” said Tom. He was about twelve years old.", 12, Basis.DOCUMENTED),
+        ("Old Tom sat down. He was ninety-one. “Yes,” said Tom.", 91, Basis.DOCUMENTED),
+        ("Tom saw Mr. Otis. He was fifty. “Yes,” said Tom.", 35, Basis.DEFAULT),
+        ("“Yes,” said Tom. When Tom was sixteen, it rained.", 35, Basis.DEFAULT),
+        ("“Yes,” said Tom. It had rained since he was ten.", 35, Basis.DEFAULT),
+        ("Tom was one of the best. “Yes,” said Tom.", 35, Basis.DEFAULT),
+        ("Tom was ten minutes late. “Yes,” said Tom.", 35, Basis.DEFAULT),
         ("“Yes,” said old Tom.", 70, Basis.INFERRED),
         ("“Yes,” said Tom.", 35, Basis.DEFAULT),
     ],
@@ -167,6 +214,14 @@ def test_delivery_follows_the_verb_and_what_qualifies_it() -> None:
     assert sigh.basis is Basis.DOCUMENTED
     assert capitals.loudness is Loudness.SHOUT
     assert capitals.basis is Basis.INFERRED
+
+
+def test_a_tag_tells_how_a_line_sounds_even_if_not_who_says_it() -> None:
+    text = "“Who is there?” said Mr. Otis.\n\n“Run!” she panted.\n\n“Why?” whispered a low voice."
+    _, panted, whispered = spoken(read(text))
+    assert panted.delivery.basis is Basis.DOCUMENTED
+    assert panted.delivery.evidence[0].quote == "panted"
+    assert whispered.delivery.loudness is Loudness.WHISPER
 
 
 def test_a_plain_said_directs_nothing() -> None:

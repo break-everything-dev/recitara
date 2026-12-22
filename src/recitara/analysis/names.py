@@ -39,6 +39,8 @@ _GENERIC_NOUNS = {
     *("daughter", "brother", "sister", "friend", "companion", "visitor", "stranger", "guest"),
     *("other", "one", "speaker", "voice", "latter", "former"),
 }
+_NOBODY_NOUNS = {"other", "one", "person", "creature", "voice", "speaker", "latter", "former"}
+"""Generic nouns that only point at somebody and never introduce anybody."""
 _SAME_TITLE = {"doctor": "dr", "professor": "prof", "reverend": "rev", "capt": "captain"}
 _LINKS = {"de", "of", "von", "van", "du", "la", "le", "der", "den", "di", "da", "the", "and", "y"}
 _ARTICLES = {"the", "a", "an", "his", "her", "their", "my", "our", "your", "that", "this"}
@@ -126,6 +128,21 @@ def is_generic(name: str) -> bool:
     """Whether a description points at somebody known from context, as "the girl" does."""
     parsed = parse_name(name)
     return not parsed.is_proper and parsed.noun in _GENERIC_NOUNS
+
+
+def introduces_somebody(name: str, *, speaks: bool) -> bool:
+    """Whether a description may enter somebody new, such as "a porter".
+
+    Beside a speech verb (``speaks``) nearly any noun is a person, even "the kettle". Elsewhere
+    the noun must say so by itself, or "A new idea came to her" would enter an idea.
+    """
+    parsed = parse_name(name)
+    if parsed.is_proper or not parsed.noun or parsed.noun in _NOBODY_NOUNS:
+        return False
+    is_capitalised = any(w[:1].isupper() and _fold(w) == parsed.noun for w in _WORD.findall(name))
+    known = _FEMALE_NOUNS | _MALE_NOUNS | _NEUTRAL_TITLES | _GENERIC_NOUNS
+    is_person = parsed.noun in known or parsed.noun.endswith(("man", "woman", "maid", "men"))
+    return speaks or is_capitalised or is_person
 
 
 def is_plural(name: str) -> bool:
