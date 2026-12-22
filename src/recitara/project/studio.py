@@ -1,0 +1,45 @@
+"""The one object behind both the web server and the command line."""
+
+from recitara.project.casts import Casts
+from recitara.project.config import ConfigStore
+from recitara.project.details import Details
+from recitara.project.intake import Intake
+from recitara.project.listening import Listening
+from recitara.project.production import Production
+from recitara.project.publishing import Publishing
+from recitara.project.reading import Reading
+from recitara.project.scripts import Scripts
+from recitara.project.services import Services
+from recitara.project.store import ProjectStore
+from recitara.project.toolbox import Toolbox
+from recitara.project.workspace import Workspace
+
+
+class Studio:
+    """Every use case, grouped by what it is about.
+
+    It may be used from several threads. ``tools`` replaces the feature packages in tests.
+    """
+
+    def __init__(
+        self,
+        store: ProjectStore | None = None,
+        config: ConfigStore | None = None,
+        tools: Toolbox | None = None,
+    ) -> None:
+        self.store = store or ProjectStore()
+        self.config = config or ConfigStore()
+        self._workspace = Workspace(self.store, self.config, tools or Toolbox())
+        self.casts = Casts(self._workspace)
+        self.intake = Intake(self._workspace)
+        self.details = Details(self._workspace, self.casts)
+        self.reading = Reading(self._workspace, self.casts)
+        self.scripts = Scripts(self._workspace)
+        self.production = Production(self._workspace, self.casts)
+        self.listening = Listening(self._workspace, self.casts)
+        self.publishing = Publishing(self._workspace)
+        self.services = Services(self._workspace)
+
+    def close(self) -> None:
+        """Release models and helper processes."""
+        self._workspace.close()

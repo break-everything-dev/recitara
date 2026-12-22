@@ -1,0 +1,175 @@
+"""Recording chapters."""
+
+import shutil
+from collections.abc import Sequence
+from pathlib import Path
+
+from pydantic import Field
+
+from recitara.domain.book import Chapter
+from recitara.domain.script import verify_coverage
+from recitara.domain.settings import ProductionSettings
+from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, SpeechEngine
+from recitara.project.casts import Casts, require_cast
+from recitara.project.errors import InvalidChangeError
+from recitara.project.folder import Project
+from recitara.project.manifest import RenderRecord, now
+from recitara.project.outcome import Outcome, chapters_text, duration_text
+from recitara.project.progress import ChapterProgress
+from recitara.project.scripts import require_script
+from recitara.project.stages import included, is_current, render_fingerprint
+from recitara.project.views import CheckCounts, count_checks
+from recitara.project.workspace import Workspace
+from recitara.speechtext import Lexicon
+
+
+class RenderOutcome(Outcome):
+    """What was recorded."""
+
+    recorded: tuple[int, ...] = ()
+    unchanged: tuple[int, ...] = Field(default=(), description="Chapters that were up to date")
+    duration_s: float = Field(default=0.0, description="Of all requested chapters together")
+    checks: CheckCounts = CheckCounts()
+
+
+class Production:
+    """The recording use cases."""
+
+    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+        self._ws = workspace
+        self._casts = casts
+
+    def check_ready(self, project_id: str) -> None:
+        """Raise if the project's engine cannot be used. Better now than after the analysis."""
+        with self._ws.engine_for(self._ws.store.open(project_id)):
+            return
+
+    def render(
+        self,
+        project_id: str,
+        *,
+        chapters: Sequence[int] | None = None,
+        force: bool = False,
+        progress: Progress | None = None,
+    ) -> RenderOutcome:
+        """Record every chapter that is missing or out of date.
+
+        ``force`` records the given chapters from scratch, throwing cached speech away.
+        Finished chapters are kept whatever happens to the ones after them.
+        """
+        project = self._ws.store.open(project_id)
+        with project.working(), self._ws.engine_for(project) as engine:
+            wanted = self._wanted(project, chapters)
+            for chapter in wanted:
+                require_script(project, chapter.index)
+            self._casts.complete(project, engine)
+            todo = [c for c in wanted if force or not self._up_to_date(project, c)]
+            steps = ChapterProgress(progress or NullProgress(), todo, "render")
+            for chapter in todo:
+                if force:
+                    shutil.rmtree(speech_cache(project, chapter.index), ignore_errors=True)
+                self._record(project, chapter.index, engine, steps.start(chapter))
+            steps.finish()
+        return _outcome(project, wanted, todo)
+
+    def _wanted(self, project: Project, chapters: Sequence[int] | None) -> list[Chapter]:
+        manifest = project.manifest()
+        if chapters is None:
+            return included(project, manifest)
+        left_out = [n for n in chapters if n in manifest.excluded]
+        if left_out:
+            raise InvalidChangeError(f"Chapter {left_out[0] + 1} is left out of this audiobook.")
+        return [project.chapter(n) for n in sorted(set(chapters))]
+
+    def _up_to_date(self, project: Project, chapter: Chapter) -> bool:
+        record = project.render_record(chapter.index)
+        return record is not None and is_current(
+            project, project.manifest(), chapter, require_cast(project), record
+        )
+
+    def _record(
+        self, project: Project, index: int, engine: SpeechEngine, progress: Progress
+    ) -> None:
+        # Everything is read anew for each chapter: people edit while they wait.
+        manifest = project.manifest()
+        if manifest.engine != engine.info.id:
+            raise RecitaraError(
+                "The speech engine was changed while recording. Start again to go on with the "
+                "new one."
+            )
+        chapter, script = project.chapter(index), require_script(project, index)
+        cast = self._casts.complete(project, engine)
+        verify_coverage(chapter, script)
+        settings = manifest.settings
+        target = project.audio_path(index)
+        draft = target.with_name(f".new-{target.name}")
+        draft.parent.mkdir(exist_ok=True)
+        try:
+            result = self._ws.tools.render_chapter(
+                chapter,
+                script,
+                cast,
+                settings,
+                engine=engine,
+                sounds=self._ws.sounds() if settings.soundscape.enabled else None,
+                recogniser=self._recogniser(settings),
+                target=draft,
+                cache_dir=speech_cache(project, index),
+                lexicon=Lexicon(entries=manifest.pronunciations),
+                progress=progress,
+            )
+            record = RenderRecord(
+                fingerprint=render_fingerprint(chapter, script, cast, manifest),
+                engine=engine.info.id,
+                duration_s=result.duration_s,
+                finished_at=now(),
+                timeline=result.timeline,
+                credits=result.credits,
+            )
+            with project.changing():
+                result.path.replace(target)
+                project.save_render(record, result.report)
+        finally:
+            draft.unlink(missing_ok=True)
+
+    def _recogniser(self, settings: ProductionSettings) -> Recogniser | None:
+        checks = settings.validation
+        return self._ws.recogniser(checks.recogniser) if checks.enabled else None
+
+
+def speech_cache(project: Project, chapter: int) -> Path:
+    """One folder per chapter, so that a chapter can be recorded from scratch on its own."""
+    return project.cache_dir / "speech" / f"ch-{chapter + 1:03}"
+
+
+def _outcome(
+    project: Project, wanted: Sequence[Chapter], recorded: Sequence[Chapter]
+) -> RenderOutcome:
+    done = [c.index for c in recorded]
+    records = [record for c in wanted if (record := project.render_record(c.index))]
+    reports = [report for c in wanted if (report := project.report(c.index))]
+    counts = [count_checks(report) for report in reports]
+    checks = CheckCounts(
+        passed=sum(c.passed for c in counts),
+        warnings=sum(c.warnings for c in counts),
+        failed=sum(c.failed for c in counts),
+        skipped=sum(c.skipped for c in counts),
+    )
+    duration = sum(r.duration_s for r in records)
+    warnings = []
+    if checks.failed:
+        lines = "1 line" if checks.failed == 1 else f"{checks.failed} lines"
+        warnings.append(f"{lines} did not pass the check. Listen to them in the report.")
+    if project.manifest().settings.validation.enabled and any(not r.recogniser for r in reports):
+        warnings.append(
+            "No speech recogniser is installed, so the words were not compared with the text."
+        )
+    what = f"Recorded {chapters_text(len(done))}" if done else "Everything was up to date"
+    return RenderOutcome(
+        summary=f"{what}; {duration_text(duration)} in all.",
+        warnings=tuple(warnings),
+        recorded=tuple(done),
+        unchanged=tuple(c.index for c in wanted if c.index not in done),
+        duration_s=duration,
+        checks=checks,
+    )

@@ -1,0 +1,116 @@
+# The command line
+
+Everything the web app can start can also be started here. Both work on the same projects.
+
+```
+recitara                       start the web app (same as `recitara serve`)
+recitara make BOOK             from a book to audio files in one go
+recitara doctor                check that everything needed is in place
+```
+
+Results go to standard output, progress and notes to standard error, so output can be piped.
+`--json` prints a result for programs. `recitara COMMAND --help` lists all options.
+
+## In one go
+
+```bash
+recitara make emma.epub
+recitara make gutenberg:14522 --llm ollama:qwen3:8b --format mp3,m4b
+recitara make chapters/ --engine kokoro --cast single --style plain --no-sounds
+recitara make sequel.epub --cast-from first-book.cast.zip --chapters 1-3 --out ~/Audiobooks
+```
+
+`BOOK` is a file, several chapter files, a folder, or `gutenberg:NUMBER` (the address of the
+book's page works too). Several files are read in the order people count: `ch2` before `ch10`.
+
+**Run the same command again** after an interruption, or with other options. The project of
+the first run is found by the content of the files, and only what is missing or no longer
+fits is done. Options you leave out keep the value they had. Naming another model than last
+time has the book read again; what you decided in the meantime stays.
+
+| Option | Meaning |
+|---|---|
+| `--engine ID` | speech engine, see `recitara engines` |
+| `--cast full\|single` | a voice for everyone, or one reader |
+| `--style dramatic\|plain` | acted, or read calmly |
+| `--sounds` / `--no-sounds` | ambience and sound effects |
+| `--llm PROVIDER:MODEL` | language model that reads the book; `none` uses rules only |
+| `--chapters 1-3,7` | only these; everything else in the book stays untouched |
+| `--cast-from FILE\|PROJECT` | take over the voices of an earlier book |
+| `--format mp3,m4b` | any of mp3, m4b, m4a, opus, flac, wav |
+| `--out DIR` | write the files there instead of the project's `output` folder |
+| `--chapter-pattern REGEX` | how chapter headings look, if they are not found |
+
+## Step by step
+
+| Command | What it does |
+|---|---|
+| `recitara new FILES…` | create a project; shows the chapters that were found |
+| `recitara analyse PROJECT` | find out who speaks, how, and what is heard |
+| `recitara cast show PROJECT` | the characters, with the source of every claim (below) |
+| `recitara cast export PROJECT [FILE]` | write the cast to a file for the next book |
+| `recitara cast import PROJECT SOURCE` | bring in a cast from a file or another project |
+| `recitara render PROJECT` | record what is missing or out of date; `--force` records anew |
+| `recitara check PROJECT` | show every line that did not simply pass its check |
+| `recitara export PROJECT` | write the audio files |
+| `recitara projects` | list all projects and what each one needs next |
+| `recitara gutenberg search WORDS…` | search the Project Gutenberg catalogue |
+| `recitara gutenberg get NUMBER` | fetch a book and create a project |
+
+A complete book is exported or none: if chapters are missing, `export` says so. To export a
+part on purpose, name the chapters with `--chapters`.
+
+### Reviewing a cast
+
+```
+$ recitara cast show canterville --character virginia
+Virginia E. Otis  virginia, main, 41 lines
+  Voice: Emma 70 % + Isabella 30 %
+  What    Value   How we know  Where or why
+  gender  female  documented   “a little girl of fifteen” (canterville.txt:212)
+  age     15      documented   “a little girl of fifteen” (canterville.txt:212)
+  pitch   0.3     inferred     young and lively
+```
+
+*documented* means the quotation was found in the book, at that line. *inferred* gives a
+reason you can disagree with. *yours* is what you decided; a new analysis does not touch it.
+Values that nobody chose are not listed.
+
+## Speech engines and settings
+
+| Command | What it does |
+|---|---|
+| `recitara engines` | every engine, whether it is ready, and if not, what to do |
+| `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
+| `recitara engines test ID` | say a sentence and measure the speed on this computer |
+| `recitara config` | show the defaults for new projects |
+| `recitara config set NAME VALUE` | change one, e.g. `llm_provider ollama` |
+| `recitara config key SERVICE` | store a key; `--forget` deletes it |
+
+A key is asked for, or read from a pipe (`pass show openai | recitara config key openai`),
+never given as an argument, because arguments end up in the shell's history. Keys are kept in
+`config.json` in the data folder, readable only by you, and are never printed.
+
+Keys may also come from the environment: `RECITARA_OPENAI_API_KEY` beats the stored key, which
+beats `OPENAI_API_KEY`. The same goes for every service.
+
+`RECITARA_HOME` moves all data (projects, models, settings) to another folder.
+
+## The web app
+
+`recitara serve [--port N] [--host ADDRESS] [--no-open]` listens on `127.0.0.1`, port 8765 or
+the next free one. With any other `--host` the printed address contains a token, and nobody
+gets in without it. The traffic is not encrypted, so do this only in a network you trust.
+
+Only one web app can run per data folder. The log is `logs/recitara.log` in the data folder.
+
+## Exit status
+
+| Status | Meaning |
+|---|---|
+| 0 | done |
+| 1 | not possible; the reason is one line on standard error |
+| 2 | wrong usage |
+| 3 | done, but some lines did not pass their check; see `recitara check` |
+| 70 | a bug in Recitara; `recitara --debug COMMAND …` shows the details |
+| 130 | stopped with Ctrl+C; run the command again to go on |

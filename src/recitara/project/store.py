@@ -1,0 +1,118 @@
+"""The folder that holds all projects."""
+
+import math
+import shutil
+import tempfile
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+from recitara.domain.base import Model
+from recitara.paths import projects_dir
+from recitara.project.errors import BrokenProjectError, NotFoundError
+from recitara.project.files import exclusive
+from recitara.project.folder import Migration, ModelCache, Project
+from recitara.project.manifest import Manifest, now
+from recitara.project.naming import first_free, is_slug, slugify
+
+# One entry per released schema version that needs upgrading. Never remove one: projects
+# are archives, and people come back to them after years.
+MIGRATIONS: dict[int, Migration] = {}
+
+_DAY_S = 24 * 3600
+
+
+class ListedProject(Model):
+    """A project in the list: its manifest, or why it cannot be read."""
+
+    id: str
+    manifest: Manifest | None = None
+    has_cover: bool = False
+    problem: str = ""
+
+
+class ProjectStore:
+    """Finds, creates and discards projects. One folder per book."""
+
+    def __init__(
+        self,
+        root: Path | None = None,
+        *,
+        trash: Path | None = None,
+        migrations: dict[int, Migration] | None = None,
+    ) -> None:
+        self.root = root or projects_dir()
+        self.trash_dir = trash or self.root.parent / "trash"
+        self._migrations = MIGRATIONS if migrations is None else migrations
+        self._cache = ModelCache()
+
+    def open(self, project_id: str) -> Project:
+        """Return the project. Ids that are not plain names are treated as unknown."""
+        root = self.root / project_id
+        if not is_slug(project_id) or not root.is_dir():
+            raise NotFoundError(f"There is no project “{project_id}”.")
+        return self._project(root)
+
+    def all(self) -> list[ListedProject]:
+        """Return every project, last changed first. A broken one is listed as such."""
+        if not self.root.is_dir():
+            return []
+        listed = [
+            self._listed(self._project(folder))
+            for folder in sorted(self.root.iterdir())
+            if folder.is_dir() and is_slug(folder.name)
+        ]
+        # Broken projects come first: somebody has to notice them.
+        return sorted(
+            listed,
+            key=lambda p: p.manifest.updated_at.timestamp() if p.manifest else math.inf,
+            reverse=True,
+        )
+
+    def create(self, fill: Callable[[Project], Manifest]) -> Project:
+        """Create a project. ``fill`` writes its files into a folder nobody sees yet.
+
+        Only when ``fill`` has succeeded does the project appear under its final name, so
+        there is no such thing as a half-created project.
+        """
+        self.root.mkdir(parents=True, exist_ok=True)
+        self._remove_leftovers()
+        staging = Path(tempfile.mkdtemp(prefix=".new-", dir=self.root))
+        staging.chmod(0o755)  # mkdtemp makes it private, which would surprise on a shared disk
+        try:
+            draft = self._project(staging)
+            manifest = fill(draft)
+            with exclusive(self.root / ".create.lock", wait_s=20, busy="Please try again."):
+                slug = first_free(slugify(manifest.title), lambda n: (self.root / n).exists())
+                draft.save_manifest(manifest.model_copy(update={"id": slug}))
+                staging.rename(self.root / slug)
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
+        return self._project(self.root / slug)
+
+    def discard(self, project_id: str) -> Path:
+        """Move a project to the trash folder and return where it is now."""
+        project = self.open(project_id)
+        with project.working():
+            pass  # Only to find out whether a job is using it.
+        self.trash_dir.mkdir(parents=True, exist_ok=True)
+        stamp = now().strftime("%Y%m%d-%H%M%S")
+        name = first_free(f"{project_id}-{stamp}", lambda n: (self.trash_dir / n).exists())
+        return Path(shutil.move(project.root, self.trash_dir / name))
+
+    def _remove_leftovers(self) -> None:
+        """Delete what a crash in the middle of a creation left behind."""
+        for folder in self.root.glob(".new-*"):
+            if time.time() - folder.stat().st_mtime > _DAY_S:
+                shutil.rmtree(folder, ignore_errors=True)
+
+    def _project(self, root: Path) -> Project:
+        return Project(root, cache=self._cache, migrations=self._migrations)
+
+    def _listed(self, project: Project) -> ListedProject:
+        try:
+            manifest = project.manifest()
+        except BrokenProjectError as error:
+            return ListedProject(id=project.id, problem=str(error))
+        return ListedProject(id=project.id, manifest=manifest, has_cover=project.cover is not None)

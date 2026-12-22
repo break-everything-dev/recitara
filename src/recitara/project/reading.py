@@ -1,0 +1,146 @@
+"""Having the book read by a language model, or by rules."""
+
+from collections.abc import Sequence
+
+from pydantic import Field
+
+from recitara.domain.cast import Cast
+from recitara.domain.script import ChapterScript
+from recitara.ports import EngineUnavailableError, LanguageModel, Progress
+from recitara.project.casts import Casts
+from recitara.project.folder import Project
+from recitara.project.manifest import AnalysisRecord, now
+from recitara.project.outcome import Outcome, chapters_text
+from recitara.project.scripts import checked, keep_decisions
+from recitara.project.stages import included
+from recitara.project.workspace import Workspace
+
+
+class AnalyseOutcome(Outcome):
+    """What the analysis found."""
+
+    characters: int = 0
+    chapters: tuple[int, ...] = Field(default=(), description="Chapters with a new script")
+    model: str = ""
+
+
+class Reading:
+    """The analysis use case."""
+
+    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+        self._ws = workspace
+        self._casts = casts
+
+    def model_name(self, provider: str = "", model: str = "") -> str:
+        """Return the full name of the model that would read, or ``""`` for the rules."""
+        reader = self._ws.language_model(provider, model)
+        return reader.name if reader else ""
+
+    def analyse(
+        self,
+        project_id: str,
+        *,
+        provider: str = "",
+        model: str = "",
+        chapters: Sequence[int] | None = None,
+        progress: Progress | None = None,
+    ) -> AnalyseOutcome:
+        """Work out who speaks and how, then give everyone a voice.
+
+        ``provider`` and ``model`` override the user's defaults; provider ``none`` reads by
+        rules. What the user decided earlier survives, also when it was decided while the
+        analysis was running.
+        """
+        project = self._ws.store.open(project_id)
+        reader = self._ws.language_model(provider, model)
+        with project.working():
+            manifest = project.manifest()
+            wanted = [project.chapter(n).index for n in chapters or ()] or [
+                c.index for c in included(project, manifest)
+            ]
+            before = project.cast()
+            found = self._ws.tools.analyse_book(
+                project.book(),
+                reader,
+                existing_cast=before,
+                chapters=wanted,
+                cache_dir=project.cache_dir / "analysis",
+                progress=progress,
+            )
+            cast = self._save(project, before, found.cast, found.scripts, reader)
+            warnings = [] if reader else [_BY_RULES]
+            warnings += getattr(found, "warnings", ())  # Not every reader has any.
+            warnings += self._voice_everyone(project_id)
+        return AnalyseOutcome(
+            summary=f"Found {len(cast.characters)} voices in {chapters_text(len(wanted))}.",
+            warnings=tuple(warnings),
+            characters=len(cast.characters),
+            chapters=tuple(wanted),
+            model=reader.name if reader else "",
+        )
+
+    def _save(
+        self,
+        project: Project,
+        before: Cast | None,
+        found: Cast,
+        scripts: Sequence[ChapterScript],
+        reader: LanguageModel | None,
+    ) -> Cast:
+        cast = found.model_copy(
+            update={"characters": tuple(self._ws.tools.design_voice(c) for c in found.characters)}
+        )
+        with project.changing() as changes:
+            stored = project.cast()
+            cast = _with_edits_since(before, stored, cast)
+            ready = {}
+            for script in scripts:
+                old = project.script(script.chapter)
+                ready[script.chapter] = keep_decisions(old, script) if old else script
+            cast = _with_everyone_who_speaks(project, ready, stored, cast)
+            known = {character.id for character in cast.characters}
+            for index, script in ready.items():
+                checked(project.chapter(index), script, known)
+            for script in ready.values():
+                project.save_script(script)
+            project.save_cast(cast)
+            name = reader.name if reader else ""
+            changes.set(analysis=AnalysisRecord(model=name, finished_at=now()))
+        return cast
+
+    def _voice_everyone(self, project_id: str) -> list[str]:
+        try:
+            self._casts.voice_everyone(project_id)
+        except EngineUnavailableError as error:
+            # The reading may have taken an hour; do not throw it away over this.
+            return [f"Nobody has a voice yet. {error}"]
+        return []
+
+
+_BY_RULES = (
+    "No language model was used, so only lines with a clear “said …” have a speaker of their "
+    "own. Choose a model in the settings for a real cast."
+)
+
+
+def _with_edits_since(before: Cast | None, now_stored: Cast | None, found: Cast) -> Cast:
+    """Prefer characters that were edited while the analysis was running."""
+    if now_stored is None or now_stored == before:
+        return found
+    for character in now_stored.characters:
+        if before is None or before.get(character.id) != character:
+            fresh = found.get(character.id)
+            lines = fresh.line_count if fresh else character.line_count
+            found = found.replace(character.model_copy(update={"line_count": lines}))
+    return found
+
+
+def _with_everyone_who_speaks(
+    project: Project, new: dict[int, ChapterScript], stored: Cast | None, cast: Cast
+) -> Cast:
+    """Keep earlier characters that a new analysis missed but that still have lines."""
+    scripts = [new.get(c.index) or project.script(c.index) for c in project.book().chapters]
+    for speaker in sorted({s.speaker for script in scripts if script for s in script.segments}):
+        if cast.get(speaker) is None and stored and (character := stored.get(speaker)):
+            cast = cast.replace(character)
+    return cast
