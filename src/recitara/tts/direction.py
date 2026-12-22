@@ -6,6 +6,7 @@ vocabularies; the text of the book never goes in here.
 
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 from recitara.domain.voice import Gender, Timbre, VoiceDesign
+from recitara.tts.languages import NAMES
 
 _PERSON = {Gender.FEMALE: "woman", Gender.MALE: "man", Gender.NEUTRAL: "person"}
 _CHILD = {Gender.FEMALE: "girl", Gender.MALE: "boy", Gender.NEUTRAL: "child"}
@@ -13,11 +14,6 @@ _CHILD = {Gender.FEMALE: "girl", Gender.MALE: "boy", Gender.NEUTRAL: "child"}
 _REGIONS = {
     "GB": "British", "US": "American", "IE": "Irish", "AU": "Australian", "CA": "Canadian",
     "NZ": "New Zealand", "ZA": "South African", "IN": "Indian",
-}  # fmt: skip
-_LANGUAGES = {
-    "fr": "French", "de": "German", "it": "Italian", "es": "Spanish", "pt": "Portuguese",
-    "nl": "Dutch", "ru": "Russian", "pl": "Polish", "sv": "Swedish", "ja": "Japanese",
-    "zh": "Chinese",
 }  # fmt: skip
 
 EMOTIONS = {
@@ -78,8 +74,12 @@ def describe_accent(accent: str) -> str:
     """Name an accent given as ``en-GB (Scottish)``; empty if there is nothing to say."""
     tag, _, note = accent.partition("(")
     language, _, region = tag.strip().partition("-")
-    name = note.strip(" )") or _REGIONS.get(region.upper(), "") or _LANGUAGES.get(language, "")
+    name = note.strip(" )") or _REGIONS.get(region.upper(), "") or _foreigner(language)
     return f"{name} accent" if name else ""
+
+
+def _foreigner(language: str) -> str:
+    return "" if language in ("", "en") else NAMES.get(language, "")
 
 
 def describe_delivery(delivery: Delivery) -> str:

@@ -29,9 +29,15 @@ class EngineCapabilities(Model):
     pace: bool = False
     vocalisations: bool = False
     deterministic: bool = False
-    languages: tuple[str, ...] = ("en",)
+    languages: tuple[str, ...] = Field(
+        default=("en",), description="Codes such as 'en'; empty if it depends on a server"
+    )
     max_chars: int = Field(default=400, description="Longest text for one request")
     parallel_requests: int = Field(default=1, ge=1)
+
+    def speaks(self, language: str) -> bool:
+        """Whether a book in ``language``, e.g. ``de`` or ``de-AT``, can be read."""
+        return not self.languages or language.split("-", maxsplit=1)[0].lower() in self.languages
 
 
 class EngineInfo(Model):

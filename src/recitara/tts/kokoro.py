@@ -76,7 +76,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
         """The English voices, best first."""
         return [voice.card for voice in _table()] if language.startswith("en") else []
 
-    def close(self) -> None:
+    def _release(self) -> None:
         """Forget the model."""
         self._model = None
         _mixed_style.cache_clear()

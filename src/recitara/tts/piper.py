@@ -77,7 +77,7 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         """The speakers that passed our listening checks, best first."""
         return [voice.card for voice in _table()] if language.startswith("en") else []
 
-    def close(self) -> None:
+    def _release(self) -> None:
         """Forget the models."""
         self._models.clear()
 

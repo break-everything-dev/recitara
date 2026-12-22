@@ -16,6 +16,7 @@ from recitara.tts.espeak import EspeakEngine
 from recitara.tts.flite import FliteEngine
 from recitara.tts.gemini import GeminiEngine
 from recitara.tts.kokoro import KokoroEngine
+from recitara.tts.languages import language_name
 from recitara.tts.openai import OpenAIEngine
 from recitara.tts.openai_compatible import OpenAICompatibleEngine
 from recitara.tts.pico import PicoEngine
@@ -47,18 +48,25 @@ graphics card to be bearable, or one with a single voice."""
 
 
 def list_engines() -> list[EngineInfo]:
-    """Every engine Recitara knows, installed or not, most recommended first."""
-    return [engine.info for engine in _all().values()]
+    """Every engine for this operating system, installed or not, most recommended first."""
+    return [engine.info for engine in _all().values() if engine.runs_here()]
 
 
-def get_engine(engine_id: str) -> SpeechEngine:
+def get_engine(engine_id: str, *, language: str = "") -> SpeechEngine:
     """Return the engine, or the best available one for ``auto``.
 
-    Raises ``EngineUnavailableError`` for unknown ids and when nothing is available.
+    Give the ``language`` of the book to be sure that the engine can read it. Raises
+    ``EngineUnavailableError`` for unknown ids, when nothing is available, and when the
+    engine does not speak the language; the message then names those that do.
     """
     if engine_id == "auto":
-        return _best_available()
-    return _find(engine_id)
+        return _best_available(language)
+    engine = _find(engine_id)
+    if language and not engine.info.capabilities.speaks(language):
+        raise EngineUnavailableError(
+            f"{engine.info.name} cannot read {language_name(language)}. {_who_reads(language)}"
+        )
+    return engine
 
 
 def install_engine(engine_id: str, *, progress: Progress | None = None) -> None:
@@ -99,9 +107,32 @@ def _find(engine_id: str) -> Engine:
     return engine
 
 
-def _best_available() -> Engine:
-    for engine_id in _AUTOMATIC:
-        if _find(engine_id).status().available:
-            return _find(engine_id)
-    fix = _find(_AUTOMATIC[0]).status().fix
-    raise EngineUnavailableError(f"No speech engine is installed yet. Run: {fix}")
+def _best_available(language: str) -> Engine:
+    able = [
+        engine
+        for engine in map(_find, _AUTOMATIC)
+        if engine.info.capabilities.speaks(language or "en")
+    ]
+    if not able:
+        raise EngineUnavailableError(_who_reads(language))
+    ready = next((engine for engine in able if engine.status().available), None)
+    if ready is None:
+        fix = able[0].status().fix
+        raise EngineUnavailableError(f"No suitable speech engine is installed yet. Run: {fix}")
+    return ready
+
+
+def _who_reads(language: str) -> str:
+    """Name the engines that can read a language, those that are ready first."""
+    able = [
+        (not engine.status().available, engine.info.name)
+        for engine in _all().values()
+        if engine.runs_here()
+        # An empty list means "depends on the server", which is no recommendation.
+        and engine.info.capabilities.languages
+        and engine.info.capabilities.speaks(language)
+    ]
+    if not able:
+        return f"No speech engine we know reads {language_name(language)}."
+    names = [name if missing else f"{name} (ready to use)" for missing, name in sorted(able)]
+    return f"These can: {', '.join(names)}."

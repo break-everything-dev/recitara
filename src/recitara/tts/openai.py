@@ -81,6 +81,8 @@ class OpenAIEngine(CastFromCards):
         recommended_for="Expressive readings if you already have an OpenAI account.",
     )
 
+    reads_every_script = True
+
     def status(self) -> EngineStatus:
         """Usable once there is a key."""
         where = "https://platform.openai.com/api-keys"
@@ -88,7 +90,7 @@ class OpenAIEngine(CastFromCards):
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The built-in voices. They speak every supported language."""
-        return _VOICES if language[:2] in self.info.capabilities.languages else ()
+        return _VOICES if self.info.capabilities.speaks(language) else ()
 
     def _engine_voice(self, match: Candidate, design: VoiceDesign) -> EngineVoice:
         # No shaping: the actor is told to be ten or eighty, and shaping would do it twice.
@@ -109,7 +111,7 @@ class OpenAIEngine(CastFromCards):
         body = {
             "model": str(params.get("model", _MODEL)),
             "modalities": ["text", "audio"],
-            "audio": {"voice": str(params.get("voice", "marin")), "format": "wav"},
+            "audio": {"voice": self._known_voice(request.voice), "format": "wav"},
             "messages": [
                 {
                     "role": "system",

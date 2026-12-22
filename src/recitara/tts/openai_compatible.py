@@ -54,7 +54,7 @@ class OpenAICompatibleEngine(CastFromCards):
         """What the server lists, if it lists anything."""
         return _voices_at(_address()) if _address() else ()
 
-    def close(self) -> None:
+    def _release(self) -> None:
         """Ask for the voices again next time."""
         _voices_at.cache_clear()
 

@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 from recitara.domain.engine import EngineTier
-from recitara.ports import EngineUnavailableError, SpeechEngine
+from recitara.domain.voice import EngineVoice
+from recitara.ports import EngineUnavailableError, SpeechEngine, SpeechRequest
 from recitara.tts import registry
 from recitara.tts.credentials import set_credentials
 
@@ -61,6 +62,44 @@ def test_auto_takes_the_best_of_what_is_there(tmp_path: Path) -> None:
         (tmp_path / program).write_text("#!/bin/sh\n")
         (tmp_path / program).chmod(0o755)
     assert registry.get_engine("auto").info.id == "flite"
+
+
+def test_an_engine_that_cannot_read_the_book_says_so_and_names_one_that_can(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "espeak-ng").write_text("#!/bin/sh\n")
+    (tmp_path / "espeak-ng").chmod(0o755)
+    with pytest.raises(EngineUnavailableError) as caught:
+        registry.get_engine("kokoro", language="de-AT")
+    assert "Kokoro cannot read German" in str(caught.value)
+    assert "eSpeak NG (ready to use)" in str(caught.value)
+    assert "Qwen3-TTS" in str(caught.value)
+    assert registry.get_engine("kokoro", language="en-GB").info.id == "kokoro"
+    assert registry.get_engine("auto", language="de").info.id == "espeak"
+
+
+def test_a_language_nobody_reads_is_answered_plainly() -> None:
+    with pytest.raises(EngineUnavailableError, match="No speech engine we know reads"):
+        registry.get_engine("auto", language="tlh")
+
+
+def test_every_engine_refuses_a_line_in_a_language_it_does_not_have() -> None:
+    voice = EngineVoice(engine="kokoro", params={"blend": {"bf_emma": 1}})
+    with pytest.raises(EngineUnavailableError, match="Kokoro cannot read German, only English"):
+        registry.get_engine("kokoro").synthesise(SpeechRequest("Guten Tag.", voice, language="de"))
+
+
+def test_only_engines_that_exist_for_this_system_are_listed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def listed() -> set[str]:
+        return {info.id for info in registry.list_engines()}
+
+    assert "system" not in listed()
+    assert "pico" in listed()
+    monkeypatch.setattr("sys.platform", "darwin")
+    assert "system" in listed()
+    assert "pico" not in listed()
 
 
 def test_an_unknown_engine_is_answered_with_the_known_ones() -> None:

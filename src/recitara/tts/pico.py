@@ -1,15 +1,18 @@
 """Pico: one clean, calm woman. The most pleasant of the classic engines."""
 
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
+from recitara.extras import recitara_command
 from recitara.ports import SpeechRequest
 from recitara.tts.base import CastFromCards, number
+from recitara.tts.letters import require_latin
 from recitara.tts.matching import Candidate
-from recitara.tts.programs import program_status, speak_to_file
+from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for
 
 _VOICES = tuple(
@@ -46,12 +49,17 @@ class PicoEngine(CastFromCards):
         recommended_for="Single-reader productions on the weakest computers.",
     )
 
+    def runs_here(self) -> bool:
+        """Pico is packaged for Linux only."""
+        return sys.platform == "linux"
+
     def status(self) -> EngineStatus:
         """Look for the program."""
         return program_status(
             "pico2wave",
             package="libttspico-utils",
-            elsewhere="Pico is packaged for Linux only. Try: recitara engines install piper",
+            elsewhere="Pico is packaged for Linux only. "
+            f"Try: {recitara_command('engines install piper')}",
         )
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
@@ -67,14 +75,15 @@ class PicoEngine(CastFromCards):
         )
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
-        voice = str(request.voice.params.get("voice", "en-GB"))
+        voice = self._known_voice(request.voice)
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace
+        require_latin(text, self.info.name)
         # Pico only takes text as an argument, where markup also protects a leading dash. It
         # reads entities such as &amp; aloud, so angle brackets have to go instead.
         plain = text.translate({ord("<"): " ", ord(">"): " "})
         marked_up = f'<speed level="{round(speed * 100)}">{plain}</speed>'
 
-        def command(_script: Path, sound: Path) -> list[str]:
-            return ["pico2wave", "-l", voice, "-w", str(sound), marked_up]
+        def command(_script: Path, sound: Path) -> Command:
+            return Command(["pico2wave", "-l", voice, "-w", str(sound), marked_up])
 
         return speak_to_file(self.info.name, text, command)

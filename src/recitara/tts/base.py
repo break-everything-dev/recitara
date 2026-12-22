@@ -15,8 +15,15 @@ from pydantic import JsonValue
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineInfo, EngineStatus
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
-from recitara.ports import EngineUnavailableError, Progress, SpeechRequest
+from recitara.ports import (
+    CancelledByUserError,
+    EngineUnavailableError,
+    Progress,
+    SpeechRequest,
+)
 from recitara.tts.clips import SpeechError, join, trim_silence
+from recitara.tts.languages import language_name, primary
+from recitara.tts.letters import respell_foreign_letters
 from recitara.tts.matching import Candidate, HeardVoice, best_match, singles
 from recitara.tts.residual import pitch_of
 from recitara.tts.text import split_text
@@ -39,9 +46,12 @@ class Engine(ABC):
     """Base class of every engine. Satisfies ``ports.SpeechEngine``."""
 
     info: EngineInfo
+    reads_every_script = False
+    """Whether the engine itself can pronounce a Greek word in an English sentence."""
 
     def __init__(self) -> None:
         self._turns = BoundedSemaphore(self.info.capabilities.parallel_requests)
+        self._closings = 0
 
     @abstractmethod
     def status(self) -> EngineStatus:
@@ -63,23 +73,49 @@ class Engine(ABC):
 
     def synthesise(self, request: SpeechRequest) -> AudioClip:
         """Say it, in several requests if the text is longer than the engine can take."""
+        self._require_language(request.language)
+        text = request.text
+        if not self.reads_every_script:
+            text = respell_foreign_letters(text, primary(request.language))
+        clips = []
+        before = self._closings
         with self._turns:
-            clips = [
-                trim_silence(self._speak(piece, request))
-                for piece in split_text(request.text, self.info.capabilities.max_chars)
-            ]
+            for piece in split_text(text, self.info.capabilities.max_chars):
+                if self._closings != before:
+                    raise CancelledByUserError(f"{self.info.name} was stopped.")
+                clips.append(trim_silence(self._speak(piece, request)))
         if not clips or any(len(clip.samples) == 0 for clip in clips):
             raise SpeechError(f"{self.info.name} produced no sound for: {request.text[:80]!r}")
         return join(clips)
 
-    def close(self) -> None:  # noqa: B027 - optional on purpose
-        """Release models and processes. Engines that hold none need not override this."""
+    def runs_here(self) -> bool:
+        """Whether this engine exists for this operating system at all."""
+        return True
+
+    def close(self) -> None:
+        """Release models and processes, also from another thread.
+
+        A request in progress ends with ``CancelledByUserError``, at once if the engine can
+        be interrupted and otherwise after the current sentence.
+        """
+        self._closings += 1
+        self._release()
+
+    def _release(self) -> None:  # noqa: B027 - optional on purpose
+        """Let go of whatever takes memory. Engines that hold nothing need not override it."""
 
     def _require_available(self) -> None:
         """Fail with instructions rather than with an import error."""
         status = self.status()
         if not status.available:
             raise EngineUnavailableError(f"{status.reason} To fix it: {status.fix}")
+
+    def _require_language(self, language: str) -> None:
+        if not self.info.capabilities.speaks(language):
+            known = ", ".join(map(language_name, self.info.capabilities.languages))
+            raise EngineUnavailableError(
+                f"{self.info.name} cannot read {language_name(language)}, only {known}."
+            )
 
 
 class CastFromCards(Engine):
@@ -107,6 +143,18 @@ class CastFromCards(Engine):
     def _parts(self, voice: EngineVoice) -> Mapping[str, float]:
         """The ready-made voices inside ``voice`` and their shares."""
         return {str(voice.params.get("voice", "")): 1.0}
+
+    def _known_voice(self, voice: EngineVoice) -> str:
+        """Return the name of the ready-made voice, but only if it is one of ours.
+
+        A cast can come from a stranger, and names end up in commands and addresses.
+        """
+        name = str(voice.params.get("voice", ""))
+        if all(card.id != name for card in self.voices()):
+            raise SpeechError(
+                f"{self.info.name} has no voice called {name!r}. Cast the character again."
+            )
+        return name
 
     def _heard(self, voice: EngineVoice) -> HeardVoice:
         parts = self._parts(voice)

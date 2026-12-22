@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import IO, Any
 
-from recitara.ports import RecitaraError
+from recitara.ports import CancelledByUserError, RecitaraError
 
 _GUEST = Path(__file__).with_name("guest.py")
 _POLL_S = 0.5
@@ -31,6 +31,7 @@ class Worker:
     """A process that answers one request at a time. Starts on first use.
 
     If it dies or hangs it is cleared away, so that the next request gets a fresh one.
+    ``close`` may be called from another thread, to stop a request that takes too long.
     """
 
     def __init__(self, name: str, python: Path, script: Path, environment: Mapping[str, str]):
@@ -41,6 +42,7 @@ class Worker:
         self._replies: queue.Queue[str | None] = queue.Queue()
         self._log: deque[str] = deque(maxlen=_LAST_WORDS)
         self._number = 0
+        self._stopped = threading.Event()
 
     def call(
         self,
@@ -55,6 +57,7 @@ class Worker:
         ``while_waiting`` is called about twice a second. If it raises, for instance
         because the user cancelled, the process is stopped.
         """
+        self._stopped.clear()
         process = self._running()
         self._number += 1
         request = {"id": self._number, "method": method, "params": dict(params)}
@@ -66,7 +69,7 @@ class Worker:
         except (BrokenPipeError, OSError) as error:
             raise self._crashed() from error
         except BaseException:
-            self.close()  # it is still busy with a request nobody is waiting for
+            self._discard()  # it is still busy with a request nobody is waiting for
             raise
         if "error" in reply:
             raise WorkerError(f"{self._name} could not do it: {reply['error']}")
@@ -74,7 +77,11 @@ class Worker:
         return result
 
     def close(self) -> None:
-        """Stop the process."""
+        """Stop the process. A request in progress ends with ``CancelledByUserError``."""
+        self._stopped.set()
+        self._discard()
+
+    def _discard(self) -> None:
         process, self._process = self._process, None
         if process is None:
             return
@@ -91,7 +98,7 @@ class Worker:
     def _running(self) -> subprocess.Popen[str]:
         if self._process is not None and self._process.poll() is None:
             return self._process
-        self.close()
+        self._discard()
         self._replies = queue.Queue()
         self._log.clear()
         self._process = subprocess.Popen(
@@ -115,6 +122,7 @@ class Worker:
             try:
                 line = self._replies.get(timeout=_POLL_S)
             except queue.Empty:
+                self._raise_if_stopped()
                 if while_waiting:
                     while_waiting()
                 if time.monotonic() > deadline:
@@ -123,14 +131,19 @@ class Worker:
                     ) from None
                 continue
             if line is None:
+                self._raise_if_stopped()
                 raise self._crashed()
             reply: dict[str, Any] = json.loads(line)
             if reply["id"] == self._number:
                 return reply
 
+    def _raise_if_stopped(self) -> None:
+        if self._stopped.is_set():
+            raise CancelledByUserError(f"{self._name} was stopped.")
+
     def _crashed(self) -> WorkerCrashError:
         code = self._process.wait(timeout=5) if self._process else None
-        self.close()
+        self._discard()
         reason = "it ran out of memory" if code in (-9, 137) else f"exit code {code}"
         words = "\n".join(self._log)
         return WorkerCrashError(f"{self._name} stopped unexpectedly ({reason}).\n{words}".strip())

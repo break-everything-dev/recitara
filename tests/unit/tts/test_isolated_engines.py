@@ -1,5 +1,6 @@
 """Engines that run in a worker, without the models: what they ask for and what they keep."""
 
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -11,7 +12,7 @@ from voice_designs import Designer
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 from recitara.domain.voice import EngineVoice, Gender
-from recitara.ports import EngineUnavailableError, SpeechRequest
+from recitara.ports import CancelledByUserError, EngineUnavailableError, SpeechRequest
 from recitara.tts.chatterbox import tags_for
 from recitara.tts.clips import SpeechError
 from recitara.tts.pocket import PocketEngine
@@ -69,6 +70,26 @@ def test_a_lost_recording_is_explained() -> None:
     voice = EngineVoice(engine="qwen3", params={"reference_audio": "/gone/qwen3-1.wav"})
     with pytest.raises(SpeechError, match="Cast the character again"):
         Studio().synthesise(SpeechRequest("Land ahead!", voice))
+
+
+def test_closing_stops_a_long_text_between_two_pieces() -> None:
+    class Closing(Studio):
+        def _ask(self, method: str, params: Mapping[str, Any]) -> AudioClip:
+            self.close()
+            return super()._ask(method, params)
+
+    studio, recording = Closing(), Path(os.environ["RECITARA_HOME"], "voice.wav")
+    recording.write_bytes(b"RIFF")
+    voice = EngineVoice(engine="qwen3", params={"reference_audio": str(recording)})
+    with pytest.raises(CancelledByUserError):
+        studio.synthesise(SpeechRequest("A long sentence, and another. " * 40, voice))
+    assert len(studio.requests) == 1
+
+
+def test_a_preset_that_is_not_ours_is_refused() -> None:
+    voice = EngineVoice(engine="pocket", params={"voice": "/etc/passwd"})
+    with pytest.raises(SpeechError, match="Cast the character again"):
+        PocketEngine().synthesise(SpeechRequest("Hello.", voice))
 
 
 def test_an_engine_that_is_not_installed_says_how_to_install_it() -> None:

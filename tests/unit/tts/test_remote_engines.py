@@ -112,6 +112,13 @@ def test_elevenlabs_casts_from_the_account_by_label(
     assert route.calls.last.request.url.params["next_page_token"] == "p2"
 
 
+def test_elevenlabs_does_not_let_a_voice_id_choose_the_address(server: respx.MockRouter) -> None:
+    route = server.post(url__startswith="https://api.elevenlabs.io/v1/text-to-speech/")
+    route.respond(content=wav())
+    say(ElevenLabsEngine(), {"voice": "../voices/add?", "model": "eleven_v4"})
+    assert route.calls.last.request.url.raw_path.startswith(b"/v1/text-to-speech/..%2Fvoices%2F")
+
+
 # --- Gemini ----------------------------------------------------------------------------
 
 
