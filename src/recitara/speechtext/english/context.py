@@ -36,13 +36,15 @@ TITLES = (
     r"Baroness|Duke|Duchess|Prince|Princess|Professor|Prof|Father|Aunt|Uncle|M)\.?"
 )
 
+_NEARBY = 60
 _WORD_BEFORE = re.compile(r"([\w'.-]+)[\s\"“‘(]*$")
 _WORD_AFTER = re.compile(r"[\s\"“‘(]*([\w'-]+)")
 
 
 def word_before(match: re.Match[str]) -> str:
     """Return the word just before the match, or ''."""
-    found = _WORD_BEFORE.search(match.string, 0, match.start())
+    # A paragraph can be a whole chapter long; what matters is close by.
+    found = _WORD_BEFORE.search(match.string, max(0, match.start() - _NEARBY), match.start())
     return found[1] if found else ""
 
 
