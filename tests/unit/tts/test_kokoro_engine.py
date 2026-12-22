@@ -65,14 +65,6 @@ def test_shares_are_relative_and_the_larger_one_sets_the_dialect(
     assert (british["lang"], american["lang"]) == ("en-gb", "en-us")
 
 
-def test_short_lines_borrow_the_style_of_a_full_sentence(
-    engine: KokoroEngine, model: FakeKokoro
-) -> None:
-    say(engine, {"blend": {"af_heart": 1}})
-    [call] = model.calls
-    assert call["voice"][0, 0, 0] == call["voice"][50, 0, 0] > 1.1
-
-
 def test_line_and_voice_pace_multiply_and_stay_within_what_the_model_can_do(
     engine: KokoroEngine, model: FakeKokoro
 ) -> None:
@@ -81,6 +73,13 @@ def test_line_and_voice_pace_multiply_and_stay_within_what_the_model_can_do(
     say(engine, {"blend": blend, "speed": 1.6}, delivery=Delivery(pace=1.6))
     assert model.calls[0]["speed"] == pytest.approx(0.96)
     assert model.calls[1]["speed"] == 2.0
+
+
+def test_a_single_word_is_never_drawn_out(engine: KokoroEngine, model: FakeKokoro) -> None:
+    voice = EngineVoice(engine="kokoro", params={"blend": {"af_heart": 1}, "speed": 0.8})
+    for text in ("Stop!", "Stop at once, I say!"):
+        engine.synthesise(SpeechRequest(text=text, voice=voice))
+    assert [call["speed"] for call in model.calls] == [1.0, 0.8]
 
 
 def test_another_seed_gives_another_take_and_the_same_seed_the_same(

@@ -38,9 +38,9 @@ _VOICES = ModelFile(
     "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 )
 _SHARES = ((0.7, 0.3), (0.3, 0.7), (0.5, 0.5))
-_SHORTEST_STYLE = 80
-"""Style vectors are indexed by text length. Those for a few phonemes sound clipped and
-strained, so short lines borrow the vector of a sentence of this many phonemes."""
+_SHORT_LINE = 12
+"""Up to this many characters, a line is never slowed down. The model fills the extra time of
+a single word with sounds of its own: a slow "Stop!" is heard as "and stop it"."""
 _TAKE_SPREAD = 0.02
 """The model is deterministic. Another seed changes the speed by up to this share, which
 is inaudible but gives a different take when the first one had a slip."""
@@ -112,6 +112,8 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace
         if request.seed:
             speed *= 1 + _TAKE_SPREAD * random.Random(request.seed).uniform(-1, 1)
+        if len(text) <= _SHORT_LINE:
+            speed = max(1.0, speed)
         model = self._load()
         samples, rate = model.create(
             text,
@@ -178,5 +180,4 @@ def _mixed_style(model: Any, blend: tuple[tuple[str, float], ...]) -> Samples:
     if missing := [name for name, _ in blend if name not in known]:
         raise SpeechError(f"Kokoro has no voice called {', '.join(missing)}.")
     style = np.sum([share * model.get_voice_style(name) for name, share in blend], axis=0)
-    style[:_SHORTEST_STYLE] = style[_SHORTEST_STYLE]
     return np.asarray(style, dtype=np.float32)
