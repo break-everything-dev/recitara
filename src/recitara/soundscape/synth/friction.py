@@ -1,4 +1,4 @@
-"""Things that stick and slip: hinges, floorboards, timbers.
+"""Things that stick and slip: hinges, floorboards, timbers, a scrubbing brush.
 
 A creak is a train of tiny snaps. The surfaces hold until the pull is too strong, let go,
 and hold again. The slower the movement, the further apart the snaps; what we hear as the
@@ -7,9 +7,24 @@ pitch of a creak is their rate, and the wood or iron around them gives it its co
 
 import numpy as np
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
-from recitara.soundscape.synth.toolkit import Curve, Rng, burst, in_room, place, ring, unit
+from recitara.soundscape.synth.toolkit import (
+    HOP,
+    Curve,
+    Rng,
+    band,
+    burst,
+    frame_hertz,
+    in_room,
+    noise,
+    place,
+    ring,
+    sculpt,
+    slope,
+    texture,
+    unit,
+)
 
 
 def creak(
@@ -64,3 +79,52 @@ def wood_creak(rng: Rng) -> Samples:
     long, after = timber(rng, seconds=rng.uniform(0.6, 1.1)), timber(rng, seconds=0.35)
     place(canvas, [(0.03 * RATE, long, 0.0), (rng.uniform(1.1, 1.4) * RATE, 0.4 * after, 0.05)])
     return in_room(rng, unit(canvas), seconds=0.5, wet=0.22)
+
+
+def scrubbing(rng: Rng) -> Samples:
+    """A stiff brush on floorboards, to and fro, with a breath after every few strokes."""
+    length = round(6.4 * RATE) // HOP * HOP
+    frames = length // HOP
+    way = np.arange(frames) * HOP / RATE
+    hertz = frame_hertz(1024)
+    response = np.zeros((frames, len(hertz)))
+    moment, stroke = 0.05, 0
+    while moment < 5.7:
+        seconds = rng.uniform(0.17, 0.22)
+        inside = np.clip((way - moment) / seconds, 0, 1)
+        push = np.sin(np.pi * inside**0.8) ** 0.7 * rng.uniform(0.75, 1.0)
+        # Towards the body the bristles lie flatter and sound duller.
+        forth = stroke % 2 == 0
+        bristles = band(2600 if forth else 1900, 3.0)(hertz) + 0.5 * band(420, 1.2)(hertz)
+        response += push[:, None] * bristles * (1.0 if forth else 0.75)
+        moment += seconds * rng.uniform(1.0, 1.12)
+        stroke += 1
+        if stroke % 9 == 0:
+            moment += rng.uniform(0.25, 0.45)
+    grain = texture(rng, length, 1024, seconds=0.02, octaves=0.4, depth_db=3.0)
+    source = noise(rng, length, slope(-2, above=800), togetherness=0.8)
+    brush = sculpt(source, response * grain, window=1024)
+    return in_room(rng, unit(brush), seconds=0.7, wet=0.25, damping_hz=2500)
+
+
+def rustling_cloth(rng: Rng) -> Samples:
+    """Skirts, sleeves, a curtain: cloth sliding over cloth as somebody moves."""
+    length = round(4.2 * RATE) // HOP * HOP
+    frames = length // HOP
+    way = np.arange(frames) * HOP / RATE
+    hertz = frame_hertz(1024)
+    response = np.zeros((frames, len(hertz)))
+    moment = 0.05
+    while moment < 3.2:
+        seconds = rng.uniform(0.25, 0.7)
+        inside = np.clip((way - moment) / seconds, 0, 1)
+        sweep = np.sin(np.pi * inside**0.6) ** 1.5 * rng.uniform(0.4, 1.0)
+        # Cloth hisses higher the faster it slides, so each fold rises and falls.
+        centre = rng.uniform(2200, 3600) * 2 ** (0.8 * sweep)
+        hiss = np.exp(-2.77 * (np.log2(hertz / centre[:, None]) / 2.6) ** 2)
+        response += sweep[:, None] * (hiss + 0.25 * band(500, 1.6)(hertz))
+        moment += seconds * rng.uniform(0.5, 1.0)
+    threads = texture(rng, length, 1024, seconds=0.012, octaves=0.3, depth_db=4.5)
+    source = noise(rng, length, slope(-2, above=1500), togetherness=0.6)
+    cloth = sculpt(source, response * threads, window=1024)
+    return in_room(rng, unit(cloth), seconds=0.4, wet=0.15, damping_hz=2500)

@@ -33,6 +33,7 @@ def _offer(recipe: Recipe, shelf: Shelf) -> Sound:
         author="Recitara (generated)",
         synthetic=True,
         repeats_every_s=recipe.repeats_every_s,
+        stroke_every_s=recipe.stroke_every_s,
         has_moments=recipe.has_moments,
     )
 

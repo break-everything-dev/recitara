@@ -1,9 +1,9 @@
-"""Struck and moving things: clocks, bells, doors, chains, feet, a heart."""
+"""Struck things: clocks, bells, doors, floors under feet, a heart."""
 
 import numpy as np
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.synth.toolkit import (
     Curve,
     Rng,
@@ -83,35 +83,22 @@ def _bell(rng: Rng, *, note: float, hum_s: float, seconds: float, hardness: floa
     return np.asarray(tone * onset * ending**2 / np.abs(tone).max())
 
 
-def church_bell(rng: Rng) -> Samples:
-    """A tower bell heard from the churchyard: four slow strokes."""
-    canvas = np.zeros((17 * RATE, 2), np.float32)
-    note = rng.uniform(260, 340)
-    strokes = [
-        (
-            (0.05 + 2.6 * index + rng.normal(0, 0.02)) * RATE,
-            _bell(rng, note=note, hum_s=11, seconds=9.0, hardness=0.55) * rng.uniform(0.85, 1),
-            -0.15,
-        )
-        for index in range(4)
-    ]
-    place(canvas, strokes)
+def tower_bell(rng: Rng) -> Samples:
+    """One stroke of a great bell, heard from below the tower."""
+    canvas = np.zeros((round(12.5 * RATE), 2), np.float32)
+    tone = _bell(rng, note=rng.uniform(235, 300), hum_s=11, seconds=9.0, hardness=0.55)
+    place(canvas, [(0.03 * RATE, tone, -0.1)])
     hertz = np.fft.rfftfreq(len(canvas), 1 / RATE)
     distant = np.fft.rfft(canvas, axis=0) * slope(-4, above=1500)(np.maximum(hertz, 1))[:, None]
     dry = np.fft.irfft(distant, len(canvas), axis=0).astype(np.float32)
     return in_room(rng, unit(dry), seconds=2.6, wet=0.35, damping_hz=1500)
 
 
-def clock_striking(rng: Rng) -> Samples:
-    """A house clock striking on its coiled gong, three strokes."""
-    canvas = np.zeros((9 * RATE, 2), np.float32)
-    note = rng.uniform(300, 390)
-    for index in range(3):
-        moment = (0.35 + 1.75 * index) * RATE
-        tone = _bell(rng, note=note, hum_s=6.5, seconds=5.0, hardness=0.6)
-        place(canvas, [(moment, tone, 0.1)])
-    whirr = burst(rng, 0.3, attack_s=0.15) * 0.02
-    place(canvas, [(0.02 * RATE, whirr, 0.1)])
+def clock_stroke(rng: Rng) -> Samples:
+    """One stroke of a house clock on its coiled gong."""
+    canvas = np.zeros((6 * RATE, 2), np.float32)
+    tone = _bell(rng, note=rng.uniform(300, 390), hum_s=6.5, seconds=5.0, hardness=0.6)
+    place(canvas, [(0.02 * RATE, tone, 0.1)])
     return in_room(rng, unit(canvas), seconds=0.9, wet=0.25, damping_hz=2500)
 
 
@@ -150,44 +137,6 @@ def door_knock(rng: Rng) -> Samples:
         place(canvas, [(moment * RATE, body * level, 0.1)])
         moment += rng.uniform(0.19, 0.25)
     return in_room(rng, unit(canvas), seconds=0.55, wet=0.28, damping_hz=1800)
-
-
-def chains(rng: Rng) -> Samples:
-    """Iron chains dragged and shaken: links striking links, in fits and starts."""
-    canvas = np.zeros((round(4.6 * RATE), 2), np.float32)
-    links = [_link(rng) for _ in range(36)]
-    moment = 0.05
-    while moment < 3.6:
-        # One jerk of the chain: a dense clatter that thins out as the links settle.
-        count = int(rng.integers(8, 30))
-        spread = np.sort(rng.exponential(rng.uniform(0.07, 0.2), count))
-        force = rng.lognormal(-0.2, 0.35)
-        lean = rng.uniform(-0.35, 0.35)
-        place(
-            canvas,
-            [
-                (
-                    (moment + later) * RATE,
-                    links[rng.integers(36)] * force * rng.lognormal(-0.7, 0.6) * np.exp(-2 * later),
-                    lean + rng.normal(0, 0.12),
-                )
-                for later in spread
-                if moment + later < 4.0
-            ],
-        )
-        moment += rng.uniform(0.3, 0.75)
-    return in_room(rng, unit(canvas), seconds=1.1, wet=0.25, damping_hz=3500)
-
-
-def _link(rng: Rng) -> Curve:
-    """A forged link: stiff and small, so its tones are high and not in tune with each other."""
-    base = rng.uniform(1100, 3000)
-    ratio = np.array([1.0, 1.51, 2.32, 2.93, 4.05, 5.2, 6.9])
-    tones = base * ratio * rng.uniform(0.96, 1.04, 7)
-    clink = ring(rng, tones, rng.uniform(0.012, 0.06, 7), 1 / (1 + 0.15 * np.arange(7)), 0.22)
-    tap = burst(rng, 0.003, attack_s=0.0001)
-    clink[: len(tap)] += 1.4 * tap
-    return np.asarray(clink / np.abs(clink).max())
 
 
 def footsteps(rng: Rng) -> Samples:

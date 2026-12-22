@@ -49,11 +49,20 @@ class Recording(Model):
     on_the_beat: bool = Field(
         default=False, description="Beds only: trimmed to whole beats, to be looped as it is"
     )
+    strokes: int | None = Field(
+        default=None, ge=1, le=12, description="Clocks and bells: how often it strikes"
+    )
+    stroke_every_s: float | None = Field(
+        default=None, gt=0, description="A single stroke that may be repeated this far apart"
+    )
     low_cut_hz: float = Field(
         default=LOW_CUT_HZ,
         ge=LOW_CUT_HZ,
         le=1000,
         description="Removes what is below; raise it where traffic rumbles under a bird",
+    )
+    high_cut_hz: float | None = Field(
+        default=None, ge=500, description="Dulls what is above: heard from afar or through a wall"
     )
     notes: str = Field(default="", description="What was heard or measured; why it was trimmed")
 
@@ -90,6 +99,8 @@ class RecordingShop:
             source_url=recording.source,
             preference=0.1,
             repeats_every_s=recording.repeats_every_s,
+            strokes=recording.strokes,
+            stroke_every_s=recording.stroke_every_s,
         )
 
     def _load(self, recording: Recording) -> Samples:
@@ -100,6 +111,7 @@ class RecordingShop:
             recording.kind,
             recording.on_the_beat,
             recording.low_cut_hz,
+            recording.high_cut_hz,
         )
         return self._shelf.get(recording.id, ingredients, lambda: self._prepare(recording))
 
@@ -114,8 +126,12 @@ class RecordingShop:
         )
         if is_bed:
             loop = seamless_loop(part, on_the_beat=recording.on_the_beat)
-            return finish_bed(loop, low_cut_hz=recording.low_cut_hz)
-        return finish_event(part, low_cut_hz=recording.low_cut_hz)
+            return finish_bed(
+                loop, low_cut_hz=recording.low_cut_hz, high_cut_hz=recording.high_cut_hz
+            )
+        return finish_event(
+            part, low_cut_hz=recording.low_cut_hz, high_cut_hz=recording.high_cut_hz
+        )
 
     def _original(self, recording: Recording) -> Path:
         suffix = Path(httpx.URL(recording.url).path).suffix

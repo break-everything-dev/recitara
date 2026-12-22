@@ -11,14 +11,15 @@ import numpy.typing as npt
 from scipy.fft import next_fast_len
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 
+from recitara.audio.loudness import event_loudness, integrated_loudness, k_weighted_power
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import (
-    RATE,
-    REFERENCE_LUFS,
-    integrated_loudness,
-    k_weighted_power,
-    peak_loudness,
-)
+
+REFERENCE_LUFS = -23.0
+"""Loudness of every prepared asset: integrated for beds, loudest moment for events.
+
+All are the same, so a mixer can treat "5 %" the same for rain and for a church bell.
+"""
 
 _CEILING = 0.89  # -1 dBFS: leaves room for the overshoot of lossy encoders
 LOW_CUT_HZ = 40.0
@@ -27,12 +28,14 @@ _SPIKE_DB = 3.0  # how far a bed may rise above its own usual peaks
 _CONTROL_RATE = 100
 
 
-def finish_bed(loop: Samples, *, low_cut_hz: float = LOW_CUT_HZ) -> Samples:
+def finish_bed(
+    loop: Samples, *, low_cut_hz: float = LOW_CUT_HZ, high_cut_hz: float | None = None
+) -> Samples:
     """Prepare a stereo loop: no rumble, no startling peaks, reference loudness.
 
     Every step treats the end as leading back to the start, so a seamless loop stays one.
     """
-    return _at_reference(_tame(_low_cut(loop, low_cut_hz)), integrated_loudness)
+    return _at_reference(_tame(_filtered(loop, low_cut_hz, high_cut_hz)), integrated_loudness)
 
 
 def finish_event(
@@ -41,12 +44,13 @@ def finish_event(
     fade_in_s: float = 0.004,
     fade_out_s: float = 0.15,
     low_cut_hz: float = LOW_CUT_HZ,
+    high_cut_hz: float | None = None,
 ) -> Samples:
     """Prepare a stereo one-off: no rumble, soft edges, reference loudness."""
     padding = np.zeros((RATE // 5, event.shape[1]), np.float32)
-    clean = _low_cut(np.concatenate((event, padding)), low_cut_hz)[: len(event)]
+    clean = _filtered(np.concatenate((event, padding)), low_cut_hz, high_cut_hz)[: len(event)]
     faded = faded_edges(clean, fade_in_s=fade_in_s, fade_out_s=fade_out_s)
-    return _at_reference(faded, peak_loudness)
+    return _at_reference(faded, event_loudness)
 
 
 def faded_edges(samples: Samples, *, fade_in_s: float, fade_out_s: float) -> Samples:
@@ -78,10 +82,14 @@ def widened(mono: Samples, *, width: float, seed: int = 0) -> Samples:
     return np.stack((mono + side, mono - side), axis=1).astype(np.float32)
 
 
-def _low_cut(samples: Samples, hertz: float) -> Samples:
+def _filtered(samples: Samples, low_cut_hz: float, high_cut_hz: float | None) -> Samples:
     spectrum = np.fft.rfft(samples, axis=0)
-    ratio = np.fft.rfftfreq(len(samples), 1 / RATE) / hertz
+    hertz = np.fft.rfftfreq(len(samples), 1 / RATE)
+    ratio = hertz / low_cut_hz
     response = ratio**4 / np.sqrt(1 + ratio**8)
+    if high_cut_hz is not None:
+        # Gentle, because air and walls are.
+        response /= 1 + (hertz / high_cut_hz) ** 2
     return np.fft.irfft(spectrum * response[:, None], len(samples), axis=0).astype(np.float32)
 
 
@@ -94,7 +102,7 @@ def _tame(loop: Samples) -> Samples:
     """
     hop = RATE // _CONTROL_RATE
     whole = len(loop) // hop * hop
-    power = k_weighted_power(loop)[:whole].reshape(-1, hop).mean(axis=1)
+    power = k_weighted_power(loop, RATE)[:whole].reshape(-1, hop).mean(axis=1)
     level = 10 * np.log10(gaussian_filter1d(power, 4, mode="wrap") + 1e-12)
     peaks = maximum_filter1d(level, 2 * _CONTROL_RATE, mode="wrap")
     excess = np.maximum(level - np.percentile(peaks, 75) - _SPIKE_DB, 0.0)
@@ -106,10 +114,10 @@ def _tame(loop: Samples) -> Samples:
     return np.asarray(loop * (10 ** (-curve / 20))[:, None], np.float32)
 
 
-def _at_reference(samples: Samples, loudness: Callable[[Samples], float]) -> Samples:
+def _at_reference(samples: Samples, loudness: Callable[[Samples, int], float]) -> Samples:
     """Bring to the reference loudness. Rounding off peaks takes a little away, so repeat."""
     for _ in range(3):
-        gain_db = min(REFERENCE_LUFS - loudness(samples), 80.0)
+        gain_db = min(REFERENCE_LUFS - loudness(samples, RATE), 80.0)
         samples = _limited(samples * np.float32(10 ** (gain_db / 20)))
     return samples
 

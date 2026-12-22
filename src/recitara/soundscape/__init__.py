@@ -10,7 +10,7 @@ from recitara.paths import sounds_dir
 from recitara.ports import SoundLibrary
 from recitara.soundscape.catalogue import RecordingShop, load_catalogue
 from recitara.soundscape.library import MatchingLibrary
-from recitara.soundscape.loudness import REFERENCE_LUFS
+from recitara.soundscape.prepare import REFERENCE_LUFS
 from recitara.soundscape.shelf import Shelf
 from recitara.soundscape.synth import synthetic_sounds
 from recitara.soundscape.user_folder import user_sounds

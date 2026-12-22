@@ -2,16 +2,16 @@
 
 import shutil
 import subprocess
-from math import gcd
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
 import soundfile
-from scipy.signal import resample_poly
 
+from recitara.audio.resample import WORKING_RATE as RATE
+from recitara.audio.resample import resample_by
 from recitara.domain.clip import Samples
 from recitara.ports import RecitaraError
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.prepare import widened
 
 _LONGEST_S = 600
@@ -33,9 +33,7 @@ def decode_stereo(
     part = samples[round(start_s * rate) : last]
     if not len(part):
         raise UnreadableSoundError(f"{path.name} contains no sound between the times given.")
-    if rate != RATE:
-        shared = gcd(rate, RATE)
-        part = resample_poly(part, RATE // shared, rate // shared, axis=0)
+    part = resample_by(part, Fraction(RATE, rate))
     if _is_mono(part):
         return widened(part[:, 0], width=width)
     return np.asarray(part[:, :2], dtype=np.float32)

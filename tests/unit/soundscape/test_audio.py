@@ -4,14 +4,11 @@ import numpy as np
 import pytest
 from scipy.signal import welch
 
+from recitara.audio.loudness import event_loudness, integrated_loudness
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
+from recitara.soundscape import REFERENCE_LUFS
 from recitara.soundscape.looping import excerpt, layered, recurring, seamless_loop
-from recitara.soundscape.loudness import (
-    RATE,
-    REFERENCE_LUFS,
-    integrated_loudness,
-    peak_loudness,
-)
 from recitara.soundscape.prepare import finish_bed, finish_event, widened
 
 
@@ -34,38 +31,28 @@ def largest_step(samples: Samples) -> float:
     return float(np.abs(np.diff(samples, axis=0)).max())
 
 
-def test_loudness_agrees_with_the_standard() -> None:
-    # BS.1770: a 997 Hz sine at full scale in one channel reads -3.01 LKFS.
-    left_only = sine(997, 5)
-    left_only[:, 1] = 0
-    assert integrated_loudness(left_only) == pytest.approx(-3.01, abs=0.05)
-
-
-def test_silence_between_sounds_does_not_lower_the_loudness() -> None:
-    sparse = np.concatenate((sine(997, 2, 0.1), np.zeros((8 * RATE, 2), np.float32)))
-    assert integrated_loudness(sparse) == pytest.approx(
-        integrated_loudness(sine(997, 2, 0.1)), abs=0.7
-    )
-
-
-def test_a_short_sound_is_not_made_louder_than_a_long_one() -> None:
-    """A plain 3 s window would read a 0.4 s knock 9 dB too low, and then boost it by as much."""
-    knock = np.concatenate((sine(500, 0.4, 0.1), np.zeros((4 * RATE, 2), np.float32)))
-    assert peak_loudness(knock) == pytest.approx(peak_loudness(sine(500, 5, 0.1)), abs=0.5)
-
-
 @pytest.mark.parametrize("level", [0.001, 0.1, 0.7])
 def test_everything_ends_up_equally_loud(level: float) -> None:
-    assert integrated_loudness(finish_bed(hiss(12, level))) == pytest.approx(
+    assert integrated_loudness(finish_bed(hiss(12, level)), RATE) == pytest.approx(
         REFERENCE_LUFS, abs=0.2
     )
-    assert peak_loudness(finish_event(hiss(2, level))) == pytest.approx(REFERENCE_LUFS, abs=0.3)
+    assert event_loudness(finish_event(hiss(2, level)), RATE) == pytest.approx(
+        REFERENCE_LUFS, abs=0.3
+    )
 
 
 def test_rumble_is_removed_and_the_rest_is_not() -> None:
     bed = finish_bed(sine(15, 10, 0.5) + sine(300, 10, 0.1))
     hertz, power = welch(bed[:, 0], RATE, nperseg=RATE)
     assert power[hertz == 15] < power[hertz == 300] / 100
+
+
+def test_what_is_heard_through_a_wall_has_lost_its_treble() -> None:
+    both = sine(200, 2, 0.1) + sine(6000, 2, 0.1)
+    muffled = finish_event(both, high_cut_hz=600)
+    spectrum = np.abs(np.fft.rfft(muffled[:, 0]))
+    low, high = spectrum[2 * 195 : 2 * 205].max(), spectrum[2 * 5990 : 2 * 6010].max()
+    assert 20 * np.log10(low / high) > 35
 
 
 def test_a_bed_never_startles() -> None:

@@ -36,6 +36,26 @@
     "end_s": 9.0
   },
   {
+    "id": "armour-rattling",
+    "title": "Rattling metal",
+    "kind": "event",
+    "tags": [
+      "rattling armour",
+      "armour",
+      "clanking armour of a walking knight",
+      "rattling saucepans in a kitchen",
+      "rattling metal"
+    ],
+    "source": "https://freesound.org/s/51105/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/51105.wav",
+    "sha256": "dc3db20ab369b88c95f74ee58f014d53a77b16484a66d0212cb515fdf32aed87",
+    "licence": "CC0-1.0",
+    "author": "RutgerMuller",
+    "start_s": 0.1,
+    "end_s": 6.5,
+    "repeats_every_s": 10.0
+  },
+  {
     "id": "audience-laughing",
     "title": "Audience laughing",
     "kind": "event",
@@ -76,6 +96,24 @@
     "author": "leo153",
     "start_s": 0.2,
     "end_s": 15.8
+  },
+  {
+    "id": "baby-crying",
+    "title": "Baby crying",
+    "kind": "event",
+    "tags": [
+      "baby",
+      "baby in a room",
+      "baby in a house"
+    ],
+    "source": "https://freesound.org/s/393769/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/393769.wav",
+    "sha256": "bc2ce60ac27b858e7b9ac6e58622566abd656553d25b41826da6091eb8cea6d6",
+    "licence": "CC0-1.0",
+    "author": "nektaria909",
+    "start_s": 0.6,
+    "end_s": 6.9,
+    "repeats_every_s": 11.0
   },
   {
     "id": "bee",
@@ -152,13 +190,10 @@
     "kind": "bed",
     "tags": [
       "blackbird singing at dusk",
-      "nightingale",
-      "nightingale singing",
       "blackbird",
       "birds at dusk",
       "birds in a garden at dusk",
       "garden at dusk",
-      "nightingale in a garden at dusk",
       "birds singing"
     ],
     "source": "https://freesound.org/s/397061/",
@@ -169,7 +204,7 @@
     "start_s": 2.2,
     "end_s": 18.4,
     "low_cut_hz": 400.0,
-    "notes": "A single rich songster; the nearest free thing to a nightingale. Handling noise before and after."
+    "notes": "Handling noise before and after."
   },
   {
     "id": "boats-at-mooring",
@@ -194,6 +229,57 @@
     "low_cut_hz": 80.0
   },
   {
+    "id": "bucket-emptied",
+    "title": "A bucket of water emptied",
+    "kind": "event",
+    "tags": [
+      "emptying a bucket of water",
+      "bucket",
+      "pouring water from a bucket",
+      "splash of water"
+    ],
+    "source": "https://freesound.org/s/417752/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/417752.wav",
+    "sha256": "267324d933f1d92d07e7ab124fbd0fc74167a26ee3195c672f5e84390553e1ea",
+    "licence": "CC0-1.0",
+    "author": "wormer2",
+    "start_s": 0.2,
+    "end_s": 3.6
+  },
+  {
+    "id": "cackle-witch",
+    "title": "Witch's cackle",
+    "kind": "event",
+    "tags": [
+      "demonic cackle",
+      "eerie cackle",
+      "demonic giggle"
+    ],
+    "source": "https://freesound.org/s/385854/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/385854.wav",
+    "sha256": "f43b4828f411dd4777b13e9f7efc1107f0ac8d9c685622fc688f6a9c2b744d17",
+    "licence": "CC0-1.0",
+    "author": "RavenBlueFeather",
+    "start_s": 1.9,
+    "end_s": 4.5
+  },
+  {
+    "id": "candle-blown-out",
+    "title": "Candle blown out",
+    "kind": "event",
+    "tags": [
+      "snuffed candle"
+    ],
+    "source": "https://freesound.org/s/406646/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/406646.wav",
+    "sha256": "05692f8d78507db1a1acf8c064fa5506d38a927d8507d4f436fa2bc7727ea6d8",
+    "licence": "CC0-1.0",
+    "author": "tlcolbe",
+    "start_s": 1.1,
+    "end_s": 1.7,
+    "low_cut_hz": 120.0
+  },
+  {
     "id": "cannon",
     "title": "Cannon shot",
     "kind": "event",
@@ -203,8 +289,7 @@
       "roaring cannon",
       "loud cannon",
       "explosion",
-      "battle",
-      "distant cannon"
+      "battle"
     ],
     "source": "https://freesound.org/s/162455/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/162455.wav",
@@ -213,6 +298,27 @@
     "author": "Kastenfrosch",
     "end_s": 2.8,
     "repeats_every_s": 8.0
+  },
+  {
+    "id": "cannon-distant",
+    "title": "Cannon far away",
+    "kind": "event",
+    "tags": [
+      "distant cannon",
+      "distant cannon in battle",
+      "rumbling cannon",
+      "distant battle",
+      "distant explosion"
+    ],
+    "source": "https://freesound.org/s/162455/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/162455.wav",
+    "sha256": "8289a4994ed76ace6e07548fdb3ef0958cb508544e16bc50ed18c9aff9f38ae1",
+    "licence": "CC0-1.0",
+    "author": "Kastenfrosch",
+    "end_s": 2.8,
+    "repeats_every_s": 7.0,
+    "high_cut_hz": 500.0,
+    "notes": "The same shot, dulled by distance."
   },
   {
     "id": "cat",
@@ -331,6 +437,77 @@
     "low_cut_hz": 200.0
   },
   {
+    "id": "cheering",
+    "title": "Crowd cheering wildly",
+    "kind": "event",
+    "tags": [
+      "cheering crowd",
+      "cheering",
+      "loud cheering crowd"
+    ],
+    "source": "https://freesound.org/s/81194/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/81194.wav",
+    "sha256": "529cad6a893b015f978aae3938c2c1a82bd7d314ad9f484f96098b3193f659ef",
+    "licence": "CC0-1.0",
+    "author": "payattention",
+    "start_s": 3.2,
+    "end_s": 12.0
+  },
+  {
+    "id": "chest-lid",
+    "title": "Lid of a chest falling shut",
+    "kind": "event",
+    "tags": [
+      "closing chest",
+      "chest",
+      "chest falling",
+      "slammed chest"
+    ],
+    "source": "https://freesound.org/s/369988/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/369988.wav",
+    "sha256": "5d30327e6b158d1ed97d38ccc14160f6ba8046f6b2fc605e057e8649c1f63ced",
+    "licence": "CC0-1.0",
+    "author": "northern87",
+    "start_s": 1.15,
+    "end_s": 2.2
+  },
+  {
+    "id": "children-giggling",
+    "title": "Child giggling",
+    "kind": "event",
+    "tags": [
+      "giggling child",
+      "giggling",
+      "laughing child"
+    ],
+    "source": "https://freesound.org/s/365632/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/365632.wav",
+    "sha256": "b9a999f16594155b8f9a6c2367ff96ff0b1f5dd2380eb2b18d2a6f75f592e3bf",
+    "licence": "CC0-1.0",
+    "author": "OBXJohn",
+    "start_s": 0.2,
+    "end_s": 4.7
+  },
+  {
+    "id": "children-giggling-muffled",
+    "title": "Child giggling under the bedclothes",
+    "kind": "event",
+    "tags": [
+      "soft giggling child",
+      "soft giggling",
+      "soft laughing child"
+    ],
+    "source": "https://freesound.org/s/365632/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/365632.wav",
+    "sha256": "b9a999f16594155b8f9a6c2367ff96ff0b1f5dd2380eb2b18d2a6f75f592e3bf",
+    "licence": "CC0-1.0",
+    "author": "OBXJohn",
+    "start_s": 0.2,
+    "end_s": 4.7,
+    "high_cut_hz": 600.0,
+    "notes": "The same child, as heard through a blanket or a door."
+  },
+  {
     "id": "church-bell",
     "title": "Church bell striking the hour",
     "kind": "event",
@@ -346,11 +523,12 @@
     "sha256": "32f20d5e4b085238e8d8ac8797192aa6d635b8df32a29b351f8df6d7025eeeac",
     "licence": "CC0-1.0",
     "author": "Julien Matthey",
-    "end_s": 11.0
+    "end_s": 11.0,
+    "strokes": 5
   },
   {
     "id": "church-bell-toll",
-    "title": "Old church bell tolling once",
+    "title": "Old church bell tolling",
     "kind": "event",
     "tags": [
       "tolling church bell",
@@ -358,7 +536,9 @@
       "old church bell",
       "bell",
       "bell tolling in a churchyard",
-      "slow tolling bell"
+      "slow tolling bell",
+      "distant church bell",
+      "church clock striking"
     ],
     "source": "https://freesound.org/s/76405/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/76405.wav",
@@ -366,7 +546,9 @@
     "licence": "CC0-1.0",
     "author": "dsp9000",
     "end_s": 4.3,
-    "repeats_every_s": 7.0
+    "repeats_every_s": 26.0,
+    "stroke_every_s": 2.3,
+    "notes": "A single toll."
   },
   {
     "id": "clock-grandfather",
@@ -390,23 +572,6 @@
     "notes": "Exactly ten beats."
   },
   {
-    "id": "clock-striking-once",
-    "title": "Mantel clock striking once",
-    "kind": "event",
-    "tags": [
-      "striking clock",
-      "clock bell",
-      "clock striking in a room"
-    ],
-    "source": "https://freesound.org/s/347139/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/347139.wav",
-    "sha256": "b405332f16bc199d7b2103057a4a315e4347bb091402a41279b800ced0ca31af",
-    "licence": "CC0-1.0",
-    "author": "Kinoton",
-    "start_s": 0.5,
-    "end_s": 11.0
-  },
-  {
     "id": "clock-striking-six",
     "title": "Old wall clock striking six",
     "kind": "event",
@@ -421,7 +586,47 @@
     "licence": "CC0-1.0",
     "author": "NightVoice",
     "start_s": 7.35,
-    "end_s": 18.5
+    "end_s": 18.5,
+    "strokes": 6
+  },
+  {
+    "id": "clock-striking-two",
+    "title": "Mantel clock striking two notes",
+    "kind": "event",
+    "tags": [
+      "striking clock",
+      "clock bell",
+      "clock striking in a room",
+      "small striking clock"
+    ],
+    "source": "https://freesound.org/s/347139/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/347139.wav",
+    "sha256": "b405332f16bc199d7b2103057a4a315e4347bb091402a41279b800ced0ca31af",
+    "licence": "CC0-1.0",
+    "author": "Kinoton",
+    "start_s": 0.5,
+    "end_s": 11.0,
+    "strokes": 2
+  },
+  {
+    "id": "clock-stroke",
+    "title": "Old wall clock striking",
+    "kind": "event",
+    "tags": [
+      "striking clock",
+      "old clock striking",
+      "clock bell",
+      "clock striking in a room"
+    ],
+    "source": "https://freesound.org/s/234268/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/234268.wav",
+    "sha256": "53b457b20af3f434436610fa7ebc8fd37f4b0a9c121697f8ac33ae82d4f83f20",
+    "licence": "CC0-1.0",
+    "author": "NightVoice",
+    "start_s": 14.5,
+    "end_s": 17.0,
+    "stroke_every_s": 1.3,
+    "notes": "The last stroke of the six, which nothing follows."
   },
   {
     "id": "clock-ticking",
@@ -463,6 +668,22 @@
     "low_cut_hz": 150.0
   },
   {
+    "id": "cough",
+    "title": "Man coughing",
+    "kind": "event",
+    "tags": [
+      "coughing man",
+      "cough"
+    ],
+    "source": "https://freesound.org/s/383781/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/383781.wav",
+    "sha256": "61b1e529189ddb350156e3c16093c18589e56607abae6dab31de0abfd9609324",
+    "licence": "CC0-1.0",
+    "author": "deleted_user_7146007",
+    "start_s": 1.95,
+    "end_s": 3.9
+  },
+  {
     "id": "cow",
     "title": "Cow lowing",
     "kind": "event",
@@ -480,6 +701,24 @@
     "start_s": 0.1,
     "end_s": 2.5,
     "repeats_every_s": 13.0
+  },
+  {
+    "id": "crash",
+    "title": "A big box and its contents falling",
+    "kind": "event",
+    "tags": [
+      "loud crash",
+      "crash",
+      "crash on the floor",
+      "falling furniture"
+    ],
+    "source": "https://freesound.org/s/149899/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/149899.wav",
+    "sha256": "8711469787395f4195e991efe991bb97fb7c32490374dbd20dda3748abf7e074",
+    "licence": "CC0-1.0",
+    "author": "animationIsaac",
+    "start_s": 0.3,
+    "end_s": 2.3
   },
   {
     "id": "crickets-night",
@@ -563,6 +802,41 @@
     "start_s": 0.2,
     "end_s": 21.5,
     "low_cut_hz": 250.0
+  },
+  {
+    "id": "curtain-drawn",
+    "title": "Curtain drawn along its rail",
+    "kind": "event",
+    "tags": [
+      "drawing a curtain",
+      "curtain opening",
+      "curtain closing"
+    ],
+    "source": "https://freesound.org/s/345102/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/345102.wav",
+    "sha256": "01c6889c06dedf0f98273b43428e2dbbb272c76e074bd76e8fc56e5c1ee1194d",
+    "licence": "CC0-1.0",
+    "author": "metrostock99",
+    "start_s": 0.6,
+    "end_s": 1.95
+  },
+  {
+    "id": "digging",
+    "title": "Shovelful thrown",
+    "kind": "event",
+    "tags": [
+      "digging with a shovel",
+      "shovel",
+      "digging",
+      "digging in a churchyard",
+      "digging in a garden"
+    ],
+    "source": "https://freesound.org/s/386145/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/386145.wav",
+    "sha256": "4ec4555c46442fb2d8d035880ff1cc98d9847938be90758fd1855f84676f658c",
+    "licence": "CC0-1.0",
+    "author": "ldezem",
+    "repeats_every_s": 3.0
   },
   {
     "id": "dishes",
@@ -681,6 +955,26 @@
     "end_s": 6.25,
     "repeats_every_s": 20.0,
     "low_cut_hz": 90.0
+  },
+  {
+    "id": "door-dungeon",
+    "title": "Great metal door falling shut",
+    "kind": "event",
+    "tags": [
+      "heavy iron door closing",
+      "iron door slam",
+      "iron door",
+      "prison door closing",
+      "slammed dungeon door",
+      "heavy gate slam"
+    ],
+    "source": "https://freesound.org/s/406197/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/406197.wav",
+    "sha256": "fc5189b8520575514e9c5ef647fe38774b10250b05dfb34db9301dff33ecd8dd",
+    "licence": "CC0-1.0",
+    "author": "kyles",
+    "start_s": 0.1,
+    "end_s": 2.7
   },
   {
     "id": "door-heavy-closing",
@@ -808,6 +1102,24 @@
     "end_s": 2.5
   },
   {
+    "id": "doves",
+    "title": "Doves cooing in their loft",
+    "kind": "bed",
+    "tags": [
+      "cooing doves",
+      "doves",
+      "doves on a farm",
+      "doves in a church tower"
+    ],
+    "source": "https://freesound.org/s/271038/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/271038.wav",
+    "sha256": "243bbf6df2a8c68c6377342ce1eab5fecc3e0fde2e5b5950837805d7c83dfcdf",
+    "licence": "CC0-1.0",
+    "author": "FairhavenCollection",
+    "end_s": 16.8,
+    "low_cut_hz": 250.0
+  },
+  {
     "id": "fire-hearth",
     "title": "Open fire",
     "kind": "bed",
@@ -843,6 +1155,28 @@
     "licence": "CC0-1.0",
     "author": "Fasolt",
     "end_s": 16.2
+  },
+  {
+    "id": "flag-flapping",
+    "title": "Flag flapping in the wind",
+    "kind": "event",
+    "tags": [
+      "flapping sail",
+      "flapping flag",
+      "flag",
+      "flapping canvas",
+      "flag in the wind",
+      "sail in the wind"
+    ],
+    "source": "https://freesound.org/s/78966/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/78966.wav",
+    "sha256": "ed0e04d9d602621b81cdab59b2f289e94f2a3641d3b12938423da102563710d3",
+    "licence": "CC0-1.0",
+    "author": "RoofDog",
+    "start_s": 0.8,
+    "end_s": 6.6,
+    "repeats_every_s": 8.0,
+    "low_cut_hz": 70.0
   },
   {
     "id": "footsteps-gravel",
@@ -999,6 +1333,82 @@
     "low_cut_hz": 150.0
   },
   {
+    "id": "geese",
+    "title": "Geese",
+    "kind": "bed",
+    "tags": [
+      "honking geese",
+      "geese",
+      "geese on a farm",
+      "geese on a swamp",
+      "ducks"
+    ],
+    "source": "https://freesound.org/s/389607/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/389607.wav",
+    "sha256": "a687a1eb8c06a0203edbcb247f660d11baf727f5072a2c3ad8ec077e09f333cc",
+    "licence": "CC0-1.0",
+    "author": "16coreyn",
+    "end_s": 21.0,
+    "low_cut_hz": 250.0
+  },
+  {
+    "id": "ghost-groaning",
+    "title": "Ghostly groan",
+    "kind": "event",
+    "tags": [
+      "eerie groan",
+      "eerie groan in a corridor",
+      "deep eerie groan",
+      "distant eerie groan"
+    ],
+    "source": "https://freesound.org/s/196721/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/196721.wav",
+    "sha256": "c7a2ceb9c802b6b9ce07b1d2dd20974dffdfeec1fa9fa8790b685e66024aa131",
+    "licence": "CC0-1.0",
+    "author": "PaulMorek",
+    "start_s": 0.2,
+    "end_s": 3.9,
+    "repeats_every_s": 17.0
+  },
+  {
+    "id": "ghost-moaning",
+    "title": "Ghostly moan",
+    "kind": "event",
+    "tags": [
+      "eerie moan",
+      "eerie moan in a corridor",
+      "eerie groan",
+      "deep eerie groan"
+    ],
+    "source": "https://freesound.org/s/135154/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/135154.wav",
+    "sha256": "9db8eb90e06cd3ea48dad3c7d83c736115fd437c014b9ba342a2402a76cf1582",
+    "licence": "CC0-1.0",
+    "author": "mlsprovideos",
+    "start_s": 5.7,
+    "end_s": 13.0,
+    "repeats_every_s": 20.0
+  },
+  {
+    "id": "ghost-wailing",
+    "title": "Ghostly wail",
+    "kind": "event",
+    "tags": [
+      "eerie wail",
+      "tense wail",
+      "eerie wail in a corridor",
+      "distant eerie wail"
+    ],
+    "source": "https://freesound.org/s/104031/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/104031.wav",
+    "sha256": "69d77a3b1225dc1ec009fea15b5ea015c919e8f28fbce1375331277c08c7d421",
+    "licence": "CC0-1.0",
+    "author": "RutgerMuller",
+    "start_s": 0.25,
+    "end_s": 4.6,
+    "repeats_every_s": 18.0
+  },
+  {
     "id": "glass-breaking",
     "title": "Bottle smashed",
     "kind": "event",
@@ -1128,6 +1538,26 @@
     "low_cut_hz": 200.0
   },
   {
+    "id": "hens",
+    "title": "Hens on a farm",
+    "kind": "bed",
+    "tags": [
+      "clucking hens",
+      "hens",
+      "hens on a farm",
+      "farm",
+      "farm at dawn",
+      "hens in a garden"
+    ],
+    "source": "https://freesound.org/s/197103/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/197103.wav",
+    "sha256": "66105f326772ad5f1e8abf82a7c26c98fc9ada08acfe12d016dc156641514630",
+    "licence": "CC0-1.0",
+    "author": "musicradiocreative",
+    "end_s": 18.3,
+    "low_cut_hz": 300.0
+  },
+  {
     "id": "hinge",
     "title": "Rusty hinge",
     "kind": "event",
@@ -1243,6 +1673,101 @@
     "repeats_every_s": 16.0
   },
   {
+    "id": "hound-baying",
+    "title": "Hound baying",
+    "kind": "event",
+    "tags": [
+      "baying hound",
+      "hound howling",
+      "distant baying hound",
+      "hunting hound"
+    ],
+    "source": "https://freesound.org/s/115423/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/115423.wav",
+    "sha256": "3739c32668fc4c0d1e60bc8c21268356fd05a8e879a4656dac7a0e43fecf1c47",
+    "licence": "CC0-1.0",
+    "author": "mpfeiffer",
+    "start_s": 3.3,
+    "end_s": 10.4,
+    "repeats_every_s": 20.0,
+    "low_cut_hz": 150.0
+  },
+  {
+    "id": "jungle",
+    "title": "Jungle at night",
+    "kind": "bed",
+    "tags": [
+      "jungle at night",
+      "jungle",
+      "insects in the jungle at night",
+      "frogs in the jungle"
+    ],
+    "source": "https://freesound.org/s/370864/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/370864.wav",
+    "sha256": "81d4c95591e1e6f31b0bb45e3e20362b56af27ed1de74ea802451bd9cec0aedc",
+    "licence": "CC0-1.0",
+    "author": "Mrthenoronha",
+    "start_s": 0.2,
+    "end_s": 20.5,
+    "low_cut_hz": 150.0
+  },
+  {
+    "id": "kettle-boiling",
+    "title": "Kettle boiling",
+    "kind": "bed",
+    "tags": [
+      "boiling kettle",
+      "kettle",
+      "boiling water",
+      "kettle on a fire",
+      "kettle in a kitchen",
+      "simmering kettle"
+    ],
+    "source": "https://freesound.org/s/203538/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/203538.wav",
+    "sha256": "ed2e349ff1326180b26d47096603d9828c429030ca3c2a9e7a9e806c731682a5",
+    "licence": "CC0-1.0",
+    "author": "_dc_",
+    "end_s": 10.5
+  },
+  {
+    "id": "kettle-whistling",
+    "title": "Kettle coming to the boil",
+    "kind": "event",
+    "tags": [
+      "whistling kettle",
+      "kettle",
+      "boiling kettle",
+      "kettle on a fire"
+    ],
+    "source": "https://freesound.org/s/265017/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/265017.wav",
+    "sha256": "c8cd016f228e5e8c6b434cab832d10d47b8d09abc1009f5ec2a0a5c4c09eb347",
+    "licence": "CC0-1.0",
+    "author": "sethlind",
+    "start_s": 7.0,
+    "end_s": 16.0,
+    "low_cut_hz": 200.0
+  },
+  {
+    "id": "laugh-evil",
+    "title": "Evil laugh in a great hall",
+    "kind": "event",
+    "tags": [
+      "demonic laugh",
+      "demonic laugh in a hall",
+      "eerie laugh",
+      "demonic laughter echoing"
+    ],
+    "source": "https://freesound.org/s/315933/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/315933.wav",
+    "sha256": "167ac63a0e6c1b916a541fa5a01e65bbb6db226ef9d62d65242c629b5dd417a1",
+    "licence": "CC0-1.0",
+    "author": "benjaminharveydesign",
+    "start_s": 0.3,
+    "end_s": 4.9
+  },
+  {
     "id": "lock",
     "title": "Key turned in a lock",
     "kind": "event",
@@ -1277,6 +1802,24 @@
     "end_s": 1.3
   },
   {
+    "id": "metal-crash",
+    "title": "Iron thrown in a corner",
+    "kind": "event",
+    "tags": [
+      "falling metal",
+      "clattering metal",
+      "falling metal on stone",
+      "metal crash",
+      "armour crash on stone",
+      "falling armour on stone"
+    ],
+    "source": "https://freesound.org/s/386218/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/386218.wav",
+    "sha256": "9ccfb30fec58578666fb638421deac361e97d325a353f4c138bfff79ac78b11f",
+    "licence": "CC0-1.0",
+    "author": "ldezem"
+  },
+  {
     "id": "newspaper",
     "title": "Turning the pages of a newspaper",
     "kind": "event",
@@ -1295,6 +1838,64 @@
     "author": "rambler52",
     "start_s": 0.05,
     "end_s": 2.45
+  },
+  {
+    "id": "nightingale",
+    "title": "Nightingale at night",
+    "kind": "bed",
+    "tags": [
+      "nightingale singing at night",
+      "nightingale",
+      "nightingale singing",
+      "nightingale in a garden at dusk",
+      "nightingale in a forest"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Nachtigall.ogg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Nachtigall.ogg",
+    "sha256": "61f2846d7cc0ccd91dfcced7f9764fdb3470329c57f24112b6f5a764c34e5658",
+    "licence": "CC0-1.0",
+    "author": "Membeth",
+    "start_s": 79.5,
+    "end_s": 118.0,
+    "low_cut_hz": 1000.0
+  },
+  {
+    "id": "nightingale-phrase",
+    "title": "A few phrases of a nightingale",
+    "kind": "event",
+    "tags": [
+      "nightingale singing at night",
+      "nightingale",
+      "nightingale singing",
+      "nightingale in a garden at dusk"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Nachtigall.ogg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Nachtigall.ogg",
+    "sha256": "61f2846d7cc0ccd91dfcced7f9764fdb3470329c57f24112b6f5a764c34e5658",
+    "licence": "CC0-1.0",
+    "author": "Membeth",
+    "start_s": 85.2,
+    "end_s": 92.3,
+    "low_cut_hz": 1000.0
+  },
+  {
+    "id": "nightjar",
+    "title": "Nightjar on a heath",
+    "kind": "event",
+    "tags": [
+      "nightjar",
+      "nightjar at night",
+      "nightjar over a moor",
+      "churring nightjar"
+    ],
+    "source": "https://freesound.org/s/86343/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/86343.wav",
+    "sha256": "fa65f39e2cfb57893024ab598dc2ba58d39d1635d77be1ee080bd6a6f4ad27d9",
+    "licence": "CC0-1.0",
+    "author": "surrey_film",
+    "end_s": 6.7,
+    "repeats_every_s": 16.0,
+    "low_cut_hz": 800.0
   },
   {
     "id": "owl",
@@ -1337,6 +1938,44 @@
     "low_cut_hz": 200.0
   },
   {
+    "id": "panel-banging-open",
+    "title": "Door flung open",
+    "kind": "event",
+    "tags": [
+      "door slam open",
+      "door slam",
+      "wood slam open",
+      "window slam open"
+    ],
+    "source": "https://freesound.org/s/406628/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/406628.wav",
+    "sha256": "6741d4812887286df0741667321e537b35985d947a4997eae316d751dff9f510",
+    "licence": "CC0-1.0",
+    "author": "tlcolbe",
+    "start_s": 0.5,
+    "end_s": 2.15
+  },
+  {
+    "id": "panel-sliding-shut",
+    "title": "Heavy sliding door closing",
+    "kind": "event",
+    "tags": [
+      "sliding door closing",
+      "sliding door",
+      "sliding wood",
+      "sliding wood closing",
+      "secret door closing",
+      "secret door opening"
+    ],
+    "source": "https://freesound.org/s/208718/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/208718.wav",
+    "sha256": "0ff692aa49cc135027d0bff98c76e49029c9f84f0ef29610576f4480e2172e9c",
+    "licence": "CC0-1.0",
+    "author": "tompallant",
+    "start_s": 0.8,
+    "end_s": 5.7
+  },
+  {
     "id": "paper-rustling",
     "title": "Crumpling paper",
     "kind": "event",
@@ -1368,6 +2007,62 @@
     "author": "MaestroALF",
     "start_s": 0.4,
     "end_s": 3.6
+  },
+  {
+    "id": "parchment",
+    "title": "Handling old parchment",
+    "kind": "event",
+    "tags": [
+      "rustling old paper",
+      "crackling paper",
+      "opening an old letter",
+      "turning old pages"
+    ],
+    "source": "https://freesound.org/s/112579/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/112579.wav",
+    "sha256": "f37f6a4c8069baa157b3935eaf4f3f2c41cf54bf7537437c66c0cf64830a5de4",
+    "licence": "CC0-1.0",
+    "author": "Dredile",
+    "start_s": 1.2,
+    "end_s": 10.5
+  },
+  {
+    "id": "pigeon-wood",
+    "title": "Wood pigeon cooing",
+    "kind": "event",
+    "tags": [
+      "cooing pigeon",
+      "pigeon",
+      "pigeon in a garden",
+      "pigeon in a forest",
+      "distant cooing pigeon"
+    ],
+    "source": "https://freesound.org/s/319512/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/319512.wav",
+    "sha256": "10d97c33e56b6ecd7b47f0c2fd20bf99746e826aad233b36afe135f7cac1cba9",
+    "licence": "CC0-1.0",
+    "author": "squashy555",
+    "start_s": 0.5,
+    "end_s": 9.2,
+    "repeats_every_s": 16.0,
+    "low_cut_hz": 180.0
+  },
+  {
+    "id": "pigs",
+    "title": "Pigs grunting",
+    "kind": "event",
+    "tags": [
+      "grunting pigs",
+      "pigs",
+      "pigs on a farm"
+    ],
+    "source": "https://freesound.org/s/233180/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/233180.wav",
+    "sha256": "5dbdfd5e6d85399392a937af0b2e8d1c680a4dc4737267d37940bf3807b5c564",
+    "licence": "CC0-1.0",
+    "author": "JarredGibb",
+    "end_s": 4.3,
+    "repeats_every_s": 9.0
   },
   {
     "id": "pouring",
@@ -1449,23 +2144,42 @@
   },
   {
     "id": "rain-light",
-    "title": "Light rain",
+    "title": "Light rain on fallen leaves",
     "kind": "bed",
     "tags": [
       "light rain",
       "rain",
       "falling rain",
       "rain in a garden",
-      "rain on leaves"
+      "rain on leaves",
+      "rain in a forest",
+      "light rain in a forest"
     ],
-    "source": "https://freesound.org/s/192439/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/192439.wav",
-    "sha256": "6601f3c01502ec6a47c92ebfd1ee9249735d9807998f1baf3ee26235a1cac7bf",
+    "source": "https://freesound.org/s/328995/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/328995.wav",
+    "sha256": "5a6a5961e24b27d6357984618df6712724526f8a2b24c55911aa15fabe3f65a6",
     "licence": "CC0-1.0",
-    "author": "CraigSnedeker",
+    "author": "davenatale",
     "start_s": 0.3,
-    "end_s": 16.8,
+    "end_s": 28.0,
     "low_cut_hz": 80.0
+  },
+  {
+    "id": "rain-on-tent",
+    "title": "Rain on a tent",
+    "kind": "bed",
+    "tags": [
+      "rain on a tent",
+      "rain on canvas from inside",
+      "tent",
+      "rain pattering on a tent"
+    ],
+    "source": "https://freesound.org/s/117625/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/117625.wav",
+    "sha256": "e352441e679a93787bc0a968df94d1324c246a6c30f0c90c33b9661f6e427435",
+    "licence": "CC0-1.0",
+    "author": "soundmary",
+    "end_s": 28.0
   },
   {
     "id": "rain-on-window",
@@ -1540,6 +2254,26 @@
     "author": "ezwa",
     "start_s": 2.0,
     "end_s": 130.0
+  },
+  {
+    "id": "rats",
+    "title": "Rats squeaking",
+    "kind": "event",
+    "tags": [
+      "squeaking rats",
+      "rats",
+      "rats in a cellar",
+      "scurrying rats"
+    ],
+    "source": "https://freesound.org/s/143125/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/143125.wav",
+    "sha256": "aa7a7598d8a2ba2f07a626f7595fd819f15b88d6487e55880d034aef82c9800d",
+    "licence": "CC0-1.0",
+    "author": "Zabuhailo",
+    "start_s": 5.6,
+    "end_s": 10.4,
+    "repeats_every_s": 11.0,
+    "low_cut_hz": 400.0
   },
   {
     "id": "rooster",
@@ -1734,6 +2468,45 @@
     "low_cut_hz": 300.0
   },
   {
+    "id": "sleigh-bells",
+    "title": "Sleigh bells",
+    "kind": "bed",
+    "tags": [
+      "sleigh bells",
+      "sleigh",
+      "jingling sleigh bells",
+      "jingling harness bells",
+      "horse and sleigh in snow"
+    ],
+    "source": "https://freesound.org/s/235465/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/235465.wav",
+    "sha256": "8b09f2d3a202bf502c86a408f8032e2a232967ad23011069fed1b18a53f87f3f",
+    "licence": "CC0-1.0",
+    "author": "jcdecha",
+    "start_s": 0.1,
+    "end_s": 7.5,
+    "low_cut_hz": 250.0
+  },
+  {
+    "id": "snoring",
+    "title": "Man snoring",
+    "kind": "event",
+    "tags": [
+      "snoring",
+      "snoring man",
+      "soft snoring",
+      "snoring in a room"
+    ],
+    "source": "https://freesound.org/s/419783/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/419783.wav",
+    "sha256": "6fb21fe54f1c40b2f74a5c3ab402895930d8705798da1682f896cf70c29914a7",
+    "licence": "CC0-1.0",
+    "author": "14GPanskaMuzatko_Matej",
+    "start_s": 1.9,
+    "end_s": 12.4,
+    "repeats_every_s": 12.0
+  },
+  {
     "id": "splash",
     "title": "A leap into the water",
     "kind": "event",
@@ -1750,6 +2523,26 @@
     "licence": "CC0-1.0",
     "author": "yurkobb",
     "end_s": 2.3
+  },
+  {
+    "id": "stone-scraping",
+    "title": "Stone scraping on stone",
+    "kind": "event",
+    "tags": [
+      "scraping stone",
+      "sliding stone",
+      "stone door opening",
+      "opening a tomb",
+      "stone tomb"
+    ],
+    "source": "https://freesound.org/s/390858/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/390858.wav",
+    "sha256": "0c6986ea5f0ed7f5f26b7f1b66bf671516ad4cb633d9c3152df6ff89ac6ce6c9",
+    "licence": "CC0-1.0",
+    "author": "nickyg11p",
+    "start_s": 0.2,
+    "end_s": 1.75,
+    "low_cut_hz": 100.0
   },
   {
     "id": "stream-brook",
@@ -1825,6 +2618,22 @@
     "end_s": 1.2,
     "repeats_every_s": 4.0,
     "notes": "Short on purpose: one blow."
+  },
+  {
+    "id": "sword-drawn",
+    "title": "Blade drawn",
+    "kind": "event",
+    "tags": [
+      "drawing a sword",
+      "drawn sword from its scabbard"
+    ],
+    "source": "https://freesound.org/s/387957/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/387957.wav",
+    "sha256": "7241c3112ea94ab0142dcf2d0bb0ae96ae0adf85047eeeb9ef31580bbf0079c6",
+    "licence": "CC0-1.0",
+    "author": "giddster",
+    "start_s": 0.55,
+    "end_s": 3.0
   },
   {
     "id": "table-bell",
@@ -2091,6 +2900,41 @@
     "low_cut_hz": 150.0
   },
   {
+    "id": "tree-falling",
+    "title": "Tree trunk cracking and splitting",
+    "kind": "event",
+    "tags": [
+      "falling tree",
+      "cracking tree",
+      "tree breaking",
+      "wood cracking",
+      "cracking branch"
+    ],
+    "source": "https://freesound.org/s/354104/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/354104.wav",
+    "sha256": "1152d2871bbf6789a596e1fdde9764e0587a3629bd91f316b2001f3f8ae25d7b",
+    "licence": "CC0-1.0",
+    "author": "Bini_trns",
+    "end_s": 4.6
+  },
+  {
+    "id": "twig-snapping",
+    "title": "Twig snapping",
+    "kind": "event",
+    "tags": [
+      "snapping twig",
+      "twig",
+      "cracking branch"
+    ],
+    "source": "https://freesound.org/s/322415/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/322415.wav",
+    "sha256": "d5dc22231131c001feeb12b2a2d79b4eb725e0d526cd4b8e44bca486b4750582",
+    "licence": "CC0-1.0",
+    "author": "Glitchedtones",
+    "start_s": 0.2,
+    "end_s": 1.8
+  },
+  {
     "id": "typewriter",
     "title": "Typewriter",
     "kind": "bed",
@@ -2126,25 +2970,77 @@
     "end_s": 25.5
   },
   {
-    "id": "wind-around-house",
-    "title": "Wind whistling round a building",
+    "id": "whip",
+    "title": "Crack of a whip",
+    "kind": "event",
+    "tags": [
+      "cracking whip",
+      "whip"
+    ],
+    "source": "https://freesound.org/s/149897/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/149897.wav",
+    "sha256": "be787b59345393c312e49663ed3e91bb7f15165410b6d8b4301cfb819228bdf1",
+    "licence": "CC0-1.0",
+    "author": "animationIsaac",
+    "start_s": 1.6,
+    "end_s": 2.3
+  },
+  {
+    "id": "whoosh",
+    "title": "Whoosh through the air",
+    "kind": "event",
+    "tags": [
+      "whoosh",
+      "whooshing sword",
+      "whooshing whip",
+      "fast whoosh"
+    ],
+    "source": "https://freesound.org/s/72189/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/72189.wav",
+    "sha256": "3d7c4d1a4e6a6631747d4ee45b531f80a008d26fbafe760f997ac0994459f894",
+    "licence": "CC0-1.0",
+    "author": "snowflakes",
+    "start_s": 0.05,
+    "end_s": 0.62
+  },
+  {
+    "id": "whoosh-soft",
+    "title": "Something soft thrown through the air",
+    "kind": "event",
+    "tags": [
+      "soft whoosh",
+      "whooshing cloth",
+      "whoosh",
+      "whooshing wing"
+    ],
+    "source": "https://freesound.org/s/72189/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/72189.wav",
+    "sha256": "3d7c4d1a4e6a6631747d4ee45b531f80a008d26fbafe760f997ac0994459f894",
+    "licence": "CC0-1.0",
+    "author": "snowflakes",
+    "start_s": 0.05,
+    "end_s": 0.62,
+    "high_cut_hz": 700.0,
+    "notes": "The same swing, dulled as cloth would dull it."
+  },
+  {
+    "id": "winch",
+    "title": "Creaking hand winch",
     "kind": "bed",
     "tags": [
-      "whistling wind",
-      "wind",
-      "howling wind",
-      "wind round a house",
-      "strong wind",
-      "stormy wind",
-      "winter wind"
+      "creaking winch",
+      "winch",
+      "creaking wheel",
+      "well winch",
+      "creaking mill"
     ],
-    "source": "https://freesound.org/s/29530/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/29530.wav",
-    "sha256": "e612a3b4d5c5d96e78f529f6f18745b38b1f2a2b5780755bde9d45316e7c870f",
+    "source": "https://freesound.org/s/395041/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/395041.wav",
+    "sha256": "01e49ed80264f5982b1ebe51080b492fec40071d6b8a533f350d90a8ebfc161f",
     "licence": "CC0-1.0",
-    "author": "eliasheuninck",
-    "start_s": 0.4,
-    "end_s": 12.8
+    "author": "AslakHostaker",
+    "on_the_beat": true,
+    "notes": "Made by its author to loop."
   },
   {
     "id": "wind-chimes",
@@ -2165,24 +3061,27 @@
   },
   {
     "id": "wind-howling",
-    "title": "Howling gusts at a window",
+    "title": "Wind howling round a house",
     "kind": "bed",
     "tags": [
       "howling wind",
-      "whistling wind",
+      "wind",
       "strong wind",
       "wind at a window",
-      "wind",
       "eerie wind",
       "stormy wind",
-      "wind round a house"
+      "wind round a house",
+      "winter wind",
+      "wind in the mountains",
+      "wind from inside"
     ],
-    "source": "https://freesound.org/s/204347/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/204347.wav",
-    "sha256": "052f2aa3ab853f538df14b2446d9b2cbe57693a1d86556969cf77b59defb2fb8",
+    "source": "https://freesound.org/s/327771/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/327771.wav",
+    "sha256": "5a1aa014da4919b88d7f8a040ee8f1e7581a5c4c7a1b314293e98466b09424fa",
     "licence": "CC0-1.0",
-    "author": "junkfood2121",
-    "end_s": 14.4
+    "author": "Jeffreys2",
+    "start_s": 1.9,
+    "end_s": 24.4
   },
   {
     "id": "wind-in-leaves",
@@ -2206,6 +3105,29 @@
     "end_s": 14.0
   },
   {
+    "id": "wind-ruins",
+    "title": "Wind among ruins",
+    "kind": "bed",
+    "tags": [
+      "strong wind",
+      "wind",
+      "wind over a field",
+      "wind on a moor",
+      "wind in the mountains",
+      "stormy wind",
+      "winter wind",
+      "whistling wind",
+      "wind on a beach"
+    ],
+    "source": "https://freesound.org/s/69509/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/69509.wav",
+    "sha256": "d1da12c4b61b7cf30094a746daa256f02214874a2af08e622f5c747a5cad0114",
+    "licence": "CC0-1.0",
+    "author": "Zixem",
+    "start_s": 0.3,
+    "end_s": 9.7
+  },
+  {
     "id": "wind-storm-corridor",
     "title": "Storm wind from a corridor",
     "kind": "bed",
@@ -2217,15 +3139,22 @@
       "rattling wind",
       "storm",
       "wind in a house",
-      "wind from inside"
+      "wind from inside",
+      "window rattling in a storm",
+      "rattling window",
+      "wind in a cave",
+      "howling wind in a cave",
+      "winter wind",
+      "wind"
     ],
     "source": "https://freesound.org/s/352421/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/352421.wav",
     "sha256": "85ef0f6a2abfab48a789e1e65e59cc908414d13ae37608f3851b5352921f6211",
     "licence": "CC0-1.0",
     "author": "joseph.larralde",
-    "start_s": 2.0,
-    "end_s": 16.5
+    "start_s": 5.0,
+    "end_s": 16.5,
+    "notes": "Starts after a stray note."
   },
   {
     "id": "wings",

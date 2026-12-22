@@ -6,8 +6,8 @@ what to feel. See ``docs/sounds.md`` for the reasoning, "eerie" in particular.
 
 import numpy as np
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.synth.friction import timber
 from recitara.soundscape.synth.toolkit import (
     HOP,
@@ -67,6 +67,17 @@ def dreamy(rng: Rng) -> Samples:
     haze = _whistles(rng, length, (root * 6, root * 8, root * 9), sharpness=16)
     air = noise(rng, length, band(3200, 3.0), togetherness=0.1)
     return in_room(rng, pads + 0.35 * haze + 0.05 * air, seconds=4.0, wet=0.45)
+
+
+def ethereal_music(rng: Rng) -> Samples:
+    """Music from nowhere in particular: one pass of the haze, swelling and dying away.
+
+    For stories in which somebody hears "strange music". It is a colour, not a melody.
+    """
+    way = np.linspace(0, 1, 15 * RATE)
+    rise = np.sin(np.pi / 2 * np.minimum(way / 0.45, 1.0))
+    fall = np.cos(np.pi / 2 * np.clip((way - 0.45) / 0.55, 0, 1))
+    return np.asarray(dreamy(rng)[: len(way)] * (rise * fall**1.5)[:, None], np.float32)
 
 
 def melancholy(rng: Rng) -> Samples:
