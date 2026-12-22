@@ -28,10 +28,12 @@ graphics card):
 
 | Model | Speakers right, alone | Together with the rules | Delivery | Needs |
 |---|---|---|---|---|
-| `qwen3.5:2b` | 2 of 11 | 11 of 11, by ignoring the model | useless | 3 GB |
-| `qwen3.5:4b` | 10 of 11 | 11 of 11 | plausible but nearly always neutral | 5 GB |
+| `qwen3.5:2b` | 2 of 11 | 11 of 11, by ignoring the model | useless | about 3 GB |
+| `qwen3.5:4b` | 10 of 11 | 11 of 11 | plausible but nearly always neutral | about 5 GB |
 | no model | | 11 of 11 | what verbs and adverbs say | nothing |
 
+- Asked who appears in the same passage, `qwen3.5:4b` gave ten quotations that all exist, but
+  took Washington Otis and his father, the Minister, for one person.
 - **4 billion parameters are the least that helps**, and 8 to 12 billion is what we suggest.
   Larger local models are a recommendation, not a measurement: they did not fit the test
   machine.
