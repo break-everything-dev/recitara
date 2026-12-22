@@ -65,7 +65,8 @@ _FILLER = r"(?:\s+(?:\w+ly|then|had|again|out|back|at\s+(?:last|once|length)|als
 _LEAD_IN = r"\W*(?:(?:and|but|then|so|here|\w+ly)\s+)*"
 _VERB = rf"(?P<verb>(?i:{SPEECH_VERB.pattern}))"
 
-_VERB_SUBJECT = re.compile(rf"(?i:{_LEAD_IN}){_VERB}{_FILLER}\s+(?P<subject>{_SUBJECT})")
+_EPITHET = r"(?:(?:old|young|little|poor|good|dear)\s+)?"
+_VERB_SUBJECT = re.compile(rf"(?i:{_LEAD_IN}){_VERB}{_FILLER}\s+{_EPITHET}(?P<subject>{_SUBJECT})")
 _SUBJECT_VERB = re.compile(rf"(?i:{_LEAD_IN})(?P<subject>{_SUBJECT}){_FILLER}\s+{_VERB}")
 _SUBJECT_ONLY = re.compile(rf"(?i:{_LEAD_IN})(?P<subject>{_SUBJECT})")
 _ENDS_WITH_SUBJECT = re.compile(

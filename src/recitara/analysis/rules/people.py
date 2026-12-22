@@ -133,8 +133,9 @@ def _vote_on_gender(directory: Directory, text: str) -> None:
     """Let the pronouns that follow a name decide where the name itself says nothing."""
     votes: defaultdict[str, Counter[Gender]] = defaultdict(Counter)
     mentions = directory.mentions(text)
-    for (_, end, person), following in zip(mentions, [*mentions[1:], None], strict=True):
-        limit = min(end + _VOTING_REACH, following[0] if following else len(text))
+    next_starts = [start for start, _, _ in mentions[1:]] + [len(text)]
+    for (_, end, person), next_start in zip(mentions, next_starts, strict=False):
+        limit = min(end + _VOTING_REACH, next_start)
         if pronoun := _PRONOUN.search(text, end, limit):
             votes[person.id][Gender.MALE if pronoun.group(1) else Gender.FEMALE] += 1
     for person in directory.people:
