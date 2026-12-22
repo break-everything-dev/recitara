@@ -1,5 +1,6 @@
 """What every use case shares: the projects, the configuration and the tools."""
 
+import gc
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -138,8 +139,10 @@ class Workspace:
 
         Call it only while nothing is being recorded.
         """
-        self.engines.close(unused_for_s=_KEEP_LOADED_S)
-        self._recognisers.clear()
+        closed = self.engines.close(unused_for_s=_KEEP_LOADED_S)
+        if closed or self._recognisers:
+            self._recognisers.clear()
+            gc.collect()  # Models are often part of a cycle, which nothing else would end soon.
 
     def close(self) -> None:
         """Release models and processes."""

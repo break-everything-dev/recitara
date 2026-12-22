@@ -103,10 +103,15 @@ class EnginePool:
                 if loaded.users == 0:
                     loaded.engine.close()
 
-    def close(self, *, unused_for_s: float = 0) -> None:
-        """Close every engine nobody is using, or has used for some time."""
+    def close(self, *, unused_for_s: float = 0) -> bool:
+        """Close every engine nobody is using, or has used for some time.
+
+        Returns whether there was one.
+        """
         with self._lock:
+            before = len(self._loaded)
             self._close_idle(unused_for_s)
+            return len(self._loaded) < before
 
     def _close_idle(self, unused_for_s: float = 0) -> None:
         longest = time.monotonic() - unused_for_s
