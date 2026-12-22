@@ -72,7 +72,7 @@ Speed is processing time divided by the length of the audio, on two CPU cores sh
 work. An hour of audio takes about eight minutes to check with `base.en`.
 
 **A second opinion from `small.en`** on every doubtful line was tried and not adopted. On 410
-lines of real productions it would have silenced 6 of 23 remaining alarms, all in long lines, and
+lines of real productions it would have silenced 6 of 23 remaining alarms, mostly in long lines, and
 only if it may not judge missing or extra words; it hid two more of the 36 dropped words, needs
 0.5 GB of memory more and three seconds for each question. For one-word lines, where most alarms
 are, it hears no better.
