@@ -1,7 +1,6 @@
 """Downloads that can be trusted: atomic, resumable, verified."""
 
 import hashlib
-import os
 from pathlib import Path
 
 import httpx
@@ -51,7 +50,7 @@ def fetch(
     if sha256 is not None and _digest(partial) != sha256:
         partial.unlink()
         raise DownloadError(f"{target.name} arrived damaged. Please try again.")
-    os.replace(partial, target)
+    partial.replace(target)
     return target
 
 

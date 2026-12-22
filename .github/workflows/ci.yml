@@ -10,6 +10,9 @@ permissions:
   contents: read
 jobs:
   python:
+    # Free on public repositories. On a private one, set the repository variable
+    # RUN_CI to 'true' if the account has Actions minutes.
+    if: ${{ !github.event.repository.private || vars.RUN_CI == 'true' }}
     strategy:
       fail-fast: false
       matrix:

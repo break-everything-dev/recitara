@@ -1,12 +1,14 @@
 """How written text is said aloud."""
 
+from pydantic import Field
+
 from recitara.domain.base import Model
 
 
 class Lexicon(Model):
     """The user's pronunciations: written form to respelling, e.g. 'Otis' -> 'Oh-tis'."""
 
-    entries: dict[str, str] = {}
+    entries: dict[str, str] = Field(default_factory=dict)
 
 
 def to_spoken(text: str, *, language: str = "en", lexicon: Lexicon | None = None) -> str:
