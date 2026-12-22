@@ -29,6 +29,11 @@ class EngineCapabilities(Model):
     pace: bool = False
     vocalisations: bool = False
     deterministic: bool = False
+    speaks_in_context: bool = Field(
+        default=False,
+        description="Says short lines the way they sound inside their sentence, using the text "
+        "before and after",
+    )
     languages: tuple[str, ...] = Field(
         default=("en",), description="Codes such as 'en'; empty if it depends on a server"
     )

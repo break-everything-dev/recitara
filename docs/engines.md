@@ -90,6 +90,11 @@ roughness ends at 0.2, the limits up to which a listening model saw no loss of q
   character 0.84 alike on average, and lines of different characters 0.68 at most and
   mostly below 0.3. The most alike share a base voice: there are only four British men to
   mix.
+  Left alone, Kokoro sings every sentence to nearly the same tune. Each line therefore takes
+  60 % of its melody, not of its sound, from another good voice of the same gender. Lines of
+  up to 60 characters are spoken between their neighbours and cut out by the times the
+  network gives for each phoneme: of 36 single words, a recogniser understood 31 when they
+  were spoken alone and all 36 in context.
 - **Children** up to 13 are played by women, boys too, as in animation films. Pitch and
   size of the voice are then moved towards published averages for that age.
 - **Old people** get the oldest voice there is, plus some unsteadiness and, unless the
