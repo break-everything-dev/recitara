@@ -4,7 +4,9 @@ The engine is GPL-3.0, so it is an optional extra that users install themselves
 (decision 3).
 """
 
+import json
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -17,6 +19,7 @@ from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
 from recitara.tts.matching import Candidate
+from recitara.tts.memory import give_back, open_model
 from recitara.tts.residual import shaping_for
 from recitara.tts.voicedata import MeasuredVoice, load_voices
 
@@ -80,6 +83,7 @@ class PiperEngine(CastFromCards, DownloadedEngine):
     def _release(self) -> None:
         """Forget the models."""
         self._models.clear()
+        give_back()
 
     def _parts(self, voice: EngineVoice) -> Mapping[str, float]:
         return {f"{voice.params.get('voice')}/{voice.params.get('speaker')}": 1.0}
@@ -125,9 +129,12 @@ class PiperEngine(CastFromCards, DownloadedEngine):
             path = next((f.path for f in self.files if f.name == f"{voice}.onnx"), None)
             if path is None:
                 raise SpeechError(f"Piper has no voice called {voice!r}.")
-            from piper_tts import PiperVoice
+            from piper_tts import PiperConfig, PiperVoice
 
-            self._models[voice] = PiperVoice.load(path)
+            config = json.loads(Path(f"{path}.json").read_text(encoding="utf-8"))
+            self._models[voice] = PiperVoice(
+                session=open_model(path), config=PiperConfig.from_dict(config)
+            )
         return self._models[voice]
 
 

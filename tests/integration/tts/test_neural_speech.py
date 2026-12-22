@@ -6,8 +6,10 @@ Engines that are not installed are skipped.
 """
 
 import re
+import sys
 from collections.abc import Iterator
 from difflib import SequenceMatcher
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -89,6 +91,21 @@ def test_pace_changes_the_length(engine: SpeechEngine) -> None:
         for pace in (0.8, 1.25)
     )
     assert slow > 1.35 * fast
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="reads /proc")
+def test_closing_gives_the_memory_back(engine: SpeechEngine) -> None:
+    def megabytes() -> int:
+        status = Path("/proc/self/status").read_text(encoding="utf-8")
+        return next(int(line.split()[1]) for line in status.splitlines() if "VmRSS" in line) // 1024
+
+    request = SpeechRequest(SENTENCE, engine.cast_voice(person(Gender.MALE, 45)))
+    engine.close()
+    before = megabytes()
+    engine.synthesise(request)
+    engine.close()
+    assert megabytes() < before + 60
+    engine.synthesise(request)
 
 
 def test_the_same_request_gives_the_same_audio_if_the_engine_says_so(engine: SpeechEngine) -> None:

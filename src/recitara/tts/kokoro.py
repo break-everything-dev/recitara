@@ -22,6 +22,7 @@ from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
 from recitara.tts.matching import Candidate
+from recitara.tts.memory import give_back, open_model
 from recitara.tts.residual import shaping_for
 from recitara.tts.voicedata import MeasuredVoice, load_voices
 
@@ -80,6 +81,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
         """Forget the model."""
         self._model = None
         _mixed_style.cache_clear()
+        give_back()
 
     def _candidates(self, design: VoiceDesign) -> list[Candidate]:
         cards = self.voices()
@@ -126,7 +128,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             from kokoro_onnx import Kokoro
 
             logging.getLogger("phonemizer").setLevel(logging.ERROR)
-            self._model = Kokoro(str(_MODEL.path), str(_VOICES.path))
+            self._model = Kokoro.from_session(open_model(_MODEL.path), str(_VOICES.path))
         return self._model
 
 
