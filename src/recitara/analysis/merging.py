@@ -44,15 +44,51 @@ def join_entries(
     told_by = list(dict.fromkeys(storytellers))
     # Within one part the model has told people apart already.
     parts = {part for entry in joined for part in entry.parts}
-    if len(joined) < 2 or (len(parts) == 1 and not any(entry.known_id for entry in joined)):
+    if len(joined) < 2 or len(parts) == 1:
         return People(joined, _find(joined, told_by))
+    asked = _ask(title, joined, told_by, questions)
+    if asked is None:
+        return People(joined, _find(joined, told_by))
+    return _apply(asked[0], joined, asked[1], told_by)
+
+
+def returning(
+    title: str, strangers: Sequence[Entry], entries: Sequence[Entry], questions: Questions
+) -> dict[int, str]:
+    """Ask who of ``entries`` is somebody from an earlier book, under a name it did not use.
+
+    Returns the known id by position in ``entries``.
+    """
+    asked = _ask(title, [*strangers, *entries], [], questions)
+    if asked is None:
+        return {}
+    notes, listed = asked
+    positions = {id(entry): n for n, entry in enumerate(entries)}
+    found: dict[int, str] = {}
+    for group in notes.people:
+        members = [listed[n - 1] for n in dict.fromkeys(group.entries) if 1 <= n <= len(listed)]
+        known = next((m for m in members if m.known_id), None)
+        for member in members:
+            if known is not None and not member.known_id and may_be_one(known, member):
+                found[positions[id(member)]] = known.known_id
+    return found
+
+
+def _ask(
+    title: str, entries: Sequence[Entry], told_by: Sequence[str], questions: Questions
+) -> tuple[MergeNotes, list[Entry]] | None:
+    """Put the list to the model. ``None`` if it has no usable answer.
+
+    Names have been compared already by then. Two voices for one person is a blemish, not a
+    reason to stop.
+    """
     budget = share_context(
         questions.context_tokens,
         load_prompt("merge").system.template,
         most_text=_MOST_TEXT,
         most_answer=_MOST_ANSWER,
     )
-    listed = _as_many_as_fit(joined, budget)
+    listed = _as_many_as_fit(entries, budget)
     try:
         notes = questions.ask(
             "merge",
@@ -65,10 +101,8 @@ def join_entries(
             entries="\n".join(_line(n, entry) for n, entry in enumerate(listed, start=1)),
         )
     except UnusableAnswerError:
-        # Names have been compared already. Two voices for one person is a blemish, not a
-        # reason to stop.
-        return People(joined, _find(joined, told_by))
-    return _apply(notes, joined, listed, told_by)
+        return None
+    return notes, listed
 
 
 def may_be_one(a: Entry, b: Entry) -> bool:
@@ -113,14 +147,13 @@ def _apply(
     for group in notes.people:
         numbers = [n for n in dict.fromkeys(group.entries) if 1 <= n <= len(listed)]
         members = [m for n in numbers if id(m := listed[n - 1]) not in absorbed]
-        # Somebody the cast already knows keeps the id, so the others join them.
-        members.sort(key=lambda m: (not m.known_id, not m.speaks))
+        members.sort(key=lambda m: not m.speaks)
         for other in members[1:]:
             if may_be_one(members[0], other):
                 _absorb(members[0], other)
                 absorbed.add(id(other))
                 storyteller = members[0] if storyteller is other else storyteller
-        if members and not members[0].known_id:
+        if members:
             _rename(members[0], group.name)
     return People([entry for entry in entries if id(entry) not in absorbed], storyteller)
 
@@ -134,7 +167,6 @@ def _absorb(into: Entry, entry: Entry) -> None:
     known = {(seen.about, seen.evidence) for seen in into.sightings if seen.evidence}
     into.sightings += [s for s in entry.sightings if (s.about, s.evidence) not in known]
     into.parts = {**entry.parts, **into.parts}
-    into.known_id = into.known_id or entry.known_id
 
 
 def _rename(entry: Entry, name: str) -> None:

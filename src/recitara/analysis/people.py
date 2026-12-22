@@ -51,7 +51,7 @@ class Entry:
     parts: dict[int, str] = field(default_factory=dict)
     """The name used in each part. Two proper names in one part are two people."""
     known_id: str = ""
-    """Id of the character in the existing cast, if this is one."""
+    """Id in the cast of an earlier book, if this is where the entry comes from."""
 
     @property
     def name(self) -> str:
@@ -60,7 +60,7 @@ class Entry:
 
     @classmethod
     def of(cls, character: Character) -> "Entry":
-        """Somebody the cast already has, so that new notes can find their way to them."""
+        """Somebody from an earlier book, who may or may not return in this one."""
         gender = character.design.gender.value
         return cls(
             [character.name, *character.aliases],

@@ -31,9 +31,11 @@ _SENTENCE_OPENERS = (
     r"(?:And|But|Then|So|Now|Here|There|When|As|If|It|The|An?|His|Her|Their|This|That|In|On|At|"
     r"After|Before|While|With|For|Yet|Still|Once|Suddenly|Finally|Presently|Immediately|"
     r"Slowly|Quickly|Accordingly|Instantly|Certainly|Apparently|Evidently|Fortunately|Quietly|"
-    r"Softly|Gently|Again|Meanwhile|However|Indeed|What|Who|He|She|They|We)\b"
+    r"Softly|Gently|Again|Meanwhile|However|Indeed|What|Who|He|She|They|We|Though|Although|"
+    r"Because|Since|Until|Perhaps|Never|Not|How|Why|Where|Every|Each|Some|Such|Nothing|"
+    r"Something|Nobody|Somebody|Everybody|Everyone)\b"
 )
-_CAPITALISED = rf"(?!{_SENTENCE_OPENERS})[^\W\d_a-z][\w'’-]*"
+_CAPITALISED = rf"(?!{_SENTENCE_OPENERS})[^\W\d_a-z](?:[\w'’]|-(?!-))*"
 _PROPER = (
     rf"(?:{_CAPITALISED}{_DOT}?\s+)*?{_CAPITALISED}(?![\w{_DOT}])(?:\s+(?:{_CAPITALISED}{_DOT}(?=\s)"
     rf"|{_CAPITALISED}|(?:de|von|van|of)(?:\s+the)?\s+{_CAPITALISED}))*"
@@ -41,22 +43,35 @@ _PROPER = (
 _DETERMINER = (
     r"(?:one\s+of\s+(?:the|his|her|their)|the|an?|his|her|their|my|our|two|three|several|both)"
 )
+_BELONGINGS = (
+    r"(?:arms?|hands?|eyes?|face|voices?|heads?|hearts?|lips|hair|feet|back|mind|tone|words?|way|"
+    r"door|room|house)\b"
+)
+"""Nouns that belong to a person without being one."""
 _NOT_IN_A_PERSON = (
-    # Words that end a noun phrase, and nouns that belong to a person without being one.
+    # Words that end a noun phrase.
     r"(?:in|with|as|who|whom|which|that|to|from|at|on|and|but|by|very|rather|quite|when|while|"
     r"the|an?|his|her|their|my|our|it|he|she|they|i|we|"
-    r"for|after|before|then|had|was|were|is|again|once|only|also|just|still|out|two|three|several|both|\w{3,}ly|"
-    r"\w{2,}ing|arms?|hands?|eyes?|face|voice|heads?|hearts?|lips|hair|feet|back|mind|tone|"
-    r"words?|way|door|room|house)\b"
+    r"for|after|before|then|had|was|were|is|again|once|only|also|just|still|out|up|down|now|soon|"
+    r"too|not|never|always|together|all|each|them|two|three|several|both|\w{3,}ly|\w{2,}ing|"
+    rf"{_BELONGINGS})\b"
 )
-_VERBISH = (
-    r"(?:\w{2,}ed|came|went|took|gave|shook|rose|stood|sat|made|put|threw|held|fell|ran|let|"
-    r"laid|drew|felt|saw|heard|could|would|did|might|must|should|has|have|got|bent|kept|left|spoke|began)\b"
+_PAST = (
+    r"(?:came|went|took|gave|shook|rose|stood|sat|made|put|threw|held|fell|ran|let|laid|drew|felt|"
+    r"saw|heard|could|would|did|might|must|should|has|have|got|kept|spoke|began|wrote|looked|"
+    r"turned)\b"
 )
-_ADJECTIVE = r"(?:old|young|little|poor|good|great|other|same|dear|big|tall|small|first|last)\b"
-_PHRASE_WORD = rf"(?!{_NOT_IN_A_PERSON}|{SPEECH_VERB.pattern})[\w'’-]+"
+"""Verbs that can never stand inside "the tired old man", as "tired" can."""
+_VERBISH = rf"(?:{_PAST}|(?:\w{{2,}}ed|bent|left)\b)"
+_ADJECTIVE = (
+    r"(?:old|young|little|poor|good|great|other|same|dear|big|tall|small|first|last|next|low|weak|"
+    r"deep|soft|loud|harsh|hoarse|shrill|faint|gruff|thin|pale)\b"
+)
+_PHRASE_WORD = rf"(?!{_NOT_IN_A_PERSON}|{_PAST}|{SPEECH_VERB.pattern})[\w'’-]+"
+_NO_BELONGING = rf"(?:(?<=['’]s)|(?!\s+{_BELONGINGS}))"
+"""In "a sleepy voice" nobody is named; in "the old man's voice" somebody is."""
 _DESCRIBED = (
-    rf"\b(?i:{_DETERMINER})\s+(?:{_PHRASE_WORD}\s+){{0,4}}?(?!{_ADJECTIVE}){_PHRASE_WORD}"
+    rf"\b(?i:{_DETERMINER})\s+(?:{_PHRASE_WORD}\s+){{0,4}}?(?!{_ADJECTIVE}){_PHRASE_WORD}{_NO_BELONGING}"
     rf"(?=\s*(?:[^\w\s'’-]|$|\s(?:{_NOT_IN_A_PERSON}|{_VERBISH}|{SPEECH_VERB.pattern}|of\b)))"
     rf"(?:\s+of(?:\s+the)?\s+{_CAPITALISED})?"
 )

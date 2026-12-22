@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from pydantic import Field
 
+from recitara.analysis import with_line_counts
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress
@@ -98,6 +99,10 @@ class Reading:
                 old = project.script(script.chapter)
                 ready[script.chapter] = keep_decisions(old, script) if old else script
             cast = _with_everyone_who_speaks(project, ready, stored, cast)
+            # Lines in chapters that are left out do not count: they need no voice.
+            heard = [c.index for c in included(project, changes.manifest)]
+            scripts_now = [ready.get(index) or project.script(index) for index in heard]
+            cast = with_line_counts(cast, [script for script in scripts_now if script])
             known = {character.id for character in cast.characters}
             for index, script in ready.items():
                 checked(project.chapter(index), script, known)

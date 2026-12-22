@@ -8,13 +8,13 @@ from recitara.analysis.rules.ages import age_of
 from recitara.analysis.rules.delivery import delivery_of
 from recitara.analysis.rules.directory import Directory, Person
 from recitara.analysis.rules.people import find_people
-from recitara.analysis.rules.sounds import cues_of, scenes_of
+from recitara.analysis.rules.sounds import SoundRules
 from recitara.analysis.rules.speakers import Guess, SpeakerRules
 from recitara.analysis.segmentation import Piece, to_segments
 from recitara.domain.book import Book, Chapter
 from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID, Cast, Character, CharacterRole
 from recitara.domain.evidence import Attributed, Basis
-from recitara.domain.script import ChapterScript
+from recitara.domain.script import ChapterScript, Segment
 from recitara.domain.voice import Gender, VoiceDesign
 from recitara.ports import Progress
 
@@ -29,7 +29,7 @@ def read_by_rule(
     known: Cast | None,
     wanted: Collection[int],
     progress: Progress,
-) -> tuple[list[Character], list[ChapterScript]]:
+) -> tuple[list[Character], tuple[ChapterScript, ...]]:
     """Read the whole book by rule; scripts only for the ``wanted`` chapters."""
     index = BookIndex(book)
     directory = _with_known(find_people(book, pieces), known)
@@ -41,20 +41,28 @@ def read_by_rule(
         guesses[chapter.index] = rules.attribute(chapter, pieces[chapter.index])
     lines = Counter(g.speaker for chapter in guesses.values() for g in chapter if g is not None)
     characters = [
-        _character(person, lines, book, index) for person in directory.people if lines[person.id]
+        _character(person, directory, lines, book, index)
+        for person in directory.people
+        if lines[person.id]
     ]
     scripts: list[ChapterScript] = []
-    chapters = [chapter for chapter in book.chapters if chapter.index in wanted]
-    for done, chapter in enumerate(chapters):
-        progress.update("script", done, len(chapters), chapter.title)
+    sounds = SoundRules(index)
+    for done, chapter in enumerate(book.chapters):
+        progress.update("script", done, len(book.chapters), chapter.title)
         own = pieces[chapter.index]
-        scripts.append(_script(chapter, own, guesses[chapter.index], index))
-    return characters, scripts
+        # Also for chapters nobody asked for: the forest of this one began in the last one.
+        scenes, cues = sounds.read(chapter, own)
+        if chapter.index in wanted:
+            segments = _segments(chapter, own, guesses[chapter.index], index)
+            scripts.append(
+                ChapterScript(chapter=chapter.index, segments=segments, scenes=scenes, cues=cues)
+            )
+    return characters, tuple(scripts)
 
 
-def _script(
+def _segments(
     chapter: Chapter, pieces: Sequence[Piece], guesses: Sequence[Guess | None], index: BookIndex
-) -> ChapterScript:
+) -> tuple[Segment, ...]:
     segments = []
     for segment, piece, guess in zip(to_segments(chapter, pieces), pieces, guesses, strict=True):
         if guess is not None:
@@ -68,13 +76,7 @@ def _script(
                 }
             )
         segments.append(segment)
-    scenes = scenes_of(chapter, pieces, index)
-    return ChapterScript(
-        chapter=chapter.index,
-        segments=tuple(segments),
-        scenes=scenes,
-        cues=cues_of(chapter, pieces, scenes, index),
-    )
+    return tuple(segments)
 
 
 def _with_known(found: Directory, known: Cast | None) -> Directory:
@@ -93,7 +95,9 @@ def _with_known(found: Directory, known: Cast | None) -> Directory:
     return Directory(directory.people)
 
 
-def _character(person: Person, lines: Counter[str], book: Book, index: BookIndex) -> Character:
+def _character(
+    person: Person, directory: Directory, lines: Counter[str], book: Book, index: BookIndex
+) -> Character:
     default = VoiceDesign()
     count = lines[person.id]
     if person.is_group:
@@ -110,7 +114,7 @@ def _character(person: Person, lines: Counter[str], book: Book, index: BookIndex
             confidence=0.85,
             reason=f"From the names and pronouns used for {person.name}.",
         )
-    age = age_of(person, book, index) or default.age
+    age = age_of(person, directory, book, index) or default.age
     return Character(
         id=person.id,
         name=person.name[:1].upper() + person.name[1:],

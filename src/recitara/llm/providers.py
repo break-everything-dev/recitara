@@ -18,6 +18,8 @@ from recitara.llm.relay import RelayModel
 from recitara.paths import home_dir
 from recitara.ports import LanguageModel, LanguageModelError
 
+_A_DAY_S = 24 * 60 * 60.0
+
 
 @dataclass(frozen=True, slots=True)
 class _Provider:
@@ -74,7 +76,9 @@ def _ollama_service(config: LanguageModelConfig) -> Service:
 
 def _relay(config: LanguageModelConfig, context_tokens: int) -> LanguageModel:
     folder = Path(config.base_url).expanduser() if config.base_url else home_dir() / "relay"
-    return RelayModel(folder, config.model, context_tokens, timeout_s=config.timeout_s)
+    # The usual limit is meant for machines.
+    patience = config.timeout_s if "timeout_s" in config.model_fields_set else _A_DAY_S
+    return RelayModel(folder, config.model, context_tokens, timeout_s=patience)
 
 
 PROVIDERS: dict[str, _Provider] = {

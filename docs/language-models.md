@@ -64,6 +64,11 @@ window and save the reply next to it as `0003-1f2e3d4c.answer.json`; text around
 does no harm. Answers are kept, so you can stop at any time. A short story takes about three
 questions plus two per chapter.
 
+The progress message names the waiting file at once. A question waits for a day unless you
+set a time limit, cancelling takes effect within about a second, and a file that is still
+being saved is not read before it has stopped changing. A program can show the question
+itself: `AnsweredByHand` in `ports.py` hands it number, text and both paths.
+
 ## What happens when something goes wrong
 
 - Too many requests, server errors and timeouts are retried up to five times, waiting as

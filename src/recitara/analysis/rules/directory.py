@@ -85,7 +85,13 @@ class Directory:
         if exact or is_generic(name):
             return None
         fitting = [p for p in self.people if any(same_name(name, n) for n in p.names)]
-        return fitting[0] if len(fitting) == 1 else None
+        if fitting:
+            return fitting[0] if len(fitting) == 1 else None
+        words = name.split()
+        has_epithet = len(words) > 1 and words[-1][:1].isupper() and "of" not in words
+        if has_epithet and not parse_name(name).is_proper:  # "the astonished Dorothy"
+            return self.find(words[-1])
+        return None
 
     def mentions(self, text: str) -> list[tuple[int, int, Person]]:
         """Everybody named in ``text``: start, end, person, from left to right.

@@ -14,7 +14,7 @@ from recitara.analysis.passages import (
 )
 from recitara.analysis.people import numbered
 from recitara.analysis.questions import Questions, in_parts, load_prompt
-from recitara.analysis.rules.sounds import MOST_BEDS, cues_of, scenes_of
+from recitara.analysis.rules.sounds import MOST_BEDS, SoundRules
 from recitara.analysis.segmentation import Piece
 from recitara.domain.book import Chapter
 from recitara.domain.evidence import Basis
@@ -90,8 +90,7 @@ class SceneReader:
             why = str(failed[0]) if failed else "the model found no scenes"
             self.problems.append(f"Chapter {chapter.index + 1} got its sounds by rule: {why}")
         if not scenes:
-            by_rule = scenes_of(chapter, pieces, self._index)
-            return by_rule, cues_of(chapter, pieces, by_rule, self._index)
+            return SoundRules(self._index).read(chapter, pieces)
         placed = self._scenes(chapter, scenes)
         return placed, self._cues(chapter, cues, placed)
 

@@ -133,6 +133,44 @@ def test_a_line_nobody_can_place_is_marked_as_such() -> None:
     assert line.speaker_confidence == 0
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "A new idea came into her head, and gave her courage to add, “It is late.”",
+        "In a moment the noise died away, and nothing was heard to answer, “It is late.”",
+        "“It is late,” said a sleepy voice behind her.",
+        "“It is late!” And the constant heavy sobbing went on.",
+        "“It is late,” said the one who had spoken first.",
+    ],
+)
+def test_things_are_not_entered_as_people(text: str) -> None:
+    assert [c.name for c in read(text).cast.characters] == ["Narrator"]
+
+
+def test_a_description_beside_the_verb_ends_before_the_verb() -> None:
+    assert tag_before("The jury all wrote down, and one of them said,") is not None
+    names = {c.name for c in read("The jury all wrote, “It is late.”").cast.characters}
+    assert names <= {"Narrator", "The jury"}
+
+
+def test_a_porter_may_speak_without_a_name() -> None:
+    assert speakers("“It is late,” said a porter.") == ["a-porter"]
+    assert speakers("A woman came up to them, and said, “It is late.”") == ["a-woman"]
+
+
+def test_people_in_a_list_are_not_one_person() -> None:
+    text = (
+        "They bowed to the King, the Queen, and Alice. “Rise!” said the King.\n\n"
+        "“Off with their heads!” said the Queen."
+    )
+    assert speakers(text) == ["the-king", "the-queen"]
+
+
+def test_an_epithet_in_front_of_a_name_makes_no_second_person() -> None:
+    text = "“Yes,” said Dorothy.\n\nThe astonished Dorothy looked round. “No!”"
+    assert set(speakers(text)) == {"dorothy"}
+
+
 def test_gender_comes_from_pronouns_where_names_are_silent() -> None:
     text = "Ariel laughed, and tossed her head. “Never!” said Ariel, folding her arms."
     ariel = read(text).cast.get("ariel")
@@ -145,6 +183,15 @@ def test_gender_comes_from_pronouns_where_names_are_silent() -> None:
     [
         ("Tom was a boy of twelve. “Yes,” said Tom.", 12, Basis.DOCUMENTED),
         ("Tom, who was sixty-three years old, sat. “Yes,” said Tom.", 63, Basis.DOCUMENTED),
+        ("Tom was eighty-one. “Yes,” said Tom.", 81, Basis.DOCUMENTED),
+        ("Tom was nineteen now, and tall. “Yes,” said Tom.", 19, Basis.DOCUMENTED),
+        ("“Yes,” said Tom. He was about twelve years old.", 12, Basis.DOCUMENTED),
+        ("Old Tom sat down. He was ninety-one. “Yes,” said Tom.", 91, Basis.DOCUMENTED),
+        ("Tom saw Mr. Otis. He was fifty. “Yes,” said Tom.", 35, Basis.DEFAULT),
+        ("“Yes,” said Tom. When Tom was sixteen, it rained.", 35, Basis.DEFAULT),
+        ("“Yes,” said Tom. It had rained since he was ten.", 35, Basis.DEFAULT),
+        ("Tom was one of the best. “Yes,” said Tom.", 35, Basis.DEFAULT),
+        ("Tom was ten minutes late. “Yes,” said Tom.", 35, Basis.DEFAULT),
         ("“Yes,” said old Tom.", 70, Basis.INFERRED),
         ("“Yes,” said Tom.", 35, Basis.DEFAULT),
     ],
@@ -167,6 +214,14 @@ def test_delivery_follows_the_verb_and_what_qualifies_it() -> None:
     assert sigh.basis is Basis.DOCUMENTED
     assert capitals.loudness is Loudness.SHOUT
     assert capitals.basis is Basis.INFERRED
+
+
+def test_a_tag_tells_how_a_line_sounds_even_if_not_who_says_it() -> None:
+    text = "“Who is there?” said Mr. Otis.\n\n“Run!” she panted.\n\n“Why?” whispered a low voice."
+    _, panted, whispered = spoken(read(text))
+    assert panted.delivery.basis is Basis.DOCUMENTED
+    assert panted.delivery.evidence[0].quote == "panted"
+    assert whispered.delivery.loudness is Loudness.WHISPER
 
 
 def test_a_plain_said_directs_nothing() -> None:
@@ -216,6 +271,95 @@ def test_the_storm_of_last_night_is_over_in_the_morning() -> None:
     text = "The storm raged all that night. The next morning they came down to breakfast."
     (script,) = read(text).scripts
     assert script.scenes[0].ambience == ()
+
+
+def heard(*chapters: str) -> list[list[tuple[str, list[str]]]]:
+    """Setting and backgrounds of every scene, chapter by chapter."""
+    return [
+        [(scene.setting, [bed.sound for bed in scene.ambience]) for scene in script.scenes]
+        for script in read(*chapters).scripts
+    ]
+
+
+def test_a_forest_has_leaves_all_the_time_and_more_of_them_where_they_are_mentioned() -> None:
+    first = (
+        "The forest of Aldermoor began where the last garden ended. The leaves rustled softly.\n\n"
+        "“I am going in,” said Nell."
+    )
+    second = (
+        "A woman burst out of the brambles.\n\n“Into the woods?” said Nell.\n\n"
+        "Rain began to fall. Thunder grumbled over the hills."
+    )
+    third = "The rain had stopped, and somewhere an owl hooted. The leaves rustled at dusk."
+    leaves = "wind in the leaves of a forest"
+    assert heard(first, second, third) == [
+        [("in a forest", [leaves, "birds in a forest"])],
+        [
+            ("in a forest", [leaves, "birds in a forest"]),
+            ("in a forest", [leaves, "steady rain"]),
+        ],
+        [("in a forest, at night", [leaves, "crickets at night"])],
+    ]
+    cues = [[cue.sound for cue in script.cues] for script in read(first, second, third).scripts]
+    assert cues == [[leaves], ["steady rain", "thunder"], ["owl hooting", leaves]]
+
+
+@pytest.mark.parametrize(
+    ("text", "setting", "sound"),
+    [
+        ("They walked along the beach.", "by the sea", "waves breaking on the shore"),
+        ("He sat in the tavern with his ale.", "in a tavern", "murmuring crowd in a tavern"),
+        ("She ran through the crowded streets.", "in a street", "people in a busy street"),
+        ("They climbed down into the cave.", "in a cave", "water dripping in a cave"),
+        ("They crept through the hall into the library.", "in a large room", ""),
+        ("They rode over the moor. The heather and the rocks were grey.", "in open country",
+         "wind over open country"),
+    ],
+)  # fmt: skip
+def test_places_bring_their_own_background(text: str, setting: str, sound: str) -> None:
+    ((found, sounds),) = heard(text)[0]
+    assert (found, sounds[:1]) == (setting, [sound] if sound else [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "He thought of the forest and its trees.",
+        "It was as if the whole forest had turned over in its sleep.",
+        "He had once been in the forest.",
+        "She lifted the box, which was made of wood. A wood-pigeon looked on.",
+        "There was a sea of faces.",
+        "“My aunt lives by the sea,” said Tom.",
+        "The church clock was slow.",
+    ],
+)
+def test_a_place_that_is_only_mentioned_is_not_where_we_are(text: str) -> None:
+    assert heard(text) == [[("", [])]]
+
+
+def test_going_indoors_changes_the_room_and_puts_the_rain_on_the_windows() -> None:
+    text = (
+        "They walked through the forest among the trees.\n\nIt was raining hard.\n\n"
+        "They came into the kitchen and shut the door."
+    )
+    assert heard(text)[0][-1] == ("in a room", ["rain on the windows"])
+    script = read(text).scripts[0]
+    assert [scene.room.value for scene in script.scenes] == ["outdoors", "outdoors", "small_room"]
+
+
+def test_a_background_says_why_it_is_there() -> None:
+    (script,) = read("They walked through the forest. The rain poured down.").scripts
+    leaves, rain = script.scenes[0].ambience
+    assert (leaves.basis, leaves.reason) == (Basis.INFERRED, "The scene is set in a forest.")
+    assert leaves.evidence[0].quote == "forest"
+    assert (rain.basis, rain.evidence[0].quote) == (Basis.DOCUMENTED, "rain poured")
+
+
+def test_a_new_day_forgets_the_place_unless_it_is_still_there() -> None:
+    text = "They slept in the forest.\n\nThe next morning he bought a hat."
+    assert heard(text)[0][-1] == ("", [])
+    text = "They slept in the forest.\n\nThe next morning the trees were white."
+    assert heard(text)[0][-1][0] == "in a forest"
 
 
 # --- The whole --------------------------------------------------------------------------------
