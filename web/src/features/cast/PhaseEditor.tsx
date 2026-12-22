@@ -6,6 +6,7 @@ import { queries } from "@/api/queries";
 import type { VoicePhase } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Choice, Select, TextField } from "@/components/Fields";
+import { automaticEngine } from "@/model/engines";
 import { chapterName } from "@/model/format";
 import { typeset } from "@/model/typeset";
 import { useBook } from "@/shell/BookContext";
@@ -20,7 +21,7 @@ interface PhaseEditorProps {
 
 /** One stretch of the book: its name, where it begins, and how the voice gets there. */
 export function PhaseEditor({ phase, onChange, onRemove }: PhaseEditorProps) {
-  const { id, chapters } = useBook();
+  const { id, chapters, project } = useBook();
   const [label, setLabel] = useState(phase.label);
   const { data: chapter } = useQuery(queries.chapter(id, phase.chapter));
   const paragraphs = (chapter?.paragraphs ?? [])
@@ -29,6 +30,9 @@ export function PhaseEditor({ phase, onChange, onRemove }: PhaseEditorProps) {
       String(index),
       typeset(chapter?.text.slice(start, Math.min(end, start + 60)) ?? ""),
     ]);
+  const { data: engines = [] } = useQuery(queries.engines());
+  const engine = engines.find((e) => e.info.id === project.engine) ?? automaticEngine(engines);
+  const canBlend = engine?.info.capabilities.voice_blending ?? true;
   const opening = phase.chapter === 0 && phase.paragraph === 0;
   return (
     <details className={styles.editor}>
@@ -61,10 +65,19 @@ export function PhaseEditor({ phase, onChange, onRemove }: PhaseEditorProps) {
             value={phase.glide ? "gradual" : "sudden"}
             options={[
               { value: "sudden", label: "Suddenly, here" },
-              { value: "gradual", label: "Gradually, until here" },
+              { value: "gradual", label: "Gradually, until here", disabled: !canBlend },
             ]}
             onChange={(value) => onChange({ ...phase, glide: value === "gradual" })}
           />
+          {!canBlend && engine && (
+            <p className={styles.note}>
+              {engine.info.name} cannot mix its voices, so there is no gradual way from one to the
+              other.{" "}
+              {phase.glide
+                ? "The voice will switch in one step, about half way."
+                : "The voice switches in one step."}
+            </p>
+          )}
         </>
       )}
       <Button size="small" look="quiet" icon={<Trash2 aria-hidden />} onClick={onRemove}>

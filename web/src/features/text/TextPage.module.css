@@ -39,6 +39,15 @@
     color: var(--soft);
   }
 
+  .doubts {
+    display: grid;
+    gap: var(--gap-2);
+    margin-bottom: calc(-1 * var(--gap-4));
+    padding: var(--gap-4);
+    border-left: 4px solid var(--wait);
+    background: var(--wait-tint);
+  }
+
   .contents {
     margin-top: var(--gap-3);
   }

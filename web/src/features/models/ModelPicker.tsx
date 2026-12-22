@@ -5,8 +5,10 @@ import { queries } from "@/api/queries";
 import type { ProviderEntry } from "@/api/types";
 import { Choice, TextField } from "@/components/Fields";
 import { Loaded } from "@/components/States";
+import { ServerAddress } from "@/features/settings/ServerAddress";
 import { WhereKeysAre } from "@/features/settings/WhereKeysAre";
 import { list } from "@/model/format";
+import { describeProvider, hasModels, hasOwnAddress, NO_MODEL } from "@/model/providers";
 
 import styles from "./ModelPicker.module.css";
 
@@ -15,9 +17,6 @@ export interface ModelChoice {
   /** Empty means the provider's usual model. */
   model: string;
 }
-
-/** The provider id with which the server reads by rules only. */
-export const NO_MODEL = "none";
 
 interface ModelPickerProps {
   value: ModelChoice;
@@ -47,7 +46,7 @@ function Picker({ providers, value, onChange }: ModelPickerProps & { providers: 
         options={[
           ...providers
             .filter((provider) => provider.configured || provider.id === value.provider)
-            .map(({ id, name, note }) => ({ value: id, label: name, hint: note })),
+            .map((provider) => ({ value: provider.id, ...describeProvider(provider) })),
           {
             value: NO_MODEL,
             label: "Without AI",
@@ -55,7 +54,16 @@ function Picker({ providers, value, onChange }: ModelPickerProps & { providers: 
           },
         ]}
       />
-      {chosen && (
+      {chosen && hasOwnAddress(chosen) && (
+        <ServerAddress
+          key={`${chosen.id} ${chosen.base_url}`}
+          label="Address of the server"
+          placeholder="http://localhost:1234/v1"
+          value={chosen.base_url}
+          asSettings={(llm_base_url) => ({ llm_provider: chosen.id, llm_base_url })}
+        />
+      )}
+      {chosen && hasModels(chosen) && (
         <ModelField
           key={chosen.id}
           provider={chosen}

@@ -9,6 +9,20 @@ import type {
   ProviderEntry,
 } from "../../src/api/types";
 
+const capabilities = {
+  voice_design: false,
+  voice_cloning: false,
+  voice_blending: false,
+  emotion: false,
+  loudness: false,
+  pace: true,
+  vocalisations: false,
+  deterministic: true,
+  languages: ["en"],
+  max_chars: 400,
+  parallel_requests: 1,
+};
+
 const info = (
   changes: Partial<EngineInfo> & Pick<EngineInfo, "id" | "name" | "tier">,
 ): EngineInfo => ({
@@ -20,19 +34,7 @@ const info = (
   realtime_factor: null,
   tested: false,
   recommended_for: "",
-  capabilities: {
-    voice_design: false,
-    voice_cloning: false,
-    voice_blending: false,
-    emotion: false,
-    loudness: false,
-    pace: true,
-    vocalisations: false,
-    deterministic: true,
-    languages: ["en"],
-    max_chars: 400,
-    parallel_requests: 1,
-  },
+  capabilities,
   ...changes,
 });
 
@@ -45,6 +47,7 @@ export const engines: EngineEntry[] = [
       name: "Kokoro",
       tier: "local",
       realtime_factor: 0.07,
+      capabilities: { ...capabilities, voice_blending: true },
       summary: "Small, natural voices that can be blended. The best balance for most computers.",
       licence: "Apache 2.0. You may share and sell what you make.",
       download_mb: 340,
@@ -110,6 +113,20 @@ export const engines: EngineEntry[] = [
       licence: "Paid service. You must tell listeners that the voice is synthetic.",
     }),
     status: { available: false, reason: "Needs a key.", fix: "Add your OpenAI key in Settings." },
+  },
+  {
+    info: info({
+      id: "openai-compatible",
+      name: "Your own speech server",
+      tier: "remote",
+      summary: "Any server that speaks the language of OpenAI, on this computer or elsewhere.",
+      licence: "Depends on the server.",
+    }),
+    status: {
+      available: false,
+      reason: "No server address has been set.",
+      fix: "Enter the address in the settings.",
+    },
   },
   {
     info: info({

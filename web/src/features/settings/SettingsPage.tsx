@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import { queries } from "@/api/queries";
-import type { ConfigView } from "@/api/types";
+import type { ConfigUpdate, ConfigView } from "@/api/types";
 import { Choice } from "@/components/Fields";
 import { Loaded } from "@/components/States";
 import { EnginePicker } from "@/features/engines/EnginePicker";
@@ -53,12 +53,11 @@ function Appearance() {
   );
 }
 
-/** Everything the server remembers. It takes the whole set each time, so we send it whole. */
+/** Everything the server remembers. Only what changed is sent. */
 function ServerSettings({ settings }: { settings: ConfigView }) {
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: (changes: Partial<ConfigView>) =>
-      api.put<ConfigView>("/config", { ...settings, ...changes }),
+    mutationFn: (changes: ConfigUpdate) => api.put<ConfigView>("/config", changes),
     onSuccess: (saved) => {
       client.setQueryData(queries.config().queryKey, saved);
       // A new key makes engines and models available.
@@ -68,7 +67,7 @@ function ServerSettings({ settings }: { settings: ConfigView }) {
     },
     onError: notifyProblem,
   });
-  const change = (changes: Partial<ConfigView>) => save.mutate(changes);
+  const change = (changes: ConfigUpdate) => save.mutate(changes);
   return (
     <>
       <Keys keys={settings.keys} onSave={(keys) => save.mutateAsync({ keys })} />
@@ -77,7 +76,14 @@ function ServerSettings({ settings }: { settings: ConfigView }) {
         <p className={styles.soft}>Used for new books. You can choose differently for each book.</p>
         <ModelPicker
           value={{ provider: settings.llm_provider, model: settings.llm_model }}
-          onChange={({ provider, model }) => change({ llm_provider: provider, llm_model: model })}
+          onChange={({ provider, model }) =>
+            change({
+              llm_provider: provider,
+              llm_model: model,
+              // The address belongs to the provider it was entered for.
+              ...(provider === settings.llm_provider ? {} : { llm_base_url: "" }),
+            })
+          }
         />
       </section>
       <section className={styles.section}>

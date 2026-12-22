@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { MockServer } from "@mock/server";
@@ -34,6 +34,46 @@ describe("a new book", () => {
     expect(await screen.findByRole("link", { name: "Virginia Otis" })).toBeInTheDocument();
   });
 
+  it("can be read by hand, question by question", async () => {
+    const { user } = startApp("/books/worlds/text");
+    await user.click(await screen.findByLabelText(/^By hand, with a chat you already have/));
+    await user.click(screen.getByRole("button", { name: "Read the book" }));
+    await screen.findByRole("heading", { name: "Question 1 is ready for you" });
+    expect(screen.getAllByText("Waiting for your answer")).not.toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Copy the question" }));
+    expect(await navigator.clipboard.readText()).toMatch(/^You prepare a book/);
+    const field = screen.getByLabelText("Paste the answer here");
+    await waitFor(() => expect(field).toHaveFocus());
+    await user.paste("I am afraid I cannot do that.");
+    await user.click(screen.getByRole("button", { name: "Hand in the answer" }));
+    await screen.findByRole("heading", { name: "Question 2 is ready for you" });
+    expect(screen.getByText(/The last answer could not be used/)).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    fireEvent.change(field, { target: { value: '{"characters": []}' } });
+    await user.click(screen.getByRole("button", { name: "Hand in the answer" }));
+    await screen.findByRole("heading", { name: "Question 3 is ready for you" });
+    expect(field).toBeEnabled();
+  });
+
+  it("mentions doubts about the chapters next to them", async () => {
+    startApp("/books/worlds/text");
+    const note = await screen.findByRole("note");
+    expect(within(note).getByText(/Perhaps a heading was missed/)).toBeInTheDocument();
+  });
+
+  it("asks for the address of your own server where you choose it", async () => {
+    const { user, server } = startApp("/books/worlds/text");
+    await user.click(await screen.findByLabelText(/^Another server/));
+    await user.type(screen.getByLabelText("Address of the server"), "http://localhost:1234/v1");
+    await user.click(screen.getByRole("button", { name: "Save address" }));
+    await waitFor(() =>
+      expect(server.state.config).toMatchObject({
+        llm_provider: "openai-compatible",
+        llm_base_url: "http://localhost:1234/v1",
+      }),
+    );
+  });
+
   it("shows what will not be read, with the exact words", async () => {
     const { user } = startApp("/books/canterville/text");
     await user.click(await screen.findByText("Captions of pictures"));
@@ -42,19 +82,57 @@ describe("a new book", () => {
 });
 
 describe("the cast", () => {
-  it("turns an attribute into your choice and asks for a voice that fits", async () => {
+  it("turns an attribute into your choice and finds a voice that fits, without being asked", async () => {
     const { user, server } = startApp("/books/canterville/cast/virginia-otis?why=gender");
     const virginia = await panel("Virginia Otis");
     expect(within(virginia).getByText("“a little girl of fifteen”")).toBeInTheDocument();
+    expect(within(virginia).getByText(/^Voice made of Emma/)).toBeInTheDocument();
     await user.click(within(virginia).getByLabelText("Neither"));
-    await user.click(
-      await within(virginia).findByRole("button", { name: "Find the voice and play it" }),
-    );
-    expect(
-      await within(virginia).findByRole("button", { name: "Try another voice" }),
-    ).toBeVisible();
+    expect(await within(virginia).findByText(/A new voice was chosen/)).toBeInTheDocument();
+    expect(within(virginia).getByText("Voice made of Voice 1")).toBeInTheDocument();
     const saved = server.state.character(server.state.project("canterville"), "virginia-otis");
     expect(saved.design.gender).toMatchObject({ value: "neutral", basis: "user", evidence: [] });
+  });
+
+  it("keeps an age that was still on its way when the page is left", async () => {
+    const { user, server } = startApp("/books/canterville/cast/mrs-umney?why=age");
+    const umney = await panel("Mrs. Umney");
+    fireEvent.change(within(umney).getByLabelText("Change it to"), { target: { value: "81" } });
+    await user.click(screen.getByRole("link", { name: "Library" }));
+    await waitFor(() => {
+      const saved = server.state.character(server.state.project("canterville"), "mrs-umney");
+      expect(saved.design.age).toMatchObject({ value: 81, basis: "user" });
+    });
+  });
+
+  it("shows age and voice of the stage of life that is open", async () => {
+    const { user } = startApp("/books/canterville/cast/mrs-umney?why=age");
+    const umney = await panel("Mrs. Umney");
+    await user.click(within(umney).getByRole("button", { name: "Let it change during the book" }));
+    await within(umney).findByRole("button", { name: "Later", pressed: true });
+    const age = () => within(umney).getByLabelText("Change it to");
+    fireEvent.change(age(), { target: { value: "85" } });
+    fireEvent.pointerUp(age());
+    expect(await within(umney).findByText("Voice made of Voice 2")).toBeInTheDocument();
+    await user.click(within(umney).getByRole("button", { name: "At first" }));
+    expect(age()).toHaveValue("72");
+    expect(within(umney).getByText(/^Voice made of Alice/)).toBeInTheDocument();
+  });
+
+  it("does not promise a gradual change where voices cannot be mixed", async () => {
+    const { user, server } = startApp("/books/canterville/cast/sir-simon");
+    server.state.engines = server.state.engines.map((engine) => ({
+      ...engine,
+      info: {
+        ...engine.info,
+        capabilities: { ...engine.info.capabilities, voice_blending: false },
+      },
+    }));
+    const simon = await panel("Sir Simon de Canterville");
+    await user.click(within(simon).getByRole("button", { name: "Weary" }));
+    await user.click(within(simon).getByText("Name, place and manner of this change"));
+    expect(await within(simon).findByText(/Kokoro cannot mix its voices/)).toBeInTheDocument();
+    expect(within(simon).getByLabelText("Gradually, until here")).toBeDisabled();
   });
 
   it("merges two entries for the same person", async () => {

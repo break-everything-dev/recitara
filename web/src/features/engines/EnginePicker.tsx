@@ -9,6 +9,7 @@ import type { EngineEntry, Job } from "@/api/types";
 import { Button } from "@/components/Button";
 import { JobStatus } from "@/components/JobStatus";
 import { Loaded, Problem } from "@/components/States";
+import { ServerAddress } from "@/features/settings/ServerAddress";
 import { WhereKeysAre } from "@/features/settings/WhereKeysAre";
 import {
   automaticEngine,
@@ -128,9 +129,27 @@ function EngineRow({ name, engine, recommended, checked, onChoose }: EngineRowPr
         <p>{info.summary}</p>
         {info.recommended_for && <p>Best for: {info.recommended_for}</p>}
         <p>Licence: {info.licence}</p>
-        {!status.available && <HowToGet engine={engine} />}
+        {info.id === OWN_SERVER && <SpeechAddress />}
+        {!status.available && info.id !== OWN_SERVER && <HowToGet engine={engine} />}
       </div>
     </li>
+  );
+}
+
+/** The engine that is a server of the user's own. */
+const OWN_SERVER = "openai-compatible";
+
+function SpeechAddress() {
+  const { data } = useQuery(queries.config());
+  if (!data) return null;
+  return (
+    <ServerAddress
+      key={data.speech_base_url}
+      label="Address of the speech server"
+      placeholder="http://localhost:8880/v1"
+      value={data.speech_base_url}
+      asSettings={(speech_base_url) => ({ speech_base_url })}
+    />
   );
 }
 

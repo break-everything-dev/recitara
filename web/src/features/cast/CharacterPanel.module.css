@@ -75,20 +75,15 @@
     color: var(--soft);
   }
 
-  .recast {
+  .search {
     display: grid;
-    justify-items: start;
     gap: var(--gap-3);
   }
 
-  .recast[data-outdated] {
-    position: sticky;
-    bottom: calc(-1 * var(--gap-5));
-    z-index: 2;
-    margin: 0 calc(-1 * var(--gap-5));
-    padding: var(--gap-4) var(--gap-5);
-    border-top: 2px solid var(--wait);
-    background: var(--wait-tint);
+  .search > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-2);
   }
 
   .section {
@@ -155,10 +150,6 @@
 
     .back {
       display: inline-flex;
-    }
-
-    .recast[data-outdated] {
-      bottom: 0;
     }
   }
 

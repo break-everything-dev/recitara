@@ -28,11 +28,17 @@ export function ReadingPanel() {
       <section className={styles.panel}>
         <JobStatus
           job={reading}
-          {...(chapter ? { detail: chapterName(chapter.title, chapter.index) } : {})}
+          {...(reading.question
+            ? { detail: `Question ${reading.question.number}` }
+            : chapter
+              ? { detail: chapterName(chapter.title, chapter.index) }
+              : {})}
         />
-        <p className={styles.soft}>
-          You can close this page. The reading goes on as long as Recitara is running.
-        </p>
+        {!reading.question && (
+          <p className={styles.soft}>
+            You can close this page. The reading goes on as long as Recitara is running.
+          </p>
+        )}
       </section>
     );
   }

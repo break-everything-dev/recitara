@@ -16,6 +16,8 @@ const over = (job: Job) => job.state !== "queued" && job.state !== "running";
 
 export class Jobs {
   private readonly jobs: Job[] = [];
+  /** Questions are numbered as they come. */
+  private asked = 1;
   private readonly listeners = new Map<string, Set<(job: Job) => void>>();
 
   constructor(private readonly stepMs: number) {}
@@ -44,7 +46,7 @@ export class Jobs {
       created_at: began,
       started_at: began,
       finished_at: null,
-      ...this.position(steps[startAt], startAt + 1),
+      ...this.position(steps[startAt], this.asked),
     };
     this.jobs.push(job);
     const timer = setInterval(() => {
@@ -59,7 +61,7 @@ export class Jobs {
       const next = steps[done];
       this.change(
         id,
-        next ? { done, ...this.position(next, done + 1) } : { done, state: "succeeded" },
+        next ? { done, ...this.position(next, ++this.asked) } : { done, state: "succeeded" },
       );
     }, this.stepMs);
     return job;
@@ -69,12 +71,11 @@ export class Jobs {
   answer(id: string, text: string): Job | undefined {
     const asked = this.get(id)?.question;
     if (!asked) throw new Error("This job is not waiting for an answer.");
-    const number = asked.number + 1;
     const complaint = "The last answer could not be used: it holds no JSON object.\n\n";
     const usable = text.includes("{") && text.includes("}");
     const plain = asked.text.replace(complaint, "");
     this.change(id, {
-      question: usable ? null : { ...asked, number, text: complaint + plain },
+      question: usable ? null : { ...asked, number: ++this.asked, text: complaint + plain },
     });
     return this.get(id);
   }

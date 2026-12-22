@@ -1,7 +1,5 @@
-import { useState } from "react";
-
 import type { Gender, Timbre, VoiceDesign } from "@/api/types";
-import { Choice, Select, Slider } from "@/components/Fields";
+import { Choice, Select } from "@/components/Fields";
 import { chosen } from "@/model/basis";
 import {
   accentWord,
@@ -12,6 +10,7 @@ import {
 } from "@/model/voiceWords";
 
 import styles from "./AttributeControl.module.css";
+import { type NumberRange, NumberSlider } from "./NumberSlider";
 
 interface AttributeControlProps {
   attribute: VoiceAttribute;
@@ -54,6 +53,7 @@ export function AttributeControl({ attribute, design, onChange }: AttributeContr
     default:
       return (
         <NumberSlider
+          key={attribute}
           {...RANGES[attribute]}
           value={design[attribute].value}
           onChange={(value) => onChange({ ...design, [attribute]: chosen(value) })}
@@ -62,43 +62,12 @@ export function AttributeControl({ attribute, design, onChange }: AttributeContr
   }
 }
 
-interface Range {
-  min: number;
-  max: number;
-  step: number;
-  words: (value: number) => string;
-  ends: [string, string];
-}
-
-const RANGES: Record<"age" | "pitch" | "pace" | "energy", Range> = {
+const RANGES: Record<"age" | "pitch" | "pace" | "energy", NumberRange> = {
   age: { min: 4, max: 95, step: 1, words: (v) => `${v} years`, ends: ["Child", "Very old"] },
   pitch: { min: -1, max: 1, step: 0.1, words: pitchWord, ends: ["Low", "High"] },
   pace: { min: 0.7, max: 1.4, step: 0.05, words: paceWord, ends: ["Slow", "Quick"] },
   energy: { min: 0, max: 1, step: 0.05, words: energyWord, ends: ["Listless", "Bursting"] },
 };
-
-/** Follows the thumb at once, but only reports where it was let go. */
-function NumberSlider({
-  value,
-  onChange,
-  words,
-  ...range
-}: Range & { value: number; onChange: (value: number) => void }) {
-  const [draft, setDraft] = useState<number | null>(null);
-  const shown = draft ?? value;
-  return (
-    <Slider
-      label="Change it to"
-      {...range}
-      value={shown}
-      words={words(shown)}
-      onChange={setDraft}
-      onSettled={() => {
-        if (draft !== null && draft !== value) onChange(draft);
-      }}
-    />
-  );
-}
 
 const TIMBRES: Timbre[] = [
   "warm",
