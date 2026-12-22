@@ -34,6 +34,13 @@ class EngineCapabilities(Model):
         description="Says short lines the way they sound inside their sentence, using the text "
         "before and after",
     )
+    melody_sameness: float = Field(
+        default=0.5,
+        ge=0,
+        le=1,
+        description="How alike the tunes of its sentences are; 1 is always the same one. The "
+        "renderer varies the melody accordingly",
+    )
     languages: tuple[str, ...] = Field(
         default=("en",), description="Codes such as 'en'; empty if it depends on a server"
     )

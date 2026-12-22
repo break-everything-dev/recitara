@@ -24,6 +24,7 @@ from recitara.domain.report import Verdict
 from recitara.domain.script import Ambience, CoverageError, Room, Scene
 from recitara.domain.settings import (
     OutputSettings,
+    PauseSettings,
     ProductionSettings,
     ReadingStyle,
     SoundscapeSettings,
@@ -188,26 +189,38 @@ def test_leaves_rest_at_five_percent_swell_to_fifty_and_settle_again(
     assert at(sound, mention.end_s + 6.5) == pytest.approx(rest, abs=1.0)
 
 
-def test_words_are_never_less_than_nine_decibels_above_the_background(
-    render: Render, library: ToneLibrary
+@pytest.mark.parametrize(("sound", "clearance"), [("thunder", 5.5), ("rain", 9.0)])
+def test_words_stay_well_above_the_background(
+    render: Render, library: ToneLibrary, sound: str, clearance: float
 ) -> None:
-    """Even a whisper right after a clap of thunder."""
+    """Even a whisper right after a clap of thunder, which may come closer than the rain."""
     engine = VowelEngine(loudness=True)  # so that no breath is added in the band we measure
-    long = f"bob:“the thunder {LINE} and {LINE} again.”"
     chapter = build(
         f"{LINE}.",
-        [long],
-        scenes=(scene(0, 1, "wind"),),
-        cues={"the thunder": "thunder"},
+        [f"bob:“the {sound} {LINE} and {LINE} again.”"],
+        cues={f"the {sound}": sound},
         deliveries={"c0-p1-s0": Delivery(loudness=Loudness.WHISPER)},
     )
     result = render(chapter, sounds=library, engine=engine)
-    sound = background(result.path)
+    behind = background(result.path)
     voice, rate = band(result.path, 60, 4000)
     for entry in result.timeline:
         words = voice[round(entry.start_s * rate) : round(entry.end_s * rate)]
-        during = sound[round(entry.start_s / 0.1) : round(entry.end_s / 0.1) - 4]
-        assert integrated_loudness(words, rate) - during.max() >= 9.0
+        during = behind[round(entry.start_s / 0.1) : round(entry.end_s / 0.1) - 4]
+        assert integrated_loudness(words, rate) - during.max() >= clearance
+
+
+def test_sounds_that_do_not_exist_are_mentioned(render: Render, library: ToneLibrary) -> None:
+    chapter = build(
+        f"{LINE}. {LINE}.",
+        "A panel slid open. The thunder rolled.",
+        scenes=(scene(0, 1, "a feeling of doom", "rain"),),
+        cues={"panel slid": "sliding panel", "thunder": "thunder"},
+    )
+    (remark,) = render(chapter, sounds=library).report.remarks
+    assert "a feeling of doom, sliding panel" in remark
+    assert "thunder" not in remark
+    assert render(build(f"{LINE}."), sounds=library).report.remarks == ()
 
 
 def test_an_event_is_heard_once_where_it_is_mentioned(render: Render, library: ToneLibrary) -> None:
@@ -237,6 +250,47 @@ def test_a_recording_that_waits_for_its_thunder_is_started_later(render: Render)
     mention = result.timeline[1].end_s
     assert abs(float(np.argmax(sound)) * 0.1 + 0.2 - mention) < 0.6
     assert at(sound, mention - 3) < -65
+
+
+class Belfry(ToneLibrary):
+    """Twelve strokes, two and a half seconds apart."""
+
+    def find(self, description: str, *, loop: bool, seed: int = 0) -> SoundAsset | None:
+        t = np.arange(round(2.5 * 48_000)) / 48_000
+        stroke = 0.2 * np.sin(2 * np.pi * 6000 * t) * np.exp(-3 * t)
+        strokes = np.tile(np.stack([stroke, stroke], axis=1), (12, 1)).astype(np.float32)
+        clip = AudioClip(strokes, 48_000)
+        return SoundAsset("bell", "Bell", clip, loopable=False, licence="CC0", whole=True)
+
+
+def strokes_in(path: Path) -> np.ndarray:
+    """Loudness of each stroke of the bell."""
+    sound = background(path)
+    peaks = (sound[1:-1] >= sound[:-2]) & (sound[1:-1] > sound[2:]) & (sound[1:-1] > -50)
+    return sound[1:-1][peaks]
+
+
+def test_midnight_has_twelve_strokes_and_the_story_goes_on_in_front(render: Render) -> None:
+    after = [f"{LINE}, {LINE}, {LINE}."] * 6
+    chapter = build(f"{LINE}.", "The bell struck midnight.", *after, cues={"midnight": "bell"})
+    result = render(chapter, sounds=Belfry())
+    strokes = strokes_in(result.path)
+    assert len(strokes) == 12
+    assert strokes[0] > -19 - 9
+    assert strokes[4:].max() < -19 - 14
+
+
+def test_a_chapter_does_not_end_in_the_middle_of_a_stroke(render: Render) -> None:
+    """Not at the seventh stroke of twelve, and not with thunder cut off."""
+    result = render(build("The bell struck midnight.", cues={"midnight": "bell"}), sounds=Belfry())
+    assert len(strokes_in(result.path)) == 12
+    assert result.duration_s > result.timeline[-1].end_s + 28
+
+    hasty = DRY.model_copy(update={"pauses": PauseSettings(chapter_end=0.5)})
+    chapter = build(f"{LINE}, and then came the thunder.", cues={"the thunder": "thunder"})
+    result = render(chapter, hasty, sounds=ToneLibrary())
+    samples, _ = soundfile.read(result.path)
+    assert np.abs(samples[-240:]).max() < 0.02 * np.abs(samples).max()
 
 
 def test_the_sound_comes_when_the_recogniser_heard_the_word(
@@ -480,6 +534,23 @@ def test_an_engine_that_repeats_itself_gets_shorter_pieces_instead(
         "and the wind blew in the trees.",
     ]
     assert result.report.clips[0].verdict is Verdict.PASS
+
+
+def test_lines_are_said_in_their_context(render: Render, engine: VowelEngine) -> None:
+    chapter = build(
+        ["ann:“Go away,”", " said Ann, ", "ann:“or I shall call Mr. Otis.”"],
+        ["bob:“Do. He is deaf and lives a long way off, as you know, and he is old.”"],
+        "He sat down.",
+        heading="I",
+    )
+    render(chapter)
+    told = {r.text: (r.previous_text, r.next_text) for r in engine.requests}
+    assert told["One"] == ("", "")
+    before, after = told["said Ann,"]
+    assert before == "“Go away,”"
+    assert after.startswith("“or I shall call Mister Otis.”")
+    assert told["“Go away,”"] == ("", ""), "Ann does not say 'said Ann'"
+    assert told["He sat down."][0].endswith("he is old.”")
 
 
 def test_a_refused_line_fails_the_chapter_but_keeps_everything_else(

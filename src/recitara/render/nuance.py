@@ -1,9 +1,9 @@
 """Decides how each take differs from the way the engine would say it on its own.
 
-A speech engine reads every sentence as if it were the only one: the same height, the same
-speed, the same fall at the end. One take sounds human, a hundred of them do not. People
-start a paragraph higher than they end it, throw away a "said he", keep their voice up when
-a sentence goes on, and never do the same thing twice. The numbers were measured on
+A speech engine reads every sentence as if it were the only one: the same tune, the same
+speed, the same loudness. One take sounds human, a hundred of them do not. People start a
+paragraph higher than they end it, throw away a "said he", keep their voice up when a
+sentence goes on, and never do the same thing twice. The numbers were measured on
 volunteers reading public-domain books; ``docs/rendering.md`` has them.
 
 Everything is seeded, so the same script always gets the same reading.
@@ -16,43 +16,40 @@ from itertools import groupby
 
 import numpy as np
 
-from recitara.audio.levels import Floats
-from recitara.domain.book import Chapter
+from recitara.domain.book import Chapter, ParagraphKind
+from recitara.domain.engine import EngineCapabilities
 from recitara.domain.script import SegmentKind
 from recitara.domain.settings import ProductionSettings, ReadingStyle
 from recitara.render.phrasing import goes_on, is_tag
 from recitara.render.utterances import Utterance
 
-# Chance: standard deviations of narration. Characters vary less, so that they stay
-# recognisable, and plain reading varies less than dramatic reading.
-_PITCH_SD = 0.8
+# Chance: standard deviations, cut off at twice their size.
+_PITCH_SD = 0.6
 _TEMPO_SD = 0.06
-_LEVEL_SD_DB = 0.7
-_BEND_SD = 1.8
-_CHARACTERS = 0.7
+_LEVEL_SD_DB = 0.8
 _PLAIN = 0.6
+"""Plain reading varies less than dramatic reading."""
 
-# The arc of a paragraph, from its first sentence to its last.
-_ARC_PITCH = (0.6, -0.6)
-_ARC_LEVEL_DB = (0.4, -0.4)
-_KEPT_UP = 2.5
-"""Semitones by which a sentence falls less if the paragraph goes on after it."""
+_ARC = (0.6, -0.6)
+"""Semitones from the first sentence of a paragraph to its last."""
+
+_STRENGTH = 0.9
+"""How far the melody moves towards what a person would do, if the engine never varies it."""
+_SENTENCE_FALL = (-5.0, 2.5)
+"""Semitones from start to end of the last phrase of a sentence: mean, standard deviation."""
 
 # A tag is hurried over. The longer it is, the more it is narration like any other.
 _TAG_CHARS = 45
 _TAG_TEMPO = 1.2
 _TAG_PITCH = -1.5
-_TAG_LEVEL_DB = -2.5
-_TAG_KEPT_UP = 2.0
+_TAG_LEVEL_DB = -2.0
+_TAG_STRENGTH = 0.6
+_TAG_FALL = (-1.0, 0.5)
 
 # A sentence in two takes: the first must not sound finished, nor the second like a start.
-_CUT_END = 4.5
+_CUT_STRENGTH = 0.9
+_CUT_FALL = (0.0, 1.0)
 _CUT_START = -3.5
-
-_MOST_PITCH = 2.5
-_MOST_BEND = 5.0
-_TEMPO_LIMITS = (0.85, 1.25)
-_LEVEL_LIMITS_DB = (-4.0, 2.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,18 +59,23 @@ class Nuance:
     pitch: float = 0.0
     """Semitones, for the whole take."""
     start: float = 0.0
-    """Semitones at the first word, gone by the middle of its phrase."""
-    end: float = 0.0
-    """Semitones at the last word; positive keeps the voice up."""
+    """Semitones at the first word, gone before the middle of its phrase."""
     tempo: float = 1.0
     level_db: float = 0.0
     phrasing: float = 0.0
-    """How much the phrases within the take differ from one another; see ``melody.py``."""
+    """0 leaves the tune of the phrases inside the take alone, 1 makes it all our own."""
+    ending: float = 0.0
+    """The same for the last phrase."""
+    fall: tuple[float, float] = _SENTENCE_FALL
+    """What the last phrase should do from start to end: mean and spread in semitones."""
     seed: int = 0
 
 
 def plan_nuances(
-    chapter: Chapter, utterances: Sequence[Utterance], settings: ProductionSettings
+    chapter: Chapter,
+    utterances: Sequence[Utterance],
+    settings: ProductionSettings,
+    capabilities: EngineCapabilities,
 ) -> list[Nuance]:
     """Return the nuance of every utterance, in order."""
     if settings.variation == 0:
@@ -85,60 +87,81 @@ def plan_nuances(
             before = paragraph[index - 1] if index else None
             after = paragraph[index + 1] if index + 1 < len(paragraph) else None
             place = index / (len(paragraph) - 1) if len(paragraph) > 1 else 0.5
-            nuances.append(_nuance(chapter, before, utterance, after, place, settings))
+            chance = np.random.default_rng(
+                [settings.seed, zlib.crc32(utterance.id.encode()), utterance.take]
+            )
+            if before is not None and is_tag(chapter, before, utterance):
+                nuances.append(_tag(utterance, after, chance, capabilities))
+            else:
+                nuances.append(
+                    _line(chapter, before, utterance, after, place, chance, settings, capabilities)
+                )
     return nuances
 
 
-def _nuance(
+def _line(
     chapter: Chapter,
     before: Utterance | None,
     this: Utterance,
     after: Utterance | None,
     place: float,
+    chance: np.random.Generator,
     settings: ProductionSettings,
+    capabilities: EngineCapabilities,
 ) -> Nuance:
     amount = settings.variation
     amount *= 1.0 if settings.reading_style is ReadingStyle.DRAMATIC else _PLAIN
-    chance = np.random.default_rng([settings.seed, zlib.crc32(this.id.encode()), this.take])
-    character = this.kind is SegmentKind.DIALOGUE
-    share = amount * (_CHARACTERS if character else 1.0)
-    pitch, tempo, level, start, end = share * _bounded(chance.standard_normal(5))
-    pitch, level = _PITCH_SD * pitch, _LEVEL_SD_DB * level
-    start, end = _BEND_SD * start, _BEND_SD * end
-    tempo = float(np.exp(_TEMPO_SD * tempo))
-
+    pitch, tempo, level = amount * np.clip(chance.standard_normal(3), -2.0, 2.0)
+    pitch *= _PITCH_SD
     if this.kind is SegmentKind.NARRATION:
-        pitch += amount * float(np.interp(place, (0, 1), _ARC_PITCH))
-        level += amount * float(np.interp(place, (0, 1), _ARC_LEVEL_DB))
-        if after is not None:
-            end += amount * _KEPT_UP
-    # What follows is grammar rather than chance: it applies in full unless switched off.
-    if before is not None and is_tag(chapter, before, this):
-        weight = min(1.0, _TAG_CHARS / (this.end - this.start))
-        pitch += _TAG_PITCH * weight
-        level += _TAG_LEVEL_DB * weight
-        tempo *= _TAG_TEMPO**weight
-        end += _TAG_KEPT_UP * weight if after is not None else 0.0
-    if after is not None and goes_on(chapter, this, after):
-        end = _CUT_END
-    if before is not None and goes_on(chapter, before, this):
-        start = _CUT_START
+        pitch += amount * float(np.interp(place, (0, 1), _ARC))
+    strength = amount * _STRENGTH * capabilities.melody_sameness
+    if _has_its_own_tune(chapter, this):
+        strength = 0.0
+    ending, fall = strength, _SENTENCE_FALL
+    if after is None:
+        ending = 0.0  # Paragraphs still close, as they do when the engine is left alone.
+    elif goes_on(chapter, this, after):
+        ending, fall = _CUT_STRENGTH, _CUT_FALL
+    resumes = before is not None and goes_on(chapter, before, this)
     return Nuance(
-        pitch=_within(pitch, -_MOST_PITCH, _MOST_PITCH),
-        start=_within(start, -_MOST_BEND, _MOST_BEND),
-        end=_within(end, -_MOST_BEND, _MOST_BEND),
-        tempo=_within(tempo, *_TEMPO_LIMITS),
-        level_db=_within(level, *_LEVEL_LIMITS_DB),
-        phrasing=round(share, 3),
+        pitch=_rounded(pitch),
+        start=_CUT_START if resumes else 0.0,
+        tempo=_rounded(1.0 + _TEMPO_SD * tempo),
+        level_db=_rounded(_LEVEL_SD_DB * level),
+        phrasing=_rounded(min(1.0, strength)),
+        ending=_rounded(min(1.0, ending)),
+        fall=fall,
         seed=int(chance.integers(1 << 31)),
     )
 
 
-def _bounded(draws: Floats) -> Floats:
-    """Leave out the rare extremes: in a book of ten thousand lines they would turn up."""
-    return np.asarray(np.clip(draws, -2.0, 2.0))
+def _tag(
+    this: Utterance,
+    after: Utterance | None,
+    chance: np.random.Generator,
+    capabilities: EngineCapabilities,
+) -> Nuance:
+    weight = min(1.0, _TAG_CHARS / (this.end - this.start))
+    level = _rounded(_TAG_LEVEL_DB * weight)
+    if capabilities.speaks_in_context:
+        return Nuance(level_db=level)
+    return Nuance(
+        pitch=_rounded(_TAG_PITCH * weight),
+        tempo=_rounded(_TAG_TEMPO**weight),
+        level_db=level,
+        ending=_rounded(_TAG_STRENGTH * weight) if after is not None else 0.0,
+        fall=_TAG_FALL,
+        seed=int(chance.integers(1 << 31)),
+    )
 
 
-def _within(value: float, lowest: float, highest: float) -> float:
-    # Rounded, because the numbers become part of a take's key.
-    return round(float(min(max(value, lowest), highest)), 3)
+def _has_its_own_tune(chapter: Chapter, utterance: Utterance) -> bool:
+    """Whether the text decides on the melody: verse has a metre, headings are announced."""
+    verse = chapter.paragraph_at(utterance.start).kind is ParagraphKind.VERSE
+    return verse or utterance.kind is SegmentKind.HEADING
+
+
+def _rounded(value: float) -> float:
+    # The numbers become part of a take's key.
+    return round(float(value), 3)

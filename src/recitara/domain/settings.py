@@ -47,9 +47,9 @@ class PauseSettings(Model):
     The defaults follow people reading aloud; see ``docs/rendering.md``.
     """
 
-    sentence: float = Field(default=0.58, ge=0, le=5)
-    paragraph: float = Field(default=1.2, ge=0, le=5)
-    speaker_change: float = Field(default=0.75, ge=0, le=5)
+    sentence: float = Field(default=0.6, ge=0, le=5)
+    paragraph: float = Field(default=1.15, ge=0, le=5)
+    speaker_change: float = Field(default=0.6, ge=0, le=5)
     scene_break: float = Field(default=2.4, ge=0, le=10)
     after_heading: float = Field(default=1.6, ge=0, le=10)
     chapter_end: float = Field(default=2.5, ge=0, le=10)

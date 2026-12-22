@@ -14,7 +14,7 @@ from recitara.domain.settings import OutputSettings
 from recitara.render.leftovers import remove_leftovers
 from recitara.render.mixing import Mixer
 
-MIX_VERSION = 2
+MIX_VERSION = 3
 """Raise it whenever a change to the code alters pauses, levels, background or mastering."""
 
 

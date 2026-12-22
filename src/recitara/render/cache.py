@@ -7,7 +7,7 @@ line is recorded again.
 import hashlib
 import json
 import uuid
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass, replace
 from io import BytesIO
 from pathlib import Path
 
@@ -21,7 +21,7 @@ from recitara.ports import SpeechRequest
 from recitara.render.leftovers import remove_leftovers
 from recitara.render.nuance import Nuance
 
-PIPELINE_VERSION = 2
+PIPELINE_VERSION = 3
 """Raise it whenever a change to the code alters how takes sound. They are then recorded again."""
 
 
@@ -112,7 +112,7 @@ def take_key(request: SpeechRequest, nuance: Nuance, written: str) -> str:
     voice = request.voice.model_dump(mode="json", exclude={"label"})
     delivery = request.delivery.model_dump(mode="json", exclude={"basis", "evidence"})
     facts = {
-        "nuance": [nuance.pitch, nuance.start, nuance.end, nuance.phrasing, nuance.seed],
+        "nuance": [*astuple(replace(nuance, tempo=1.0, level_db=0.0))],
         "pipeline": PIPELINE_VERSION,
         "voice": voice,
         "delivery": delivery,

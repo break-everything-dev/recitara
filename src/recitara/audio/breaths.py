@@ -1,11 +1,10 @@
-"""Puts audible breaths where a speaker would take them: before, after and between phrases."""
+"""Puts audible breaths where a speaker would take them: before and after a line."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
-from recitara.audio.activity import find_gaps
 from recitara.audio.levels import from_db, speech_level_db
 from recitara.audio.noise import breath
 from recitara.audio.spectrum import outline, spectra
@@ -14,8 +13,6 @@ from recitara.domain.clip import AudioClip, Samples
 
 _CLEARANCE_S = 0.04
 """Silence between a breath and the nearest word."""
-_GAP_EDGE_S = 0.06
-"""How much of a pause stays next to the words, so that their last sounds can fade."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,35 +27,14 @@ class Breath:
 
 
 def add_breaths(
-    clip: AudioClip,
-    *,
-    before: Sequence[Breath] = (),
-    between: Sequence[Breath] = (),
-    after: Sequence[Breath] = (),
-    phrase_gap_s: float = 0.09,
-    seed: int = 0,
+    clip: AudioClip, *, before: Sequence[Breath] = (), after: Sequence[Breath] = (), seed: int = 0
 ) -> AudioClip:
-    """Insert breaths into a mono clip. Words are moved apart, never covered.
-
-    ``between`` is played at every pause inside the clip that is at least ``phrase_gap_s``
-    long, which is where the speaker already stops.
-    """
+    """Put breaths before and after a mono clip. The words themselves are never touched."""
     rate = clip.sample_rate
     maker = _BreathMaker(clip, seed)
-    parts: list[Samples] = []
+    parts = [fade_edges(clip.samples, rate, fade_in_s=0.005, fade_out_s=0.02)]
     if before:
-        parts += [maker.make(before), _silence(_CLEARANCE_S, rate)]
-    position = 0
-    for gap in find_gaps(clip, shortest_s=phrase_gap_s) if between else []:
-        # The breath takes the place of the pause instead of making it longer.
-        edge = min(_GAP_EDGE_S, gap.duration_s / 2)
-        parts += [
-            _faded(clip.samples[position : round((gap.start_s + edge) * rate)], rate),
-            maker.make(between),
-            _silence(_CLEARANCE_S, rate),
-        ]
-        position = round((gap.end_s - edge) * rate)
-    parts.append(_faded(clip.samples[position:], rate))
+        parts = [maker.make(before), _silence(_CLEARANCE_S, rate), *parts]
     if after:
         parts += [_silence(_CLEARANCE_S, rate), maker.make(after)]
     return AudioClip(np.concatenate(parts), rate)
@@ -90,10 +66,6 @@ class _BreathMaker:
             )
             parts += [np.asarray(sound * level, dtype=np.float32), _silence(one.rest_s, self._rate)]
         return np.concatenate(parts)
-
-
-def _faded(samples: Samples, rate: int) -> Samples:
-    return fade_edges(samples, rate, fade_in_s=0.005, fade_out_s=0.02)
 
 
 def _silence(seconds: float, rate: int) -> Samples:

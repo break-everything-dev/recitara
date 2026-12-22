@@ -52,6 +52,16 @@ class PitchTrack:
         voiced = self.hz[self.voiced]
         return float(np.median(voiced)) if len(voiced) else 0.0
 
+    @property
+    def step_s(self) -> float:
+        """Time from one value to the next."""
+        return FRAME_STEP_S
+
+    def between(self, start_s: float, end_s: float) -> Floats:
+        """Return the pitch of the voiced frames in a stretch of time."""
+        part = self.hz[round(start_s / FRAME_STEP_S) : round(end_s / FRAME_STEP_S)]
+        return np.asarray(part[part > 0])
+
     def at(self, time_s: float) -> float:
         """Return the pitch at one moment, 0 if unvoiced."""
         index = min(round(time_s / FRAME_STEP_S), len(self.hz) - 1)

@@ -4,7 +4,7 @@ All levels are relative to an ordinary line of speech, so 0 dB is as loud as the
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -20,10 +20,13 @@ from recitara.ports import SoundAsset, SoundLibrary
 from recitara.render import curves
 from recitara.render.beds import SCENE_FADE_S, Bed, lay_beds
 from recitara.render.cues import Moment, matching
+from recitara.render.sounds import Props
 from recitara.render.timeline import Timeline
 
 CLEARANCE_DB = 10.0
-"""Speech stays at least this much louder than everything behind it."""
+"""Speech stays at least this much louder than what goes on behind it."""
+STRIKE_CLEARANCE_DB = 6.0
+"""The same for a sound that is over in a moment. A clap of thunder should be one."""
 
 _LOOP_OVERLAP_S = 1.5
 _ATTACK_S = (0.3, 0.8)
@@ -31,6 +34,11 @@ _HOLD_S = 1.0
 _DECAY_S = 3.0
 _LONGEST_EVENT_S = 9.0
 _LONGEST_LEAD_IN_S = 1.0
+_FOREGROUND_S = 6.0
+"""A sound that must be heard whole, like twelve strokes, has the listener's attention for
+this long. Then the story goes on, and the strokes go on behind it."""
+_RECEDED_DB = -10.0
+_AFTER_WHOLE_S = 1.0
 _EVENT_LEAD_S = 0.15
 """How long before the end of the phrase an event strikes."""
 _ONSET_BELOW_PEAK_DB = 12.0
@@ -55,8 +63,14 @@ class Soundstage:
     """The finished background of a chapter."""
 
     layers: tuple[Layer, ...] = ()
-    gain: Floats = field(default_factory=lambda: np.ones(1))
-    """Applied to all layers together, to keep them out of the way of the words."""
+    missing: tuple[str, ...] = ()
+    """Descriptions for which there is no sound."""
+
+    @property
+    def needs_s(self) -> float:
+        """How long the chapter has to be, so that nothing is cut that must be heard whole."""
+        whole = [layer.end_s for layer in self.layers if layer.asset.whole]
+        return max(whole, default=-_AFTER_WHOLE_S) + _AFTER_WHOLE_S
 
     @property
     def assets(self) -> tuple[SoundAsset, ...]:
@@ -73,30 +87,43 @@ def build_soundstage(
     settings: ProductionSettings,
 ) -> Soundstage:
     """Turn scenes and cues into layers of sound."""
+    props = Props(sounds)
     at = curves.times(timeline.duration_s)
-    beds = lay_beds(scenes, timeline, sounds, settings, at)
-    events: list[Layer] = []
+    beds = lay_beds(scenes, timeline, props, settings, at)
+    strikes: list[Layer] = []
+    lasting: list[Layer] = []
     for moment in moments:
         level = settings.soundscape.cue_level if moment.cue.level is None else moment.cue.level
         bed = _bed_of(chapter, scenes, beds, moment)
         if bed is None:
-            asset = sounds.find(moment.cue.sound, loop=False, seed=settings.seed)
-            if asset is None or _is_silent(asset):
+            asset = props.find(moment.cue.sound, loop=False, seed=settings.seed)
+            if asset is None:
                 continue
             bed = next(
                 (b for b in beds if b.asset.id == asset.id and b.runs_at(moment.end_s)), None
             )
             if bed is None:
-                events.append(_event(asset, moment, to_db(level), at))
+                kind = lasting if asset.loopable else strikes
+                kind.append(_event(asset, moment, to_db(level), at))
                 continue
         bed.swell(to_db(level), _swell(moment, at))
-    audible = [bed for bed in beds if not _is_silent(bed.asset)]
-    layers = [*(_bed_layer(bed, timeline.duration_s, at) for bed in audible), *events]
+    lasting += [_bed_layer(bed, timeline.duration_s, at) for bed in beds]
+    layers = [
+        *_kept_below(lasting, timeline, CLEARANCE_DB, at),
+        *_kept_below(strikes, timeline, STRIKE_CLEARANCE_DB, at),
+    ]
+    return Soundstage(tuple(layers), props.missing)
+
+
+def _kept_below(
+    layers: Sequence[Layer], timeline: Timeline, clearance_db: float, at: Floats
+) -> list[Layer]:
+    """Turn layers down together wherever they would get in the way of the words."""
     if not layers:
-        return Soundstage()
-    ceiling = curves.speech_ceiling(at, timeline.placed, CLEARANCE_DB)
-    ducking = curves.duck(_total_db(layers, at), ceiling)
-    return Soundstage(tuple(layers), 10 ** (ducking / 20))
+        return []
+    ceiling = curves.speech_ceiling(at, timeline.placed, clearance_db)
+    gain = 10 ** (curves.duck(_total_db(layers, at), ceiling) / 20)
+    return [replace(layer, amplitude=layer.amplitude * gain) for layer in layers]
 
 
 def _bed_of(
@@ -153,10 +180,18 @@ def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> La
         end = moment.end_s + _HOLD_S + _DECAY_S
         envelope = _swell(moment, at)
     else:
-        samples, lead_in = _without_long_lead_in(samples)
-        start = max(0.0, moment.peak_s - _EVENT_LEAD_S - lead_in)
-        end = start + min(len(samples) / WORKING_RATE, _LONGEST_EVENT_S)
-        envelope = curves.fade(at, start, end, in_s=0.03, out_s=min(_DECAY_S, (end - start) / 2))
+        onset = _onset(samples)
+        # Recordings often wait for the thunder; listeners should not.
+        skipped = 0.0 if asset.whole else max(0.0, onset - _LONGEST_LEAD_IN_S)
+        samples = samples[round(skipped * WORKING_RATE) :]
+        start = max(0.0, moment.peak_s - _EVENT_LEAD_S - (onset - skipped))
+        end = start + len(samples) / WORKING_RATE
+        if asset.whole:
+            envelope = curves.fade(at, start, end, in_s=0.03, out_s=0.5) * _receding(at, moment)
+        else:
+            end = min(end, start + _LONGEST_EVENT_S, float(at[-1]))
+            out_s = min(_DECAY_S, (end - start) / 2)
+            envelope = curves.fade(at, start, end, in_s=0.03, out_s=out_s)
     loudness = loudest_moment(samples, WORKING_RATE)
     return Layer(
         asset=asset,
@@ -168,15 +203,16 @@ def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> La
     )
 
 
-def _without_long_lead_in(samples: Samples) -> tuple[Samples, float]:
-    """Return a sound that gets going soon, and after how many seconds it does.
+def _receding(at: Floats, moment: Moment) -> Floats:
+    """Step back after the first strokes."""
+    gone = np.clip((at - moment.peak_s - _FOREGROUND_S) / _DECAY_S, 0, 1)
+    return np.asarray(10 ** (_RECEDED_DB * gone / 20))
 
-    Recordings often wait for the thunder; listeners should not.
-    """
+
+def _onset(samples: Samples) -> float:
+    """Return after how many seconds a recording really gets going."""
     level = level_track(samples.mean(axis=1), WORKING_RATE, window_s=0.05)
-    onset = float(np.argmax(level > level.max() - _ONSET_BELOW_PEAK_DB)) * LEVEL_STEP_S
-    skipped = max(0.0, onset - _LONGEST_LEAD_IN_S)
-    return samples[round(skipped * WORKING_RATE) :], onset - skipped
+    return float(np.argmax(level > level.max() - _ONSET_BELOW_PEAK_DB)) * LEVEL_STEP_S
 
 
 def _total_db(layers: Sequence[Layer], at: Floats) -> Floats:
@@ -193,11 +229,6 @@ def _total_db(layers: Sequence[Layer], at: Floats) -> Floats:
         centres = 0.2 + 0.1 * np.arange(len(moments))
         power += (layer.amplitude * 10 ** (np.interp(inside, centres, moments) / 20)) ** 2
     return np.asarray(10 * np.log10(power))
-
-
-def _is_silent(asset: SoundAsset) -> bool:
-    """Whether there is nothing to hear, so that no gain would bring it out."""
-    return not np.isfinite(integrated_loudness(asset.clip.samples, asset.clip.sample_rate))
 
 
 def _stereo(asset: SoundAsset) -> Samples:

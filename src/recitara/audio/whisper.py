@@ -1,4 +1,9 @@
-"""Takes the voice out of speech and leaves the breath."""
+"""Takes the voice out of speech and leaves the breath.
+
+``whisper`` is not used when a book is rendered: listeners would understand every word, but
+quality predictors place the result near a formant synthesiser. ``effects`` speaks softly
+instead. It stays here for engines and voices that take it better.
+"""
 
 import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d

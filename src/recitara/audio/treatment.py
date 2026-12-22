@@ -5,7 +5,7 @@ first and processing once is quicker and kinder to the sound than one pass per e
 """
 
 import zlib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from itertools import zip_longest
 
 import numpy as np
@@ -68,17 +68,6 @@ class Treatment:
             tremor=self.tremor * amount,
             presence_db=self.presence_db * amount,
             compression=self.compression**amount,
-        )
-
-    def without_melody(self) -> "Treatment":
-        """Drop what makes no sense for a voice without vocal folds."""
-        return replace(
-            self,
-            pitch_semitones=0.0,
-            melody=(),
-            pitch_range=1.0,
-            roughness=0.0,
-            tremor=0.0,
         )
 
 

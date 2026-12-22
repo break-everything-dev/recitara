@@ -57,53 +57,70 @@ louder than their neighbours.
 | Differences between lines of one voice | 35 % survives, at most ±2 dB | `timeline.py` |
 | Scene bed | `bed_level` 0.05 = −26 dB; several beds share it | settings, `beds.py` |
 | Cue at its peak | `cue_level` 0.5 = −6 dB | settings, `soundstage.py` |
-| Background while words are spoken | at most 10 dB below that very line | `CLEARANCE_DB` |
+| Beds and swells while words are spoken | at most 10 dB below that very line | `CLEARANCE_DB` |
+| A single strike while words are spoken | at most 6 dB below it | `STRIKE_CLEARANCE_DB` |
 | Room around a character | −18 to −25 dB, by room | `audio/rooms.py` |
 | Air in the pauses | −65 dBFS | `audio/noise.py` |
 
 Beds are measured by integrated loudness, single events by their loudest 400 ms. The
 renderer measures every asset itself, so a library that normalises differently does no harm.
 
-## Nuance
+## Nuance and melody
 
 A speech engine reads every sentence as if it were the only one. `nuance.py` decides how
-each take departs from that. Measured on volunteers reading *The Canterville Ghost* and
-Sherlock Holmes, compared with the engine left alone:
+each take departs from that; `melody.py` draws the pitch curve once the recording is there.
+Measured on volunteers reading *The Canterville Ghost* and Sherlock Holmes, compared with
+Kokoro left alone:
 
 | | People | Engine alone | What we do |
 |---|---|---|---|
-| Height from sentence to sentence | SD 0.9–1.7 semitones | 0.4–0.6 | chance, SD 0.8; first sentence of a paragraph +0.6, last −0.6 |
-| Loudness from sentence to sentence | SD 0.5–1.5 dB | 0.3 | chance, SD 0.7; +0.4 down to −0.4 over a paragraph |
-| Speed | varies by 16–21 % | 10–15 % | chance, SD 6 % |
-| Fall within a phrase | 1–4 semitones, SD 3–5 | 6, always | 2 to 6 less before a breath; 2.5 less at the end of a sentence if the paragraph goes on; chance, SD 2 |
-| Phrases with the same tune | 11–36 % of pairs | 91 % | 55 % |
-| “…,” said he | 14–30 % faster, 1–7 dB quieter, lower | slower, louder, higher | 20 % faster, −2.5 dB, −1.5 semitones, voice kept up |
-| A sentence in two takes | – | ends as if finished, starts anew | end +4.5, start −3.5 semitones |
+| Phrases with the same tune | 11–36 % of pairs | 88 % | 39 % |
+| Fall within a phrase | 1–4 semitones, SD 3–5 | 6, always | see below |
+| Height from sentence to sentence | SD 0.9–1.7 semitones | 0.2–0.6 | chance, SD 0.6; first sentence of a paragraph +0.6, last −0.6 |
+| Loudness from sentence to sentence | SD 0.5–1.5 dB | 0.3 | chance, SD 0.8, at most ±1.6 |
+| Speed | varies by 16–21 % | 10–15 % | chance, SD 6 %, at most ±12 % |
+| “…,” said he | 14–30 % faster, 1–7 dB quieter, lower | slower, louder, higher | −2 dB; 20 % faster and −1.5 semitones unless the engine `speaks_in_context` |
+| A sentence in two takes | – | ends as if finished, starts anew | the first part stays level, the second starts 3.5 semitones lower |
 
-`melody.py` draws the curve, phrase by phrase, once the recording and its breaths are
-known. Characters vary 30 % less than the narrator, plain style 40 % less than dramatic. The nuance
-is seeded and part of a take's key. `ProductionSettings.variation` scales it; 0 switches it
-off, and the variation of the pauses with it.
+For each phrase (between silences of 0.15 s) the natural change from start to end is
+measured, a change is drawn from what people do (−2 ± 3.2 semitones, −5 ± 2.5 for the last
+phrase of a sentence), and the phrase is moved towards it over its last 60 %. A little
+chance goes into its start and its middle. The last phrase of a paragraph is left to fall.
+Verse, headings and tags are left alone.
+
+How far it is moved depends on the engine: `EngineCapabilities.melody_sameness` says how
+alike its tunes are. 1 (Kokoro) means 90 % of the way, the default of 0.5 (Piper was
+measured there) half of that. An engine that varies its melody by itself should say so.
+Stronger is not better: every step costs a little of the voice's naturalness.
+
+`ProductionSettings.variation` scales all chance; 0 switches this section off. Plain style
+gets 60 % of it. Everything is seeded and part of a take's key.
+
+## Context
+
+Engines that listen get the text around a line in `previous_text` and `next_text`, in spoken
+form (`context.py`). For the narrator that is the page, quoted words included, so that
+“Go,” *said he,* “and hurry!” can be said as one sentence. A character is only told its own
+line right before or after. Headings stand alone.
 
 ## Pauses
 
 Base values are `PauseSettings`; their defaults follow the same readers. Around them pauses
-are spread like people's: a tenth is shorter than three quarters of the usual, a tenth longer
-than a third more. Pauses within a sentence vary less. All pauses get shorter around angry,
-frightened, tense, shouted or panted lines and longer around solemn, sad or tender ones,
-within 0.6 to 1.5 times.
+spread like people's: `exp(N(0, 0.28))`, between 0.6 and 1.7 times. They get shorter around
+angry, frightened, tense, shouted or panted lines and longer around solemn, sad or tender
+ones, within 0.6 to 1.5 times.
 
 | Between | Seconds by default |
 |---|---|
-| Speech and its tag: “Go,” said he | 0.19 |
-| “Go!” cried he | 0.22 |
-| A tag and the rest of the speech | 0.24 after a comma, 0.46 after a full stop |
-| Sentences | 0.58 (after an ellipsis 0.78) |
-| A sentence cut because of its length | 0.17 at a comma, 0.32 at a semicolon or dash |
-| Turns of dialogue | 0.75; 0.53 if both lines are short |
+| Speech and its tag: “Go,” said he | 0.27 |
+| “Go!” cried he | 0.33 |
+| A tag and the rest of the speech | 0.33 after a comma, 0.45 after a full stop |
+| Sentences | 0.6 (after an ellipsis 0.81) |
+| A sentence cut because of its length | 0.18 at a comma, 0.33 at a semicolon or dash |
+| Turns of dialogue | 0.6; 0.42 if both lines are short |
 | Narration and a new paragraph of dialogue | 1.0 |
-| Paragraphs | 1.2; verse and letters 1.4 |
-| Scenes without a break in the text | 1.7 |
+| Paragraphs | 1.15; verse and letters 1.3 |
+| Scenes without a break in the text | 1.6 |
 | Scene break in the text | 2.4 |
 | After a heading / between two headings | 1.6 / 0.88 |
 | Before the first word / after the last | 0.5 / 2.5 |
@@ -118,9 +135,14 @@ A listener hears about 0.1 s more than this, because voices fade in and out.
   are said (0.3 to 0.8 s), peaks as they end, holds for a second and settles over 3 s.
 - A cue for anything else plays that sound once. It strikes just before the end of the
   phrase. Something that goes on, like rain, comes and goes the way a bed swells.
-- While words are spoken, all background together stays 10 dB below that line, so a cue in
-  the middle of a sentence reaches about 0.3 instead of 0.5. The full level comes out in the
-  pause; a pause within 1.5 s of the mention is lengthened for it, up to 1.2 s.
+- While words are spoken, beds and swells stay 10 dB below that line, so a swell in the
+  middle of a sentence reaches about 0.3 instead of 0.5. The full level comes out in the
+  pause; a pause within 1.5 s of the mention is lengthened for it, up to 1.2 s. A sound that
+  is over in a moment, such as thunder, may come within 6 dB: it should startle.
+- Single sounds are faded out after nine seconds, except those that must be heard whole
+  (`SoundAsset.whole`), like twelve strokes of a clock: they step back by 10 dB after six
+  seconds and go on behind the story, and a chapter that ends with them waits for the last.
+- A bed or cue for which the library has nothing is named in `ChapterReport.remarks`.
 - The same sound twice within 6 s is one longer swell, of ten seconds at most. Different sounds keep 3.5 s apart,
   and there are never more than six cues in a minute. Surplus cues are left out.
 - The moment of a word comes from the recogniser. Without one it is estimated from the
@@ -136,10 +158,14 @@ room. A single reader is in no room at all.
 overlap-add. Up to about ±4 semitones of pitch and ±3 of formants it is hard to tell from
 an untouched voice; beyond that it becomes a character voice, which may be what you want.
 
-`apply_delivery` only does what `EngineCapabilities` says the engine cannot. A whisper
-replaces the vocal folds by noise in the outline of the same mouth. Panting, sobbing,
-sighing and yawning add breaths in the pauses, never over words. Laughter and coughs are not
-synthesised: they would sound false, so the line only takes on a little of the colour.
+`apply_delivery` only does what `EngineCapabilities` says the engine cannot. Voice, delivery
+and melody go through one resynthesis: a second pass costs as much naturalness as the first.
+What scored badly with quality predictors is left out or kept small. A whisper is a soft
+voice with breath in it; taking the voice out altogether (`audio/whisper.py`) keeps every
+word but sounds like a machine. Panting, sobbing, sighing and yawning are breaths around the
+line and a change of pace, not a shaking voice. Laughter and coughs are not synthesised.
+However many reasons there are to slow down, a voice keeps 75 % of its own pace, unless the
+line itself asks for less.
 
 ## Tuning
 
@@ -151,5 +177,5 @@ synthesised: they would sound false, so the line only takes on a little of the c
 | busy | `_APART_S` and `_PER_MINUTE` in `cues.py` |
 | too theatrical | the tables at the top of `audio/effects.py`, or plain style |
 | choppy narration | raise `_SHORT` in `utterances.py` |
-| monotonous, or restless | `variation` up or down; the table at the top of `nuance.py` |
+| monotonous, or restless | `variation` up or down; the values at the top of `nuance.py` and `melody.py` |
 | as if words were skipped | lower the engine's `max_chars` or `_COMFORTABLE` |

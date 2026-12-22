@@ -4,12 +4,11 @@ The rule throughout: do what a listener will believe, and leave the voice alone 
 would only produce a caricature. Laughter and coughs, for example, are not synthesised.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from recitara.audio.breaths import Breath, add_breaths
 from recitara.audio.tone import low_pass, shelf
 from recitara.audio.treatment import Treatment, seed_of, treat
-from recitara.audio.whisper import whisper
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 from recitara.domain.engine import EngineCapabilities
@@ -19,10 +18,10 @@ _EMOTIONS = {
     Emotion.HAPPY: Treatment(pitch_semitones=0.8, tempo=1.05, pitch_range=1.2, presence_db=1.5),
     Emotion.SAD: Treatment(pitch_semitones=-0.6, tempo=0.9, pitch_range=0.75, presence_db=-2.0),
     Emotion.ANGRY: Treatment(
-        pitch_semitones=0.6, tempo=1.06, pitch_range=1.1, presence_db=3.5, compression=1.6
+        pitch_semitones=0.6, tempo=1.06, pitch_range=1.1, presence_db=2.5, compression=1.3
     ),
     Emotion.AFRAID: Treatment(
-        pitch_semitones=1.0, tempo=1.07, pitch_range=1.05, breathiness=0.2, tremor=0.3
+        pitch_semitones=1.0, tempo=1.07, pitch_range=1.05, breathiness=0.1, tremor=0.12
     ),
     Emotion.SURPRISED: Treatment(pitch_semitones=0.8, pitch_range=1.25, presence_db=1.0),
     Emotion.DISGUSTED: Treatment(pitch_semitones=-0.4, tempo=0.96, roughness=0.1),
@@ -41,54 +40,51 @@ _EMOTIONS = {
 }
 
 _LOUDNESS = {
+    # Taking the voice out by signal processing (``whisper.py``) keeps every word but sounds
+    # like a machine, so a whisper is a very soft voice with some breath in it.
+    Loudness.WHISPER: Treatment(
+        pitch_semitones=-0.6, tempo=0.96, pitch_range=0.8, breathiness=0.4, presence_db=-4.0
+    ),
     Loudness.SOFT: Treatment(
         pitch_semitones=-0.4, tempo=0.98, pitch_range=0.9, breathiness=0.25, presence_db=-4.0
     ),
     Loudness.LOUD: Treatment(
-        pitch_semitones=1.3, pitch_range=1.08, presence_db=4.0, compression=1.8
+        pitch_semitones=1.0, pitch_range=1.08, presence_db=3.0, compression=1.5
     ),
     Loudness.SHOUT: Treatment(
-        pitch_semitones=3.0,
-        formant_semitones=0.4,
-        tempo=0.95,
-        pitch_range=1.1,
-        roughness=0.12,
-        presence_db=7.0,
-        compression=2.8,
+        pitch_semitones=2.0, tempo=0.95, pitch_range=1.1, presence_db=4.5, compression=2.0
     ),
 }
 
 _VOCALISATIONS = {
-    Vocalisation.PANTING: Treatment(tempo=1.05, breathiness=0.3, tremor=0.1),
+    Vocalisation.PANTING: Treatment(tempo=1.05),
     Vocalisation.LAUGHING: Treatment(pitch_semitones=0.6, pitch_range=1.2, presence_db=1.0),
     Vocalisation.SOBBING: Treatment(pitch_semitones=0.6, tempo=0.95, breathiness=0.25, tremor=0.65),
-    Vocalisation.SIGHING: Treatment(
-        pitch_semitones=-0.5, tempo=0.94, pitch_range=0.85, breathiness=0.2
-    ),
+    Vocalisation.SIGHING: Treatment(pitch_semitones=-0.4, tempo=0.95, pitch_range=0.9),
     Vocalisation.TREMBLING: Treatment(tremor=0.6),
-    Vocalisation.YAWNING: Treatment(pitch_semitones=-0.5, tempo=0.9, pitch_range=0.85),
+    Vocalisation.YAWNING: Treatment(tempo=0.92),
     Vocalisation.COUGHING: Treatment(roughness=0.15),
     Vocalisation.HOARSE: Treatment(roughness=0.45, breathiness=0.45),
 }
 
+
+SLOWEST_PACE = 0.75
+"""However many reasons there are to slow down, a voice keeps this much of its own pace."""
 
 _UNCHANGED = Treatment()
 
 
 @dataclass(frozen=True, slots=True)
 class _Breathing:
-    """Where breaths go for one state."""
+    """The breaths around a line in one state."""
 
     before: tuple[Breath, ...] = ()
-    between: tuple[Breath, ...] = ()
     after: tuple[Breath, ...] = ()
-    phrase_gap_s: float = 0.09
 
 
 _BREATHING = {
     Vocalisation.PANTING: _Breathing(
-        before=(Breath(True, 0.24, -14),),
-        between=(Breath(False, 0.17, -19), Breath(True, 0.2, -15)),
+        before=(Breath(False, 0.18, -18), Breath(True, 0.24, -14)),
         after=(Breath(False, 0.24, -16),),
     ),
     Vocalisation.SIGHING: _Breathing(
@@ -96,8 +92,6 @@ _BREATHING = {
     ),
     Vocalisation.SOBBING: _Breathing(
         before=(Breath(True, 0.12, -19, rest_s=0.04), Breath(True, 0.2, -16, rest_s=0.05)),
-        between=(Breath(True, 0.1, -20, rest_s=0.04), Breath(True, 0.16, -17)),
-        phrase_gap_s=0.14,
     ),
     Vocalisation.YAWNING: _Breathing(before=(Breath(True, 0.9, -20, rest_s=0.1),)),
 }
@@ -115,23 +109,12 @@ def apply_delivery(
     ``voice`` is applied in the same pass: every pass costs a little clarity.
     """
     states = () if capabilities.vocalisations else tuple(dict.fromkeys(delivery.vocalisations))
-    whispered = delivery.loudness is Loudness.WHISPER and not capabilities.loudness
-    treatment = voice.combine(_treatment(delivery, capabilities, states))
-    if whispered:
-        treatment = treatment.without_melody()
-    out = treat(clip, treatment)
-    if whispered:
-        out = whisper(out, seed=seed_of(clip))
+    out = treat(clip, voice.combine(_treatment(delivery, capabilities, states)))
     for state in states:
         breathing = _BREATHING.get(state)
         if breathing is not None:
             out = add_breaths(
-                out,
-                before=breathing.before,
-                between=breathing.between,
-                after=breathing.after,
-                phrase_gap_s=breathing.phrase_gap_s,
-                seed=seed_of(clip),
+                out, before=breathing.before, after=breathing.after, seed=seed_of(clip)
             )
     if Vocalisation.MUFFLED in states:
         out = _behind_a_door(out)
@@ -142,15 +125,15 @@ def _treatment(
     delivery: Delivery, capabilities: EngineCapabilities, states: tuple[Vocalisation, ...]
 ) -> Treatment:
     treatment = Treatment()
-    if not capabilities.pace:
-        treatment = treatment.combine(Treatment(tempo=delivery.pace))
     if not capabilities.emotion and delivery.emotion in _EMOTIONS:
         treatment = treatment.combine(_EMOTIONS[delivery.emotion].scaled(delivery.intensity))
     if not capabilities.loudness and delivery.loudness in _LOUDNESS:
         treatment = treatment.combine(_LOUDNESS[delivery.loudness])
     for state in states:
         treatment = treatment.combine(_VOCALISATIONS.get(state, Treatment()))
-    return treatment
+    # Sad, solemn, soft and slow together would come to a standstill.
+    pace = max(delivery.pace * treatment.tempo, min(SLOWEST_PACE, delivery.pace))
+    return replace(treatment, tempo=pace / delivery.pace if capabilities.pace else pace)
 
 
 def _behind_a_door(clip: AudioClip) -> AudioClip:

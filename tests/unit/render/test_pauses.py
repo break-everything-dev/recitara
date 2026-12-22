@@ -41,7 +41,7 @@ def test_silences_grow_from_tag_to_sentence_to_paragraph_to_scene() -> None:
         ),
     )
     scene_break = first(LONG, "* * *", LONG)
-    assert 0.12 <= tag <= 0.25
+    assert 0.2 <= tag <= 0.3
     assert tag < sentence < paragraph < new_scene < scene_break
     assert scene_break == SETTINGS.pauses.scene_break
 
@@ -49,7 +49,7 @@ def test_silences_grow_from_tag_to_sentence_to_paragraph_to_scene() -> None:
 def test_a_question_with_a_tag_is_one_thought_but_an_action_after_speech_is_not() -> None:
     tag = first(["bob:“Who is there?”", " asked the old man in a low voice."])
     action = first(["bob:“Who is there?”", " The old man looked round in a hurry."])
-    assert 2 * tag < action
+    assert tag < 0.6 * action
 
 
 def test_quick_exchanges_are_tighter_than_speeches() -> None:
@@ -87,16 +87,7 @@ def test_people_pause_unevenly_but_the_same_script_always_sounds_the_same() -> N
     assert middle == pytest.approx(usual, rel=0.08)
     assert low < 0.8 * usual
     assert high > 1.25 * usual
-    assert 0.6 * usual < min(once) < max(once) < 1.75 * usual
-
-
-def test_a_short_pause_before_a_tag_varies_less_than_one_between_paragraphs() -> None:
-    def spread(*paragraph: str | list[str]) -> float:
-        found = pauses(*list(paragraph) * 100, settings=HUMAN)[::2]
-        return max(found) / min(found)
-
-    tag = spread(["bob:“I shall go home at once,”", " said Bob."])
-    assert tag < 0.7 * spread(LONG, LONG)
+    assert 0.6 * usual <= min(once) < max(once) <= 1.7 * usual + 1e-9
 
 
 def test_a_sentence_cut_in_two_barely_pauses() -> None:
