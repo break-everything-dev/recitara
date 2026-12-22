@@ -32,11 +32,17 @@ def _glyph(match: re.Match[str]) -> str:
 
 def _slashed(match: re.Match[str]) -> str:
     top, bottom = int(match["top"]), int(match["bottom"])
-    if not 0 < top < bottom or bottom not in _DENOMINATORS:
+    # '2/6' and '7/6' are prices, two shillings and six; nobody writes a third like that.
+    is_fraction = 0 < top < bottom and Fraction(top, bottom).denominator == bottom
+    if not is_fraction or (bottom not in _DENOMINATORS and not match["whole"]):
         return match[0].replace("/", " ")
     if match["whole"]:
         return f"{whole(match['whole'])} and {_part(Fraction(top, bottom), after_whole=True)}"
     return _part(Fraction(top, bottom), after_whole=False)
+
+
+def _ordinal(match: re.Match[str]) -> str:
+    return ordinal(int(match[1].replace(",", "")))
 
 
 def _range(match: re.Match[str]) -> str:
@@ -53,10 +59,15 @@ def _house_number(match: re.Match[str]) -> str:
 
 
 def _degrees(match: re.Match[str]) -> str:
-    spoken = "degree" if re.search(r"(?<!\d)1$", match.string[: match.start()]) else "degrees"
+    spoken = (
+        "degree"
+        if re.search(r"(?<!\d)1$", match.string[max(0, match.start() - 4) : match.start()])
+        else "degrees"
+    )
     scale = {"F": " Fahrenheit", "C": " Celsius"}.get(match["scale"] or "", "")
     minutes = f" {match['minutes']} minutes" if match["minutes"] else ""
-    return f" {spoken}{scale}{minutes}"
+    seconds = f" {match['seconds']} seconds" if match["seconds"] else ""
+    return f" {spoken}{scale}{minutes}{seconds}"
 
 
 def _point(match: re.Match[str]) -> str:
@@ -70,8 +81,8 @@ RULES = (
     Rule("telephone", re.compile(r"(?<![\w-])(\d{3})-(\d{4})(?![\w-])"), lambda m: digits(m[0])),
     Rule(
         "ordinal",
-        re.compile(rf"(?<![\w.,])({_NUMBER})(?:st|nd|rd|th|(?<=[23])d)\b"),
-        lambda match: ordinal(int(match[1].replace(",", ""))),
+        re.compile(rf"(?<![\w.,/])({_NUMBER})(?:(?i:st|nd|rd|th)|(?<=[23])d)\b"),
+        _ordinal,
     ),
     Rule("fraction", re.compile(rf"(?:(?P<whole>{_NUMBER})\s?)?(?P<glyph>[{_GLYPHS}])"), _glyph),
     Rule(
@@ -88,16 +99,25 @@ RULES = (
         lambda m: f"{m[1]} to ",
     ),
     Rule("range", re.compile(rf"(?<![\w.,-])({_NUMBER})\s?[-–—]\s?({_NUMBER})(?![\w-])"), _range),
-    Rule("degrees", re.compile(r"\s?°\s?(?P<scale>[FC]\b)?(?:(?P<minutes>\d+)\s?[′'])?"), _degrees),
+    Rule(
+        # '62o 17′' is what is left of a degree sign in a plain text file.
+        "degrees",
+        re.compile(
+            r"(?:\s?°|(?<=\d)o(?=\s\d+\s?′))\s?(?P<scale>[FC]\b)?"
+            r"(?:(?P<minutes>\d+)\s?[′'](?:\s?(?P<seconds>\d+)\s?[″\"])?)?"
+        ),
+        _degrees,
+    ),
     Rule("per cent", re.compile(r"\s?%"), lambda _: " per cent"),
     Rule(
         "height",
-        re.compile(r"(?<![\w.])(\d{1,2})['′]\s?(\d{1,2})[\"″](?!\w)"),
+        re.compile(r"(?<![\w.])(?<!°\s)(?<!°)([1-8])['′]\s?(\d|1[01])[\"″](?!\w)"),
         lambda match: f"{match[1]} foot {match[2]}",
     ),
     Rule("list", re.compile(r"(?<=\d),(?=\d{1,2}(?!\d))"), lambda _: ", "),
     Rule("outline", re.compile(r"\b\d+(?:\.\d+){2,}\b"), lambda m: m[0].replace(".", " point ")),
     Rule("minus", re.compile(r"(?<![^\s(])-(?=\d)"), lambda _: "minus "),
+    Rule("several", re.compile(r"\b(\d{1,2})s\b"), lambda m: plural(cardinal(int(m[1])))),
     Rule("house number", re.compile(r"\b(\d{1,4})([A-Za-z])\b(?!')"), _house_number),
     Rule(
         "letters and digits", re.compile(r"(?<=[^\W\d_])(?=\d)|(?<=\d)(?=[^\W\d_])"), lambda _: " "

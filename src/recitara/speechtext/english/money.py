@@ -2,7 +2,7 @@
 
 import re
 
-from recitara.speechtext.english.context import word_before
+from recitara.speechtext.english.context import MONTH, word_before
 from recitara.speechtext.english.numbers import cardinal, decimal
 from recitara.speechtext.rules import Rule, ends_sentence
 
@@ -25,9 +25,11 @@ _PENCE = {
     11: "elevenpence",
 }
 _FRACTIONS = {"½": "halfpenny", "¼": "farthing", "¾": "three farthings"}
+_SEVERAL = frozenset(("of", "two", "three", "four", "the", "all", "his", "her", "my", "no"))
 _SCALES = {"m": "million", "bn": "billion", "k": "thousand"}
+_COIN_PARTS = "".join(_FRACTIONS)
 _AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d+)"
-_SMALL_COINS = rf"(?P<pence>\d{{1,2}})?\s?(?P<fraction>[{''.join(_FRACTIONS)}])?\s?d\b\.?"
+_SMALL_COINS = rf"(?P<pence>\d{{1,2}})?\s?(?P<fraction>[{_COIN_PARTS}])?\s?d\b\.?"
 _THEN_PENCE = rf"(?:[,.]?\s?(?=[\d½¼¾]){_SMALL_COINS})?"
 
 
@@ -86,12 +88,16 @@ def _old_money(match: re.Match[str]) -> str:
 def _is_something_else(
     match: re.Match[str], pounds: str | None, shillings: str | None, pence: str | None
 ) -> bool:
-    """'In his 20s.' is an age and 'the 3d.' a date."""
+    """'In his 20s.' is an age, 'a pair of 5s.' a hand of cards and 'the 3d.' a date."""
     if pounds:
         return False
     if shillings:
-        return not pence and int(shillings) >= 20 and shillings.endswith("0")
-    return pence is not None and (int(pence) not in _PENCE or word_before(match) == "the")
+        aged = int(shillings) >= 20 and shillings.endswith("0")
+        cards = ends_sentence(match) and word_before(match).lower() in _SEVERAL
+        return not pence and (aged or cards)
+    before = word_before(match)
+    is_date = before == "the" or re.fullmatch(MONTH, before) is not None
+    return pence is not None and (int(pence) not in _PENCE or is_date)
 
 
 RULES = (
@@ -125,6 +131,19 @@ RULES = (
         "pence",
         re.compile(rf"(?<![\w£.,])(?=[\d½¼¾]){_SMALL_COINS}(?<=\.)"),
         _old_money,
+    ),
+    Rule(
+        # Without a full stop only where it cannot be an ordinal: '2d' and '3d' may be.
+        "pence",
+        re.compile(
+            rf"(?<![\w£.,/])(?:(?P<pence>1|[4-9]|1[01]|[23](?=d[,;:)]))|(?P<fraction>[{_COIN_PARTS}]))d\b"
+        ),
+        _old_money,
+    ),
+    Rule(
+        "pence",
+        re.compile(r"(?<![\w£.,/])(?:(\d{1,2})[\s-])?1/([24])d\b\.?"),
+        lambda match: _pence(match[1], "½" if match[2] == "2" else "¼"),
     ),
     Rule(
         "price",

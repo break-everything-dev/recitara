@@ -103,12 +103,15 @@ RULES = (
     ),
     Rule(
         "date",
-        re.compile(rf"\b(?P<month>{MONTH})\s(?P<day>\d{{1,2}})(?:st|nd|rd|th|d)?\b(?![:.]\d)"),
+        re.compile(
+            rf"(?<!\d\s)\b(?P<month>{MONTH})\s(?P<day>\d{{1,2}})(?:st|nd|rd|th|d)?\b"
+            r"(?![:.]\d|\s?[AP]M\b|\so'clock)"
+        ),
         _day,
     ),
     Rule(
         "date",
-        re.compile(rf"(?<![\w.,£$])(?P<day>\d{{1,2}})\s(?P<month>{MONTH})\b"),
+        re.compile(rf"(?<![\w.,£$-])(?P<day>\d{{1,2}})\s(?P<month>{MONTH})\b"),
         _day_before_month,
     ),
     Rule(

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from recitara.speechtext.english.context import (
     MONTHS,
     NAME,
+    SENTENCE_STARTERS,
     continues_name,
     word_after,
     word_before,
@@ -82,9 +83,8 @@ _BEFORE_ANY_NUMERAL = {
     "Ch": "chapter",
     "Chap": "chapter",
     "Chaps": "chapters",
-    "P": "page",
-    "Pp": "pages",
 }
+_PAGES = {"P": "page", "Pp": "pages"}
 _BEFORE_LONG_NUMERALS = {
     "No": "number",
     "Nos": "numbers",
@@ -93,7 +93,11 @@ _BEFORE_LONG_NUMERALS = {
     "Sec": "section",
     "Art": "article",
 }
-_BEFORE_A_NUMBER = _BEFORE_ANY_NUMERAL | _BEFORE_LONG_NUMERALS
+_BEFORE_A_NUMBER = _BEFORE_ANY_NUMERAL | _BEFORE_LONG_NUMERALS | _PAGES
+_ALSO_WORDS = frozenset(("no", "chap", "chaps", "art", "fig", "figs", "sec"))
+_DIGITS = r"\d+(?!\d|\sof\b)"
+"""A number, but not a count: 'She said No. 5 of them stayed.'"""
+_INITIAL_BEFORE = re.compile(r"\b[A-Z]\.\s?$")
 _PHRASES = {
     r"etc\b\.?": "et cetera",
     r"&\s?c\.": "et cetera",
@@ -110,7 +114,6 @@ _PHRASES = {
 }
 _UNITS = {
     r"ft\.": ("foot", "feet"),
-    r"in\.": ("inch", "inches"),
     r"yds?\.": ("yard", "yards"),
     r"lbs?\b\.?": ("pound", "pounds"),
     r"oz\b\.?": ("ounce", "ounces"),
@@ -125,11 +128,20 @@ _UNITS = {
 }
 
 
-_PLACES = frozenset(("at", "in", "see", "house", "room", "box", "opus", "platform", "catalogue"))
+_LAST_WORD = re.compile(r"([\w'-]+)[\s\"“‘(,;:—]*$")
+_INTERRUPTED = re.compile(r"\s?—")
+_REFERS = frozenset(
+    ("at", "in", "see", "vide", "and", "to", "from", "cf", "house", "room", "box", "opus")
+)
+"""Words before 'chap. 3' or 'no. 5'. After any others, these are a chap and a refusal."""
 
 
 def _any_of(words: dict[str, str]) -> str:
     return "|".join(sorted(words, key=len, reverse=True))
+
+
+def _either_case(words: dict[str, str]) -> str:
+    return _any_of(words | {word.lower(): "" for word in words} | {w.upper(): "" for w in words})
 
 
 def _closing(match: re.Match[str], spoken: str) -> str:
@@ -143,7 +155,11 @@ def _name_follows(match: re.Match[str]) -> str:
 
 
 def _saint_or_street(match: re.Match[str]) -> str:
+    if _INTERRUPTED.match(match.string, match.end()):
+        return match[0]  # 'Mr. Neville St.— Oh, come!'
     before, after = word_before(match), word_after(match)
+    if after[:1].isupper() and not match[0].endswith("."):
+        return "Saint"
     numbered = re.match(r"\d+(?:st|nd|rd|th|d)$", before) is not None
     named = before[:1].isupper() and before.lower() != "the"
     if after[:1].isupper() and not numbered and (continues_name(after) or not named):
@@ -153,30 +169,60 @@ def _saint_or_street(match: re.Match[str]) -> str:
 
 def _company_or_county(match: re.Match[str]) -> str:
     before = word_before(match)
-    if continues_name(before) or before == "and" or match.string[: match.start()].endswith("& "):
+    if (
+        continues_name(before)
+        or before.lower() == "and"
+        or match.string[: match.start()].endswith("& ")
+    ):
         return _closing(match, "Company")
     return "County" if continues_name(word_after(match)) else match[0]
 
 
 def _numbered(match: re.Match[str]) -> str:
-    if match[1] == "no" and word_before(match).lower() not in _PLACES:
-        return match[0]  # 'Oh no. 5 more came.'
+    before = word_before(match).lower()
+    opens = match.string[: match.start()].rstrip()[-1:] in ("", "(", ";", "—")
+    if match[1] in _ALSO_WORDS and not opens and before.rstrip(".") not in _REFERS:
+        return match[0]  # 'Oh no. 5 more came', 'a decent chap. 3 of us liked him'
+    if _INITIAL_BEFORE.search(match.string, max(0, match.start() - 4), match.start()):
+        return match[0]  # The last letter of 'J. P. 5'.
     word = _BEFORE_A_NUMBER[match[1].capitalize()]
     return (word.capitalize() if match[1][0].isupper() else word) + " "
 
 
 def _monsieur(match: re.Match[str]) -> str:
-    # 'John M. Keynes' has a middle name, 'said M. Dupin' has manners.
-    return match[0] if continues_name(word_before(match)) else "Monsieur"
+    # 'John M. Keynes' and the signature 'M. Gardiner' have initials, 'said M. Dupin' manners.
+    earlier = _LAST_WORD.search(match.string, max(0, match.start() - 40), match.start())
+    before = earlier[1] if earlier else ""
+    in_prose = before[:1].islower() or before.lower() in SENTENCE_STARTERS
+    told = not before and match["told"]
+    is_name = match["name"].lower() not in SENTENCE_STARTERS
+    return "Monsieur" if is_name and (match["particle"] or in_prose or told) else match[0]
+
+
+def _versus(match: re.Match[str]) -> str:
+    sides = (word_before(match), word_after(match))
+    return "versus" if all(continues_name(side) for side in sides) else match[0]
 
 
 def _phrase(spoken: str) -> Callable[[re.Match[str]], str]:
     return lambda match: _closing(match, spoken)
 
 
+def _inches(match: re.Match[str]) -> str:
+    # 'There was room for 5 in. The rest waited' is not a length.
+    is_length = _MEASURES.match(match.string, match.end()) or match.string[
+        : match.start()
+    ].endswith(("feet ", "foot "))
+    return _unit("inch", "inches")(match) if is_length else match[0]
+
+
 def _unit(one: str, many: str) -> Callable[[re.Match[str]], str]:
     return lambda match: f"{match[1]} " + _closing(match, one if match[1] in "1½¼¾" else many)
 
+
+_MEASURES = re.compile(
+    r"\s(?:of|by|long|high|wide|deep|thick|broad|tall|in length|in diameter)\b|\s?[,;)×]"
+)
 
 RULES = (
     Rule(
@@ -193,32 +239,39 @@ RULES = (
     Rule("saint or street", re.compile(r"\bSt\b\.?"), _saint_or_street),
     Rule(
         "monsieur",
-        re.compile(rf"(?<![A-Z]\.\s)\bM\.(?=\s(?:de\s|du\s|le\s|d')?{NAME}\w)"),
+        re.compile(
+            rf"(?<![A-Z]\.\s)(?<![A-Z]\.)\bM\.(?=\s(?P<particle>(?:de|du|le|la)\s|d')?(?P<name>{NAME}\w)(?P<told>\s[a-z]|'s)?)"
+        ),
         _monsieur,
     ),
     Rule(
         "after a name",
-        re.compile(rf"\b({_any_of(_AFTER_A_NAME)})\."),
+        re.compile(rf"(?<=[\w,.]\s)\b({_any_of(_AFTER_A_NAME)})\.(?!\s\d)"),
         lambda match: _closing(match, _AFTER_A_NAME[match[1]]),
     ),
     Rule("company or county", re.compile(r"\bCo\."), _company_or_county),
-    Rule(
-        "before a number",
-        re.compile(rf"\b({_any_of(_BEFORE_ANY_NUMERAL)})\.\s?(?=\d|[ivxl]+\b)", re.IGNORECASE),
-        _numbered,
-    ),
+    # 'vol. i.' and 'Vol. II' are numbers. 'He was a decent chap. I liked him' is not.
     Rule(
         "before a number",
         re.compile(
-            rf"\b({_any_of(_BEFORE_LONG_NUMERALS)})\.\s?(?=\d|(?-i:[IVX]{{2,}})\b)", re.IGNORECASE
+            rf"\b({_either_case(_BEFORE_ANY_NUMERAL)})\.\s?"
+            rf"(?={_DIGITS}|[ivxl]{{2,}}\b|[ivx](?=[.,;:)])|[IVXL]{{2,}}\b"
+            r"|[VX](?=[.,;:)]|$)|I(?=[.:)]|$))"
         ),
         _numbered,
     ),
+    Rule(
+        "before a number",
+        re.compile(rf"\b({_either_case(_BEFORE_LONG_NUMERALS)})\.\s?(?={_DIGITS}|[IVX]{{2,}}\b)"),
+        _numbered,
+    ),
+    Rule("page", re.compile(rf"\b(pp?)\.\s?(?={_DIGITS}|[ivxl]{{2,}}\b)"), _numbered),
+    Rule("page", re.compile(rf"\b(Pp?|PP)\.\s?(?={_DIGITS})"), _numbered),
     *(
         Rule("phrase", re.compile(rf"(?<!\w){written}(?!\w)"), _phrase(spoken))
         for written, spoken in _PHRASES.items()
     ),
-    Rule("versus", re.compile(rf"(?<=\w\s)v\.(?=\s{NAME})"), lambda _: "versus"),
+    Rule("versus", re.compile(rf"(?<=\w\s)v\.(?=\s{NAME})"), _versus),
     Rule("circa", re.compile(r"\bca?\.\s?(?=\d{3,4}\b)"), lambda _: "circa "),
     *(
         Rule(
@@ -226,11 +279,12 @@ RULES = (
         )
         for written, said in _UNITS.items()
     ),
+    Rule("unit", re.compile(r"(?<![\w£$])([\d,]*\.?\d+[½¼¾]?|[½¼¾])\s?in\."), _inches),
     Rule(
         "month",
         re.compile(
             rf"\b({_any_of(MONTHS)})\.(?=,?\s\d)"
-            rf"|(?:(?<=\d\s)|(?<=\d(?:st|nd|rd|th)\s))({_any_of(MONTHS)})\b\.?"
+            rf"|(?:(?<=\d\s)|(?<=\d(?:st|nd|rd|th)\s))({_any_of(MONTHS)})\b(?:\.|(?=,?\s\d{{4}}))"
         ),
         lambda match: MONTHS[match[1] or match[2]],
     ),

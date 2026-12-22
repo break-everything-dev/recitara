@@ -61,7 +61,7 @@ RULES = (
     Rule("blank number", re.compile(r"——\s?(?:st|nd|rd|th)\b"), lambda _: "blank"),
     Rule(
         "blank place",
-        re.compile(r"\b(in|of|at|to|near|from)\s——(?=[\s,.;])"),
-        lambda match: f"{match[1]} blank",
+        re.compile(r"\b(?:(in|of|at|near|from)\s——(?=[\s,.;])|(to)\s——(?=[,.;]))"),
+        lambda match: f"{match[1] or match[2]} blank",
     ),
 )

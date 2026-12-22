@@ -15,6 +15,8 @@ _WORDS = vocabulary(
 
 
 def _joined(match: re.Match[str]) -> str:
+    if match[0].startswith("I. ") and word_before(match)[:1].islower():
+        return match[0]  # 'So did I. A. Conan Doyle came too.'
     letters = re.sub(r"[\s.-]", "", match[0])
     if letters in _WORDS:
         letters = " ".join(letters).replace("A ", "A, ")
