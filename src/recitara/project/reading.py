@@ -8,6 +8,7 @@ from recitara.analysis import with_line_counts
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress
+from recitara.project.by_hand import RELAY, Asker, Mailbox
 from recitara.project.casts import Casts
 from recitara.project.decisions import keep_decisions
 from recitara.project.folder import Project
@@ -38,6 +39,10 @@ class Reading:
         reader = self._ws.language_model(provider, model)
         return reader.name if reader else ""
 
+    def is_by_hand(self, provider: str = "") -> bool:
+        """Tell whether a person carries the questions to a chat and back."""
+        return (provider or self._ws.config.load().llm_provider) == RELAY
+
     def analyse(
         self,
         project_id: str,
@@ -54,6 +59,8 @@ class Reading:
         analysis was running.
         """
         project = self._ws.store.open(project_id)
+        if isinstance(progress, Asker) and self.is_by_hand(provider):
+            progress.asks_through(Mailbox(self._ws.model_address(RELAY)))
         reader = self._ws.language_model(provider, model)
         with project.working():
             manifest = project.manifest()

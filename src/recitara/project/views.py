@@ -45,6 +45,8 @@ class ProjectDetail(Model):
     has_cover: bool
     source_files: tuple[str, ...]
     passed_over: tuple[str, ...] = Field(description="Files that came along but are not books")
+    warnings: tuple[str, ...] = Field(description="Doubts about how the book was read")
+    output_folder: str = Field(description="Where finished files are, for people to find them")
     analysis: AnalysisRecord | None = None
 
 
@@ -54,6 +56,7 @@ class CheckCounts(Model):
     passed: int = Field(default=0, description="Audible, and the words match the text")
     warnings: int = 0
     failed: int = 0
+    accepted: int = Field(default=0, description="Doubtful, but somebody found them fine")
     skipped: int = Field(default=0, description="Words not compared, but nothing else wrong")
 
 
@@ -118,6 +121,8 @@ def detail(project: Project, stages: Stages) -> ProjectDetail:
         has_cover=project.cover is not None,
         source_files=tuple(p.relative_to(project.source_dir).as_posix() for p in sources),
         passed_over=manifest.passed_over,
+        warnings=book.warnings,
+        output_folder=str(project.output_dir),
         analysis=manifest.analysis,
     )
 
@@ -162,15 +167,18 @@ def count_checks(report: ChapterReport) -> CheckCounts:
 
     A line that is merely audible has not passed: nobody has compared the words.
     """
+    accepted = sum(c.accepted and c.verdict in {Verdict.WARN, Verdict.FAIL} for c in report.clips)
     counts = Counter(
         Verdict.SKIPPED
         if clip.verdict is Verdict.PASS and clip.transcript.verdict is Verdict.SKIPPED
         else clip.verdict
         for clip in report.clips
+        if clip.needs_attention or clip.verdict in {Verdict.PASS, Verdict.SKIPPED}
     )
     return CheckCounts(
         passed=counts[Verdict.PASS],
         warnings=counts[Verdict.WARN],
         failed=counts[Verdict.FAIL],
+        accepted=accepted,
         skipped=counts[Verdict.SKIPPED],
     )

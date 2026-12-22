@@ -5,6 +5,7 @@ from pydantic import Field
 from recitara.domain.base import Model
 from recitara.domain.book import BookMetadata
 from recitara.domain.delivery import Delivery
+from recitara.domain.script import Room
 from recitara.domain.settings import ProductionSettings
 from recitara.project.config import Preferences
 
@@ -74,6 +75,57 @@ class SegmentPatch(Model):
 
     speaker: str | None = None
     delivery: Delivery | None = None
+
+
+class CueRequest(Model):
+    """A sound at a place in the text."""
+
+    at: int = Field(ge=0, description="Character offset where it is mentioned")
+    until: int = Field(ge=0, description="End of the mention")
+    sound: str = Field(min_length=1, max_length=200, description="Plain words: 'door creaking'")
+    level: float | None = Field(default=None, ge=0, le=1, description="Unset: the usual level")
+
+
+class CuePatch(Model):
+    """Changes to a sound. A `level` of null goes back to the usual level."""
+
+    sound: str | None = Field(default=None, min_length=1, max_length=200)
+    level: float | None = Field(default=None, ge=0, le=1)
+
+
+class BackgroundRequest(Model):
+    """A sound that runs throughout a scene."""
+
+    sound: str = Field(min_length=1, max_length=200, description="Plain words: 'forest wind'")
+    level: float | None = Field(default=None, ge=0, le=1, description="Unset: the usual level")
+
+
+class ScenePatch(Model):
+    """Changes to a scene. `ambience` replaces the list; an empty one means silence."""
+
+    setting: str | None = None
+    mood: str | None = None
+    room: Room | None = None
+    ambience: list[BackgroundRequest] | None = None
+
+
+class AcceptRequest(Model):
+    """Somebody listened to a line."""
+
+    utterance_id: str
+    accepted: bool = True
+
+
+class ImportFromRequest(Model):
+    """The project whose cast is to be brought in."""
+
+    project_id: str
+
+
+class AnswerRequest(Model):
+    """What the chat answered, as it is."""
+
+    text: str = Field(min_length=1)
 
 
 class RenderRequest(Model):

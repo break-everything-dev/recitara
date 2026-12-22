@@ -238,9 +238,13 @@ class Project:
         """Store a script. Callers verify its coverage first; see ``scripts.checked``."""
         self._write(self._script_path(script.chapter), script)
 
+    def save_report(self, report: ChapterReport) -> None:
+        """Store what the checks found."""
+        self._write(self.root / "reports" / f"ch-{report.chapter + 1:03}.json", report)
+
     def save_render(self, record: RenderRecord, report: ChapterReport) -> None:
         """Store what is known about a chapter's audio."""
-        self._write(self.root / "reports" / f"ch-{report.chapter + 1:03}.json", report)
+        self.save_report(report)
         self._write(self.audio_path(report.chapter).with_suffix(".json"), record)
 
     def save_cover(self, image: bytes) -> None:

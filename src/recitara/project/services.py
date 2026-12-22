@@ -154,7 +154,7 @@ class Services:
         if chosen.engine != "auto":
             self._require_engine(chosen.engine)
         self._ws.config.update(chosen, keys)
-        if keys:
+        if keys or "speech_base_url" in changes:
             self._ws.renew_speech_keys()
         return self.config()
 

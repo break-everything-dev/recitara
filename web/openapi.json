@@ -1086,7 +1086,7 @@
           "cast"
         ],
         "summary": "Get Cast",
-        "description": "Return the cast.",
+        "description": "Return the cast. Its `ETag` goes for changes to the cast and to every character.",
         "operationId": "get_cast",
         "parameters": [
           {
@@ -1137,6 +1137,22 @@
             "schema": {
               "type": "string",
               "title": "Project Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -1324,13 +1340,116 @@
         }
       }
     },
+    "/api/projects/{project_id}/cast/import-from": {
+      "post": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Import Cast From",
+        "description": "Bring in the cast of another book in the library.",
+        "operationId": "import_cast_from",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportFromRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/cast/{character}": {
+      "get": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Get Character",
+        "description": "Return one character.",
+        "operationId": "get_character",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "cast"
         ],
         "summary": "Replace Character",
-        "description": "Store one edited character. Choosing a voice locks it.",
+        "description": "Store one edited character.\n\nChoosing a voice locks it. Changing the description of a voice that is not locked casts\na new one at once.",
         "operationId": "replace_character",
         "parameters": [
           {
@@ -1349,6 +1468,22 @@
             "schema": {
               "type": "string",
               "title": "Character"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -1514,7 +1649,7 @@
           "script"
         ],
         "summary": "Get Script",
-        "description": "Return the script of a chapter.",
+        "description": "Return the script of a chapter. Its `ETag` goes for every change below.",
         "operationId": "get_script",
         "parameters": [
           {
@@ -1590,6 +1725,22 @@
               "title": "N"
             },
             "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
           }
         ],
         "requestBody": {
@@ -1663,6 +1814,22 @@
             "schema": {
               "type": "string",
               "title": "Segment"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -1747,6 +1914,338 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/script/{n}/cues": {
+      "post": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Add Cue",
+        "description": "Have a sound at a place in the text. `/api/sounds/preview` lets people hear it first.",
+        "operationId": "add_cue",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundCue"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/script/{n}/cues/{cue}": {
+      "patch": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Update Cue",
+        "description": "Change a sound or its level.",
+        "operationId": "update_cue",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "cue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cue"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CuePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundCue"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Remove Cue",
+        "description": "Take a sound out. A new analysis does not bring it back.",
+        "operationId": "remove_cue",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "cue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cue"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/script/{n}/scenes/{scene}": {
+      "patch": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Update Scene",
+        "description": "Change where a scene takes place and what is heard throughout it.",
+        "operationId": "update_scene",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "scene",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scene"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scene"
                 }
               }
             }
@@ -1980,6 +2479,71 @@
             "description": "The chapter's `index`, counting from 0"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/reports/{n}/accept": {
+      "post": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Accept Line",
+        "description": "Note that a doubtful line sounds fine. It then no longer asks for attention.",
+        "operationId": "accept_line",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2247,6 +2811,50 @@
         }
       }
     },
+    "/api/projects/{project_id}/output.zip": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Get Bundle",
+        "description": "Download everything in the output folder at once.",
+        "operationId": "get_bundle",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/output/{name}": {
       "get": {
         "tags": [
@@ -2432,6 +3040,59 @@
         }
       }
     },
+    "/api/jobs/{job_id}/answer": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Answer Question",
+        "description": "Hand in the answer to a job's `question`.\n\nIf it cannot be used, the next question says why.",
+        "operationId": "answer_question",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs/{job_id}/events": {
       "get": {
         "tags": [
@@ -2497,6 +3158,26 @@
   },
   "components": {
     "schemas": {
+      "AcceptRequest": {
+        "properties": {
+          "utterance_id": {
+            "type": "string",
+            "title": "Utterance Id"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "utterance_id"
+        ],
+        "title": "AcceptRequest",
+        "description": "Somebody listened to a line."
+      },
       "Ambience": {
         "properties": {
           "sound": {
@@ -2604,6 +3285,22 @@
         ],
         "title": "AnalysisRecord",
         "description": "Which model read the book, and when."
+      },
+      "AnswerRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AnswerRequest",
+        "description": "What the chat answered, as it is."
       },
       "Attributed_Gender_": {
         "properties": {
@@ -2925,6 +3622,38 @@
         "type": "object",
         "title": "AuditionRequest",
         "description": "What to hear. Everything is optional."
+      },
+      "BackgroundRequest": {
+        "properties": {
+          "sound": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Sound",
+            "description": "Plain words: 'forest wind'"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Unset: the usual level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sound"
+        ],
+        "title": "BackgroundRequest",
+        "description": "A sound that runs throughout a scene."
       },
       "Basis": {
         "type": "string",
@@ -3413,6 +4142,12 @@
             "type": "array",
             "title": "Cues",
             "default": []
+          },
+          "sounds_edited": {
+            "type": "boolean",
+            "title": "Sounds Edited",
+            "description": "True once the user changed a scene or a sound; a new analysis then keeps all scenes and cues of this chapter",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3421,7 +4156,8 @@
           "chapter",
           "segments",
           "scenes",
-          "cues"
+          "cues",
+          "sounds_edited"
         ],
         "title": "ChapterScript",
         "description": "Everything needed to perform one chapter."
@@ -3533,6 +4269,12 @@
             "title": "Phases",
             "default": []
           },
+          "phases_edited": {
+            "type": "boolean",
+            "title": "Phases Edited",
+            "description": "True once the user changed the stages of life; a new analysis keeps them",
+            "default": false
+          },
           "reuse_voice": {
             "type": "boolean",
             "title": "Reuse Voice",
@@ -3563,6 +4305,7 @@
           "design",
           "voices",
           "phases",
+          "phases_edited",
           "reuse_voice",
           "voice_locked",
           "line_count"
@@ -3600,6 +4343,12 @@
             "title": "Failed",
             "default": 0
           },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted",
+            "description": "Doubtful, but somebody found them fine",
+            "default": 0
+          },
           "skipped": {
             "type": "integer",
             "title": "Skipped",
@@ -3615,6 +4364,7 @@
           "passed",
           "warnings",
           "failed",
+          "accepted",
           "skipped"
         ]
       },
@@ -3660,6 +4410,12 @@
           },
           "transcript": {
             "$ref": "#/components/schemas/TranscriptCheck"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "description": "Somebody listened and found it fine",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3673,7 +4429,8 @@
           "duration_s",
           "attempts",
           "audibility",
-          "transcript"
+          "transcript",
+          "accepted"
         ],
         "title": "ClipReport",
         "description": "Everything known about one synthesised utterance."
@@ -3714,6 +4471,12 @@
               }
             ],
             "title": "Llm Context Tokens"
+          },
+          "speech_base_url": {
+            "type": "string",
+            "title": "Speech Base Url",
+            "description": "Address of the 'openai-compatible' speech server, with /v1",
+            "default": ""
           },
           "allow_sound_download": {
             "type": "boolean",
@@ -3777,6 +4540,12 @@
             ],
             "title": "Llm Context Tokens"
           },
+          "speech_base_url": {
+            "type": "string",
+            "title": "Speech Base Url",
+            "description": "Address of the 'openai-compatible' speech server, with /v1",
+            "default": ""
+          },
           "allow_sound_download": {
             "type": "boolean",
             "title": "Allow Sound Download",
@@ -3804,12 +4573,93 @@
           "llm_model",
           "llm_base_url",
           "llm_context_tokens",
+          "speech_base_url",
           "allow_sound_download",
           "sound_folder",
           "keys"
         ],
         "title": "ConfigView",
         "description": "The configuration as it may be shown: for keys only whether they are set."
+      },
+      "CuePatch": {
+        "properties": {
+          "sound": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sound"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CuePatch",
+        "description": "Changes to a sound. A `level` of null goes back to the usual level."
+      },
+      "CueRequest": {
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "At",
+            "description": "Character offset where it is mentioned"
+          },
+          "until": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Until",
+            "description": "End of the mention"
+          },
+          "sound": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Sound",
+            "description": "Plain words: 'door creaking'"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Unset: the usual level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at",
+          "until",
+          "sound"
+        ],
+        "title": "CueRequest",
+        "description": "A sound at a place in the text."
       },
       "Delivery": {
         "properties": {
@@ -4280,6 +5130,21 @@
         "title": "Health",
         "description": "Whether the basics are in place."
       },
+      "ImportFromRequest": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "title": "ImportFromRequest",
+        "description": "The project whose cast is to be brought in."
+      },
       "IngestOptions": {
         "properties": {
           "chapter_pattern": {
@@ -4369,6 +5234,17 @@
             "description": "What is being said right now",
             "default": ""
           },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Question"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Waits for an answer made by hand; see `POST …/answer`"
+          },
           "error": {
             "type": "string",
             "title": "Error",
@@ -4434,6 +5310,7 @@
           "message",
           "chapter",
           "line",
+          "question",
           "error",
           "interrupted",
           "result",
@@ -4985,6 +5862,19 @@
             "title": "Passed Over",
             "description": "Files that came along but are not books"
           },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "Doubts about how the book was read"
+          },
+          "output_folder": {
+            "type": "string",
+            "title": "Output Folder",
+            "description": "Where finished files are, for people to find them"
+          },
           "analysis": {
             "anyOf": [
               {
@@ -5011,6 +5901,8 @@
           "has_cover",
           "source_files",
           "passed_over",
+          "warnings",
+          "output_folder",
           "analysis"
         ],
         "title": "ProjectDetail",
@@ -5230,6 +6122,34 @@
         "title": "ProviderEntry",
         "description": "A language model provider as the settings page shows it."
       },
+      "Question": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "Counts the questions, so that a new one is noticed"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "To be pasted into a chat as it is"
+          },
+          "answer_file": {
+            "type": "string",
+            "title": "Answer File",
+            "description": "Where the answer may also be saved by hand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "text",
+          "answer_file"
+        ],
+        "title": "Question",
+        "description": "One question that waits for an answer."
+      },
       "ReadingStyle": {
         "type": "string",
         "enum": [
@@ -5335,6 +6255,60 @@
         ],
         "title": "Scene",
         "description": "A run of paragraphs in one place, with one atmosphere."
+      },
+      "ScenePatch": {
+        "properties": {
+          "setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setting"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Room"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ambience": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BackgroundRequest"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ambience"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScenePatch",
+        "description": "Changes to a scene. `ambience` replaces the list; an empty one means silence."
       },
       "Segment": {
         "properties": {

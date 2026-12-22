@@ -12,6 +12,7 @@ from recitara.ports import (
     SoundLibrary,
     SpeechEngine,
 )
+from recitara.project.by_hand import RELAY
 from recitara.project.config import NO_MODEL, ConfigStore
 from recitara.project.engines import EnginePool, SharedEngine
 from recitara.project.folder import Project
@@ -19,6 +20,10 @@ from recitara.project.manifest import Manifest
 from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
 from recitara.soundscape import SoundscapeConfig
+
+_WEEK_S = 7 * 24 * 3600.0
+"""How long a person may take to answer by hand."""
+_SERVER_OF_YOUR_OWN = "openai-compatible"
 
 
 class Workspace:
@@ -83,11 +88,17 @@ class Workspace:
             LanguageModelConfig(
                 provider=chosen,
                 model=model or (config.llm_model if usual else ""),
-                base_url=config.llm_base_url if usual else "",
+                base_url=self.model_address(chosen),
                 api_key=self.config.key(chosen),
                 context_tokens=config.llm_context_tokens if usual else None,
+                **({"timeout_s": _WEEK_S} if chosen == RELAY else {}),
             )
         )
+
+    def model_address(self, provider: str) -> str:
+        """Return the address the user gave for a provider, or ``""`` for the usual one."""
+        config = self.config.load()
+        return config.llm_base_url if provider == config.llm_provider else ""
 
     def sounds(self) -> SoundLibrary:
         """Return the sound library."""
@@ -115,7 +126,10 @@ class Workspace:
         self._keys_shared = True
         remote = [e.id for e in self.tools.list_engines() if e.tier is EngineTier.REMOTE]
         for engine_id in remote:
-            self.tools.set_speech_keys(engine_id, self.config.keys_of(engine_id))
+            values = self.config.keys_of(engine_id)
+            if engine_id == _SERVER_OF_YOUR_OWN and (url := self.config.load().speech_base_url):
+                values["base_url"] = url
+            self.tools.set_speech_keys(engine_id, values)
         return remote
 
     def close(self) -> None:

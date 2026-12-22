@@ -3,16 +3,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from recitara.domain.report import ChapterReport
 from recitara.domain.settings import OutputSettings
 from recitara.project.errors import NotFoundError
-from recitara.project.job import Job, JobKind
+from recitara.project.job import Job, JobKind, Lane
 from recitara.project.views import OutputFile
 from recitara.render import TimelineEntry
 from recitara.server.deps import ChapterIndex, RunnerDep, StudioDep, media
-from recitara.server.schemas import AnalyseRequest, RenderRequest
+from recitara.server.schemas import AcceptRequest, AnalyseRequest, RenderRequest
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["production"])
 
@@ -37,6 +37,7 @@ def analyse_project(
             progress=progress,
         ),
         request=request.model_dump_json(),
+        lane=Lane.PERSON if studio.reading.is_by_hand(request.provider) else Lane.MACHINE,
     )
 
 
@@ -64,6 +65,14 @@ def get_report(studio: StudioDep, project_id: str, index: ChapterIndex) -> Chapt
     if report is None:
         raise NotFoundError(_NO_AUDIO)
     return report
+
+
+@router.post("/reports/{n}/accept")
+def accept_line(
+    studio: StudioDep, project_id: str, index: ChapterIndex, request: AcceptRequest
+) -> ChapterReport:
+    """Note that a doubtful line sounds fine. It then no longer asks for attention."""
+    return studio.checks.accept(project_id, index, request.utterance_id, accepted=request.accepted)
 
 
 @router.get("/timeline/{n}")
@@ -112,6 +121,14 @@ def export_project(
 def list_output(studio: StudioDep, project_id: str) -> list[OutputFile]:
     """List the finished files."""
     return studio.publishing.files(project_id)
+
+
+@router.get("/output.zip", response_class=StreamingResponse, responses=media("application/zip"))
+def get_bundle(studio: StudioDep, project_id: str) -> Response:
+    """Download everything in the output folder at once."""
+    disposition = {"Content-Disposition": f'attachment; filename="{project_id}.zip"'}
+    bundle = studio.publishing.bundle(project_id)
+    return StreamingResponse(bundle, media_type="application/zip", headers=disposition)
 
 
 @router.get("/output/{name}", response_class=FileResponse, responses=media("audio/*"))

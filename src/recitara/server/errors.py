@@ -12,6 +12,7 @@ from recitara.ports import EngineUnavailableError, RecitaraError
 from recitara.project.errors import (
     BrokenProjectError,
     BusyError,
+    ChangedMeanwhileError,
     InvalidChangeError,
     NotFoundError,
     NotReadyError,
@@ -23,6 +24,7 @@ log = logging.getLogger(__name__)
 _STATUS: tuple[tuple[type[RecitaraError], int], ...] = (
     (NotFoundError, 404),
     (InvalidChangeError, 422),
+    (ChangedMeanwhileError, 412),
     (BusyError, 409),
     (NotReadyError, 409),
     (EngineUnavailableError, 409),

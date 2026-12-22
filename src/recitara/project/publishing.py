@@ -1,6 +1,6 @@
 """Writing the files the user takes away."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 from pydantic import Field
@@ -9,10 +9,11 @@ from recitara.domain.book import Chapter
 from recitara.domain.settings import AudioFormat, OutputSettings
 from recitara.export import FinishedChapter
 from recitara.ports import Progress
+from recitara.project.bundle import zip_of
 from recitara.project.errors import NotFoundError, NotReadyError
 from recitara.project.folder import Project
 from recitara.project.manifest import ExportedFile, ExportRecord, now
-from recitara.project.naming import natural_order
+from recitara.project.naming import is_hidden, natural_order
 from recitara.project.outcome import Outcome, chapters_text, duration_text
 from recitara.project.stages import current_stages, export_fingerprint, included
 from recitara.project.views import OutputFile
@@ -120,6 +121,14 @@ class Publishing:
         if name not in {file.name for file in self.files(project_id)}:
             raise NotFoundError(f"There is no file “{name}”.")
         return self._ws.store.open(project_id).output_dir / name
+
+    def bundle(self, project_id: str) -> Iterator[bytes]:
+        """Yield a zip with everything in the output folder."""
+        folder = self._ws.store.open(project_id).output_dir
+        if not self.files(project_id):
+            raise NotReadyError("There are no finished files yet. Export the book first.")
+        files = [p for p in folder.iterdir() if p.is_file() and not is_hidden(Path(p.name))]
+        return zip_of(sorted(files, key=_by_name))
 
     def _engine_name(self, engine_id: str) -> str:
         infos = self._ws.tools.list_engines()

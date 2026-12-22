@@ -11,6 +11,7 @@ from recitara.domain.script import verify_coverage
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, SpeechEngine
 from recitara.project.casts import Casts, require_cast
+from recitara.project.checks import keep_acceptance
 from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
 from recitara.project.manifest import RenderRecord, now
@@ -128,7 +129,8 @@ class Production:
             )
             with project.changing():
                 result.path.replace(target)
-                project.save_render(record, result.report)
+                report = keep_acceptance(project.report(index), result.report)
+                project.save_render(record, report)
         finally:
             draft.unlink(missing_ok=True)
 
