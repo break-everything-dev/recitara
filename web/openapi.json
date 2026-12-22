@@ -1,0 +1,6087 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Recitara",
+    "description": "Turns books into full-cast audiobooks, word for word.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "Get Health",
+        "description": "Say which version is running and whether ffmpeg was found.",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/engines": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "List Engines",
+        "description": "List every speech engine and whether it can be used now.",
+        "operationId": "list_engines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineEntry"
+                  },
+                  "type": "array",
+                  "title": "Response List Engines"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/engines/{engine}/voices": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "List Voices",
+        "description": "List the ready-made voices of an engine.",
+        "operationId": "list_voices",
+        "parameters": [
+          {
+            "name": "engine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engine"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VoiceCard"
+                  },
+                  "title": "Response List Voices"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/engines/{engine}/install": {
+      "post": {
+        "tags": [
+          "services"
+        ],
+        "summary": "Install Engine",
+        "description": "Install an engine that lives in its own environment.",
+        "operationId": "install_engine",
+        "parameters": [
+          {
+            "name": "engine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engine"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/llm/providers": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "List Providers",
+        "description": "List the language model providers.",
+        "operationId": "list_providers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEntry"
+                  },
+                  "type": "array",
+                  "title": "Response List Providers"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/llm/providers/{provider}/models": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "List Models",
+        "description": "Ask a provider which models it has. Also a way to test the address and the key.",
+        "operationId": "list_models",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Models"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "Get Config",
+        "description": "Return the user's defaults. Of keys only whether they are set.",
+        "operationId": "get_config",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "services"
+        ],
+        "summary": "Update Config",
+        "description": "Change defaults and keys.",
+        "operationId": "update_config",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gutenberg/search": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "Search Gutenberg",
+        "description": "Search the Project Gutenberg catalogue.",
+        "operationId": "search_gutenberg",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogueEntry"
+                  },
+                  "title": "Response Search Gutenberg"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sounds/preview": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "summary": "Preview Sound",
+        "description": "Return the sound a description leads to.\n\nWhere it comes from is in the headers `X-Sound-Title`, `-Author`, `-Licence`, `-Source`\n(percent-encoded) and `-Synthetic` (`true` or `false`).",
+        "operationId": "preview_sound",
+        "parameters": [
+          {
+            "name": "description",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200,
+              "title": "Description"
+            }
+          },
+          {
+            "name": "loop",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Loop"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List Projects",
+        "description": "List all projects, last changed first. Unreadable ones have a `problem`.",
+        "operationId": "list_projects",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Projects"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Create Project",
+        "description": "Create a project from uploaded files.\n\nIn a folder, files that are not books are left out and listed in `passed_over`.",
+        "operationId": "create_project",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_project"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/from-gutenberg": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Create Project From Gutenberg",
+        "description": "Create a project from a Project Gutenberg book number.",
+        "operationId": "create_project_from_gutenberg",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GutenbergRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get Project",
+        "description": "Describe a project.",
+        "operationId": "get_project",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Update Project",
+        "description": "Change metadata or settings. Fields left out, at any depth, stay as they are.",
+        "operationId": "update_project",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Discard Project",
+        "description": "Move a project to the trash folder. Nothing is deleted.",
+        "operationId": "discard_project",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cover": {
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Set Cover",
+        "description": "Set the cover: a JPEG or PNG image.",
+        "operationId": "set_cover",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_set_cover"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get Cover",
+        "description": "Return the cover image.",
+        "operationId": "get_cover",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/chapters": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List Chapters",
+        "description": "List the chapters and how far each one is.",
+        "operationId": "list_chapters",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChapterInfo"
+                  },
+                  "title": "Response List Chapters"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/chapters/{n}": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get Chapter",
+        "description": "Return the text of a chapter.",
+        "operationId": "get_chapter",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chapter"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Update Chapter",
+        "description": "Rename a chapter or leave it out. The text, heading included, does not change.",
+        "operationId": "update_chapter",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChapterPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterInfo"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/omissions": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List Omissions",
+        "description": "List all text that will not be read aloud, and why.",
+        "operationId": "list_omissions",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Omission"
+                  },
+                  "title": "Response List Omissions"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/pronunciations": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get Pronunciations",
+        "description": "Return the project's own pronunciations.",
+        "operationId": "get_pronunciations",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pronunciations"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Set Pronunciations",
+        "description": "Replace the project's own pronunciations.",
+        "operationId": "set_pronunciations",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pronunciations"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pronunciations"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast": {
+      "get": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Get Cast",
+        "description": "Return the cast.",
+        "operationId": "get_cast",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cast"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Replace Cast",
+        "description": "Store an edited cast. What differs from the stored one counts as decided by the user.",
+        "operationId": "replace_cast",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cast"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cast"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast/merge": {
+      "post": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Merge Characters",
+        "description": "Join two entries that are the same person; the lines go to the one that is kept.",
+        "operationId": "merge_characters",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cast"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast/export": {
+      "get": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Export Cast",
+        "description": "Download the cast for use in another book.",
+        "operationId": "export_cast",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast/import": {
+      "post": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Import Cast",
+        "description": "Bring in the cast of another book, before or after the analysis.",
+        "operationId": "import_cast",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_cast"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast/{character}": {
+      "put": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Replace Character",
+        "description": "Store one edited character. Choosing a voice locks it.",
+        "operationId": "replace_character",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Character"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast/{character}/recast": {
+      "post": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Recast Character",
+        "description": "Choose another voice that fits the same description.",
+        "operationId": "recast_character",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/cast/{character}/audition": {
+      "post": {
+        "tags": [
+          "cast"
+        ],
+        "summary": "Audition Character",
+        "description": "Hear a character say something. `X-Recitara-Text` holds the words, percent-encoded.",
+        "operationId": "audition_character",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AuditionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/script/{n}": {
+      "get": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Get Script",
+        "description": "Return the script of a chapter.",
+        "operationId": "get_script",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterScript"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Replace Script",
+        "description": "Store an edited script. Refused unless every word is still spoken exactly once.",
+        "operationId": "replace_script",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChapterScript"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterScript"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/script/{n}/segments/{segment}": {
+      "patch": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Update Segment",
+        "description": "Give a line to somebody else, or direct it differently.",
+        "operationId": "update_segment",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "segment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Segment"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/script/{n}/segments/{segment}/preview": {
+      "post": {
+        "tags": [
+          "script"
+        ],
+        "summary": "Preview Segment",
+        "description": "Hear one line as it will sound in the chapter, without ambience.",
+        "operationId": "preview_segment",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          },
+          {
+            "name": "segment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Segment"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/analyse": {
+      "post": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Analyse Project",
+        "description": "Start finding out who speaks, how, and what is heard.",
+        "operationId": "analyse_project",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AnalyseRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/render": {
+      "post": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Render Project",
+        "description": "Start recording. Chapters that are up to date are skipped.",
+        "operationId": "render_project",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RenderRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/reports/{n}": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Get Report",
+        "description": "Return what the checks found in a chapter.",
+        "operationId": "get_report",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/timeline/{n}": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Get Timeline",
+        "description": "Return when each line of a chapter is heard, to follow along with the text.",
+        "operationId": "get_timeline",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimelineEntry"
+                  },
+                  "title": "Response Get Timeline"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/audio/{n}": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Get Audio",
+        "description": "Return the finished chapter. Range requests are supported, so players can jump.",
+        "operationId": "get_audio",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chapter's `index`, counting from 0",
+              "title": "N"
+            },
+            "description": "The chapter's `index`, counting from 0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "audio/flac": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/export": {
+      "post": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Export Project",
+        "description": "Start writing the files to take away. A body becomes the project's output setting.",
+        "operationId": "export_project",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "chapters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Indexes. Unset means the whole book, which must then be complete",
+              "title": "Chapters"
+            },
+            "description": "Indexes. Unset means the whole book, which must then be complete"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OutputSettings"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Output"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/output": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "List Output",
+        "description": "List the finished files.",
+        "operationId": "list_output",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutputFile"
+                  },
+                  "title": "Response List Output"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/output/{name}": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Get Output",
+        "description": "Download a finished file.",
+        "operationId": "get_output",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "audio/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "List Jobs",
+        "description": "List recent jobs, newest first, optionally of one project or engine only.",
+        "operationId": "list_jobs",
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  },
+                  "title": "Response List Jobs"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Get Job",
+        "description": "Return the state of a job.",
+        "operationId": "get_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Cancel Job",
+        "description": "Ask a job to stop. A running one stops at its next step; finished work is kept.",
+        "operationId": "cancel_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}/events": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Watch Job",
+        "description": "Follow a job with an `EventSource`.",
+        "operationId": "watch_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Each event's data is a `Job`, starting with the current state. The stream ends when the job does.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Something for the user to correct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The final state was already delivered; do not reconnect"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Ambience": {
+        "properties": {
+          "sound": {
+            "type": "string",
+            "title": "Sound",
+            "description": "Plain words, resolved by the sound library: 'forest wind'"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Overrides the production's bed level"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "inferred"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sound",
+          "level",
+          "basis",
+          "reason",
+          "evidence"
+        ],
+        "title": "Ambience",
+        "description": "A background sound that runs for a whole scene."
+      },
+      "AnalyseRequest": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "'none' reads by rules, without a model",
+            "default": ""
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "chapters": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapters",
+            "description": "Indexes; unset means all"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AnalyseRequest",
+        "description": "How to read the book. Empty fields mean the user's defaults."
+      },
+      "AnalysisRecord": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Empty: read by rules, without a language model",
+            "default": ""
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "finished_at"
+        ],
+        "title": "AnalysisRecord",
+        "description": "Which model read the book, and when."
+      },
+      "Attributed_Gender_": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.5
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "basis",
+          "confidence",
+          "reason",
+          "evidence"
+        ],
+        "title": "Attributed[Gender]"
+      },
+      "Attributed_float_": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.5
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "basis",
+          "confidence",
+          "reason",
+          "evidence"
+        ],
+        "title": "Attributed[float]"
+      },
+      "Attributed_int_": {
+        "properties": {
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.5
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "basis",
+          "confidence",
+          "reason",
+          "evidence"
+        ],
+        "title": "Attributed[int]"
+      },
+      "Attributed_str_": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.5
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "basis",
+          "confidence",
+          "reason",
+          "evidence"
+        ],
+        "title": "Attributed[str]"
+      },
+      "Attributed_tuple_Timbre__________": {
+        "properties": {
+          "value": {
+            "items": {
+              "$ref": "#/components/schemas/Timbre"
+            },
+            "type": "array",
+            "title": "Value"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.5
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "basis",
+          "confidence",
+          "reason",
+          "evidence"
+        ],
+        "title": "Attributed[tuple[Timbre, ...]]"
+      },
+      "AudibilityCheck": {
+        "properties": {
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "loudness_db": {
+            "type": "number",
+            "title": "Loudness Db"
+          },
+          "peak_db": {
+            "type": "number",
+            "title": "Peak Db"
+          },
+          "clipped_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Clipped Share"
+          },
+          "silent_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Silent Share"
+          },
+          "longest_silence_s": {
+            "type": "number",
+            "title": "Longest Silence S",
+            "default": 0.0
+          },
+          "words_per_minute": {
+            "type": "number",
+            "title": "Words Per Minute",
+            "default": 0.0
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "loudness_db",
+          "peak_db",
+          "clipped_share",
+          "silent_share",
+          "longest_silence_s",
+          "words_per_minute",
+          "problems"
+        ],
+        "title": "AudibilityCheck",
+        "description": "Is there a clear voice, at a sensible level and speed?"
+      },
+      "AudioFormat": {
+        "type": "string",
+        "enum": [
+          "mp3",
+          "m4b",
+          "m4a",
+          "opus",
+          "flac",
+          "wav"
+        ],
+        "title": "AudioFormat",
+        "description": "Containers and codecs we can write."
+      },
+      "AuditionRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Empty: one of the character's own lines",
+            "default": ""
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase",
+            "description": "Position in `phases`"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Delivery"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AuditionRequest",
+        "description": "What to hear. Everything is optional."
+      },
+      "Basis": {
+        "type": "string",
+        "enum": [
+          "documented",
+          "inferred",
+          "default",
+          "user"
+        ],
+        "title": "Basis",
+        "description": "How we came to believe something."
+      },
+      "Body_create_project": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "A book, or one file per chapter"
+          },
+          "relative_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Paths",
+            "description": "For folders: the path of each file, in the same order as `files`"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/json",
+                "contentSchema": {
+                  "$ref": "#/components/schemas/IngestOptions"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options",
+            "description": "`IngestOptions` as JSON"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_create_project"
+      },
+      "Body_import_cast": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_cast"
+      },
+      "Body_set_cover": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_set_cover"
+      },
+      "BookMetadata": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": ""
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "default": "en"
+          },
+          "year": {
+            "type": "string",
+            "title": "Year",
+            "default": ""
+          },
+          "series": {
+            "type": "string",
+            "title": "Series",
+            "default": ""
+          },
+          "series_index": {
+            "type": "string",
+            "title": "Series Index",
+            "default": ""
+          },
+          "translator": {
+            "type": "string",
+            "title": "Translator",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "language",
+          "year",
+          "series",
+          "series_index",
+          "translator",
+          "description",
+          "source_url"
+        ],
+        "title": "BookMetadata",
+        "description": "What goes on the spine and into the audio tags."
+      },
+      "Cast": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "series": {
+            "type": "string",
+            "title": "Series",
+            "default": ""
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/Character"
+            },
+            "type": "array",
+            "title": "Characters",
+            "default": []
+          },
+          "narrator_is": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Is",
+            "description": "Id of the character telling the story, when it is told in the first person. The narration then uses that character's voice."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Cast",
+        "description": "Everyone who speaks in a book, or in a series.",
+        "required": [
+          "schema_version",
+          "title",
+          "series",
+          "characters",
+          "narrator_is"
+        ]
+      },
+      "CastMode": {
+        "type": "string",
+        "enum": [
+          "full_cast",
+          "single_reader"
+        ],
+        "title": "CastMode",
+        "description": "Who reads."
+      },
+      "CatalogueEntry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": ""
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "default": "en"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "language",
+          "url"
+        ],
+        "title": "CatalogueEntry",
+        "description": "A book in the Project Gutenberg catalogue."
+      },
+      "Chapter": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "paragraphs": {
+            "items": {
+              "$ref": "#/components/schemas/Paragraph"
+            },
+            "type": "array",
+            "title": "Paragraphs"
+          },
+          "emphasis": {
+            "items": {
+              "$ref": "#/components/schemas/Emphasis"
+            },
+            "type": "array",
+            "title": "Emphasis",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "title",
+          "text",
+          "paragraphs",
+          "emphasis"
+        ],
+        "title": "Chapter",
+        "description": "One chapter. ``text`` holds its heading too, because the heading is read aloud."
+      },
+      "ChapterInfo": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "has_script": {
+            "type": "boolean",
+            "title": "Has Script"
+          },
+          "has_audio": {
+            "type": "boolean",
+            "title": "Has Audio"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "There is audio, but something changed since"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded"
+          },
+          "lines_to_check": {
+            "type": "integer",
+            "title": "Lines To Check",
+            "description": "Lines with an uncertain speaker, unconfirmed"
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unset without audio"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "title",
+          "words",
+          "has_script",
+          "has_audio",
+          "stale",
+          "duration_s",
+          "excluded",
+          "lines_to_check",
+          "checks"
+        ],
+        "title": "ChapterInfo",
+        "description": "One line in the list of chapters."
+      },
+      "ChapterPatch": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "excluded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluded"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChapterPatch",
+        "description": "Changes to a chapter's label or its place in the audiobook."
+      },
+      "ChapterReport": {
+        "properties": {
+          "chapter": {
+            "type": "integer",
+            "title": "Chapter"
+          },
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/ClipReport"
+            },
+            "type": "array",
+            "title": "Clips"
+          },
+          "recogniser": {
+            "type": "string",
+            "title": "Recogniser",
+            "default": ""
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S",
+            "default": 0.0
+          },
+          "loudness_lufs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loudness Lufs"
+          },
+          "peak_dbtp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Dbtp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chapter",
+          "clips",
+          "recogniser",
+          "duration_s",
+          "loudness_lufs",
+          "peak_dbtp"
+        ],
+        "title": "ChapterReport",
+        "description": "Validation of one chapter."
+      },
+      "ChapterScript": {
+        "properties": {
+          "chapter": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Chapter"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "type": "array",
+            "title": "Segments"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/Scene"
+            },
+            "type": "array",
+            "title": "Scenes",
+            "default": []
+          },
+          "cues": {
+            "items": {
+              "$ref": "#/components/schemas/SoundCue"
+            },
+            "type": "array",
+            "title": "Cues",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chapter",
+          "segments",
+          "scenes",
+          "cues"
+        ],
+        "title": "ChapterScript",
+        "description": "Everything needed to perform one chapter."
+      },
+      "Character": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases",
+            "default": []
+          },
+          "role": {
+            "$ref": "#/components/schemas/CharacterRole",
+            "default": "supporting"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/Trait"
+            },
+            "type": "array",
+            "title": "Traits",
+            "default": []
+          },
+          "design": {
+            "$ref": "#/components/schemas/VoiceDesign",
+            "default": {
+              "gender": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": "neutral"
+              },
+              "age": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": 35
+              },
+              "pitch": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": 0.0
+              },
+              "pace": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": 1.0
+              },
+              "energy": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": 0.5
+              },
+              "timbre": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": []
+              },
+              "accent": {
+                "basis": "default",
+                "confidence": 0.5,
+                "evidence": [],
+                "reason": "",
+                "value": ""
+              },
+              "description": ""
+            }
+          },
+          "voices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EngineVoice"
+            },
+            "type": "object",
+            "title": "Voices",
+            "description": "The voice this character uses, by engine id"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/VoicePhase"
+            },
+            "type": "array",
+            "title": "Phases",
+            "default": []
+          },
+          "reuse_voice": {
+            "type": "boolean",
+            "title": "Reuse Voice",
+            "description": "False means: when this cast is used for another book, keep the character but design a new voice",
+            "default": true
+          },
+          "voice_locked": {
+            "type": "boolean",
+            "title": "Voice Locked",
+            "description": "True once the user picked the voice; recasting skips it",
+            "default": false
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "role",
+          "summary",
+          "traits",
+          "design",
+          "voices",
+          "phases",
+          "reuse_voice",
+          "voice_locked",
+          "line_count"
+        ],
+        "title": "Character",
+        "description": "One entry in the dictionary."
+      },
+      "CharacterRole": {
+        "type": "string",
+        "enum": [
+          "narrator",
+          "main",
+          "supporting",
+          "minor",
+          "group"
+        ],
+        "title": "CharacterRole",
+        "description": "How much of the listener's attention a character gets."
+      },
+      "CheckCounts": {
+        "properties": {
+          "passed": {
+            "type": "integer",
+            "title": "Passed",
+            "description": "Audible, and the words match the text",
+            "default": 0
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Words not compared, but nothing else wrong",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CheckCounts",
+        "description": "How many lines of a chapter came through the checks.",
+        "required": [
+          "passed",
+          "warnings",
+          "failed",
+          "skipped"
+        ]
+      },
+      "ClipReport": {
+        "properties": {
+          "utterance_id": {
+            "type": "string",
+            "title": "Utterance Id"
+          },
+          "segment_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Segment Ids"
+          },
+          "speaker": {
+            "type": "string",
+            "title": "Speaker"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "start_s": {
+            "type": "number",
+            "title": "Start S",
+            "description": "Position in the finished chapter",
+            "default": 0.0
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S",
+            "default": 0.0
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 1
+          },
+          "audibility": {
+            "$ref": "#/components/schemas/AudibilityCheck"
+          },
+          "transcript": {
+            "$ref": "#/components/schemas/TranscriptCheck"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "utterance_id",
+          "segment_ids",
+          "speaker",
+          "expected",
+          "start_s",
+          "duration_s",
+          "attempts",
+          "audibility",
+          "transcript"
+        ],
+        "title": "ClipReport",
+        "description": "Everything known about one synthesised utterance."
+      },
+      "ConfigUpdate": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine",
+            "description": "Speech engine id, or 'auto'",
+            "default": "auto"
+          },
+          "llm_provider": {
+            "type": "string",
+            "title": "Llm Provider",
+            "description": "Language model provider; 'none' reads by rules only",
+            "default": "none"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model",
+            "description": "Empty: the provider's default",
+            "default": ""
+          },
+          "llm_base_url": {
+            "type": "string",
+            "title": "Llm Base Url",
+            "default": ""
+          },
+          "llm_context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Context Tokens"
+          },
+          "allow_sound_download": {
+            "type": "boolean",
+            "title": "Allow Sound Download",
+            "default": true
+          },
+          "sound_folder": {
+            "type": "string",
+            "title": "Sound Folder",
+            "description": "A folder of your own sounds",
+            "default": ""
+          },
+          "keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Keys",
+            "description": "By service. 'set' leaves a key alone, an empty text forgets it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ConfigUpdate",
+        "description": "New defaults. What is left out stays as it is."
+      },
+      "ConfigView": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine",
+            "description": "Speech engine id, or 'auto'",
+            "default": "auto"
+          },
+          "llm_provider": {
+            "type": "string",
+            "title": "Llm Provider",
+            "description": "Language model provider; 'none' reads by rules only",
+            "default": "none"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model",
+            "description": "Empty: the provider's default",
+            "default": ""
+          },
+          "llm_base_url": {
+            "type": "string",
+            "title": "Llm Base Url",
+            "default": ""
+          },
+          "llm_context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Context Tokens"
+          },
+          "allow_sound_download": {
+            "type": "boolean",
+            "title": "Allow Sound Download",
+            "default": true
+          },
+          "sound_folder": {
+            "type": "string",
+            "title": "Sound Folder",
+            "description": "A folder of your own sounds",
+            "default": ""
+          },
+          "keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "engine",
+          "llm_provider",
+          "llm_model",
+          "llm_base_url",
+          "llm_context_tokens",
+          "allow_sound_download",
+          "sound_folder",
+          "keys"
+        ],
+        "title": "ConfigView",
+        "description": "The configuration as it may be shown: for keys only whether they are set."
+      },
+      "Delivery": {
+        "properties": {
+          "emotion": {
+            "$ref": "#/components/schemas/Emotion",
+            "default": "neutral"
+          },
+          "intensity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Intensity",
+            "default": 0.5
+          },
+          "loudness": {
+            "$ref": "#/components/schemas/Loudness",
+            "default": "normal"
+          },
+          "pace": {
+            "type": "number",
+            "maximum": 1.6,
+            "minimum": 0.6,
+            "title": "Pace",
+            "description": "Relative to the voice's own pace",
+            "default": 1.0
+          },
+          "vocalisations": {
+            "items": {
+              "$ref": "#/components/schemas/Vocalisation"
+            },
+            "type": "array",
+            "title": "Vocalisations",
+            "default": []
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Free direction for engines that can follow it",
+            "default": ""
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Delivery",
+        "description": "Direction for a single line.",
+        "required": [
+          "emotion",
+          "intensity",
+          "loudness",
+          "pace",
+          "vocalisations",
+          "note",
+          "basis",
+          "evidence"
+        ]
+      },
+      "Emotion": {
+        "type": "string",
+        "enum": [
+          "neutral",
+          "happy",
+          "sad",
+          "angry",
+          "afraid",
+          "surprised",
+          "disgusted",
+          "tender",
+          "amused",
+          "solemn",
+          "tense",
+          "pleading",
+          "sarcastic"
+        ],
+        "title": "Emotion",
+        "description": "Closed vocabulary, so every engine can map every word of it."
+      },
+      "Emphasis": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Emphasis",
+        "description": "Italic or bold text. The markup is stripped from the text and remembered here."
+      },
+      "EngineCapabilities": {
+        "properties": {
+          "voice_design": {
+            "type": "boolean",
+            "title": "Voice Design",
+            "description": "Accepts a description in words",
+            "default": false
+          },
+          "voice_cloning": {
+            "type": "boolean",
+            "title": "Voice Cloning",
+            "description": "Accepts a reference recording",
+            "default": false
+          },
+          "voice_blending": {
+            "type": "boolean",
+            "title": "Voice Blending",
+            "description": "Can mix base voices",
+            "default": false
+          },
+          "emotion": {
+            "type": "boolean",
+            "title": "Emotion",
+            "default": false
+          },
+          "loudness": {
+            "type": "boolean",
+            "title": "Loudness",
+            "description": "Can genuinely whisper or shout",
+            "default": false
+          },
+          "pace": {
+            "type": "boolean",
+            "title": "Pace",
+            "default": false
+          },
+          "vocalisations": {
+            "type": "boolean",
+            "title": "Vocalisations",
+            "default": false
+          },
+          "deterministic": {
+            "type": "boolean",
+            "title": "Deterministic",
+            "default": false
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "default": [
+              "en"
+            ]
+          },
+          "max_chars": {
+            "type": "integer",
+            "title": "Max Chars",
+            "description": "Longest text for one request",
+            "default": 400
+          },
+          "parallel_requests": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Parallel Requests",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EngineCapabilities",
+        "description": "What the renderer may ask of an engine. Whatever is missing is done by shaping.",
+        "required": [
+          "voice_design",
+          "voice_cloning",
+          "voice_blending",
+          "emotion",
+          "loudness",
+          "pace",
+          "vocalisations",
+          "deterministic",
+          "languages",
+          "max_chars",
+          "parallel_requests"
+        ]
+      },
+      "EngineEntry": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/EngineInfo"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EngineStatus"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "info",
+          "status"
+        ],
+        "title": "EngineEntry",
+        "description": "An engine and whether it can be used now."
+      },
+      "EngineInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/EngineTier"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "homepage": {
+            "type": "string",
+            "title": "Homepage",
+            "default": ""
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/EngineCapabilities"
+          },
+          "needs_gpu": {
+            "type": "boolean",
+            "title": "Needs Gpu",
+            "default": false
+          },
+          "download_mb": {
+            "type": "integer",
+            "title": "Download Mb",
+            "default": 0
+          },
+          "tested": {
+            "type": "boolean",
+            "title": "Tested",
+            "description": "True only if we rendered and reviewed it",
+            "default": false
+          },
+          "recommended_for": {
+            "type": "string",
+            "title": "Recommended For",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "summary",
+          "licence",
+          "homepage",
+          "capabilities",
+          "needs_gpu",
+          "download_mb",
+          "tested",
+          "recommended_for"
+        ],
+        "title": "EngineInfo",
+        "description": "Static description of an engine."
+      },
+      "EngineStatus": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "fix": {
+            "type": "string",
+            "title": "Fix",
+            "description": "A command or an instruction for the user",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "fix"
+        ],
+        "title": "EngineStatus",
+        "description": "Whether an engine can be used right now, and what to do if it cannot."
+      },
+      "EngineTier": {
+        "type": "string",
+        "enum": [
+          "classic",
+          "local",
+          "remote"
+        ],
+        "title": "EngineTier",
+        "description": "The three families of engine."
+      },
+      "EngineVoice": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "params": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Params",
+            "description": "Engine-specific, e.g. a blend of base voices or a cloud voice id"
+          },
+          "shaping": {
+            "$ref": "#/components/schemas/VoiceShaping",
+            "default": {
+              "pitch_semitones": 0.0,
+              "formant_semitones": 0.0,
+              "tempo": 1.0,
+              "roughness": 0.0,
+              "breathiness": 0.0,
+              "tremor": 0.0
+            }
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Shown to humans, e.g. 'George 70 % + Lewis 30 %'",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "engine",
+          "params",
+          "shaping",
+          "label"
+        ],
+        "title": "EngineVoice",
+        "description": "One engine's concrete voice. Same value in, same voice out."
+      },
+      "ErrorMessage": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorMessage",
+        "description": "What went wrong and, where possible, what to do."
+      },
+      "Evidence": {
+        "properties": {
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "span": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceRef"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote",
+          "span",
+          "source"
+        ],
+        "title": "Evidence",
+        "description": "A quotation that was located in the text, so a reviewer can check it."
+      },
+      "Gender": {
+        "type": "string",
+        "enum": [
+          "female",
+          "male",
+          "neutral"
+        ],
+        "title": "Gender",
+        "description": "Perceived gender of a voice."
+      },
+      "GutenbergRequest": {
+        "properties": {
+          "ebook_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Ebook Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ebook_id"
+        ],
+        "title": "GutenbergRequest",
+        "description": "Which Project Gutenberg book to fetch."
+      },
+      "Health": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "ffmpeg": {
+            "type": "boolean",
+            "title": "Ffmpeg",
+            "description": "Whether the ffmpeg program was found"
+          },
+          "ffmpeg_help": {
+            "type": "string",
+            "title": "Ffmpeg Help",
+            "description": "How to install it, if it was not",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "ffmpeg",
+          "ffmpeg_help"
+        ],
+        "title": "Health",
+        "description": "Whether the basics are in place."
+      },
+      "IngestOptions": {
+        "properties": {
+          "chapter_pattern": {
+            "type": "string",
+            "title": "Chapter Pattern",
+            "default": ""
+          },
+          "read_footnotes": {
+            "type": "boolean",
+            "title": "Read Footnotes",
+            "default": false
+          },
+          "read_captions": {
+            "type": "boolean",
+            "title": "Read Captions",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IngestOptions",
+        "description": "Choices about how files are read."
+      },
+      "Job": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobKind"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "description": "Project id, or engine id for an installation"
+          },
+          "state": {
+            "$ref": "#/components/schemas/JobState",
+            "default": "queued"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage",
+            "default": ""
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": ""
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter",
+            "description": "Index of the chapter being recorded"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line",
+            "description": "What is being said right now",
+            "default": ""
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          },
+          "interrupted": {
+            "type": "boolean",
+            "title": "Interrupted",
+            "description": "Failed because Recitara was closed",
+            "default": false
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At",
+            "description": "When its turn came"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "subject",
+          "state",
+          "stage",
+          "done",
+          "total",
+          "message",
+          "chapter",
+          "line",
+          "error",
+          "interrupted",
+          "result",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Job",
+        "description": "A job as everybody sees it."
+      },
+      "JobKind": {
+        "type": "string",
+        "enum": [
+          "analyse",
+          "render",
+          "export",
+          "install_engine"
+        ],
+        "title": "JobKind",
+        "description": "What a job does."
+      },
+      "JobState": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "title": "JobState",
+        "description": "Where a job is in its life."
+      },
+      "JsonValue": {},
+      "Loudness": {
+        "type": "string",
+        "enum": [
+          "whisper",
+          "soft",
+          "normal",
+          "loud",
+          "shout"
+        ],
+        "title": "Loudness",
+        "description": "Vocal effort, not playback level."
+      },
+      "MergeAction": {
+        "type": "string",
+        "enum": [
+          "reused",
+          "new_voice",
+          "added",
+          "kept"
+        ],
+        "title": "MergeAction",
+        "description": "What happened to a character when two casts met."
+      },
+      "MergeEntry": {
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "title": "Character Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "action": {
+            "$ref": "#/components/schemas/MergeAction"
+          },
+          "matched_with": {
+            "type": "string",
+            "title": "Matched With",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "character_id",
+          "name",
+          "action",
+          "matched_with",
+          "note"
+        ],
+        "title": "MergeEntry",
+        "description": "One line of the merge report."
+      },
+      "MergeReport": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/MergeEntry"
+            },
+            "type": "array",
+            "title": "Entries",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MergeReport",
+        "description": "What an import did, for the user to check.",
+        "required": [
+          "entries"
+        ]
+      },
+      "MergeRequest": {
+        "properties": {
+          "keep": {
+            "type": "string",
+            "title": "Keep"
+          },
+          "absorb": {
+            "type": "string",
+            "title": "Absorb"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "keep",
+          "absorb"
+        ],
+        "title": "MergeRequest",
+        "description": "Two entries that are the same person."
+      },
+      "Omission": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/SourceRef"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/OmissionReason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "text",
+          "reason"
+        ],
+        "title": "Omission",
+        "description": "Source text that will not be read. Reported to the user, never silent."
+      },
+      "OmissionReason": {
+        "type": "string",
+        "enum": [
+          "licence_boilerplate",
+          "table_of_contents",
+          "illustration",
+          "page_number",
+          "footnote",
+          "markup",
+          "transcriber_note",
+          "excluded_by_user"
+        ],
+        "title": "OmissionReason",
+        "description": "Why some source text is not part of the reading."
+      },
+      "Outcome": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "warnings"
+        ],
+        "title": "Outcome",
+        "description": "A sentence for the user, and anything they should know although nothing failed."
+      },
+      "OutputFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Bytes"
+          },
+          "format": {
+            "$ref": "#/components/schemas/AudioFormat"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "format",
+          "chapter"
+        ],
+        "title": "OutputFile",
+        "description": "A finished file."
+      },
+      "OutputSettings": {
+        "properties": {
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/AudioFormat"
+            },
+            "type": "array",
+            "title": "Formats",
+            "default": [
+              "mp3"
+            ]
+          },
+          "one_file_per_chapter": {
+            "type": "boolean",
+            "title": "One File Per Chapter",
+            "description": "M4B is always one file with chapter marks",
+            "default": true
+          },
+          "sample_rate": {
+            "type": "integer",
+            "maximum": 192000.0,
+            "minimum": 16000.0,
+            "title": "Sample Rate",
+            "default": 44100
+          },
+          "bit_depth": {
+            "type": "integer",
+            "title": "Bit Depth",
+            "description": "16 or 24; lossless formats only",
+            "default": 16
+          },
+          "bitrate_kbps": {
+            "type": "integer",
+            "maximum": 320.0,
+            "minimum": 32.0,
+            "title": "Bitrate Kbps",
+            "description": "Lossy formats only",
+            "default": 128
+          },
+          "loudness_lufs": {
+            "type": "number",
+            "maximum": -9.0,
+            "minimum": -31.0,
+            "title": "Loudness Lufs",
+            "default": -19.0
+          },
+          "peak_dbtp": {
+            "type": "number",
+            "maximum": 0.0,
+            "minimum": -9.0,
+            "title": "Peak Dbtp",
+            "default": -3.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OutputSettings",
+        "description": "What lands on disk.",
+        "required": [
+          "formats",
+          "one_file_per_chapter",
+          "sample_rate",
+          "bit_depth",
+          "bitrate_kbps",
+          "loudness_lufs",
+          "peak_dbtp"
+        ]
+      },
+      "Paragraph": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ParagraphKind",
+            "default": "body"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceRef"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "start",
+          "end",
+          "kind",
+          "source"
+        ],
+        "title": "Paragraph",
+        "description": "A paragraph, as offsets into its chapter's text."
+      },
+      "ParagraphKind": {
+        "type": "string",
+        "enum": [
+          "heading",
+          "body",
+          "verse",
+          "letter",
+          "break"
+        ],
+        "title": "ParagraphKind",
+        "description": "What a paragraph is, which decides how it is paced."
+      },
+      "PauseSettings": {
+        "properties": {
+          "sentence": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Sentence",
+            "default": 0.35
+          },
+          "paragraph": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Paragraph",
+            "default": 0.7
+          },
+          "speaker_change": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Speaker Change",
+            "default": 0.4
+          },
+          "scene_break": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Scene Break",
+            "default": 2.0
+          },
+          "after_heading": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "After Heading",
+            "default": 1.4
+          },
+          "chapter_end": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Chapter End",
+            "default": 2.5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PauseSettings",
+        "description": "Silences in seconds, before being scaled by context.",
+        "required": [
+          "sentence",
+          "paragraph",
+          "speaker_change",
+          "scene_break",
+          "after_heading",
+          "chapter_end"
+        ]
+      },
+      "ProductionSettings": {
+        "properties": {
+          "cast_mode": {
+            "$ref": "#/components/schemas/CastMode",
+            "default": "full_cast"
+          },
+          "reading_style": {
+            "$ref": "#/components/schemas/ReadingStyle",
+            "default": "dramatic"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine",
+            "description": "Speech engine id, or 'auto'",
+            "default": "auto"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "default": "en"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "default": 7
+          },
+          "soundscape": {
+            "$ref": "#/components/schemas/SoundscapeSettings",
+            "default": {
+              "enabled": true,
+              "bed_level": 0.05,
+              "cue_level": 0.5,
+              "room_acoustics": true
+            }
+          },
+          "pauses": {
+            "$ref": "#/components/schemas/PauseSettings",
+            "default": {
+              "sentence": 0.35,
+              "paragraph": 0.7,
+              "speaker_change": 0.4,
+              "scene_break": 2.0,
+              "after_heading": 1.4,
+              "chapter_end": 2.5
+            }
+          },
+          "validation": {
+            "$ref": "#/components/schemas/ValidationSettings",
+            "default": {
+              "enabled": true,
+              "recogniser": "auto",
+              "min_match": 0.9,
+              "max_retries": 2
+            }
+          },
+          "output": {
+            "$ref": "#/components/schemas/OutputSettings",
+            "default": {
+              "formats": [
+                "mp3"
+              ],
+              "one_file_per_chapter": true,
+              "sample_rate": 44100,
+              "bit_depth": 16,
+              "bitrate_kbps": 128,
+              "loudness_lufs": -19.0,
+              "peak_dbtp": -3.0
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProductionSettings",
+        "description": "One production of one book.",
+        "required": [
+          "cast_mode",
+          "reading_style",
+          "engine",
+          "language",
+          "seed",
+          "soundscape",
+          "pauses",
+          "validation",
+          "output"
+        ]
+      },
+      "ProjectDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/BookMetadata"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ProductionSettings"
+          },
+          "stages": {
+            "$ref": "#/components/schemas/Stages"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine",
+            "description": "The engine in use; empty while 'auto' is undecided"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "chapters": {
+            "type": "integer",
+            "title": "Chapters"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "has_cover": {
+            "type": "boolean",
+            "title": "Has Cover"
+          },
+          "source_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Files"
+          },
+          "passed_over": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Passed Over",
+            "description": "Files that came along but are not books"
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "metadata",
+          "settings",
+          "stages",
+          "engine",
+          "words",
+          "chapters",
+          "created_at",
+          "updated_at",
+          "has_cover",
+          "source_files",
+          "passed_over",
+          "analysis"
+        ],
+        "title": "ProjectDetail",
+        "description": "Everything about a project that fits on one page."
+      },
+      "ProjectPatch": {
+        "properties": {
+          "metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductionSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectPatch",
+        "description": "Changes to a project. Fields left out, at any depth, stay as they are."
+      },
+      "ProjectSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": ""
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words",
+            "default": 0
+          },
+          "chapters": {
+            "type": "integer",
+            "title": "Chapters",
+            "default": 0
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S",
+            "description": "Of what is recorded so far",
+            "default": 0.0
+          },
+          "lines_to_check": {
+            "type": "integer",
+            "title": "Lines To Check",
+            "description": "Lines with an uncertain speaker",
+            "default": 0
+          },
+          "stages": {
+            "$ref": "#/components/schemas/Stages",
+            "default": {
+              "ingested": {
+                "done": false,
+                "message": "",
+                "pending": [],
+                "stale": false
+              },
+              "analysed": {
+                "done": false,
+                "message": "",
+                "pending": [],
+                "stale": false
+              },
+              "cast": {
+                "done": false,
+                "message": "",
+                "pending": [],
+                "stale": false
+              },
+              "rendered": {
+                "done": false,
+                "message": "",
+                "pending": [],
+                "stale": false
+              },
+              "exported": {
+                "done": false,
+                "message": "",
+                "pending": [],
+                "stale": false
+              }
+            }
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "has_cover": {
+            "type": "boolean",
+            "title": "Has Cover",
+            "default": false
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "description": "Set if the project cannot be read",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "words",
+          "chapters",
+          "duration_s",
+          "lines_to_check",
+          "stages",
+          "updated_at",
+          "has_cover",
+          "problem"
+        ],
+        "title": "ProjectSummary",
+        "description": "One line in the list of projects."
+      },
+      "Pronunciations": {
+        "properties": {
+          "entries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "Pronunciations",
+        "description": "Written forms and how they are said, e.g. 'Otis' -> 'Oh-tis'."
+      },
+      "ProviderEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "default_model": {
+            "type": "string",
+            "title": "Default Model"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "needs_key": {
+            "type": "boolean",
+            "title": "Needs Key"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "models",
+          "default_model",
+          "configured",
+          "needs_key",
+          "base_url",
+          "note"
+        ],
+        "title": "ProviderEntry",
+        "description": "A language model provider as the settings page shows it."
+      },
+      "ReadingStyle": {
+        "type": "string",
+        "enum": [
+          "dramatic",
+          "plain"
+        ],
+        "title": "ReadingStyle",
+        "description": "How they read."
+      },
+      "RenderRequest": {
+        "properties": {
+          "chapters": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapters",
+            "description": "Indexes; unset means all"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Record from scratch, ignoring the cache",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RenderRequest",
+        "description": "What to record. Chapters that are up to date are skipped unless forced."
+      },
+      "Room": {
+        "type": "string",
+        "enum": [
+          "none",
+          "small_room",
+          "large_room",
+          "hall",
+          "church",
+          "cave",
+          "outdoors"
+        ],
+        "title": "Room",
+        "description": "The acoustic space a scene takes place in."
+      },
+      "Scene": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "first_paragraph": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "First Paragraph"
+          },
+          "last_paragraph": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Last Paragraph",
+            "description": "Inclusive"
+          },
+          "setting": {
+            "type": "string",
+            "title": "Setting",
+            "default": ""
+          },
+          "mood": {
+            "type": "string",
+            "title": "Mood",
+            "default": ""
+          },
+          "room": {
+            "$ref": "#/components/schemas/Room",
+            "default": "none"
+          },
+          "ambience": {
+            "items": {
+              "$ref": "#/components/schemas/Ambience"
+            },
+            "type": "array",
+            "title": "Ambience",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "first_paragraph",
+          "last_paragraph",
+          "setting",
+          "mood",
+          "room",
+          "ambience"
+        ],
+        "title": "Scene",
+        "description": "A run of paragraphs in one place, with one atmosphere."
+      },
+      "Segment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Stable within the book: c<chapter>-p<paragraph>-s<n>"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End"
+          },
+          "paragraph": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Paragraph"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SegmentKind"
+          },
+          "speaker": {
+            "type": "string",
+            "title": "Speaker",
+            "default": "narrator"
+          },
+          "speaker_basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "default"
+          },
+          "speaker_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Speaker Confidence",
+            "default": 1.0
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery",
+            "default": {
+              "emotion": "neutral",
+              "intensity": 0.5,
+              "loudness": "normal",
+              "pace": 1.0,
+              "vocalisations": [],
+              "note": "",
+              "basis": "default",
+              "evidence": []
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "paragraph",
+          "kind",
+          "speaker",
+          "speaker_basis",
+          "speaker_confidence",
+          "delivery"
+        ],
+        "title": "Segment",
+        "description": "A stretch of one paragraph spoken by one voice in one manner."
+      },
+      "SegmentKind": {
+        "type": "string",
+        "enum": [
+          "heading",
+          "narration",
+          "dialogue",
+          "thought"
+        ],
+        "title": "SegmentKind",
+        "description": "What a stretch of text is."
+      },
+      "SegmentPatch": {
+        "properties": {
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Delivery"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SegmentPatch",
+        "description": "Who says a line, and how."
+      },
+      "SoundCue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "At",
+            "description": "Character offset where the text mentions it"
+          },
+          "until": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Until",
+            "description": "End of the mention"
+          },
+          "sound": {
+            "type": "string",
+            "title": "Sound"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Overrides the production's cue level"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis",
+            "default": "documented"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "until",
+          "sound",
+          "level",
+          "basis",
+          "reason",
+          "evidence"
+        ],
+        "title": "SoundCue",
+        "description": "A sound the text itself mentions, brought forward at that moment.\n\nIf the same sound is already in the scene's ambience, the bed swells to the cue level\nand settles back. Otherwise the sound is played once over the voice."
+      },
+      "SoundscapeSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "bed_level": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Bed Level",
+            "default": 0.05
+          },
+          "cue_level": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Cue Level",
+            "default": 0.5
+          },
+          "room_acoustics": {
+            "type": "boolean",
+            "title": "Room Acoustics",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SoundscapeSettings",
+        "description": "Background sound. Levels are amplitudes relative to the voice (0.05 = -26 dB).",
+        "required": [
+          "enabled",
+          "bed_level",
+          "cue_level",
+          "room_acoustics"
+        ]
+      },
+      "SourceRef": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Line",
+            "description": "1-based line in the source file"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "1-based page, for paged formats"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file",
+          "line",
+          "page"
+        ],
+        "title": "SourceRef",
+        "description": "A place in the file the user gave us, for a human who wants to go and look."
+      },
+      "Span": {
+        "properties": {
+          "chapter": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Chapter"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chapter",
+          "start",
+          "end"
+        ],
+        "title": "Span",
+        "description": "A half-open range ``[start, end)`` of characters in one chapter's text."
+      },
+      "StageState": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "Complete, though perhaps out of date",
+            "default": false
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Something changed since; do it again",
+            "default": false
+          },
+          "pending": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pending",
+            "description": "Indexes of the chapters this step still has to (re)do",
+            "default": []
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "A sentence for the user, empty if all is well",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StageState",
+        "description": "How far one step of the production is.",
+        "required": [
+          "done",
+          "stale",
+          "pending",
+          "message"
+        ]
+      },
+      "Stages": {
+        "properties": {
+          "ingested": {
+            "$ref": "#/components/schemas/StageState",
+            "default": {
+              "done": false,
+              "stale": false,
+              "pending": [],
+              "message": ""
+            }
+          },
+          "analysed": {
+            "$ref": "#/components/schemas/StageState",
+            "default": {
+              "done": false,
+              "stale": false,
+              "pending": [],
+              "message": ""
+            }
+          },
+          "cast": {
+            "$ref": "#/components/schemas/StageState",
+            "default": {
+              "done": false,
+              "stale": false,
+              "pending": [],
+              "message": ""
+            }
+          },
+          "rendered": {
+            "$ref": "#/components/schemas/StageState",
+            "default": {
+              "done": false,
+              "stale": false,
+              "pending": [],
+              "message": ""
+            }
+          },
+          "exported": {
+            "$ref": "#/components/schemas/StageState",
+            "default": {
+              "done": false,
+              "stale": false,
+              "pending": [],
+              "message": ""
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Stages",
+        "description": "Every step, in order.",
+        "required": [
+          "ingested",
+          "analysed",
+          "cast",
+          "rendered",
+          "exported"
+        ]
+      },
+      "Timbre": {
+        "type": "string",
+        "enum": [
+          "warm",
+          "bright",
+          "dark",
+          "gravelly",
+          "breathy",
+          "nasal",
+          "thin",
+          "booming",
+          "crisp",
+          "soft",
+          "smooth",
+          "shrill",
+          "hollow",
+          "creaky"
+        ],
+        "title": "Timbre",
+        "description": "Closed vocabulary, so every engine can map every word of it."
+      },
+      "TimelineEntry": {
+        "properties": {
+          "segment_id": {
+            "type": "string",
+            "title": "Segment Id"
+          },
+          "start_s": {
+            "type": "number",
+            "title": "Start S"
+          },
+          "end_s": {
+            "type": "number",
+            "title": "End S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment_id",
+          "start_s",
+          "end_s"
+        ],
+        "title": "TimelineEntry",
+        "description": "When a segment is heard, so a player can follow along with the text."
+      },
+      "Trait": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "title": "Attribute"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/Attributed_str_"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "detail"
+        ],
+        "title": "Trait",
+        "description": "Something the book tells us, e.g. attribute 'speech style', value 'like an oracle'."
+      },
+      "TranscriptCheck": {
+        "properties": {
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "match": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Match"
+          },
+          "heard": {
+            "type": "string",
+            "title": "Heard",
+            "default": ""
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/WordIssue"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "match",
+          "heard",
+          "issues"
+        ],
+        "title": "TranscriptCheck",
+        "description": "Does what was said match what is written?"
+      },
+      "ValidationSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "recogniser": {
+            "type": "string",
+            "title": "Recogniser",
+            "default": "auto"
+          },
+          "min_match": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Match",
+            "description": "Share of words that must be recognised",
+            "default": 0.9
+          },
+          "max_retries": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Max Retries",
+            "default": 2
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ValidationSettings",
+        "description": "How strictly each clip is checked.",
+        "required": [
+          "enabled",
+          "recogniser",
+          "min_match",
+          "max_retries"
+        ]
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "warn",
+          "fail",
+          "skipped"
+        ],
+        "title": "Verdict",
+        "description": "Outcome of a check."
+      },
+      "Vocalisation": {
+        "type": "string",
+        "enum": [
+          "panting",
+          "laughing",
+          "sobbing",
+          "sighing",
+          "trembling",
+          "yawning",
+          "coughing",
+          "hoarse",
+          "muffled"
+        ],
+        "title": "Vocalisation",
+        "description": "Audible states the author describes. They colour the line, never add words."
+      },
+      "VoiceCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "age": {
+            "type": "integer",
+            "title": "Age",
+            "description": "Perceived age in years"
+          },
+          "accent": {
+            "type": "string",
+            "title": "Accent",
+            "default": ""
+          },
+          "pitch_hz": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch Hz",
+            "description": "Measured median pitch"
+          },
+          "timbre": {
+            "items": {
+              "$ref": "#/components/schemas/Timbre"
+            },
+            "type": "array",
+            "title": "Timbre",
+            "default": []
+          },
+          "quality": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Quality",
+            "default": 0.5
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "gender",
+          "age",
+          "accent",
+          "pitch_hz",
+          "timbre",
+          "quality",
+          "tags"
+        ],
+        "title": "VoiceCard",
+        "description": "A ready-made voice that an engine offers."
+      },
+      "VoiceDesign": {
+        "properties": {
+          "gender": {
+            "$ref": "#/components/schemas/Attributed_Gender_"
+          },
+          "age": {
+            "$ref": "#/components/schemas/Attributed_int_"
+          },
+          "pitch": {
+            "$ref": "#/components/schemas/Attributed_float_",
+            "description": "-1 (very low) to 1 (very high) for someone of this age and gender"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Attributed_float_",
+            "description": "Speaking rate as a multiple of an ordinary rate, 0.7 to 1.4"
+          },
+          "energy": {
+            "$ref": "#/components/schemas/Attributed_float_",
+            "description": "0 (listless) to 1 (bursting)"
+          },
+          "timbre": {
+            "$ref": "#/components/schemas/Attributed_tuple_Timbre__________"
+          },
+          "accent": {
+            "$ref": "#/components/schemas/Attributed_str_",
+            "description": "BCP 47 tag such as en-GB, optionally with a note: 'en-GB (rural)'"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "One or two sentences a casting director would write; used by engines that accept natural-language voice descriptions",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VoiceDesign",
+        "description": "How a character sounds. Every attribute carries its own provenance.",
+        "required": [
+          "gender",
+          "age",
+          "pitch",
+          "pace",
+          "energy",
+          "timbre",
+          "accent",
+          "description"
+        ]
+      },
+      "VoicePhase": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Chapter"
+          },
+          "paragraph": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Paragraph"
+          },
+          "design": {
+            "$ref": "#/components/schemas/VoiceDesign"
+          },
+          "glide": {
+            "type": "boolean",
+            "title": "Glide",
+            "description": "Move gradually from the previous phase to this one, reaching it here, instead of switching. For lives told from cradle to grave.",
+            "default": false
+          },
+          "voices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EngineVoice"
+            },
+            "type": "object",
+            "title": "Voices",
+            "description": "By engine id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "chapter",
+          "paragraph",
+          "design",
+          "glide",
+          "voices"
+        ],
+        "title": "VoicePhase",
+        "description": "A stretch of the book during which a character sounds different.\n\nA phase starts at a paragraph and lasts until the next phase of the same character.\n``design`` is complete, not a patch, so what you see is what you hear."
+      },
+      "VoiceShaping": {
+        "properties": {
+          "pitch_semitones": {
+            "type": "number",
+            "maximum": 12.0,
+            "minimum": -12.0,
+            "title": "Pitch Semitones",
+            "default": 0.0
+          },
+          "formant_semitones": {
+            "type": "number",
+            "maximum": 8.0,
+            "minimum": -8.0,
+            "title": "Formant Semitones",
+            "description": "Positive sounds smaller/younger",
+            "default": 0.0
+          },
+          "tempo": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.5,
+            "title": "Tempo",
+            "default": 1.0
+          },
+          "roughness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Roughness",
+            "default": 0.0
+          },
+          "breathiness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Breathiness",
+            "default": 0.0
+          },
+          "tremor": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Tremor",
+            "description": "Unsteadiness of old age",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VoiceShaping",
+        "description": "Signal processing applied after synthesis, for what an engine cannot do itself.",
+        "required": [
+          "pitch_semitones",
+          "formant_semitones",
+          "tempo",
+          "roughness",
+          "breathiness",
+          "tremor"
+        ]
+      },
+      "WordIssue": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/WordIssueKind"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected",
+            "default": ""
+          },
+          "heard": {
+            "type": "string",
+            "title": "Heard",
+            "default": ""
+          },
+          "word_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Word Index",
+            "description": "Index into the expected words"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "expected",
+          "heard",
+          "word_index"
+        ],
+        "title": "WordIssue",
+        "description": "One word-level difference between expected and recognised speech."
+      },
+      "WordIssueKind": {
+        "type": "string",
+        "enum": [
+          "missing",
+          "extra",
+          "different"
+        ],
+        "title": "WordIssueKind",
+        "description": "How the recording differs from the page."
+      }
+    }
+  }
+}

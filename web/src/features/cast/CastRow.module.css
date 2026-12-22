@@ -1,0 +1,133 @@
+@layer components {
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 6.5rem;
+    gap: var(--gap-1) var(--gap-4);
+    padding: var(--gap-4) var(--gap-5);
+    border-top: 1px solid var(--hair);
+  }
+
+  .row:hover {
+    background: color-mix(in oklab, var(--well) 60%, transparent);
+  }
+
+  .row[data-current] {
+    background: var(--well);
+    box-shadow: inset 4px 0 0 var(--ink);
+  }
+
+  .words {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nameLine {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-2);
+  }
+
+  .name {
+    padding: 0 0.3em;
+    margin-left: -0.3em;
+    background: var(--voice-tint, transparent);
+    font: 650 var(--text-l) / 1.35 var(--font-title);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
+  }
+
+  .name:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  /* The whole row opens the panel; what lies above this layer keeps its own click. */
+  .name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .row > :first-child,
+  .phrase {
+    position: relative;
+    z-index: 1;
+  }
+
+  .lock {
+    width: 1rem;
+    height: 1rem;
+    color: var(--soft);
+  }
+
+  .aliases {
+    font-size: var(--text-s);
+    color: var(--soft);
+  }
+
+  .voice {
+    line-height: 1.75;
+  }
+
+  .phrase {
+    text-decoration: none;
+  }
+
+  .phrase:hover {
+    background: color-mix(in oklab, var(--ink) 10%, transparent);
+  }
+
+  .lines {
+    display: grid;
+    align-content: start;
+    gap: var(--gap-1);
+    padding-top: 0.2rem;
+    text-align: right;
+    font-size: var(--text-s);
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    justify-self: end;
+    width: max(3px, calc(var(--share) * 100%));
+    height: 5px;
+    background: var(--voice-edge, var(--edge));
+  }
+
+  .row[data-role="narrator"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    border-top: 0;
+  }
+
+  .row[data-role="narrator"] .name {
+    font-size: var(--text-xl);
+  }
+
+  .row[data-role="minor"],
+  .row[data-role="group"] {
+    padding-block: var(--gap-3);
+  }
+
+  @media (max-width: 40rem) {
+    .row {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: var(--gap-4);
+    }
+
+    .lines {
+      grid-column: 2;
+      grid-template-columns: auto minmax(0, 6rem);
+      justify-content: start;
+      align-items: center;
+      gap: var(--gap-3);
+    }
+
+    .bar {
+      justify-self: start;
+    }
+  }
+}

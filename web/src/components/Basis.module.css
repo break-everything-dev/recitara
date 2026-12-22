@@ -1,0 +1,89 @@
+@layer components {
+  .symbol {
+    display: inline-block;
+    flex: none;
+    width: 0.8em;
+    height: 0.8em;
+    stroke-width: 2.5;
+  }
+
+  .quoteMark {
+    display: inline-block;
+    height: 0.5em;
+    font: 850 1.25em/1 var(--font-title);
+  }
+
+  .together {
+    white-space: nowrap;
+  }
+
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-size: var(--text-s);
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  /* Lines the label up with its neighbours by the words, not by the sign in front. */
+  .words {
+    align-self: baseline;
+  }
+
+  .marked {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.28em;
+    text-decoration-color: color-mix(in oklab, var(--ink) 45%, transparent);
+  }
+
+  .marked .symbol,
+  .marked .quoteMark {
+    margin-left: 0.1em;
+    color: var(--soft);
+  }
+
+  .marked .symbol {
+    vertical-align: 0.3em;
+  }
+
+  .marked .quoteMark {
+    vertical-align: -0.12em;
+    line-height: 0;
+    text-decoration: none;
+  }
+
+  .marked[data-basis="documented"] {
+    text-decoration-style: solid;
+  }
+
+  .marked[data-basis="inferred"] {
+    text-decoration-style: dotted;
+  }
+
+  .marked[data-basis="user"] {
+    text-decoration-style: double;
+  }
+
+  .marked[data-basis="default"] {
+    text-decoration-line: none;
+    color: var(--soft);
+  }
+
+  .note {
+    display: grid;
+    gap: var(--gap-2);
+    font-size: 0.9375rem;
+  }
+
+  .note blockquote {
+    font-family: var(--font-book);
+    font-style: italic;
+  }
+
+  .note figcaption {
+    font-size: var(--text-s);
+    color: var(--soft);
+  }
+}

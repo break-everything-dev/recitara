@@ -1,0 +1,56 @@
+@layer components {
+  .cover {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 1px 3px 3px 1px;
+    object-fit: cover;
+  }
+
+  .made {
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 9% 8% 0;
+    /* The groove where the cloth folds over the board. */
+    background:
+      linear-gradient(to right, transparent 4%, rgb(0 0 0 / 0.22) 4% 5%, transparent 5%),
+      var(--cloth);
+    color: var(--on-cloth);
+    text-decoration: none;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+
+  .title {
+    position: relative;
+    margin-left: 3cqi;
+    font: 750 calc(var(--size) * 1cqi) / 1.04 var(--font-title);
+    letter-spacing: -0.012em;
+  }
+
+  .subtitle {
+    position: relative;
+    margin: 2.5cqi 0 0 3cqi;
+    font: 500 5.4cqi / 1.2 var(--font-title);
+  }
+
+  .author {
+    position: relative;
+    margin: 4.5cqi 0 0 3cqi;
+    font-size: max(6cqi, 0.6875rem);
+    line-height: 1.2;
+    color: var(--cloth-second);
+    font-weight: 600;
+  }
+
+  .mark {
+    position: absolute;
+    right: calc(var(--right) * 1cqi);
+    bottom: calc(var(--bottom) * 1cqi);
+    font: 900 calc(var(--size) * 1cqi) / 1 var(--font-title);
+    color: var(--cloth-second);
+    user-select: none;
+  }
+}

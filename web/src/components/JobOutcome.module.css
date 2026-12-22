@@ -1,0 +1,14 @@
+@layer components {
+  .outcome {
+    display: grid;
+    gap: var(--gap-1);
+    color: var(--soft);
+  }
+
+  .outcome[data-warnings] {
+    padding: var(--gap-3) var(--gap-4);
+    border-left: 4px solid var(--wait);
+    background: var(--wait-tint);
+    color: var(--ink);
+  }
+}

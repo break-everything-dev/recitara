@@ -1,0 +1,123 @@
+@layer components {
+  .transport {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--gap-3) var(--gap-5);
+    padding: var(--gap-3) var(--gap-6);
+    border-top: 1px solid var(--hair);
+    background: var(--page);
+  }
+
+  .buttons {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-1);
+  }
+
+  .position p {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--gap-4);
+  }
+
+  .position p span {
+    color: var(--soft);
+  }
+
+  .track {
+    position: relative;
+  }
+
+  .track input {
+    appearance: none;
+    width: 100%;
+    height: 1.75rem;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .track input::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--go) var(--share), var(--hair) var(--share));
+  }
+
+  .track input::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--go) var(--share), var(--hair) var(--share));
+  }
+
+  .track input::-webkit-slider-thumb {
+    appearance: none;
+    width: 8px;
+    height: 22px;
+    margin-top: -8px;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+
+  .track input::-moz-range-thumb {
+    width: 8px;
+    height: 22px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+
+  /* A flag at every line that needs a listen. */
+  .mark {
+    position: absolute;
+    top: -2px;
+    width: 0;
+    height: 0;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 9px solid var(--wait);
+    pointer-events: none;
+  }
+
+  .rate {
+    display: grid;
+    font-size: var(--text-s);
+    color: var(--soft);
+  }
+
+  .rate select {
+    width: 4.5rem;
+    padding-left: 0.25rem;
+    min-height: 2rem;
+    border: 1.5px solid var(--edge);
+    border-radius: var(--round);
+    background: var(--page);
+    color: var(--ink);
+    font-size: var(--text-m);
+  }
+
+  @media (max-width: 40rem) {
+    .transport {
+      grid-template-columns: 1fr auto;
+      padding: var(--gap-3) var(--gap-4);
+    }
+
+    .position {
+      grid-row: 1;
+      grid-column: 1 / -1;
+    }
+
+    .buttons > span button {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .rate {
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: var(--gap-2);
+    }
+  }
+}

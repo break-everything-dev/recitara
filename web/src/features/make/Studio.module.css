@@ -1,0 +1,45 @@
+@layer components {
+  .studio {
+    display: grid;
+    gap: var(--gap-6);
+  }
+
+  .page {
+    display: grid;
+    align-content: start;
+    gap: var(--gap-4);
+    height: 19rem;
+    overflow: hidden;
+    mask: linear-gradient(to bottom, #000 82%, transparent);
+  }
+
+  .speaker {
+    color: var(--voice-ink, var(--soft));
+    font-size: var(--text-l);
+    font-weight: 700;
+  }
+
+  .speaker span {
+    color: var(--soft);
+    font-weight: 400;
+  }
+
+  .words {
+    font: 400 clamp(1.375rem, 2.4vw, 1.875rem) / 1.55 var(--font-book);
+    text-wrap: pretty;
+    animation: surface 350ms ease-out;
+  }
+
+  .voiced span {
+    padding-inline: 0.14em;
+    margin-inline: -0.14em;
+    box-decoration-break: clone;
+    background: linear-gradient(transparent 14%, var(--voice-tint) 14% 90%, transparent 90%);
+  }
+
+  @keyframes surface {
+    from {
+      opacity: 0.3;
+    }
+  }
+}

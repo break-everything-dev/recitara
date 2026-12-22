@@ -1,0 +1,42 @@
+@layer components {
+  .transfer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-1);
+    margin-right: -0.625rem;
+  }
+
+  .save {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-2);
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--round);
+    font-size: var(--text-s);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .save:hover {
+    background: color-mix(in oklab, var(--ink) 9%, transparent);
+  }
+
+  .save svg {
+    width: 1.125em;
+    height: 1.125em;
+  }
+
+  .report {
+    display: grid;
+    max-height: 60dvh;
+    margin-top: var(--gap-4);
+    overflow-y: auto;
+  }
+
+  .report li {
+    padding: var(--gap-2) 0;
+    border-top: 1px solid var(--hair);
+  }
+}

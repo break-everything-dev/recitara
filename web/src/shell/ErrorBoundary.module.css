@@ -1,0 +1,8 @@
+@layer components {
+  .broken {
+    display: grid;
+    justify-items: start;
+    gap: var(--gap-4);
+    padding: var(--gap-7) var(--gap-6);
+  }
+}

@@ -1,0 +1,20 @@
+@layer components {
+  .banner {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-3);
+    padding: var(--gap-3) var(--gap-5);
+    background: var(--wait-tint);
+    border-bottom: 2px solid var(--wait);
+  }
+
+  .banner svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--wait);
+  }
+}
