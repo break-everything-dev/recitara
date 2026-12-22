@@ -23,24 +23,24 @@ server always sends is marked as required, even if a request may leave it out.
 | 401, 403 | token missing; request from another website |
 | 404 | no such project, chapter, character, file or job |
 | 409 | not now: another job is busy with the book, an earlier step is missing, or the project cannot be read |
+| 412 | changed somewhere else in the meantime |
 | 413 | upload too large |
 | 422 | the change is not valid, or would leave text unspoken |
 | 500 | a bug, with a reference into the log |
 
 - What the user changes is marked as decided by the user (`basis: "user"`), whether the client
-  does it or not, and survives a new analysis. Choosing a voice locks it.
+  does it or not, and survives a new analysis. Choosing a voice locks it. Changing the
+  description of an unlocked voice casts a new one. Once a scene or a sound was changed, a new
+  analysis leaves all scenes and sounds of that chapter alone.
+- `POST …/export` takes `chapters` as a query parameter. Without it the book must be complete.
 
-## Routes beyond the table
+## Two people, two tabs
 
-| Method and path | Purpose |
-|---|---|
-| `GET /api/llm/providers/{provider}/models` | what the service offers right now; also a connection test |
-| `GET /api/jobs?subject=` | recent jobs, newest first, of a project or an engine |
-| `GET /api/projects/{id}/timeline/{n}` | when each line is heard, to follow along |
-| `GET /api/projects/{id}/pronunciations`, `PUT …/pronunciations` | how names are said |
-
-`POST /api/projects/{id}/export` takes `chapters` as a query parameter. Without it the book
-must be complete.
+Answers with a cast, a character or a script carry an `ETag`. Send it back as `If-Match` with
+a change, and the change is refused with a `412` if somebody else was faster. Changes to
+lines, sounds and scenes count as changes to the chapter's script and answer with its new
+`ETag`; a character may also be changed on the strength of the whole cast's `ETag`. Without
+the header the last one wins.
 
 ## Is it up to date?
 
@@ -53,7 +53,8 @@ nobody can hear, such as a summary or a confirmed speaker, do not count.
 
 ## Jobs
 
-Analysing, recording, exporting and installing run one after the other and answer `202` with a
+Analysing, recording, exporting and installing run one after the other (a waiting job says for
+what) and answer `202` with a
 `Job`. `GET /api/jobs/{id}/events` streams `Job` objects, starting with the current state:
 
 ```js
@@ -66,6 +67,11 @@ events.onmessage = ({ data }) => show(JSON.parse(data));
 - The server looks for news five times a second and sends the latest state only.
 - `result.warnings` holds what the user should know although nothing failed.
 - Cancelling takes effect at the next step. Finished chapters and cached speech are kept.
+- With the provider `relay` a person carries the questions to a chat window. While the job
+  waits, it has a `question`; `POST /api/jobs/{id}/answer` hands in the answer. If that cannot
+  be used, the next question says why. Such jobs have a queue of their own, because an answer
+  may take days and nothing else should wait for it.
+- After a quiet minute the speech models are removed from memory.
 - A job that was cut off because the server stopped is `failed` with `interrupted: true`.
   Sending the same request again goes on where it stopped.
 
