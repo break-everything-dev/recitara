@@ -1,0 +1,183 @@
+"""One command per step, for doing things one at a time or from a script."""
+
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from recitara.cli import tables
+from recitara.cli.display import showing_progress
+from recitara.cli.options import (
+    ChaptersOption,
+    FormatOption,
+    JsonOption,
+    LlmOption,
+    OutOption,
+    ProjectArg,
+    audio_formats,
+)
+from recitara.cli.session import (
+    Exit,
+    Session,
+    chapter_numbers,
+    existing_folder,
+    model_choice,
+    session,
+)
+from recitara.ingest import IngestOptions
+from recitara.project import ffmpeg
+from recitara.project.errors import NotReadyError
+from recitara.project.outcome import Outcome
+
+
+def new(
+    ctx: typer.Context,
+    files: Annotated[list[Path], typer.Argument(help="A book, chapter files, or a folder.")],
+    title: Annotated[str, typer.Option(help="Overrides the title found in the file.")] = "",
+    author: Annotated[str, typer.Option(help="Overrides the author found in the file.")] = "",
+    chapter_pattern: Annotated[
+        str, typer.Option(help="Regular expression for chapter headings, if detection fails.")
+    ] = "",
+    as_json: JsonOption = False,
+) -> None:
+    """Create a project from a book."""
+    run = session(ctx)
+    options = IngestOptions(title=title, author=author, chapter_pattern=chapter_pattern)
+    show_new_project(run, run.studio.intake.from_paths(files, options).id, as_json=as_json)
+
+
+def show_new_project(run: Session, project_id: str, *, as_json: bool) -> None:
+    """Say what was made of a book: the moment to notice a wrong chapter split."""
+    detail = run.studio.details.get(project_id)
+    if as_json:
+        run.print_json(detail)
+        return
+    run.out.print(tables.chapters(detail, run.studio.details.chapters(project_id)))
+    left_out = len(run.studio.details.omissions(project_id))
+    if left_out:
+        run.note(f"{left_out} passages will not be read (licence, page numbers and the like).")
+    run.out.print(f"Created {project_id}. Next: recitara analyse {project_id}")
+
+
+def projects(ctx: typer.Context, as_json: JsonOption = False) -> None:
+    """List all projects."""
+    run = session(ctx)
+    found = run.studio.details.all()
+    if as_json:
+        run.print_json(found)
+    elif found:
+        run.out.print(tables.projects(found))
+    else:
+        run.out.print("There are no projects yet. Start with: recitara make BOOK")
+
+
+def analyse(
+    ctx: typer.Context,
+    project: ProjectArg,
+    llm: LlmOption = None,
+    chapters: ChaptersOption = None,
+    as_json: JsonOption = False,
+) -> None:
+    """Find out who speaks, how, and what is heard."""
+    run = session(ctx)
+    provider, model = model_choice(llm)
+    with showing_progress(run.err) as progress:
+        outcome = run.studio.reading.analyse(
+            project,
+            provider=provider,
+            model=model,
+            chapters=chapter_numbers(chapters),
+            progress=progress,
+        )
+    report(run, outcome, as_json=as_json)
+
+
+def render(
+    ctx: typer.Context,
+    project: ProjectArg,
+    chapters: ChaptersOption = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Record from scratch, even what is up to date.")
+    ] = False,
+    as_json: JsonOption = False,
+) -> None:
+    """Record every chapter that is missing or out of date."""
+    run = session(ctx)
+    with showing_progress(run.err) as progress:
+        outcome = run.studio.production.render(
+            project, chapters=chapter_numbers(chapters), force=force, progress=progress
+        )
+    report(run, outcome, as_json=as_json)
+    if outcome.checks.failed:
+        raise typer.Exit(Exit.CHECKS_FAILED)
+
+
+def check(
+    ctx: typer.Context,
+    project: ProjectArg,
+    chapters: ChaptersOption = None,
+    as_json: JsonOption = False,
+) -> None:
+    """Show how the recording compares with the text, line by line where it differs."""
+    run = session(ctx)
+    wanted = chapter_numbers(chapters)
+    folder = run.studio.store.open(project)
+    titles = {
+        c.index: c.title for c in folder.book().chapters if wanted is None or c.index in wanted
+    }
+    reports = [found for index in titles if (found := folder.report(index))]
+    if not reports:
+        raise NotReadyError(f"Nothing has been recorded yet. Next: recitara render {project}")
+    if as_json:
+        run.print_json(reports)
+    else:
+        for chapter in reports:
+            tables.print_report(run.out, titles[chapter.chapter], chapter)
+    if any(chapter.failed for chapter in reports):
+        raise typer.Exit(Exit.CHECKS_FAILED)
+
+
+def export(
+    ctx: typer.Context,
+    project: ProjectArg,
+    formats: FormatOption = None,
+    chapters: ChaptersOption = None,
+    out: OutOption = None,
+    as_json: JsonOption = False,
+) -> None:
+    """Write the finished audio files."""
+    run = session(ctx)
+    require_ffmpeg()
+    output = None
+    if formats is not None:
+        current = run.studio.details.get(project).settings.output
+        output = current.model_copy(update={"formats": audio_formats(formats)})
+    with showing_progress(run.err) as progress:
+        outcome = run.studio.publishing.export(
+            project,
+            output=output,
+            chapters=chapter_numbers(chapters),
+            out_dir=existing_folder(out),
+            progress=progress,
+        )
+    if as_json:
+        run.print_json({**outcome.model_dump(mode="json"), "files": list(outcome.files)})
+        return
+    report(run, outcome, as_json=False)
+    for file in outcome.files:
+        run.out.print(str(file), soft_wrap=True)
+
+
+def report(run: Session, outcome: Outcome, *, as_json: bool) -> None:
+    """Print how a step went."""
+    if as_json:
+        run.print_json(outcome)
+        return
+    run.out.print(outcome.summary)
+    run.warn(outcome.warnings)
+
+
+def require_ffmpeg() -> None:
+    """Stop before hours of work if the last step cannot succeed."""
+    if advice := ffmpeg.missing():
+        raise NotReadyError(advice)

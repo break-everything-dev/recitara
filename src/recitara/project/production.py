@@ -39,6 +39,11 @@ class Production:
         self._ws = workspace
         self._casts = casts
 
+    def check_ready(self, project_id: str) -> None:
+        """Raise if the project's engine cannot be used. Better now than after the analysis."""
+        with self._ws.engine_for(self._ws.store.open(project_id)):
+            return
+
     def render(
         self,
         project_id: str,

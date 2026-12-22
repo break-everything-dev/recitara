@@ -14,6 +14,7 @@ class Health(Model):
 
     version: str
     ffmpeg: bool = Field(description="Whether the ffmpeg program was found")
+    ffmpeg_help: str = Field(default="", description="How to install it, if it was not")
 
 
 class ConfigUpdate(Preferences):

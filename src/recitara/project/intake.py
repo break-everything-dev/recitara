@@ -74,24 +74,24 @@ class Intake:
         def fill(source: Path) -> None:
             self._ws.tools.download_gutenberg(ebook_id, source)
 
-        return self._create(fill, options, url=f"https://www.gutenberg.org/ebooks/{ebook_id}")
+        return self._create(fill, options, ebook_id=ebook_id)
 
     def search_gutenberg(self, query: str) -> list[CatalogueEntry]:
         """Search the Project Gutenberg catalogue."""
         return self._ws.tools.search_gutenberg(query)
 
     def find_same(
-        self, paths: Sequence[Path], options: IngestOptions | None = None
+        self, book: Sequence[Path] | int, options: IngestOptions | None = None
     ) -> Project | None:
-        """Return the project made from exactly these files, if there is one."""
-        digest = _digest(_book_files(paths), options)
+        """Return the project made from exactly these files or this Gutenberg number."""
+        origin = _origin(book, options)
         for listed in self._ws.store.all():
-            if listed.manifest is not None and listed.manifest.source_digest == digest:
+            if listed.manifest is not None and listed.manifest.origin == origin:
                 return self._ws.store.open(listed.id)
         return None
 
     def _create(
-        self, fill_source: Fill, options: IngestOptions | None, *, url: str = ""
+        self, fill_source: Fill, options: IngestOptions | None, *, ebook_id: int | None = None
     ) -> Project:
         def fill(draft: Project) -> Manifest:
             source = draft.source_dir
@@ -101,7 +101,8 @@ class Intake:
             book = self._ws.tools.load_book(top, options=_with_title(options, top))
             if not book.chapters:
                 raise InvalidChangeError("No text was found in this book.")
-            if url and not book.metadata.source_url:
+            if ebook_id and not book.metadata.source_url:
+                url = f"https://www.gutenberg.org/ebooks/{ebook_id}"
                 metadata = book.metadata.model_copy(update={"source_url": url})
                 book = book.model_copy(update={"metadata": metadata})
             draft.save_book(book)
@@ -109,7 +110,7 @@ class Intake:
             return Manifest(
                 id=draft.id,
                 title=book.metadata.title,
-                source_digest=_digest(_book_files(top), options),
+                origin=_origin(ebook_id or top, options),
                 settings=ProductionSettings(
                     engine=self._ws.config.load().engine, language=book.metadata.language or "en"
                 ),
@@ -171,9 +172,12 @@ def _nothing_readable(names: Sequence[str]) -> InvalidChangeError:
     return InvalidChangeError(f"{what} a book Recitara can read. It reads {known}.")
 
 
-def _digest(files: Iterable[tuple[Path, Path]], options: IngestOptions | None) -> str:
+def _origin(book: Sequence[Path] | int, options: IngestOptions | None) -> str:
     digest = hashlib.sha256((options or IngestOptions()).model_dump_json().encode())
-    for file, relative in sorted(files, key=lambda pair: pair[1]):
+    if isinstance(book, int):
+        digest.update(f"gutenberg:{book}".encode())
+        return digest.hexdigest()
+    for file, relative in sorted(_book_files(book), key=lambda pair: pair[1]):
         digest.update(relative.as_posix().encode() + b"\0")
         with file.open("rb") as stream:
             digest.update(hashlib.file_digest(stream, "sha256").digest())

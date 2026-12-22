@@ -86,7 +86,7 @@ class Manifest(Model):
     chapters: int = 0
     created_at: AwareDatetime = Field(default_factory=now)
     updated_at: AwareDatetime = Field(default_factory=now)
-    source_digest: str = Field(default="", description="Recognises the same book given twice")
+    origin: str = Field(default="", description="Digest that recognises the same book given twice")
     settings: ProductionSettings = ProductionSettings()
     engine_in_use: str = Field(
         default="",

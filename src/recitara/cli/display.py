@@ -1,0 +1,78 @@
+"""Progress on the terminal: a bar for people, plain lines for log files."""
+
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from rich.console import Console
+from rich.progress import (
+    BarColumn,
+    SpinnerColumn,
+    TaskProgressColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
+from rich.progress import Progress as Bars
+
+from recitara.ports import Progress
+
+_LINE_EVERY_S = 15.0
+_TITLES = {
+    "analyse": "Reading",
+    "download": "Downloading",
+    "export": "Writing files",
+    "render": "Recording",
+}
+
+
+@contextmanager
+def showing_progress(console: Console) -> Iterator[Progress]:
+    """Show what a long use case reports while the block runs."""
+    if not console.is_terminal:
+        yield _Lines(console)
+        return
+    columns = (
+        SpinnerColumn(),
+        TextColumn("{task.description}", markup=False),
+        BarColumn(bar_width=24),
+        TaskProgressColumn(),
+        TimeElapsedColumn(),
+        TextColumn("{task.fields[message]}", style="dim", markup=False),
+    )
+    with Bars(*columns, console=console, transient=True) as bars:
+        yield _Bar(bars)
+
+
+class _Bar:
+    def __init__(self, bars: Bars) -> None:
+        self._bars = bars
+        self._stage = ""
+        self._task = bars.add_task("Starting", total=None, message="")
+
+    def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+        if stage != self._stage:
+            self._stage = stage
+            self._bars.reset(self._task, description=_title(stage))
+        self._bars.update(self._task, completed=done, total=total or None, message=message)
+
+
+class _Lines:
+    """One line when something new begins, and a sign of life now and then."""
+
+    def __init__(self, console: Console) -> None:
+        self._console = console
+        self._shown = ("", "")
+        self._last = 0.0
+
+    def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+        topic = (stage, message.rpartition(" · ")[0] or message)
+        now = time.monotonic()
+        if topic == self._shown or (stage == self._shown[0] and now - self._last < _LINE_EVERY_S):
+            return
+        self._shown, self._last = topic, now
+        share = f"{100 * done // total:3} %  " if total else ""
+        self._console.print(f"{share}{_title(stage)}  {message}".rstrip())
+
+
+def _title(stage: str) -> str:
+    return _TITLES.get(stage, stage.replace("_", " ").capitalize())

@@ -31,6 +31,11 @@ class Reading:
         self._ws = workspace
         self._casts = casts
 
+    def model_name(self, provider: str = "", model: str = "") -> str:
+        """Return the full name of the model that would read, or ``""`` for the rules."""
+        reader = self._ws.language_model(provider, model)
+        return reader.name if reader else ""
+
     def analyse(
         self,
         project_id: str,

@@ -89,6 +89,11 @@ class Services:
         if engine_id not in {info.id for info in self._ws.tools.list_engines()}:
             raise NotFoundError(f"There is no speech engine “{engine_id}”.")
 
+    def recogniser_name(self) -> str:
+        """Return what checks the recordings, or ``""`` if nothing is installed."""
+        recogniser = self._ws.recogniser()
+        return recogniser.name if recogniser else ""
+
     # --- Language models ---------------------------------------------------------------
 
     def providers(self) -> list[ProviderEntry]:

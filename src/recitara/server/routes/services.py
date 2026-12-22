@@ -1,6 +1,5 @@
 """Health, speech engines, language models, configuration, catalogue and sounds."""
 
-import shutil
 from typing import Annotated
 from urllib.parse import quote
 
@@ -9,6 +8,7 @@ from fastapi import APIRouter, Query, Response
 from recitara import __version__
 from recitara.domain.clip import AudioClip
 from recitara.domain.voice import VoiceCard
+from recitara.project import ffmpeg
 from recitara.project.adapters import CatalogueEntry
 from recitara.project.jobs import Job, JobKind
 from recitara.project.listening import to_wav
@@ -24,7 +24,8 @@ _PREVIEW_S = 15
 @router.get("/health")
 def get_health() -> Health:
     """Say which version is running and whether ffmpeg was found."""
-    return Health(version=__version__, ffmpeg=shutil.which("ffmpeg") is not None)
+    advice = ffmpeg.missing()
+    return Health(version=__version__, ffmpeg=not advice, ffmpeg_help=advice)
 
 
 @router.get("/engines")

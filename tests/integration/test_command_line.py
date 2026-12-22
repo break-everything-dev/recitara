@@ -1,0 +1,301 @@
+"""The command line as a person and as a script would use it."""
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from studio_fakes import ToneEngine, render_chapter
+from typer.testing import CliRunner
+
+from recitara.cli.main import app
+from recitara.cli.session import Session
+from recitara.project import ffmpeg
+
+Run = Callable[..., Any]
+
+
+@pytest.fixture
+def make_run(make_studio, tmp_path: Path, monkeypatch) -> Callable[..., Run]:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RECITARA_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("COLUMNS", "200")
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "")
+
+    def make(*engines: ToneEngine, **replaced: object) -> Run:
+        def run(*args: object, stdin: str | None = None) -> Any:
+            session = Session(make_studio=lambda: make_studio(*engines, **replaced))
+            return CliRunner().invoke(app, [str(a) for a in args], obj=session, input=stdin)
+
+        return run
+
+    return make
+
+
+@pytest.fixture
+def run(make_run) -> Run:
+    return make_run(ToneEngine("tones"), ToneEngine("beeps"))
+
+
+def ok(result: Any) -> str:
+    assert result.exit_code == 0, result.output + result.stderr
+    return result.stdout
+
+
+# --- In one go ------------------------------------------------------------
+
+
+def test_make_does_everything_and_sums_it_up(run: Run, book_file: Path, tmp_path: Path) -> None:
+    result = run("make", book_file, "--format", "mp3,m4b", "--out", tmp_path / "out")
+    assert result.exit_code == 3  # One line of the test book fails its check.
+    assert "Checks    11 passed, 0 warnings, 1 failed, 0 unchecked" in result.stdout
+    assert "Duration " in result.stdout
+    assert "The House.m4b" in result.stdout
+    assert "No language model was used" in result.stderr
+    assert "recitara check the-house" in result.stderr
+    assert len(list((tmp_path / "out").glob("*.mp3"))) == 3
+
+
+def test_make_again_goes_on_instead_of_starting_over(make_run, book_file: Path) -> None:
+    engine = ToneEngine()
+    run = make_run(engine)
+    first = run("make", book_file, "--chapters", "1", "--json")
+    said = len(engine.said)
+    second = run("make", book_file, "--json")
+    assert "Going on with the project the-house." in second.stderr
+    assert json.loads(first.stdout)["project"] == json.loads(second.stdout)["project"]
+    assert len(json.loads(first.stdout)["files"]) == 1
+    assert len(json.loads(second.stdout)["files"]) == 3
+    assert len(engine.said) == said + 6  # Chapters 2 and 3 only.
+
+
+def test_make_applies_the_options_and_keeps_those_of_last_time(run: Run, book_file: Path) -> None:
+    run("make", book_file, "--cast", "single", "--style", "plain", "--no-sounds")
+    run("make", book_file, "--engine", "beeps")
+    settings = json.loads((Path("home/projects/the-house/project.json")).read_text())["settings"]
+    assert (settings["cast_mode"], settings["reading_style"]) == ("single_reader", "plain")
+    assert (settings["soundscape"]["enabled"], settings["engine"]) == (False, "beeps")
+
+
+def test_make_reads_again_only_for_another_model(make_run, book_file: Path) -> None:
+    from studio_fakes import analyse_book
+
+    readings = []
+
+    def counted(book, model, **options):
+        readings.append(model)
+        return analyse_book(book, model, **options)
+
+    run = make_run(analyse_book=counted)
+    run("make", book_file)
+    run("make", book_file)
+    run("make", book_file, "--llm", "home:small")
+    run("make", book_file, "--llm", "home:small")
+    assert [bool(model) for model in readings] == [False, True]
+
+
+def test_make_from_gutenberg_and_with_the_voices_of_another_book(run: Run, book_file: Path) -> None:
+    run("make", book_file)
+    result = run("make", "gutenberg:14522", "--cast-from", "the-house", "--chapters", "3")
+    assert result.exit_code == 0, result.stderr
+    assert "Alice keeps the voice" in result.stdout
+    again = run("make", "https://www.gutenberg.org/ebooks/14522", "--chapters", "3")
+    assert "Going on with the project pg14522." in again.stderr
+
+
+def test_make_finds_out_early_that_it_cannot_finish(make_run, book_file: Path, monkeypatch) -> None:
+    engine = ToneEngine()
+    engine.available = False
+    run = make_run(engine)
+    result = run("make", book_file)
+    assert (result.exit_code, result.stderr) == (1, "Error: No speech engine is installed.\n")
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "Install it with: brew install ffmpeg")
+    result = run("make", book_file)
+    assert (result.exit_code, result.stderr) == (
+        1,
+        "Error: Install it with: brew install ffmpeg\n",
+    )
+
+
+# --- Step by step ------------------------------------------------------------
+
+
+def test_the_steps_one_by_one(run: Run, book_file: Path) -> None:
+    created = ok(run("new", book_file, "--title", "My House"))
+    assert "Created my-house. Next: recitara analyse my-house" in created
+    assert "The Window" in created
+    assert "Found 3 voices in 3 chapters." in ok(run("analyse", "my-house", "--llm", "home"))
+    assert run("render", "my-house", "--chapters", "2-3").exit_code == 0
+    assert "Everything was up to date" in ok(run("render", "my-house", "--chapters", "2,3"))
+    checked = ok(run("check", "my-house"))
+    assert "2. The Window" in checked
+    assert "0 failed" in checked
+    refused = run("export", "my-house")
+    assert (refused.exit_code, refused.stdout) == (1, "")
+    assert "1 chapter not recorded yet, starting with “The Door”" in refused.stderr
+    assert run("render", "my-house").exit_code == 3
+    assert "01 - The Door.flac" in ok(run("export", "my-house", "--format", "flac"))
+    listed = json.loads(ok(run("projects", "--json")))
+    assert listed[0]["stages"]["exported"]["done"]
+    assert "Finished." in ok(run("projects"))
+
+
+def test_the_check_shows_what_was_heard_instead(run: Run, book_file: Path) -> None:
+    run("make", book_file)
+    result = run("check", "the-house", "--chapters", "1")
+    assert result.exit_code == 3
+    failed = next(line for line in result.stdout.splitlines() if "failed  narrator" in line)
+    assert "The door creaked." in failed
+    assert "only 50% of the words" in failed
+    reports = json.loads(run("check", "the-house", "--json").stdout)
+    assert len(reports) == 3
+
+
+def test_the_cast_shows_what_is_documented_and_where(run: Run, book_file: Path) -> None:
+    run("new", book_file)
+    run("analyse", "the-house")
+    shown = ok(run("cast", "show", "the-house"))
+    row = next(line for line in shown.splitlines() if "gender" in line)
+    assert row.split() == [
+        *("gender", "female", "documented", "“said", "Alice”", "(The_House.txt:2)")
+    ]
+    assert "Voice: 217 Hz" in shown
+    only = json.loads(ok(run("cast", "show", "the-house", "--character", "tom", "--json")))
+    assert [c["id"] for c in only["characters"]] == ["tom"]
+    assert run("cast", "show", "the-house", "--character", "ghost").exit_code == 1
+
+
+def test_a_cast_goes_from_book_to_book_as_a_file(run: Run, book_file: Path) -> None:
+    run("make", book_file)
+    assert ok(run("cast", "export", "the-house")).strip() == "the-house.cast.zip"
+    run("new", book_file, "--title", "Second")
+    imported = ok(run("cast", "import", "second", "the-house.cast.zip"))
+    assert "Tom keeps the voice" in imported
+    missing = run("cast", "import", "second", "nowhere")
+    assert "There is no project “nowhere”" in missing.stderr
+
+
+def test_gutenberg(run: Run) -> None:
+    assert "14522" in ok(run("gutenberg", "search", "canterville", "ghost"))
+    assert "Created pg14522" in ok(run("gutenberg", "get", "14522"))
+
+
+# --- The surroundings ------------------------------------------------------------
+
+
+def test_engines_can_be_listed_and_tried(run: Run, tmp_path: Path) -> None:
+    assert "beeps" in ok(run("engines"))
+    assert len(json.loads(ok(run("engines", "list", "--json")))) == 2
+    said = ok(run("engines", "test", "tones", "--out", tmp_path / "x.wav"))
+    assert "times as fast as speaking" in said
+    assert (tmp_path / "x.wav").read_bytes()[:4] == b"RIFF"
+    unknown = run("engines", "install", "ghost")
+    assert unknown.stderr == "Error: There is no speech engine “ghost”.\n"
+
+
+def test_configuration_never_shows_a_key(run: Run) -> None:
+    ok(run("config", "set", "llm_provider", "cloud"))
+    ok(run("config", "set", "llm_context_tokens", "16000"))
+    ok(run("config", "key", "cloud", stdin="sk-secret\n"))
+    shown = ok(run("config"))
+    assert "sk-secret" not in shown
+    assert [line.split() for line in shown.splitlines() if "cloud" in line] == [
+        ["llm_provider", "cloud"],
+        ["key", "cloud", "set"],
+    ]
+    assert json.loads(ok(run("config", "--json")))["llm_context_tokens"] == 16000
+    ok(run("config", "key", "cloud", "--forget"))
+    assert "key cloud             not set" in ok(run("config"))
+    assert run("config", "set", "colour", "blue").exit_code == 2
+    assert run("config", "set", "llm_context_tokens", "many").exit_code == 2
+
+
+def test_the_doctor_says_what_to_do(make_run) -> None:
+    engine = ToneEngine()
+    run = make_run(engine, create_recogniser=lambda name: None)
+    healthy = ok(run("doctor"))
+    assert "pip install 'recitara[asr]'" in healthy
+    engine.available = False
+    sick = run("doctor", "--json")
+    assert sick.exit_code == 1
+    findings = {f["part"]: f["health"] for f in json.loads(sick.stdout)}
+    assert (findings["ffmpeg"], findings["Speech engine"]) == ("ok", "problem")
+
+
+def test_the_doctor_survives_a_broken_part(make_run) -> None:
+    def offline(config: object) -> list[str]:
+        raise ConnectionError("refused")
+
+    run = make_run(list_models=offline)
+    ok(run("config", "set", "llm_provider", "home"))
+    result = run("doctor")
+    assert result.exit_code == 1
+    assert "ConnectionError: refused" in result.stdout
+    assert "Disk" in result.stdout
+
+
+# --- Going wrong ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("args", "code", "message"),
+    [
+        (("render", "ghost"), 1, "Error: There is no project “ghost”.\n"),
+        (("render", "../ghost"), 1, "Error: There is no project “../ghost”.\n"),
+        (("new", "nowhere.txt"), 1, "Error: There is no file nowhere.txt.\n"),
+        (("make", "x.txt", "--chapters", "3-1"), 2, "not a list of chapters"),
+        (("make", "x.txt", "--format", "mp4"), 2, "Known: mp3, m4b"),
+        (("make", "x.txt", "--cast", "some"), 2, "full"),
+    ],
+)
+def test_mistakes_end_in_one_line_and_a_status(
+    run: Run, args: tuple[str, ...], code: int, message: str
+) -> None:
+    result = run(*args)
+    assert result.exit_code == code
+    assert message in result.stderr
+    assert "Traceback" not in result.output
+
+
+def test_bugs_are_owned_up_to_and_debug_shows_them(make_run, book_file: Path) -> None:
+    def bug(*args: object, **kwargs: object) -> None:
+        raise KeyError("oops")
+
+    run = make_run(render_chapter=bug)
+    run("new", book_file)
+    run("analyse", "the-house")
+    result = run("render", "the-house")
+    assert result.exit_code == 70
+    assert "inside Recitara (KeyError: 'oops')" in result.stderr
+    assert isinstance(run("--debug", "render", "the-house").exception, KeyError)
+
+
+def test_ctrl_c_keeps_what_is_finished(make_run, book_file: Path) -> None:
+    def impatient(chapter, *args, **kwargs):
+        if chapter.index == 1 and not interrupted:
+            interrupted.append(True)
+            raise KeyboardInterrupt
+        return render_chapter(chapter, *args, **kwargs)
+
+    interrupted: list[bool] = []
+    run = make_run(render_chapter=impatient)
+    first = run("make", book_file)
+    assert first.exit_code == 130
+    assert "Run the same command again" in first.stderr
+    second = run("make", book_file, "--json")
+    assert len(json.loads(second.stdout)["files"]) == 3
+
+
+@pytest.mark.parametrize(
+    ("system", "families", "command"),
+    [
+        ("Darwin", [], "brew install ffmpeg"),
+        ("Windows", [], "winget install Gyan.FFmpeg (then open a new terminal)"),
+        ("Linux", ["ubuntu", "debian"], "sudo apt install ffmpeg"),
+        ("Linux", ["fedora"], "sudo dnf install ffmpeg-free"),
+        ("Linux", ["nixos"], ""),
+    ],
+)
+def test_ffmpeg_advice_fits_the_system(system: str, families: list[str], command: str) -> None:
+    assert ffmpeg.install_command(system, families) == command
