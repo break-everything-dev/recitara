@@ -164,6 +164,24 @@ def test_openai_gives_up_rather_than_deliver_other_words(server: respx.MockRoute
         say(OpenAIEngine(), {"voice": "cedar"})
 
 
+NEVER = "I tell you once and for all that I will not marry him, whatever my father may say of it."
+
+
+@pytest.mark.parametrize("lost", ["not ", "whatever ", "all "])
+def test_openai_refuses_a_take_that_lost_a_single_word(server: respx.MockRouter, lost: str) -> None:
+    route = server.post("https://api.openai.com/v1/chat/completions")
+    route.mock(chat_answer(NEVER.replace(lost, "", 1)))
+    with pytest.raises(SpeechError, match="did not read the text as written"):
+        say(OpenAIEngine(), {"voice": "cedar"}, text=NEVER)
+
+
+def test_openai_accepts_another_spelling_of_the_same_words(server: respx.MockRouter) -> None:
+    route = server.post("https://api.openai.com/v1/chat/completions")
+    route.mock(chat_answer("Everyone's gray today; tomorrow, 2 colors."))
+    say(OpenAIEngine(), {"voice": "cedar"}, text="Every one’s grey to-day; to-morrow, two colours.")
+    assert route.call_count == 1
+
+
 # --- OpenAI-compatible servers ---------------------------------------------------------
 
 
@@ -193,6 +211,30 @@ def test_reads_the_voice_list_in_every_shape_servers_send_it(
     george, custom = engine.voices()
     assert george.gender is Gender.MALE  # known from our own measurements of Kokoro
     assert (custom.id, custom.gender) == ("custom", Gender.NEUTRAL)
+
+
+def test_a_voice_remembers_its_model_and_server(server: respx.MockRouter, design: Designer) -> None:
+    server.get(url__regex=r".*/audio/voices").respond(json=["bm_george"])
+    route = server.post("http://box:8880/v1/audio/speech").respond(content=wav())
+    engine = OpenAICompatibleEngine()
+    engine.close()
+    settings = {"base_url": "http://box:8880/v1", "model": "kokoro"}
+    set_credentials("openai-compatible", settings)
+    voice = engine.cast_voice(design(Gender.MALE))
+
+    set_credentials("openai-compatible", {**settings, "model": "orpheus"})
+    assert engine.cast_voice(design(Gender.MALE)) != voice
+    say(engine, dict(voice.params))
+    assert sent(route)["model"] == "kokoro"
+
+    set_credentials("openai-compatible", {"base_url": "http://other/v1"})
+    with pytest.raises(EngineUnavailableError, match="cast the character again"):
+        say(engine, dict(voice.params))
+
+
+@pytest.mark.parametrize("engine", [OpenAIEngine(), GeminiEngine()], ids=["openai", "gemini"])
+def test_every_remote_voice_names_its_model(engine: SpeechEngine, design: Designer) -> None:
+    assert engine.cast_voice(design()).params["model"]
 
 
 def test_a_server_without_a_voice_list_can_still_speak(server: respx.MockRouter) -> None:
