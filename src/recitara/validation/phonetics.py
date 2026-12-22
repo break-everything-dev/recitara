@@ -1,0 +1,121 @@
+"""How alike two words sound, judged from their spelling.
+
+A recogniser that has never heard of Canterville writes 'Cantaville' or 'Conterville'. The
+voice said it well enough; only the spelling is a guess. So words are reduced to rough
+speech sounds and compared with a distance that knows which sounds are easily confused.
+"""
+
+import re
+from functools import lru_cache
+
+# Ordered: later rules see the result of earlier ones. Capitals are sounds without a letter
+# of their own: S as in ship, C as in chip, J as in jam, T as in thin.
+_SOUNDS = tuple(
+    (re.compile(pattern), sound)
+    for pattern, sound in (
+        (r"^(?:kn|gn|pn)", "n"),
+        (r"^wr", "r"),
+        (r"^ps", "s"),
+        (r"^who", "hu"),
+        (r"eau", "o"),
+        (r"ew", "u"),
+        (r"ough", "o"),
+        (r"igh", "i"),
+        (r"gh(?=t|$|n)", ""),
+        (r"oul(?=d)", "u"),
+        (r"al(?=[km])", "a"),
+        (r"mb$", "m"),
+        (r"mn$", "m"),
+        (r"ph", "f"),
+        (r"wh", "w"),
+        (r"sch|chr", lambda match: {"sch": "sk", "chr": "kr"}[match[0]]),
+        (r"t?ch", "C"),
+        (r"ck", "k"),
+        (r"[tsc]i(?=[aou])", "S"),
+        (r"sh", "S"),
+        (r"d?g(?=[eiy])", "J"),
+        (r"j", "J"),
+        (r"th", "T"),
+        (r"[sc]c(?=[eiy])|c(?=[eiy])", "s"),
+        (r"qu", "kw"),
+        (r"[cq]", "k"),
+        (r"x", "ks"),
+        (r"(?<=[^aeiou])e$|(?<=[^aeiou])e(?=s$|d$)", ""),
+        (r"(?<!^)y", "i"),
+        (r"([aeiou])[aeiou]+", r"\1"),
+        (r"(.)\1+", r"\1"),
+    )
+)
+_VOWELS = "aeiou"
+_WEIGHT = {**dict.fromkeys(_VOWELS, 0.3), "h": 0.2, "r": 0.4, "w": 0.5, "y": 0.4}
+"""What it costs to miss a sound. Vowels blur, and an English 'r' is often silent."""
+_CONFUSED = {
+    frozenset(pair): cost
+    for cost, pairs in (
+        (0.15, ("pb", "td", "kg", "fv", "sz", "CJ", "SC", "gJ")),
+        (0.35, ("SJ", "Ss", "Sz", "Tt", "Td", "Tf", "Tv", "Ts", "mn", "kC", "tC", "dJ", "zJ")),
+        # The three voiceless stops, and the three voiced, differ by a few milliseconds.
+        (0.5, ("pk", "pt", "tk", "bd", "bg", "dg")),
+        (0.6, ("lr", "wv", "wr", "wl", "sk", "bv", "pf", "ln")),
+    )
+    for pair in pairs
+}
+
+
+_LETTER_NAMES = {"b": "bee", "c": "see", "e": "ee", "g": "gee", "k": "kay", "l": "ell"} | {
+    "m": "em", "n": "en", "p": "pee", "q": "cue", "r": "are", "s": "ess", "t": "tee",
+    "u": "yu", "x": "ex", "y": "why"
+}  # fmt: skip
+_ENDINGS = ("s", "es", "d", "ed")
+_INFLECTED = 0.8
+"""'Eye' for 'eyes' is the commonest slip of all, so it counts as the same word."""
+
+
+@lru_cache(maxsize=8192)
+def sounds(word: str) -> str:
+    """Return the rough sounds of a lower-case word, or of several written together."""
+    for pattern, sound in _SOUNDS:
+        word = pattern.sub(sound, word)
+    return word
+
+
+@lru_cache(maxsize=65536)
+def similarity(one: str, other: str) -> float:
+    """Return how alike two lower-case words sound, from 0 to 1."""
+    if one == other:
+        return 1.0
+    short, long = sorted((one, other), key=len)
+    if len(short) > 2 and long.startswith(short) and long[len(short) :] in _ENDINGS:
+        return _INFLECTED
+    a, b = (sounds(_LETTER_NAMES.get(word, word)) for word in (one, other))
+    longest = max(_length(a), _length(b))
+    return max(0.0, 1.0 - _distance(a, b) / longest) if longest else 0.0
+
+
+def _length(sequence: str) -> float:
+    return sum(_WEIGHT.get(sound, 1.0) for sound in sequence)
+
+
+def _distance(a: str, b: str) -> float:
+    row = [0.0]
+    for sound in b:
+        row.append(row[-1] + _WEIGHT.get(sound, 1.0))
+    for first in a:
+        previous, row = row, [row[0] + _WEIGHT.get(first, 1.0)]
+        for index, second in enumerate(b):
+            row.append(
+                min(
+                    previous[index] + _substitution(first, second),
+                    previous[index + 1] + _WEIGHT.get(first, 1.0),
+                    row[index] + _WEIGHT.get(second, 1.0),
+                )
+            )
+    return row[-1]
+
+
+def _substitution(first: str, second: str) -> float:
+    if first == second:
+        return 0.0
+    if first in _VOWELS and second in _VOWELS:
+        return 0.15
+    return _CONFUSED.get(frozenset((first, second)), 1.2)
