@@ -10,7 +10,7 @@ RULES = (
     Rule("number", re.compile(r"#\s?(?=\d)"), lambda _: "number "),
     Rule("ampersand", re.compile(r"\s?&\s?"), lambda _: " and "),
     Rule("at", re.compile(r"\s?@\s?"), lambda _: " at "),
-    Rule("plus", re.compile(r"\s?\+\s?(?=\w)"), lambda _: " plus "),
+    Rule("plus", re.compile(r"(?<=\w)\s?\+\s?(?=\w)"), lambda _: " plus "),
     Rule("times", re.compile(r"\s?×\s?(?=\w)"), lambda _: " times "),
     Rule("equals", re.compile(r"\s?=\s?(?=\w)"), lambda _: " equals "),
     Rule("slash", re.compile(r"(?<=[^\W\d_])/(?=[^\W\d_])"), lambda _: " "),

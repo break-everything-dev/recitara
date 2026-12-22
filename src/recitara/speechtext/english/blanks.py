@@ -30,7 +30,9 @@ def _oath(match: re.Match[str]) -> str:
 
 def _date(match: re.Match[str]) -> str:
     # 'I am only 18—' is an interruption; 'in 18—' is a date.
-    if match["dash"] == "—" and not _DATE_BEFORE.search(match.string, 0, match.start()):
+    if match["dash"] == "—" and not _DATE_BEFORE.search(
+        match.string, max(0, match.start() - 30), match.start()
+    ):
         return match[0]
     decade = f" {cardinal(int(match['decade']) * 10)}" if match["decade"] else ""
     return f"{cardinal(int(match['century']))}{decade} blank"
@@ -59,7 +61,7 @@ RULES = (
     Rule("blank number", re.compile(r"——\s?(?:st|nd|rd|th)\b"), lambda _: "blank"),
     Rule(
         "blank place",
-        re.compile(r"\b(in|of|at|to|near|from)\s——(?=[\s,.;])"),
-        lambda match: f"{match[1]} blank",
+        re.compile(r"\b(?:(in|of|at|near|from)\s——(?=[\s,.;])|(to)\s——(?=[,.;]))"),
+        lambda match: f"{match[1] or match[2]} blank",
     ),
 )

@@ -24,8 +24,10 @@ _WORD = re.compile(r"(?<![\w.])(?:[^\W\d_]{2,}|I(?='))(?:'[^\W\d_]+)*(?!\w)")
 
 def _say(match: re.Match[str]) -> str:
     word = match[0]
+    if not word.isupper() or _is_initials(word):
+        return word
     before, after = word_before(match), word_after(match)
-    if not word.isupper() or _is_initials(word) or _stands_out(word, before, after):
+    if _stands_out(word, before, after):
         return word
     if word.startswith("I'"):
         return "I" + word[1:].lower()

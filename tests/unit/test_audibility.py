@@ -76,6 +76,13 @@ def test_one_word_lines_may_be_quick_or_drawn_out(seconds: float) -> None:
     assert check(speech(seconds), "Oh!").verdict is Verdict.PASS
 
 
+def test_a_word_that_all_but_vanishes_is_recorded_again() -> None:
+    result = check(speech(0.13, level=0.012), "BY")
+    assert result.verdict is Verdict.FAIL
+    assert "faint" in " ".join(result.problems)
+    assert check(speech(0.4, level=0.01), "BY").verdict is Verdict.FAIL
+
+
 def test_a_slow_old_and_a_hasty_young_reader_both_pass() -> None:
     assert check(speech(9), TEXT).verdict is Verdict.PASS
     assert check(speech(2.6), TEXT).verdict is Verdict.PASS

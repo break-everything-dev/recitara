@@ -93,6 +93,22 @@ def test_works_out_who_is_speaking(
     assert ages[0] <= design.age.value <= ages[1]
 
 
+@pytest.mark.parametrize(
+    ("said", "age"),
+    [
+        ("Old Barnaby Tarrow was eighty-one and leaned on his stick", 81),
+        ("She was nineteen now.", 19),
+        ("He was ninety-one", 91),
+        ("He was about twelve years old", 12),
+        ("She had just turned forty.", 40),
+        ("There were about twelve chairs; she was one of three", None),
+    ],
+)
+def test_ages_in_plain_words(said: str, age: int | None) -> None:
+    stated = design_of("Somebody", "", trait("description", said)).age
+    assert stated.value == age if age else stated.confidence < 0.5
+
+
 def test_a_stated_age_is_taken_at_its_word() -> None:
     assert design_of("Virginia", "", trait("age", "fifteen")).age.value == 15
 

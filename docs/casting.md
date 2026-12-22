@@ -48,6 +48,8 @@ the engine as `taken`, so it can keep its distance.
 - Every character has a seed of their own, derived from the production's seed and their id.
   Adding a character does not reshuffle the others.
 - A first-person narrator gets no voice; the character who tells the story lends theirs.
+  `needs_voice` tells who has to have one.
+- Characters who never speak are cast last and do not count as taken.
 
 ### Phases of a life
 
@@ -75,6 +77,11 @@ recordings. Archives may come from strangers: recordings are stored under a hash
 contents, never under the name the archive gives them; sizes are limited while reading, not
 believed; anything that is not audio is refused.
 
+`cast.json` names recordings relative to the project (`voices/…`) or to the models folder
+(`models:voices/…`), so projects can be renamed and moved. In memory the paths are absolute, as
+engines need them: `with_located_recordings` and `with_portable_recordings` convert when the
+project reads and saves.
+
 `merge_cast` pairs people by id, then by name or alias, then by name without title. The last
 step only counts if exactly one person on each side fits: "Mrs. Otis" is "Lucretia Otis" unless
 there is also a Virginia. Doubtful cases are left alone and named in the report.
@@ -94,8 +101,10 @@ Decisions worth knowing:
   analysis knows whom to expect.
 - **Evidence does not travel.** A quotation from another book cannot be looked up in this one,
   so documented facts become inferred ones whose reason names the book and the quotation.
+- **Who tells the story does not travel.** Watson may narrate one book and only appear in the next.
 - **Phases do not travel.** From a life told in phases, the voice closest to the character's
-  age in the new book is used; if that is unknown, the last one.
+  age in the new book is used; if that is unknown, the last one. If the new book has phases
+  itself, the returning voice is used in those it fits, and the others are cast to match it.
 - **"Clearly aged"** means four years or more for a child, and for adults at least twelve
   years and 40 % of the younger age. Ages that were only guessed do not count. The new voice
   keeps gender, accent and timbre.

@@ -37,7 +37,8 @@ _AGE_EFFECTS = (
     _AgeEffect(34, 0.02, 0.05),
     _AgeEffect(59, 0.0, 0.0),
     _AgeEffect(69, -0.04, -0.05),
-    _AgeEffect(79, -0.08, -0.1, Timbre.CREAKY),
+    # A creak is easily overdone, so age alone only brings it on late in life.
+    _AgeEffect(79, -0.08, -0.1),
     _AgeEffect(200, -0.13, -0.18, Timbre.CREAKY),
 )
 _UNREMARKABLE = (Timbre.WARM, Timbre.CRISP, Timbre.SMOOTH, Timbre.BRIGHT, Timbre.DARK)

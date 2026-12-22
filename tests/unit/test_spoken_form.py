@@ -2,6 +2,7 @@
 
 import random
 import re
+import time
 
 import pytest
 
@@ -90,6 +91,14 @@ def test_reads(written: str, spoken: str) -> None:
         "So did I. A man came. It was I. The end.",
         "For my part I, too, liked the Book I read.",
         "When Charles I loved died, I mix civil dim livid wine.",
+        "He was a decent chap. I liked him.",
+        "“A chap. I don't know his name.”",
+        "Do not exclude me from P. I shall never be quite happy.",
+        "He was a good chap. I, for one, miss him.",
+        "She said No. Five of them stayed. We dined on figs and a fig. I left.",
+        "The Chapter I read, the Act I saw and the Part I played.",
+        "With James I, too, went Mary; to Charles I and my wife waved.",
+        "In Class C they learn the letter C and sit in Section D.",
         "He said no. I went.",
         "Oh no. Five more came to tell us.",
         "I am here; am I late?",
@@ -100,6 +109,35 @@ def test_reads(written: str, spoken: str) -> None:
 )
 def test_leaves_words_that_are_already_words(text: str) -> None:
     assert to_spoken(text) == text
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        ("Room for 5 in. The rest waited.", "Room for five in. The rest waited."),
+        ("5 in. wide, 6 ft. 2 in. tall", "five inches wide, six feet two inches tall"),
+        ("I gave her the Art. 5 of us saw it.", "I gave her the Art. five of us saw it."),
+        ("A pair of 5s. He won.", "A pair of fives. He won."),
+        ("“M. Gardiner.”", "“M Gardiner.”"),
+        ("“Why, M. Clerval, you here?”", "“Why, Monsieur Clerval, you here?”"),
+        ("R. J. Tierney, P.L.G., or a J. P. I'm", "RJ Tierney, PLG, or a JP. I'm"),
+        ("Whittingham And Co. Tooks Court", "Whittingham And Company. Tooks Court"),
+        ("2/6 each, entry 2d, the 3d of May", "two six each, entry twopence, the third of May"),
+        ("see chap. iii., vol. i. of it, p. 4", "see chapter three, volume one of it, page four"),
+        ("2 October 10 p.m.", "the second of October ten PM."),
+        ("“Mr. Neville St.— Oh, come!”", "“Mister Neville St. Oh, come!”"),
+        ("at 62° 17′ 20″", "at sixty-two degrees seventeen minutes twenty seconds"),
+    ],
+)  # fmt: skip
+def test_what_looks_like_an_abbreviation_needs_proof(written: str, spoken: str) -> None:
+    assert to_spoken(written) == spoken
+
+
+def test_a_chapter_without_a_break_is_read_in_a_moment() -> None:
+    text = "And THEN I went to St. Mary's with 5 men, yes. " * 4000
+    started = time.perf_counter()
+    to_spoken(text)
+    assert time.perf_counter() - started < 5
 
 
 def test_a_lone_numeral_is_a_number_only_in_a_heading() -> None:
@@ -156,6 +194,7 @@ LOOKALIKES = """
     pm us it miss lady Otis Virginia Canterville début naïve façade o'clock don't 'tis May March
     August blood-stain up-stairs I'm I'd Saint Reading reading company county old in to at of and
     NO YES HER his_part her_book a_chapter the_scene no_letter one_page an_act
+    a_chap this_fig the_sec his_art
 """
 ORDINARY_WORDS = [word.replace("_", " ") for word in LOOKALIKES.split()]
 MARKS = [" ", " ", " ", " ", ", ", ". ", "; ", "! ", "? ", "--", "—", " — ", "... ", "\n", "\n\n"]

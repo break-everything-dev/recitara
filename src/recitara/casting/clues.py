@@ -131,8 +131,9 @@ FIRST_NAMES = {
 }
 
 EXPLICIT_AGE = re.compile(
-    r"\b(?:aged?|age of|about|is|nearly|only)\s+(?:about\s+)?(?P<years>\d{1,2})\b"
-    r"(?!\s*(?:miles|pounds|per|%|o'clock|feet))"
+    r"\b(?:aged?|age of|about|is|was|turned|nearly|only)\s+"
+    r"(?:(?:now|only|about|nearly|almost|just|already|over|barely)\s+)?(?P<years>\d{1,2})\b"
+    r"(?=\s*(?:$|[^\w\s%]|(?:years\sold|now|or|and|when|but|then|this|last|next|with)\b))"
     r"|\b(?P<old>\d{1,2})[\s-]years?[\s-]old\b"
     r"|\bin (?:his|her|their) (?:(?:early|mid|late)[\s-])?(?P<decade>\d0)s\b"
     r"|\b(?P<whose>girl|boy|child|lad|man|woman|lady|youth|person) of (?:about )?(?P<of>\d{1,2})\b",

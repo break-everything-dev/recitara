@@ -7,6 +7,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 
+from recitara.casting import with_located_recordings, with_portable_recordings
 from recitara.domain.book import Book, Chapter
 from recitara.domain.cast import Cast
 from recitara.domain.report import ChapterReport
@@ -173,7 +174,8 @@ class Project:
 
     def cast(self) -> Cast | None:
         """Return the cast, or ``None`` before the analysis."""
-        return self._read_optional(self.root / "cast.json", Cast)
+        cast = self._read_optional(self.root / "cast.json", Cast)
+        return with_located_recordings(cast, self.root) if cast else None
 
     def script(self, chapter: int) -> ChapterScript | None:
         """Return a chapter's script, or ``None`` before the analysis."""
@@ -232,7 +234,7 @@ class Project:
 
     def save_cast(self, cast: Cast) -> None:
         """Store the cast."""
-        self._write(self.root / "cast.json", cast)
+        self._write(self.root / "cast.json", with_portable_recordings(cast, self.root))
 
     def save_script(self, script: ChapterScript) -> None:
         """Store a script. Callers verify its coverage first; see ``scripts.checked``."""

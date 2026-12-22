@@ -85,6 +85,19 @@ def test_a_first_person_narrator_needs_no_voice_and_the_teller_goes_first() -> N
     assert engine.asked_for[0] == 22
 
 
+def test_people_without_lines_stand_in_nobodys_way() -> None:
+    silent = tuple(someone(f"extra{n}", CharacterRole.MAIN) for n in range(5))
+    cast = CAST.model_copy(update={"characters": (*silent, *CAST.characters)})
+    alone = assign_voices(CAST, BlendingEngine())
+    crowded = assign_voices(cast, BlendingEngine())
+    for character in CAST.characters:
+        assert voice(crowded, character.id) == voice(alone, character.id)
+    assert all("fake" in character.voices for character in crowded.characters)
+    late = crowded.replace(someone("late", CharacterRole.MAIN, 30))
+    speaking = {voice(alone, character.id).label for character in CAST.characters}
+    assert voice(assign_voices(late, BlendingEngine()), "late").label not in speaking
+
+
 def test_phases_of_one_life_are_different_but_related() -> None:
     phases = tuple(
         VoicePhase(label=str(age), chapter=n, paragraph=0, design=design(age))

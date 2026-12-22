@@ -5,7 +5,7 @@ speech engine that fails drops a phrase, repeats one, stops early or babbles on.
 odd words are forgiven, and runs of them are not.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import groupby
 
@@ -20,6 +20,9 @@ _SHORT = 3
 _ANOTHER_WORD = 0.35
 """Less alike than this is not a mishearing. The worst honest slips we measured, such as
 'thadine' for 'Gardenias', still scored above 0.4; words swapped on purpose below 0.3."""
+
+_BELIEVES_ITSELF = 0.5
+"""Words swapped on purpose were heard with a confidence of 0.8 and more."""
 
 _UNSTRESSED_WORDS = (
     "a an the and or but of to in on at by for from with as if is are was were be been am it its "
@@ -56,9 +59,17 @@ class _Stretch:
 
 
 def check_transcript(
-    expected: str, heard: str, *, min_match: float, language: str = "en"
+    expected: str,
+    heard: str,
+    *,
+    min_match: float,
+    language: str = "en",
+    confidence: Mapping[str, float] | None = None,
 ) -> TranscriptCheck:
-    """Compare the text of a line with what a recogniser heard."""
+    """Compare the text of a line with what a recogniser heard.
+
+    ``confidence`` tells for comparable words how sure the recogniser was, from 0 to 1.
+    """
     page = to_words(expected, language=language)
     said = to_words(heard, language=language)
     if not page:
@@ -66,16 +77,34 @@ def check_transcript(
     steps = align(page, said)
     accounted = sum(len(s.expected) for s in steps if s.fit in (Fit.SAME, Fit.ALIKE))
     match = accounted / len(page)
+    if len(page) <= _SHORT:
+        verdict = _judge_short(page, said, steps, match)
+    else:
+        verdict = _judge(steps, page, match, min_match)
+    if verdict is Verdict.WARN and accounted and _is_guess(steps, confidence or {}):
+        verdict = Verdict.PASS
     return TranscriptCheck(
-        verdict=(
-            _judge_short(page, said, steps, match)
-            if len(page) <= _SHORT
-            else _judge(steps, page, match, min_match)
-        ),
+        verdict=verdict,
         match=round(match, 3),
         heard=heard,
         issues=tuple(_issues(steps)),
     )
+
+
+def _is_guess(steps: Sequence[Step], confidence: Mapping[str, float]) -> bool:
+    """Whether the recogniser did not believe itself what it wrote for the odd words.
+
+    A doubt it has about its own ears is no evidence against the voice. Faults are not
+    excused this way, only what would have been a remark; and not a line of which it
+    understood nothing at all, because then the voice may be to blame.
+    """
+    odd = [
+        confidence.get(word, 1.0)
+        for step in steps
+        if step.fit in (Fit.DIFFERENT, Fit.EXTRA)
+        for word in step.heard
+    ]
+    return bool(odd) and sum(odd) / len(odd) < _BELIEVES_ITSELF
 
 
 def _judge(steps: Sequence[Step], page: Sequence[str], match: float, min_match: float) -> Verdict:
@@ -97,9 +126,15 @@ def _judge_short(
     too_much = len(said) - len(page)
     extra = [word for step in steps if step.fit is Fit.EXTRA for word in step.heard]
     repeats = sum(any(similarity(word, other) >= ALIKE for other in page) for word in extra)
-    if too_much >= 3 or repeats >= max(2, len(page)):
+    stutters = _longest_run(said) >= 3 > _longest_run(page)
+    if too_much >= 3 or stutters or repeats >= max(2, len(page)):
         return Verdict.FAIL
     return Verdict.PASS if match == 1 and too_much <= 1 else Verdict.WARN
+
+
+def _longest_run(words: Sequence[str]) -> int:
+    """Return how often one word is said in a row: 3 for 'God, God, God'."""
+    return max((len(list(group)) for _, group in groupby(words)), default=0)
 
 
 def _is_fault(stretch: _Stretch, page: Sequence[str]) -> bool:

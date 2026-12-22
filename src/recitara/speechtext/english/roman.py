@@ -5,17 +5,24 @@
 
 import re
 
-from recitara.speechtext.english.context import NAME, continues_name, word_after, word_before
+from recitara.speechtext.english.context import (
+    NAME,
+    continues_name,
+    is_pronoun_i,
+    word_after,
+    word_before,
+)
 from recitara.speechtext.english.numbers import cardinal, ordinal, year
-from recitara.speechtext.rules import Rule
+from recitara.speechtext.rules import Rule, vocabulary
 
 _VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 _CANONICAL = re.compile(r"(?=.)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$")
-_ALWAYS_NUMBERED = "Chapter|Chapters|Canto|Stave|Volume|Volumes|Psalm|Appendix|Page|Pages"
-_OFTEN_NUMBERED = (
-    "Book|Books|Part|Parts|Act|Acts|Scene|Section|Letter|Lecture|Lesson|Plate|Figure|Number|"
-    "Numbers|Article|Division|Phase|Type|Class|World War|Fit|Verse"
+_IN_ORDER = (
+    "Chapter|Chapters|Canto|Stave|Volume|Volumes|Psalm|Page|Pages|Book|Books|Part|Parts|Act|Acts|"
+    "Scene|Lecture|Lesson|Number|Numbers|World War|Fit|Verse"
 )
+_BY_LETTER_TOO = "Appendix|Section|Letter|Plate|Figure|Article|Division|Phase|Type|Class"
+"""'Figure V' may be the fifth, but 'Letter C' and 'Class C' have nothing to do with 100."""
 _MONARCHS = (
     "Abdul|Alexander|Alfonso|Benedict|Boniface|Carlos|Catherine|Charles|Christian|Clement|"
     "Constantine|Edward|Elizabeth|Ferdinand|Francis|Frederick|George|Gregory|Gustavus|Henri|"
@@ -28,7 +35,14 @@ _CROWNS = "King|Queen|Emperor|Empress|Pope|Tsar|Czar|Kaiser"
 _OLD_STOP = r"(?:\.(?=\s[a-z]|[,;:]))?"
 # 'Henry V. Stevens' is no king.
 _INITIAL = re.compile(rf"[IVX]\.\s(?!(?:The|A|He|She|It|In)\b){NAME}")
-_ONE_WORD_AFTER = frozenset(("of", "and", "or", "to"))
+_A_SERIES = re.compile(r"\s(?:and|or|to)\s[IVX]+\b")
+_OF_A_COUNTRY = re.compile(r"'s\b|\)|\sof\s[A-Z]")
+_MANY = 9
+_LONG_LINES = vocabulary(
+    "Alfonso Benedict Boniface Charles Christian Clement Gregory Innocent John Leo Louis Pius "
+    "Ptolemy Rameses Ramses"
+)
+"""Names of which there were more than nine, such as the popes'."""
 
 
 def value_of(numeral: str) -> int | None:
@@ -41,20 +55,25 @@ def value_of(numeral: str) -> int | None:
     return sum(-value if value < following else value for value, following in pairs)
 
 
-def _is_pronoun(label: str, after: str) -> bool:
-    """Tell 'In Part I, we' from 'For my part I, too' and 'the Book I read'."""
-    if label[0].islower():
-        return True
-    in_doubt = label not in _ALWAYS_NUMBERED.split("|")
-    return in_doubt and after[:1].islower() and after not in _ONE_WORD_AFTER
+def _is_no_number(match: re.Match[str], after: str) -> bool:
+    """Tell 'Part I. The Storm' from 'for my part I, too', 'the Book I read' and 'Class C'."""
+    label, numeral = match["label"], match["numeral"]
+    if len(numeral) > 1 or numeral.islower():
+        return False
+    if label.title() in _BY_LETTER_TOO.split("|") or numeral in "CDM":
+        return match.start() > 0 or numeral in "CDM"
+    if numeral != "I" or match[0].endswith("."):
+        return False
+    return label[0].islower() or (
+        is_pronoun_i(numeral, after) and not _A_SERIES.match(match.string, match.end())
+    )
 
 
 def _numbered(match: re.Match[str]) -> str:
     label, numeral = match["label"], match["numeral"]
     value = value_of(numeral)
     after = word_after(match)
-    stopped = match[0].endswith(".")
-    if value is None or (numeral == "I" and not stopped and _is_pronoun(label, after)):
+    if value is None or _is_no_number(match, after):
         return match[0]
     # 'CHAPTER I THE STORM' on two lines has no full stop between number and title.
     stop = "." if after[:1].isupper() and value_of(after) is None else ""
@@ -66,13 +85,15 @@ def _regnal(match: re.Match[str]) -> str:
     value = value_of(numeral)
     before, after = word_before(match), word_after(match)
     crowned = before in _CROWNS.split("|")
+    ends_there = re.match(r"\.\s+[A-Z]", match.string[match.end() : match.end() + 4]) is not None
     if name in _MONARCHS.split("|"):
-        # 'When Charles I loved died' is about me.
-        stopped = match[0].endswith(".")
-        sure = crowned or stopped or numeral != "I" or not after or after in _ONE_WORD_AFTER
+        # 'When Charles I loved died' and 'With James I, too, went' are about me.
+        proven = crowned or match[0].endswith(".") or _OF_A_COUNTRY.match(match.string, match.end())
+        plausible = value is not None and (value <= _MANY or name in _LONG_LINES)
+        sure = proven or (plausible and numeral != "I")
     else:  # 'King Zog II', or 'Thurston Howell III' the grandson.
-        heir = continues_name(before) and numeral in ("II", "III", "IV") and not after[:1].isupper()
-        sure = crowned or heir
+        heir = continues_name(before) and numeral in ("II", "III", "IV")
+        sure = crowned or (heir and not after[:1].isupper() and not ends_there)
     if value is None or not sure or _INITIAL.match(match.string, match.start("numeral")):
         return match[0]
     return f"{name} the {ordinal(value).capitalize()}"
@@ -115,7 +136,7 @@ RULES = (
     Rule(
         "numbered part",
         re.compile(
-            rf"\b(?P<label>(?i:{_ALWAYS_NUMBERED}|{_OFTEN_NUMBERED}))\s"
+            rf"\b(?P<label>(?i:{_IN_ORDER}|{_BY_LETTER_TOO}))\s"
             rf"(?P<numeral>[IVXLC]+)\b(?!['’]){_OLD_STOP}"
         ),
         _numbered,

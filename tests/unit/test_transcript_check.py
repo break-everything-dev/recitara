@@ -99,6 +99,24 @@ def test_a_doubtful_word_is_pointed_out_without_failing_the_line() -> None:
     assert verdict(page, heard) is Verdict.WARN
 
 
+def test_a_recogniser_that_doubts_itself_raises_no_alarm() -> None:
+    def judged(page: str, heard: str, **confidence: float) -> Verdict:
+        return check_transcript(page, heard, min_match=0.9, confidence=confidence).verdict
+
+    assert judged("asked Nell.", "Asked now.", now=0.11) is Verdict.PASS
+    assert judged("she panted.", "He panted.", he=0.74) is Verdict.WARN
+    assert judged("“Grandfather,”", "That's it.", thats=0.2, it=0.2) is Verdict.WARN
+    assert judged("She was married again.", "She was married.", married=0.1) is Verdict.FAIL
+
+
+@pytest.mark.parametrize(
+    ("page", "heard"),
+    [("a great ewer of water", "a great yewer of water"), ("this error", "this era")],
+)
+def test_words_that_only_differ_in_spelling_pass(page: str, heard: str) -> None:
+    assert verdict(page, heard) is Verdict.PASS
+
+
 def test_too_many_slips_in_one_line_are_a_warning_at_least() -> None:
     page = "Gardenias and the peerage were his only weaknesses."
     assert verdict(page, "Thadine os and the period were his only weaknesses.") is Verdict.WARN
