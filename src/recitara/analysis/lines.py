@@ -1,26 +1,24 @@
 """Pass 2: who speaks each line, and how.
 
 The model labels numbered pieces. Whatever it leaves out, gets wrong or makes up is filled
-in by the rules, which also overrule it where the text names the speaker outright.
+in by the rules (see ``deciding``).
 """
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from recitara.analysis.answers import LineKind, LineNote, LineNotes, NewSpeaker, Sex
-from recitara.analysis.evidence import locate
+from recitara.analysis.answers import LineNote, LineNotes, NewSpeaker, Sex
+from recitara.analysis.deciding import Decision
 from recitara.analysis.names import gender_of_name, is_plural, slug
 from recitara.analysis.passages import BookIndex, estimate_tokens, in_chunks, share_context
 from recitara.analysis.questions import Questions, in_parts, load_prompt
-from recitara.analysis.rules.delivery import delivery_of
 from recitara.analysis.rules.directory import Directory
-from recitara.analysis.rules.speakers import Guess, SpeakerRules
-from recitara.analysis.segmentation import Piece, to_segments
+from recitara.analysis.rules.speakers import SpeakerRules
+from recitara.analysis.segmentation import Piece
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character, CharacterRole
-from recitara.domain.delivery import Delivery, Emotion, Loudness
 from recitara.domain.evidence import Attributed, Basis
-from recitara.domain.script import Segment, SegmentKind
+from recitara.domain.script import Segment
 from recitara.domain.voice import Gender, VoiceDesign
 from recitara.ports import UnusableAnswerError
 
@@ -57,8 +55,13 @@ class LineReader:
         self._budget = share_context(
             questions.context_tokens, system, most_text=_MOST_TEXT, most_answer=_MOST_ANSWER
         )
-        self.problems: list[str] = []
-        """Stretches that had to do without the model, for the user to know."""
+        self._decision = Decision(index)
+        self._skipped: list[str] = []
+
+    @property
+    def problems(self) -> list[str]:
+        """Stretches where the model did not answer or was not believed, for the user."""
+        return [*self._skipped, *self._decision.problems]
 
     def read(
         self, chapter: Chapter, pieces: Sequence[Piece], tick: Callable[[str], None]
@@ -85,7 +88,7 @@ class LineReader:
             labels.update(self._ask(chapter, pieces, part, labels))
 
         def give_up(part: list[_Group], error: UnusableAnswerError) -> None:
-            self.problems.append(
+            self._skipped.append(
                 f"Chapter {chapter.index + 1}, paragraphs {part[0].paragraph + 1} to "
                 f"{part[-1].paragraph + 1} were read by rule: {error}"
             )
@@ -94,7 +97,7 @@ class LineReader:
             tick(f"lines from paragraph {part[0].paragraph + 1}")
             if any(pieces[n].is_spoken for group in part for n in group.numbers) or len(part) > 1:
                 in_parts(part, ask, give_up)
-        return self._segments(chapter, pieces, guesses, labels)
+        return self._decision.decide(chapter, pieces, guesses, labels)
 
     # --- Asking --------------------------------------------------------------------------
 
@@ -161,96 +164,6 @@ class LineReader:
             elif known is not None:
                 ids[new.name.lower()] = known.id
         return ids
-
-    # --- Deciding ------------------------------------------------------------------------
-
-    def _segments(
-        self,
-        chapter: Chapter,
-        pieces: Sequence[Piece],
-        guesses: Sequence[Guess | None],
-        labels: dict[int, LineNote],
-    ) -> tuple[Segment, ...]:
-        result: list[Segment] = []
-        spoken_before: Segment | None = None
-        for number, segment in enumerate(to_segments(chapter, pieces)):
-            piece, note, guess = pieces[number], labels.get(number), guesses[number]
-            if guess is None:
-                update = self._narration(chapter, piece, note)
-            elif note is not None and note.kind is LineKind.QUOTED and not guess.is_certain:
-                update = {"kind": SegmentKind.NARRATION}
-            else:
-                update = self._speech(chapter, piece, note, guess)
-                if piece.continues and spoken_before is not None and not guess.is_certain:
-                    kept = ("speaker", "speaker_basis", "speaker_confidence")
-                    update |= {name: getattr(spoken_before, name) for name in kept}
-            segment = segment.model_copy(update=update)
-            result.append(segment)
-            if guess is not None:
-                spoken_before = segment
-        return tuple(result)
-
-    def _narration(
-        self, chapter: Chapter, piece: Piece, note: LineNote | None
-    ) -> dict[str, object]:
-        if note is None or piece.kind is SegmentKind.HEADING:
-            return {}
-        return {"delivery": self._delivery(chapter, piece, note)}
-
-    def _speech(
-        self, chapter: Chapter, piece: Piece, note: LineNote | None, guess: Guess
-    ) -> dict[str, object]:
-        speaker, basis, confidence = guess.speaker, guess.basis, guess.confidence
-        if note is not None and note.speaker and not guess.is_certain:
-            agrees = note.speaker == guess.speaker
-            basis = guess.basis if agrees else Basis.INFERRED
-            confidence = (
-                max(confidence, _share(note.confidence))
-                if agrees
-                else min(_share(note.confidence), _SURE_ENOUGH)
-            )
-            speaker = note.speaker
-        by_rule = delivery_of(chapter, _words(chapter, piece), guess, self._index)
-        delivery = self._delivery(chapter, piece, note) if note is not None else by_rule
-        if by_rule.basis is Basis.DOCUMENTED and delivery.basis is not Basis.DOCUMENTED:
-            delivery = _completed(delivery, by_rule)
-        is_thought = note is not None and note.kind is LineKind.THOUGHT
-        return {
-            "speaker": speaker,
-            "speaker_basis": basis,
-            "speaker_confidence": round(confidence, 2),
-            "delivery": delivery,
-            "kind": SegmentKind.THOUGHT if is_thought else piece.kind,
-        }
-
-    def _delivery(self, chapter: Chapter, piece: Piece, note: LineNote) -> Delivery:
-        number = self._index.passage(chapter.index, piece.paragraph).number
-        proof = locate(note.said_how, self._index, number) if note.said_how else None
-        delivery = Delivery(
-            emotion=note.emotion,
-            intensity=_share(note.intensity),
-            loudness=note.loudness,
-            pace=min(max(note.pace, 0.6), 1.6),
-            vocalisations=tuple(dict.fromkeys(note.vocalisations)),
-            note=note.note,
-            basis=Basis.DOCUMENTED if proof else Basis.INFERRED,
-            evidence=(proof,) if proof else (),
-        )
-        # A neutral line needs no reason and no direction.
-        plain = delivery.model_copy(update={"intensity": 0.5, "basis": Basis.DEFAULT})
-        return Delivery() if plain == Delivery() else delivery
-
-
-def _completed(delivery: Delivery, documented: Delivery) -> Delivery:
-    """Keep the model's reading, but never against what the text says: "whispered"."""
-    update: dict[str, object] = {"basis": Basis.DOCUMENTED, "evidence": documented.evidence}
-    if documented.loudness is not Loudness.NORMAL:
-        update["loudness"] = documented.loudness
-    if delivery.emotion is Emotion.NEUTRAL:
-        update |= {"emotion": documented.emotion, "intensity": documented.intensity}
-    if not delivery.vocalisations:
-        update["vocalisations"] = documented.vocalisations
-    return delivery.model_copy(update=update)
 
 
 def _minor(new: NewSpeaker, taken: set[str]) -> Character:
@@ -326,7 +239,3 @@ def _show(chapter: Chapter, pieces: Sequence[Piece], number: int) -> str:
 
 def _words(chapter: Chapter, piece: Piece) -> str:
     return " ".join(chapter.text[piece.start : piece.end].split())
-
-
-def _share(value: float) -> float:
-    return min(max(value, 0.0), 1.0)

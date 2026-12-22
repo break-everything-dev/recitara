@@ -16,7 +16,7 @@ from recitara.analysis.answers import (
     VoiceNotes,
 )
 from recitara.domain.cast import Cast, Character, CharacterRole
-from recitara.domain.delivery import Loudness
+from recitara.domain.delivery import Emotion, Loudness
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.script import Segment, SegmentKind
 from recitara.domain.voice import Gender, Timbre, VoiceDesign
@@ -264,6 +264,16 @@ def test_a_part_that_is_too_much_is_asked_again_in_halves() -> None:
     analysis = analyse_book(book_of(STORY), model)
     assert len(model.prompts(LineNotes)) == 5  # everything, two halves, two quarters
     assert analysis.warnings == ()
+
+
+def test_a_model_that_misreads_plain_tags_is_not_believed_elsewhere() -> None:
+    text = "\n\n".join(["“Yes,” said Tom.", "“No,” said Mrs. Hill."] * 3 + ["“Why?”"])
+    wrong = {"lines": [line(n, "mrs-hill", emotion="angry", intensity=0.9) for n in range(20)]}
+    analysis = read({LineNotes: [wrong]}, text)
+    last = spoken(analysis)[-1]
+    assert last.speaker == "tom-hill"  # it is his turn, whatever the model says
+    assert last.delivery.emotion is Emotion.NEUTRAL
+    assert "3 of 6 speakers" in analysis.warnings[0]
 
 
 def test_no_answer_however_absurd_breaks_the_reading() -> None:
