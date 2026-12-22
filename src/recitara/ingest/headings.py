@@ -42,14 +42,20 @@ _KEYWORDS = "chapter|stave|letter|book|part|act|scene|canto|volume"
 _NUMBER = rf"(?:\d{{1,4}}|(?-i:{_ROMAN}|{_ROMAN.lower()})|(?:{_WORD})(?:[- ](?:{_WORD}))?)"
 KEYWORD_LINE = re.compile(
     rf"_?(?P<kw>{_KEYWORDS})(?:\s+|(?=(?-i:[IVXL])))(?:the\s+)?(?P<num>{_NUMBER})(?![\w’'])"
-    r"(?P<rest>\s*[.:,—–-]*\s*(?P<title>.{0,100}?))_?",
+    r"(?P<rest>\s*[.:,—–-]*\s*(?P<title>.{0,220}?))_?",
     re.I,
 )
 """A whole line such as ``CHAPTER IV.`` or ``Stave one: Marley``."""
 
+ORDINAL_LINE = re.compile(
+    rf"(?:the\s+)?(?P<num>{'|'.join(_ORDINALS)})\s+(?P<kw>act|part|book)\.?", re.I
+)
+"""``FIRST ACT``, ``The Second Part``."""
+
 SPECIAL = re.compile(
-    r"_?(preface|introduction|prologue|epilogue|epigraph|foreword|afterword|etymology|extracts"
-    r"|conclusion|author['’]s note|dedication)\b[^\n]{0,60}",
+    r"_?(?:the )?(preface|introduction|prologue|epilogue|epigraph|foreword|"
+    r"afterword|forethought|afterthought|etymology|extracts|conclusion|"
+    r"author['’]s note|dedication)\b[^\n]{0,60}",
     re.I,
 )
 _BARE_ROMAN = re.compile(rf"(?P<num>{_ROMAN})\.?")
@@ -71,11 +77,18 @@ def classify(block: Block) -> Candidate | None:
     """Say what kind of heading ``block`` could be, if any."""
     lines = block.text.split("\n")
     first = lines[0].strip()
-    if len(lines) > 4 or len(block.text) > 200 or not first:
+    if not first:
         return None
-    if match := KEYWORD_LINE.fullmatch(first):
-        title = match["title"]
-        if title[:1].islower() or (title and len(first) > 90):
+    match = KEYWORD_LINE.fullmatch(first)
+    # A numbered chapter may carry a long summary under its number.
+    long = (8, 600) if match and not match["title"] else (4, 240)
+    if len(lines) > long[0] or len(block.text) > long[1]:
+        return None
+    if match := match or ORDINAL_LINE.fullmatch(first):
+        title = match.groupdict().get("title") or ""
+        # A long title must be set off from its number, or it is a sentence about a chapter.
+        unmarked = not match.groupdict().get("rest", "").lstrip().startswith((".", ":", "—", "-"))
+        if title[:1].islower() or (len(first) > 90 and unmarked and title != title.upper()):
             return None
         return Candidate("keyword", number_value(match["num"]), match["kw"].lower())
     for family, pattern in (
@@ -89,6 +102,10 @@ def classify(block: Block) -> Candidate | None:
     if is_capitals(block):
         return Candidate("capitals")
     return None
+
+
+GROUPING = ("book", "part", "volume")
+"""Keywords for what holds chapters rather than is one."""
 
 
 def is_capitals(block: Block) -> bool:

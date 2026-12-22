@@ -7,7 +7,7 @@ from recitara.domain.book import Chapter, Emphasis, OmissionReason, Paragraph, P
 from recitara.ingest.document import Block, Document
 from recitara.ingest.headings import KEYWORD_LINE, SPECIAL, classify, key
 
-_GROUPING = re.compile(r"(book|part|volume)\b", re.I)
+_GROUPING = re.compile(r"(book|part|volume|(the )?\w+(st|nd|rd|th) (book|part))\b", re.I)
 _TITLE_PAGE = re.compile(r"copyright|printed|published|press\b|illustrat", re.I)
 
 
@@ -20,7 +20,7 @@ class Section:
     body: list[Block]
 
 
-def split(doc: Document, starts: list[int]) -> list[Section]:
+def split(doc: Document, starts: list[int], after: int = 0) -> list[Section]:
     """Cut the document at ``starts``; decide what happens to whatever comes before."""
     blocks = doc.blocks
     if not starts:
@@ -29,20 +29,44 @@ def split(doc: Document, starts: list[int]) -> list[Section]:
     merged: list[Section] = []
     pending: Section | None = None
     front = blocks[: starts[0]]
-    for section in sections:
+    for position, section in enumerate(sections):
+        thin = _is_thin(section)
         if pending:
             title = section.title
             if _GROUPING.match(pending.title):
                 title = f"{pending.title}: {title}"
             section = Section(title, pending.heading + pending.body + section.heading, section.body)
             pending = None
-        if section.body or section is sections[-1]:
+        if not thin:
             merged.append(section)
-        elif not merged and not _GROUPING.match(section.title):
+        elif position == len(sections) - 1:
+            if merged:
+                merged[-1].body += section.heading + section.body
+            else:
+                merged.append(section)
+        elif not merged and not section.body and not _GROUPING.match(section.title):
             front = front + section.heading  # a capitals line on the title page
         else:
             pending = section
-    return _front(doc, front) + merged
+    return _front(doc, front, after) + merged
+
+
+def _is_thin(section: Section) -> bool:
+    """Too little under the heading to be a chapter of its own."""
+    words = sum(len(block.text.split()) for block in section.body)
+    if not words:
+        return True
+    if not section.heading:  # a signature or half-title that only looked like a heading
+        return not section.title and words < 10
+    if SPECIAL.fullmatch(section.title):
+        return False
+    first = section.heading[0]
+    if (first.level or first.nav_title) and not _GROUPING.match(section.title):
+        return False  # the file says it is a heading
+    if _GROUPING.match(section.title):
+        return words < 60
+    found = classify(first)
+    return words < 30 and (found is None or not found.number)
 
 
 def split_by_unit(doc: Document, names: dict[int, str]) -> list[Section]:
@@ -98,7 +122,7 @@ def _is_subtitle(block: Block, after: Block) -> bool:
     return len(text) <= 80 and block.kind is ParagraphKind.BODY and (capitals or plain)
 
 
-def _front(doc: Document, blocks: list[Block]) -> list[Section]:
+def _front(doc: Document, blocks: list[Block], after: int) -> list[Section]:
     """A title page is reported; an opening worth hearing becomes a chapter of its own.
 
     A contents list still here was written to be read (see ``remove_contents``).
@@ -117,6 +141,10 @@ def _front(doc: Document, blocks: list[Block]) -> list[Section]:
     enough = 100 if "gutenberg.org" in doc.metadata.get("source_url", "") else 25
     if sum(len(blocks[i].text.split()) for i in prose) >= enough:
         begin = prose[0] if begin is None else min(begin, prose[0])
+    # What follows the contents list is no longer the title page.
+    past = next((i for i in prose if after and i >= after), None)
+    if past is not None:
+        begin = past if begin is None else min(begin, past)
     if listed is not None and begin is not None:
         begin = min(begin, listed)
     elif begin is None:
@@ -126,11 +154,12 @@ def _front(doc: Document, blocks: list[Block]) -> list[Section]:
             if begin and len(blocks[begin - 1].text) <= 60 and not blocks[begin - 1].level:
                 begin -= 1
     for block in blocks[:begin]:
-        doc.omit_block(block, OmissionReason.MARKUP)
+        doc.omit_block(block, OmissionReason.TITLE_PAGE)
     rest = blocks[begin:]
     if not rest:
         return []
-    named = next((b.text for b in rest[:3] if len(b.text) <= 60 and key(b.text)), "")
+    short = (b.text for b in rest[:3] if len(b.text) <= 60 and "\n" not in b.text and key(b.text))
+    named = next(short, "")
     return [Section(named.strip("_ ") or "Opening", [], rest)]
 
 

@@ -2057,7 +2057,7 @@ export interface components {
          * @description Why some source text is not part of the reading.
          * @enum {string}
          */
-        OmissionReason: "licence_boilerplate" | "table_of_contents" | "illustration" | "page_number" | "footnote" | "markup" | "transcriber_note" | "excluded_by_user";
+        OmissionReason: "licence_boilerplate" | "table_of_contents" | "illustration" | "page_number" | "footnote" | "markup" | "title_page" | "skipped_file" | "transcriber_note" | "excluded_by_user";
         /**
          * Outcome
          * @description A sentence for the user, and anything they should know although nothing failed.
