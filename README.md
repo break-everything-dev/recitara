@@ -1,7 +1,114 @@
 # Recitara
 
-Turn books into full-cast audiobooks, word for word.
+**Turn books into full-cast audiobooks, word for word.**
 
 *Recitara* comes from the Latin *recitare*, "to read aloud".
 
-> Under construction. The full README lands with the first release.
+Give it a book, for instance one of the more than 75,000 in
+[Project Gutenberg](https://www.gutenberg.org).
+Recitara reads it first, works out who is in it and how they sound, gives every character a
+voice of their own, puts rain on the windows when it rains, records the whole thing and then
+listens to every line to make sure that nothing was dropped or changed.
+
+![The cast of a book, with the source of every voice attribute](docs/images/cast.png)
+
+## What it does
+
+- **Every word, and only those.** The text is cut by code and never rewritten by a model, so
+  nothing can be paraphrased, modernised or skipped. What will *not* be read, such as licence
+  texts and picture captions, is listed for you.
+- **A cast, not a voice.** Each character has an entry in the cast: age, pitch, pace, timbre,
+  accent. Every attribute says whether it is *from the book*, with the quotation and the line,
+  or *inferred*, with the reason. Disagree? Change it and listen again.
+- **Voices that travel and voices that age.** Take a cast to the next book of a series, except
+  the voices you do not want to reuse. Let a character grow old within one book, suddenly or
+  little by little.
+- **Scenes you can hear.** Ambience stays at the edge of attention, swells when the text
+  mentions it and settles again. All recordings are CC0 or public domain.
+- **Checked against the page.** Every clip is transcribed and compared with the text. What
+  does not match is recorded again; what still does not match is shown to you.
+- **Your choice of reader.** Full cast or a single reader, dramatic or plain, on anything from
+  an old computer to a fast graphics card or a paid service.
+- **Files that work everywhere.** MP3 per chapter by default; M4B with chapter marks, M4A,
+  Opus, FLAC or WAV up to 24 bit / 192 kHz if you like.
+
+## Start
+
+You need Python 3.11 to 3.13, [ffmpeg](https://ffmpeg.org/download.html) and
+[uv](https://docs.astral.sh/uv/getting-started/installation/). The web app is built once, with
+[Node.js](https://nodejs.org) 22.
+
+```bash
+git clone https://github.com/break-everything-dev/recitara.git
+cd recitara
+uv sync --extra recommended                          # Kokoro voices and the checker
+(cd web && npm ci && npm run build)                  # the web app
+uv run recitara doctor                               # is everything in place?
+uv run recitara                                      # opens the web app
+```
+
+Or without the web app, from a Gutenberg number to finished files:
+
+```bash
+uv run recitara make gutenberg:14522
+```
+
+Models are downloaded the first time they are needed (about 0.5 GB for the recommended set).
+Books, models and sounds are kept in your user data folder; set `RECITARA_HOME` to keep them
+anywhere else.
+
+## Which voices?
+
+| You have | Use | |
+|---|---|---|
+| An ordinary computer | **Kokoro** | the default; about as fast as listening, or faster |
+| An old computer, or no patience | **Piper** | 15 times faster than listening, hundreds of speakers, plainer |
+| A recent graphics card | **Qwen3-TTS** | makes a new voice for each character from its description |
+| A budget | **ElevenLabs**, OpenAI, Gemini | text goes to the service; you need a key |
+| Your own server | **OpenAI-compatible** | Kokoro-FastAPI, LocalAI, vLLM and the like |
+| Nothing at all | **eSpeak NG**, Flite, Pico | no AI, runs on anything, sounds like it |
+
+`uv run recitara engines` shows what is ready and how to get the rest.
+[docs/engines.md](docs/engines.md) says what was tested, how fast it was and whether you may
+sell the result.
+
+## Which reader for the book?
+
+Finding out who speaks is a job for a language model. Any of these will do:
+
+- **Claude, GPT or another hosted model**: best results, about $0.20 to $8 per novel.
+- **Ollama** or another local server: free and private; 8 billion parameters or more.
+- **By hand**: Recitara writes its questions to files, you paste them into any chat.
+- **None**: rules find the speaker of about nine lines in ten in ordinary dialogue, instantly.
+  Good for a first try, blind to subtleties.
+
+More in [docs/language-models.md](docs/language-models.md).
+
+![Listening along, with the lines that deserve attention](docs/images/listen.png)
+
+## Good to know
+
+- **It is not a human cast.** Kokoro reads clearly and warmly but does not act; mood comes from
+  pace, pauses and signal processing. The larger engines go further.
+- **English first.** Other languages can be read by engines that speak them, but speaker rules,
+  number reading and the checker are tuned for English.
+- **Time.** On a computer without a graphics card, count on roughly the length of the audiobook.
+  You can stop at any time and go on later.
+- **Rights.** Make audiobooks of books you may copy. Gutenberg's books are free of copyright in
+  the United States; check your own country. If you publish the result, read
+  [docs/licensing.md](docs/licensing.md) first, and tell listeners that the voices are synthetic.
+
+## Documentation
+
+| For using it | For changing it |
+|---|---|
+| [Command line](docs/cli.md) | [Architecture](docs/architecture.md) and [decisions](docs/decisions/) |
+| [Input formats](docs/input-formats.md) and [output formats](docs/output-formats.md) | [How a book is read](docs/analysis.md) |
+| [Engines](docs/engines.md) and [language models](docs/language-models.md) | [Casting](docs/casting.md), [rendering](docs/rendering.md), [validation](docs/validation.md) |
+| [Sounds](docs/sounds.md) | [Web app](docs/web.md) and [HTTP API](docs/api.md) |
+| [Licensing](docs/licensing.md) | [Contributing](CONTRIBUTING.md) |
+
+## Licence
+
+[MIT](LICENSE). Engines, voices, models and sounds have licences of their own, see
+[docs/licensing.md](docs/licensing.md).

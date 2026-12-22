@@ -22,5 +22,6 @@ src/recitara/server/static/*
 *.flac
 !src/recitara/soundscape/data/**
 /projects/
+/data/
 .DS_Store
 .env
