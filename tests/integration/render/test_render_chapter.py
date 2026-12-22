@@ -327,6 +327,13 @@ def test_nothing_in_stereo_means_a_mono_file(render: Render, library: ToneLibrar
 # --- Takes ---------------------------------------------------------------------------
 
 
+def test_a_chapter_called_i_is_announced_as_one(render: Render, engine: VowelEngine) -> None:
+    render(build(f"I {LINE}.", heading="I"))
+    heading, body = (request.text for request in engine.requests)
+    assert heading == "One"
+    assert body.startswith("I ")
+
+
 def test_a_second_run_speaks_only_what_changed(render: Render, engine: VowelEngine) -> None:
     paragraphs = [f"{LINE}.", [f"ann:“{LINE}.”"], f"{LINE}!"]
     first = render(build(*paragraphs))

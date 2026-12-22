@@ -4,7 +4,6 @@ The voice stays below 4 kHz and the background is a tone at 6 kHz, so a test can
 finished file apart again and measure both.
 """
 
-import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -12,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from recitara import casting, speechtext, validation
+from recitara import casting, validation
 from recitara.domain.cast import Cast
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
@@ -134,6 +133,7 @@ def _check(
     settings: ValidationSettings,
     language: str = "en",
     quiet: bool = False,
+    heading: bool = False,
 ) -> ClipReport:
     good = float(np.abs(clip.samples).max(initial=0)) > 0.05
     if recogniser is not None:
@@ -162,14 +162,6 @@ def _voice_for(
 def neighbours(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stand-ins for the packages next door, which have their own tests."""
 
-    def to_spoken(text: str, *, language: str = "en", lexicon: object = None) -> str:
-        return " ".join(re.sub(r"[“”*]", "", text).split())
-
-    def to_words(text: str, *, language: str = "en") -> list[str]:
-        return re.findall(r"[a-z’]+", text.lower())
-
-    monkeypatch.setattr(speechtext, "to_spoken", to_spoken)
-    monkeypatch.setattr(speechtext, "to_words", to_words)
     monkeypatch.setattr(casting, "voice_for", _voice_for)
     monkeypatch.setattr(validation, "check_clip", _check)
 

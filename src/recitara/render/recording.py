@@ -17,6 +17,7 @@ from recitara.audio.tone import high_pass
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Loudness
 from recitara.domain.report import AudibilityCheck, ClipReport, TranscriptCheck, Verdict
+from recitara.domain.script import SegmentKind
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import (
     CancelledByUserError,
@@ -116,6 +117,7 @@ class Recorder:
                     settings=settings.validation,
                     language=settings.language,
                     quiet=utterance.delivery.loudness is Loudness.WHISPER,
+                    heading=utterance.kind is SegmentKind.HEADING,
                 )
         else:
             report = _unchecked(utterance, written.strip())

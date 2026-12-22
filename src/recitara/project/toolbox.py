@@ -6,7 +6,7 @@ compares the two. Tests pass a box of fakes; nothing is ever patched.
 
 # ruff: noqa: D102 -- the protocols say where to read about their one method.
 
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -18,10 +18,10 @@ from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineInfo
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import OutputSettings, ProductionSettings
+from recitara.ingest import gutenberg
 from recitara.ports import LanguageModel, Progress, Recogniser, SoundLibrary, SpeechEngine
-from recitara.project import adapters
 from recitara.speechtext import Lexicon
-from recitara.tts import registry
+from recitara.tts import credentials, registry
 
 
 class LoadBook(Protocol):
@@ -129,14 +129,14 @@ class Toolbox:
     """The feature packages as seen by the use cases. The defaults are the real ones."""
 
     load_book: LoadBook = ingest.load_book
-    search_gutenberg: Callable[[str], list[adapters.CatalogueEntry]] = adapters.search_gutenberg
-    download_gutenberg: Callable[[int, Path], None] = adapters.download_gutenberg
-    extract_cover: Callable[[Path], bytes | None] = adapters.extract_cover
+    search_gutenberg: Callable[[str], list[gutenberg.CatalogueEntry]] = gutenberg.search
+    download_gutenberg: Callable[[int, Path], Path] = gutenberg.download
+    extract_cover: Callable[[Path], bytes | None] = ingest.extract_cover
     list_providers: Callable[[], list[llm.ProviderInfo]] = llm.list_providers
     create_language_model: Callable[[llm.LanguageModelConfig], LanguageModel] = (
         llm.create_language_model
     )
-    list_models: Callable[[llm.LanguageModelConfig], list[str]] = adapters.list_models
+    list_models: Callable[[llm.LanguageModelConfig], list[str]] = llm.list_models
     analyse_book: AnalyseBook = analysis.analyse_book
     design_voice: Callable[[Character], Character] = casting.design_voice
     assign_voices: AssignVoices = casting.assign_voices
@@ -147,7 +147,7 @@ class Toolbox:
     get_engine: Callable[[str], SpeechEngine] = registry.get_engine
     install_engine: InstallEngine = registry.install_engine
     remove_engine: Callable[[str], None] = registry.remove_engine
-    set_speech_keys: Callable[[str, dict[str, str]], None] = adapters.set_speech_keys
+    set_speech_keys: Callable[[str, Mapping[str, str]], None] = credentials.set_credentials
     create_recogniser: Callable[[str], Recogniser | None] = validation.create_recogniser
     create_sound_library: Callable[[soundscape.SoundscapeConfig], SoundLibrary] = (
         soundscape.create_library
