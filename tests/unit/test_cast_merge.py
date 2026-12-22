@@ -141,6 +141,33 @@ def test_from_a_life_in_phases_the_one_of_the_right_age_is_taken() -> None:
     assert cast.characters[0].phases == ()
 
 
+def test_a_returning_voice_is_heard_in_the_stages_of_life_it_fits() -> None:
+    phases = tuple(
+        VoicePhase(
+            label=str(age),
+            chapter=n,
+            paragraph=0,
+            design=design(age),
+            voices=someone("x", "new").voices,
+        )
+        for n, age in enumerate((7, 31, 80))
+    )
+    here = someone("Ann", "new", design=design(31), phases=phases)
+    cast, report = merge([here], [someone("Ann", "old", design=design(30))])
+    assert report["Ann"].action is MergeAction.REUSED
+    girl, woman, old = (phase.voices for phase in cast.characters[0].phases)
+    assert woman["e"].params["id"] == "old"
+    assert girl == old == {}
+
+
+def test_nobody_inherits_the_job_of_telling_the_story() -> None:
+    watson = Cast(title="One", characters=(someone("Watson", "old"),), narrator_is="watson")
+    empty, _ = merge_cast(Cast(), watson)
+    known, _ = merge_cast(Cast(characters=(someone("Watson"),)), watson)
+    assert empty.narrator_is is None
+    assert known.narrator_is is None
+
+
 def test_a_voice_the_user_chose_for_this_book_stays() -> None:
     cast, report = merge([someone("Jane", "mine", voice_locked=True)], [someone("Jane", "old")])
     assert voice_of(cast, "Jane") == "mine"

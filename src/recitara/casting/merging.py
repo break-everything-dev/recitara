@@ -4,7 +4,7 @@ from typing import TypeVar
 
 from recitara.casting.matching import Matches
 from recitara.casting.report import MergeAction, MergeEntry, MergeReport
-from recitara.domain.cast import Cast, Character, Trait
+from recitara.domain.cast import Cast, Character, Trait, VoicePhase
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.voice import EngineVoice, VoiceDesign
 
@@ -24,7 +24,8 @@ def merge_cast(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
     Characters who do not appear in this book are not added: they would compete for voices
     without ever speaking. They stay in the earlier book's cast file, and any number of
     casts can be merged one after another. Only an empty cast, before this book has been
-    read, takes everybody, so that the analysis knows whom to expect.
+    read, takes everybody, so that the analysis knows whom to expect. Who tells the story is
+    never taken over: Watson does not narrate every book he appears in.
     """
     if not current.characters:
         return _adopt_everyone(current, imported)
@@ -72,7 +73,6 @@ def _adopt_everyone(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
         update={
             "characters": characters,
             "series": current.series or imported.series,
-            "narrator_is": current.narrator_is or imported.narrator_is,
         }
     )
     return cast, MergeReport(entries=entries)
@@ -139,6 +139,7 @@ def _carry_over(here: Character, earlier: Character, title: str) -> tuple[Charac
         note = when or ("" if voices else "Had no voice yet; the description was taken over.")
         identity |= {
             "voices": {**here.voices, **voices},
+            "phases": tuple(_with_inherited(phase, voices, design) for phase in here.phases),
             "design": _preferring_user(here.design, _from_earlier_book(design, title)),
             "voice_locked": earlier.voice_locked,
         }
@@ -150,6 +151,20 @@ def _carry_over(here: Character, earlier: Character, title: str) -> tuple[Charac
         note=note,
     )
     return here.model_copy(update=identity), entry
+
+
+def _with_inherited(
+    phase: VoicePhase, inherited: dict[str, EngineVoice], earlier: VoiceDesign
+) -> VoicePhase:
+    """Let a returning voice be heard in the stages of life it fits, too.
+
+    In other stages the voice cast for this book goes, so that a new one is made that is
+    related to the inherited voice.
+    """
+    theirs, now = _known_age(earlier), _known_age(phase.design)
+    fits = theirs is None or now is None or not _sounds_another_age(theirs, now)
+    own = {engine: voice for engine, voice in phase.voices.items() if engine not in inherited}
+    return phase.model_copy(update={"voices": {**own, **(inherited if fits else {})}})
 
 
 def _voices_at(

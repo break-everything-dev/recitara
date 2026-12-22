@@ -36,6 +36,9 @@ def assign_voices(
     The same cast, engine and seed give the same voices. Forcing a new voice on selected
     characters (``only``) also steers away from the voice they had, because somebody who
     asks for another voice does not want the same one again.
+
+    Characters without a line are cast last and stand in nobody's way. They do get a voice,
+    because the user may still give them a line.
     """
     engine_id = engine.info.id
     start_afresh = force and only is None
@@ -47,7 +50,8 @@ def assign_voices(
     taken = [
         voice
         for character in cast.characters
-        if character.voice_locked or character not in chosen or not start_afresh
+        if (character.voice_locked or character not in chosen or not start_afresh)
+        and not _is_silent(cast, character)
         for voice in _voices_of(character, engine_id)
     ]
     for character in sorted(chosen, key=lambda c: _importance(cast, c)):
@@ -82,7 +86,16 @@ def needs_voice(cast: Cast, character: Character) -> bool:
 def _importance(cast: Cast, character: Character) -> tuple[int, int]:
     tells_the_story = character.id == NARRATOR_ID or character.id == cast.narrator_is
     rank = 0 if tells_the_story else _RANKS.index(character.role)
+    if _is_silent(cast, character):
+        rank = len(_RANKS)
     return rank, -character.line_count  # sorted() is stable: the cast's order breaks ties.
+
+
+def _is_silent(cast: Cast, character: Character) -> bool:
+    """Whether a character never speaks. If nobody seems to, lines were not counted yet."""
+    if character.line_count or character.id in (NARRATOR_ID, cast.narrator_is):
+        return False
+    return any(other.line_count for other in cast.characters if other.id != NARRATOR_ID)
 
 
 def _voices_of(character: Character, engine_id: str) -> list[EngineVoice]:
