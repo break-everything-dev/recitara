@@ -119,7 +119,8 @@
     "licence": "CC0-1.0",
     "author": "Maxyspb",
     "start_s": 0.2,
-    "end_s": 23.8
+    "end_s": 23.8,
+    "low_cut_hz": 300.0
   },
   {
     "id": "birds-park-lane",
@@ -141,7 +142,8 @@
     "sha256": "6ae62adf2c9a0df8351bb6698ec7b2fbe1e46421687dd0e85c3311269c2e3663",
     "licence": "CC0-1.0",
     "author": "swiftoid",
-    "end_s": 13.0
+    "end_s": 13.0,
+    "low_cut_hz": 300.0
   },
   {
     "id": "blackbird",
@@ -165,6 +167,7 @@
     "author": "waxsocks",
     "start_s": 2.2,
     "end_s": 18.4,
+    "low_cut_hz": 400.0,
     "notes": "A single rich songster; the nearest free thing to a nightingale. Handling noise before and after."
   },
   {
@@ -186,7 +189,8 @@
     "licence": "CC0-1.0",
     "author": "suonidigenova",
     "start_s": 0.2,
-    "end_s": 19.7
+    "end_s": 19.7,
+    "low_cut_hz": 80.0
   },
   {
     "id": "cannon",
@@ -223,7 +227,8 @@
     "licence": "CC0-1.0",
     "author": "freemaster2",
     "start_s": 0.05,
-    "end_s": 1.3
+    "end_s": 1.3,
+    "low_cut_hz": 200.0
   },
   {
     "id": "cauldron",
@@ -243,7 +248,8 @@
     "licence": "CC0-1.0",
     "author": "Selector",
     "start_s": 0.2,
-    "end_s": 18.0
+    "end_s": 18.0,
+    "low_cut_hz": 60.0
   },
   {
     "id": "cave-dripping",
@@ -319,7 +325,8 @@
     "author": "satanicupsman",
     "start_s": 0.1,
     "end_s": 5.0,
-    "repeats_every_s": 14.0
+    "repeats_every_s": 14.0,
+    "low_cut_hz": 200.0
   },
   {
     "id": "church-bell",
@@ -432,6 +439,7 @@
     "author": "Sclolex",
     "end_s": 12.0,
     "on_the_beat": true,
+    "low_cut_hz": 80.0,
     "notes": "Exactly twelve beats."
   },
   {
@@ -449,7 +457,8 @@
     "licence": "CC0-1.0",
     "author": "Jace",
     "start_s": 0.2,
-    "end_s": 2.2
+    "end_s": 2.2,
+    "low_cut_hz": 150.0
   },
   {
     "id": "cow",
@@ -490,7 +499,8 @@
     "licence": "CC0-1.0",
     "author": "rayjensen",
     "start_s": 0.5,
-    "end_s": 15.7
+    "end_s": 15.7,
+    "low_cut_hz": 300.0
   },
   {
     "id": "crow",
@@ -509,7 +519,8 @@
     "licence": "CC0-1.0",
     "author": "Q.K.",
     "end_s": 4.7,
-    "repeats_every_s": 14.0
+    "repeats_every_s": 14.0,
+    "low_cut_hz": 250.0
   },
   {
     "id": "crowd-large",
@@ -548,7 +559,8 @@
     "licence": "CC0-1.0",
     "author": "kactus23",
     "start_s": 0.2,
-    "end_s": 21.5
+    "end_s": 21.5,
+    "low_cut_hz": 250.0
   },
   {
     "id": "dishes",
@@ -586,7 +598,8 @@
     "author": "Heigh-hoo",
     "start_s": 0.7,
     "end_s": 7.2,
-    "repeats_every_s": 18.0
+    "repeats_every_s": 18.0,
+    "low_cut_hz": 150.0
   },
   {
     "id": "dog-barking-near",
@@ -664,7 +677,8 @@
     "author": "Ryding",
     "start_s": 0.1,
     "end_s": 6.25,
-    "repeats_every_s": 20.0
+    "repeats_every_s": 20.0,
+    "low_cut_hz": 90.0
   },
   {
     "id": "door-heavy-closing",
@@ -808,7 +822,8 @@
     "licence": "CC0-1.0",
     "author": "TicAshfield",
     "start_s": 0.2,
-    "end_s": 29.4
+    "end_s": 29.4,
+    "low_cut_hz": 120.0
   },
   {
     "id": "fire-hearth",
@@ -898,7 +913,8 @@
     "licence": "CC0-1.0",
     "author": "alegemaate",
     "start_s": 0.3,
-    "end_s": 6.3
+    "end_s": 6.3,
+    "low_cut_hz": 60.0
   },
   {
     "id": "footsteps-stairs",
@@ -975,7 +991,8 @@
     "licence": "CC0-1.0",
     "author": "lepolainyann",
     "start_s": 0.2,
-    "end_s": 27.0
+    "end_s": 27.0,
+    "low_cut_hz": 150.0
   },
   {
     "id": "frogs-swamp",
@@ -996,7 +1013,8 @@
     "licence": "CC0-1.0",
     "author": "sbarncar",
     "start_s": 0.2,
-    "end_s": 29.2
+    "end_s": 29.2,
+    "low_cut_hz": 150.0
   },
   {
     "id": "glass-breaking",
@@ -1068,6 +1086,7 @@
     "author": "nigelcoop",
     "end_s": 2.9,
     "repeats_every_s": 9.0,
+    "low_cut_hz": 300.0,
     "notes": "Ends before two clicks."
   },
   {
@@ -1087,7 +1106,8 @@
     "author": "Snapper4298",
     "start_s": 1.6,
     "end_s": 7.2,
-    "repeats_every_s": 12.0
+    "repeats_every_s": 12.0,
+    "low_cut_hz": 300.0
   },
   {
     "id": "gunshot",
@@ -1141,7 +1161,8 @@
     "licence": "CC0-1.0",
     "author": "WebbFilmsUK",
     "start_s": 0.1,
-    "end_s": 6.5
+    "end_s": 6.5,
+    "low_cut_hz": 200.0
   },
   {
     "id": "hinge",
@@ -1329,7 +1350,8 @@
     "author": "Anthousai",
     "start_s": 0.1,
     "end_s": 4.0,
-    "repeats_every_s": 17.0
+    "repeats_every_s": 17.0,
+    "low_cut_hz": 200.0
   },
   {
     "id": "owl-long",
@@ -1348,7 +1370,8 @@
     "author": "howebzar",
     "start_s": 0.3,
     "end_s": 5.6,
-    "repeats_every_s": 19.0
+    "repeats_every_s": 19.0,
+    "low_cut_hz": 200.0
   },
   {
     "id": "paper-rustling",
@@ -1364,7 +1387,8 @@
     "licence": "CC0-1.0",
     "author": "13GPanska_Langerova_Lucie",
     "start_s": 0.3,
-    "end_s": 5.0
+    "end_s": 5.0,
+    "low_cut_hz": 120.0
   },
   {
     "id": "paper-tearing",
@@ -1476,7 +1500,8 @@
     "licence": "CC0-1.0",
     "author": "CraigSnedeker",
     "start_s": 0.3,
-    "end_s": 16.8
+    "end_s": 16.8,
+    "low_cut_hz": 80.0
   },
   {
     "id": "rain-on-roof",
@@ -1549,6 +1574,7 @@
     "author": "thefsoundman",
     "start_s": 0.6,
     "end_s": 12.8,
+    "low_cut_hz": 90.0,
     "notes": "Trimmed before the recording fades to digital silence."
   },
   {
@@ -1588,7 +1614,8 @@
     "author": "alice_d25",
     "start_s": 1.7,
     "end_s": 5.0,
-    "repeats_every_s": 20.0
+    "repeats_every_s": 20.0,
+    "low_cut_hz": 250.0
   },
   {
     "id": "rowing",
@@ -1718,7 +1745,8 @@
     "licence": "CC0-1.0",
     "author": "zaem",
     "start_s": 0.2,
-    "end_s": 13.3
+    "end_s": 13.3,
+    "low_cut_hz": 150.0
   },
   {
     "id": "ship-groaning",
@@ -1755,7 +1783,8 @@
     "licence": "CC0-1.0",
     "author": "squashy555",
     "start_s": 0.1,
-    "end_s": 21.3
+    "end_s": 21.3,
+    "low_cut_hz": 300.0
   },
   {
     "id": "splash",
@@ -1791,7 +1820,8 @@
     "licence": "CC0-1.0",
     "author": "thedogryan420",
     "start_s": 0.2,
-    "end_s": 15.3
+    "end_s": 15.3,
+    "low_cut_hz": 150.0
   },
   {
     "id": "stream-mountain",
@@ -1866,7 +1896,8 @@
     "licence": "CC0-1.0",
     "author": "AlaskaRobotics",
     "start_s": 0.2,
-    "end_s": 4.5
+    "end_s": 4.5,
+    "low_cut_hz": 300.0
   },
   {
     "id": "telephone",
@@ -1883,7 +1914,8 @@
     "sha256": "d46d65b1aaf25425f35b0b963ac3bcc869878717327f21d8cad9f9e1eb1cf8b2",
     "licence": "CC0-1.0",
     "author": "shandonsound",
-    "end_s": 6.6
+    "end_s": 6.6,
+    "low_cut_hz": 200.0
   },
   {
     "id": "thud",
@@ -2108,7 +2140,8 @@
     "licence": "CC0-1.0",
     "author": "Heigh-hoo",
     "start_s": 16.8,
-    "end_s": 24.0
+    "end_s": 24.0,
+    "low_cut_hz": 150.0
   },
   {
     "id": "typewriter",
@@ -2180,7 +2213,8 @@
     "licence": "CC0-1.0",
     "author": "esperri",
     "start_s": 0.2,
-    "end_s": 17.2
+    "end_s": 17.2,
+    "low_cut_hz": 200.0
   },
   {
     "id": "wind-howling",
@@ -2285,7 +2319,8 @@
     "author": "simcotter",
     "start_s": 9.0,
     "end_s": 15.0,
-    "repeats_every_s": 20.0
+    "repeats_every_s": 20.0,
+    "low_cut_hz": 150.0
   },
   {
     "id": "wood-chopping",
@@ -2327,7 +2362,8 @@
     "author": "rightpurdy",
     "start_s": 0.5,
     "end_s": 6.4,
-    "repeats_every_s": 12.0
+    "repeats_every_s": 12.0,
+    "low_cut_hz": 80.0
   },
   {
     "id": "writing",
@@ -2347,6 +2383,7 @@
     "licence": "CC0-1.0",
     "author": "deleted_user_7146007",
     "start_s": 8.0,
-    "end_s": 23.0
+    "end_s": 23.0,
+    "low_cut_hz": 150.0
   }
 ]

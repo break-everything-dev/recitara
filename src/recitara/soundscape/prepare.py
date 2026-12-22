@@ -23,23 +23,30 @@ from recitara.soundscape.loudness import (
 Curve = npt.NDArray[np.float64]
 
 _CEILING = 0.89  # -1 dBFS: leaves room for the overshoot of lossy encoders
-_RUMBLE_HZ = 40.0
+LOW_CUT_HZ = 40.0
+"""Below this there is only rumble: wind on the microphone, traffic, footfall on the floor."""
 _SPIKE_DB = 3.0  # how far a bed may rise above its own usual peaks
 _CONTROL_RATE = 100
 
 
-def finish_bed(loop: Samples) -> Samples:
+def finish_bed(loop: Samples, *, low_cut_hz: float = LOW_CUT_HZ) -> Samples:
     """Prepare a stereo loop: no rumble, no startling peaks, reference loudness.
 
     Every step treats the end as leading back to the start, so a seamless loop stays one.
     """
-    return _at_reference(_tame(_without_rumble(loop)), integrated_loudness)
+    return _at_reference(_tame(_low_cut(loop, low_cut_hz)), integrated_loudness)
 
 
-def finish_event(event: Samples, *, fade_in_s: float = 0.004, fade_out_s: float = 0.15) -> Samples:
+def finish_event(
+    event: Samples,
+    *,
+    fade_in_s: float = 0.004,
+    fade_out_s: float = 0.15,
+    low_cut_hz: float = LOW_CUT_HZ,
+) -> Samples:
     """Prepare a stereo one-off: no rumble, soft edges, reference loudness."""
     padding = np.zeros((RATE // 5, event.shape[1]), np.float32)
-    clean = _without_rumble(np.concatenate((event, padding)))[: len(event)]
+    clean = _low_cut(np.concatenate((event, padding)), low_cut_hz)[: len(event)]
     faded = faded_edges(clean, fade_in_s=fade_in_s, fade_out_s=fade_out_s)
     return _at_reference(faded, peak_loudness)
 
@@ -73,9 +80,9 @@ def widened(mono: Samples, *, width: float, seed: int = 0) -> Samples:
     return np.stack((mono + side, mono - side), axis=1).astype(np.float32)
 
 
-def _without_rumble(samples: Samples) -> Samples:
+def _low_cut(samples: Samples, hertz: float) -> Samples:
     spectrum = np.fft.rfft(samples, axis=0)
-    ratio = np.fft.rfftfreq(len(samples), 1 / RATE) / _RUMBLE_HZ
+    ratio = np.fft.rfftfreq(len(samples), 1 / RATE) / hertz
     response = ratio**4 / np.sqrt(1 + ratio**8)
     return np.fft.irfft(spectrum * response[:, None], len(samples), axis=0).astype(np.float32)
 

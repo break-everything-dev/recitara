@@ -35,6 +35,10 @@ The licence is checked **per file, at the place that publishes it**, by
 | Wikimedia Commons | The Commons API: licence name must be CC0 or public domain, with no further restrictions; SHA-1 must match | Permits automated downloads |
 | Freesound, by way of FSD50K | FSD50K's own metadata must say CC0 for that clip | FSD50K is a dataset by Freesound's team at UPF. It records the licence of every clip and is meant to be downloaded. We use a mirror at a fixed revision, so files and licences cannot change; its metadata is identical to the original on [Zenodo](https://zenodo.org/records/4060432) |
 
+FSD50K: E. Fonseca, X. Favory, J. Pons, F. Font and X. Serra, *FSD50K: an Open Dataset of
+Human-Labeled Sound Events*, 2020, [arXiv:2010.00475](https://arxiv.org/abs/2010.00475).
+The collection as such is CC BY; each clip has its own licence, and we take only CC0 clips.
+
 Considered and left out: **BigSoundBank** (CC0, but its `robots.txt` closes the audio files
 to every automated client) and **Freesound itself** (downloads need an account).
 
@@ -66,6 +70,7 @@ to every automated client) and **Freesound itself** (downloads need an account).
 | `tags` | Ordinary words. **The first tag names everything that can be heard**; the others are further ways to ask for it. A tag matches only if all of it is asked for, so `creaking door` does not answer "the door slammed". Never name something that is not in the recording |
 | `repeats_every_s` | An event that also makes sense as a bed, in which it recurs at about this interval: an owl, but not a door slamming |
 | `on_the_beat` | A bed cut to a whole number of beats, to be looped exactly: a clock |
+| `low_cut_hz` | Removes everything below it. The default of 40 Hz takes out rumble; raise it where traffic can be heard under a bird |
 | `notes` | What a colleague should know, such as why it was trimmed |
 
 Good recordings are longer than 12 s if they are beds, free of speech, music and traffic,

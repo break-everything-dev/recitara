@@ -32,22 +32,18 @@ def sea_waves(rng: Rng, *, calm: float = 0.5) -> Samples:
     hertz = frame_hertz(2048)
     clock = np.arange(frames) * HOP / RATE
     sound = np.zeros((length, 2), np.float32)
-    count = round(length / RATE / (7.0 + 2 * calm))
+    count = round(length / RATE / (3.6 + 2 * calm))
     arrivals = (np.arange(count) + rng.uniform(-0.22, 0.22, count)) * length / RATE / count
     surf = np.zeros((2, frames, len(hertz)))
     for arrival in arrivals:
-        size = rng.uniform(0.55, 1.0)
+        size = rng.uniform(0.25, 1.0)
         travel = rng.uniform(0.3, 0.9) * rng.choice((-1, 1))
         for ear in range(2):
             since = (clock - arrival - (0.5 - ear) * travel) % (length / RATE)
             surf[ear] += size * _breaker(since, hertz, rng.uniform(1.5, 2.4))
     alive = texture(rng, length, 2048, seconds=0.1, octaves=0.5, depth_db=2.6)
-    far = (
-        0.07
-        / (1 + (hertz / 700) ** 1.2)
-        / (1 + (120 / hertz) ** 1.5)
-        * (1 + 0.15 * frames_of(drift(rng, length, 9.0)))
-    )
+    far = 0.22 * (1 + 0.12 * frames_of(drift(rng, length, 9.0)))
+    far = far / (1 + (hertz / 2200) ** 1.3) / (1 + (160 / hertz) ** 1.5)
     source = noise(rng, length, slope(-2.0, above=700), togetherness=0.3)
     for ear in range(2):
         shaped = sculpt(source[:, ear : ear + 1], (surf[ear] + far) * alive)

@@ -138,6 +138,16 @@ def test_a_recurring_event_comes_back_irregularly_and_never_cuts_off() -> None:
     assert 4 <= np.count_nonzero(np.diff(share.astype(int)) == 1) <= 6
 
 
+def test_the_background_of_a_recording_does_not_switch_on_and_off() -> None:
+    call = hiss(6, 0.004)
+    call[2 * RATE : 3 * RATE] += sine(600, 1, 0.3)
+    loop = recurring(call, every_s=20, seed=4)
+    levels = np.array([level_db(piece) for piece in np.array_split(loop, 120)])
+    quiet, ordinary = np.percentile(levels, [5, 75])
+    assert quiet == pytest.approx(level_db(call[: 2 * RATE]), abs=1.5)
+    assert ordinary - quiet < 4
+
+
 def test_layers_of_different_length_still_loop() -> None:
     both = layered(hiss(20), hiss(13, seed=2))
     assert len(both) == 20 * RATE

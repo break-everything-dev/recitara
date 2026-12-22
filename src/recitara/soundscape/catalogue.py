@@ -20,7 +20,7 @@ from recitara.fetch import DownloadError, fetch
 from recitara.soundscape.decode import decode_stereo
 from recitara.soundscape.looping import seamless_loop
 from recitara.soundscape.matching import Tags
-from recitara.soundscape.prepare import finish_bed, finish_event
+from recitara.soundscape.prepare import LOW_CUT_HZ, finish_bed, finish_event
 from recitara.soundscape.shelf import Shelf
 from recitara.soundscape.sound import Sound, SoundUnavailableError
 
@@ -48,6 +48,12 @@ class Recording(Model):
     )
     on_the_beat: bool = Field(
         default=False, description="Beds only: trimmed to whole beats, to be looped as it is"
+    )
+    low_cut_hz: float = Field(
+        default=LOW_CUT_HZ,
+        ge=LOW_CUT_HZ,
+        le=1000,
+        description="Removes what is below; raise it where traffic rumbles under a bird",
     )
     notes: str = Field(default="", description="What was heard or measured; why it was trimmed")
 
@@ -93,6 +99,7 @@ class RecordingShop:
             recording.end_s,
             recording.kind,
             recording.on_the_beat,
+            recording.low_cut_hz,
         )
         return self._shelf.get(recording.id, ingredients, lambda: self._prepare(recording))
 
@@ -106,8 +113,9 @@ class RecordingShop:
             width=0.6 if is_bed else 0.3,
         )
         if is_bed:
-            return finish_bed(seamless_loop(part, on_the_beat=recording.on_the_beat))
-        return finish_event(part)
+            loop = seamless_loop(part, on_the_beat=recording.on_the_beat)
+            return finish_bed(loop, low_cut_hz=recording.low_cut_hz)
+        return finish_event(part, low_cut_hz=recording.low_cut_hz)
 
     def _original(self, recording: Recording) -> Path:
         suffix = Path(httpx.URL(recording.url).path).suffix

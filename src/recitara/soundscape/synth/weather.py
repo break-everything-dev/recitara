@@ -160,20 +160,22 @@ def rain_on_window(rng: Rng) -> Samples:
         glass,
         (
             (moment, taps[rng.integers(70)] * rng.lognormal(-0.9, 0.8), rng.uniform(-0.6, 0.6))
-            for moment in random_times(rng, length, 90, squall**2)
+            for moment in random_times(rng, length, 150, squall**2)
         ),
     )
-    pane = in_room(rng, unit(glass), seconds=0.35, wet=0.25, damping_hz=2500)
-    return 0.7 * muffled + 0.8 * pane
+    pane = in_room(rng, unit(glass), seconds=0.35, wet=0.25, damping_hz=6000)
+    return 0.75 * muffled + 0.6 * pane
 
 
 def _tap_on_glass(rng: Rng) -> Curve:
-    seconds = 0.035
-    pitches = rng.uniform(700, 1100) * np.array([1.0, 1.74, 2.61, 3.9, 5.3])
-    body = ring(rng, pitches, 0.009 / (1 + np.arange(5) * 0.5), 1 / (1 + np.arange(5)), seconds)
-    click = burst(rng, 0.003)
-    body[: len(click)] += 0.5 * click * np.linspace(1, 0, len(click))
-    return np.asarray(body / np.abs(body).max())
+    """A bright tick, for the pane is hard, and a trace of the pane's own tone."""
+    seconds = 0.03
+    pitches = rng.uniform(900, 1700) * np.array([1.0, 1.74, 2.61, 3.9])
+    tap = ring(rng, pitches, 0.004 / (1 + np.arange(4) * 0.5), 0.5 / (1 + np.arange(4)), seconds)
+    tick = burst(rng, rng.uniform(0.0012, 0.006), attack_s=0.0001)
+    tick = np.convolve(tick, np.hanning(8) / 2, "same")
+    tap[: len(tick)] += 1.3 * tick
+    return np.asarray(tap / np.abs(tap).max())
 
 
 def thunder(rng: Rng, *, distance: float = 0.6) -> Samples:
@@ -187,8 +189,10 @@ def thunder(rng: Rng, *, distance: float = 0.6) -> Samples:
     length = bed_length(seconds)
     time = np.arange(length) / RATE
     envelope = np.zeros(length)
+    # Overhead, the first crack is all; from afar the parts arrive about equally strong.
+    later = 0.15 + 0.6 * distance
     claps = [(0.25, 1.0)] + [
-        (rng.uniform(0.6, 0.55 * seconds), rng.uniform(0.25, 0.75)) for _ in range(6)
+        (rng.uniform(0.6, 0.55 * seconds), later * rng.uniform(0.4, 1.0)) for _ in range(6)
     ]
     for start, power in claps:
         since = np.maximum(time - start, 0.0)
@@ -197,7 +201,7 @@ def thunder(rng: Rng, *, distance: float = 0.6) -> Samples:
         envelope += power * (1 - np.exp(-since / rise)) * np.exp(-since / fall) * (since > 0)
     envelope *= np.exp(-time / (seconds * 0.45)) * np.minimum((seconds - time) / 2.5, 1)
     envelope *= np.exp(0.35 * drift(rng, length, 0.6))
-    rough = np.exp(0.75 * drift(rng, length, 0.09, roughness=0.8))
+    rough = np.exp(0.9 * drift(rng, length, 0.12, roughness=0.9))
     dullness = 260 * (1 - distance) + 130
     hertz = frame_hertz(2048)
     fading = np.maximum(np.exp(-time[::HOP, None] / (2.5 + 2 * distance)), 0.12)
@@ -206,7 +210,7 @@ def thunder(rng: Rng, *, distance: float = 0.6) -> Samples:
     response /= 1 + (85 / hertz) ** 2.5
     alive = texture(rng, length, 2048, seconds=0.10, octaves=0.8, depth_db=3.5)
     roll = unit(sculpt(noise(rng, length, slope(-1.0, above=120)), response * alive))
-    roll = roll + 0.8 * _arrivals(rng, envelope, distance)
+    roll = roll + 1.1 * _arrivals(rng, envelope, distance)
     if distance < 0.5:
         roll = roll + (1 - 2 * distance) * 1.1 * _crack(rng, length)
     return in_room(rng, roll, seconds=2.5 + 2 * distance, wet=0.3, damping_hz=900)

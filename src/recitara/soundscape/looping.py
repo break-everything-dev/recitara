@@ -39,9 +39,13 @@ def seamless_loop(recording: Samples, *, on_the_beat: bool = False, seed: int = 
 
 
 def recurring(event: Samples, *, every_s: float, seed: int = 0, length_s: float = 60.0) -> Samples:
-    """Return a loop in which ``event`` comes back now and then, never quite the same."""
+    """Return a loop in which ``event`` comes back now and then, never quite the same.
+
+    The faint background of the recording carries on in between. Otherwise one would hear
+    it switched on with every call, like a bad telephone line.
+    """
     rng = np.random.default_rng(seed)
-    loop = np.zeros((round(length_s * RATE), 2), np.float32)
+    loop = _background(event, round(length_s * RATE), rng)
     soft = faded_edges(event, fade_in_s=0.05, fade_out_s=0.4)
     gap = max(every_s, len(event) / RATE + 1.0)
     count = max(1, round(length_s / gap))
@@ -53,6 +57,25 @@ def recurring(event: Samples, *, every_s: float, seed: int = 0, length_s: float 
         frames = (int(slot) + np.arange(len(soft))) % len(loop)
         loop[frames] += soft * balance
     return loop
+
+
+def _background(event: Samples, length: int, rng: np.random.Generator) -> Samples:
+    """Endless noise with the level and colour of the quietest part of a recording."""
+    window = 2048
+    frames = event[: len(event) // window * window].reshape(-1, window, 2)
+    levels = np.sqrt(np.mean(np.square(frames), axis=(1, 2))) if len(frames) else np.zeros(1)
+    real = np.flatnonzero(levels > 1e-5)  # digital silence is not background
+    real = real[np.argsort(levels[real])[: max(2, len(real) // 10)]]
+    if len(real) < 2 or levels[real].max() > 0.1 * levels.max():
+        return np.zeros((length, 2), np.float32)
+    quietest = frames[real]
+    taper = np.hanning(window)[None, :, None]
+    power = np.mean(np.abs(np.fft.rfft(quietest * taper, axis=1)) ** 2, axis=(0, 2))
+    bins = np.linspace(0, window // 2, length // 2 + 1)
+    shape = np.sqrt(np.interp(bins, np.arange(window // 2 + 1), power) / np.sum(taper**2))
+    draws = rng.standard_normal((2, length // 2 + 1, 2))
+    spectrum = (draws[0] + 1j * draws[1]) * (shape * np.sqrt(length / 2))[:, None]
+    return np.fft.irfft(spectrum, length, axis=0).astype(np.float32)
 
 
 def excerpt(bed: Samples, *, length_s: float, seed: int = 0) -> Samples:
