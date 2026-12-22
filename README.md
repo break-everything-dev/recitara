@@ -24,13 +24,16 @@ listens to every line to make sure that nothing was dropped or changed.
   the voices you do not want to reuse. Let a character grow old within one book, suddenly or
   little by little.
 - **Scenes you can hear.** Ambience stays at the edge of attention, swells when the text
-  mentions it and settles again. All recordings are CC0 or public domain.
+  mentions it and settles again. All recordings are CC0 or public domain, and you can change
+  every sound beside the line that asked for it.
 - **Checked against the page.** Every clip is transcribed and compared with the text. What
   does not match is recorded again; what still does not match is shown to you.
 - **Your choice of reader.** Full cast or a single reader, dramatic or plain, on anything from
   an old computer to a fast graphics card or a paid service.
 - **Files that work everywhere.** MP3 per chapter by default; M4B with chapter marks, M4A,
   Opus, FLAC or WAV up to 24 bit / 192 kHz if you like.
+
+![The script: who speaks, how, and what is heard](docs/images/script.png)
 
 ## Start
 
@@ -78,7 +81,8 @@ Finding out who speaks is a job for a language model. Any of these will do:
 
 - **Claude, GPT or another hosted model**: best results, about $0.20 to $8 per novel.
 - **Ollama** or another local server: free and private; 8 billion parameters or more.
-- **By hand**: Recitara writes its questions to files, you paste them into any chat.
+- **By hand**: Recitara shows you each question, you paste it into any chat you have and bring
+  the answer back. About 2 questions per chapter, no key needed.
 - **None**: rules find the speaker of about nine lines in ten in ordinary dialogue, instantly.
   Good for a first try, blind to subtleties.
 
