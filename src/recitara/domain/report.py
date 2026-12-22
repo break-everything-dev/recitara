@@ -1,0 +1,91 @@
+"""Results of checking the audio against the text."""
+
+from enum import StrEnum
+
+from pydantic import Field
+
+from recitara.domain.base import Model
+
+
+class Verdict(StrEnum):
+    """Outcome of a check."""
+
+    PASS = "pass"
+    WARN = "warn"
+    FAIL = "fail"
+    SKIPPED = "skipped"
+
+
+class WordIssueKind(StrEnum):
+    """How the recording differs from the page."""
+
+    MISSING = "missing"
+    EXTRA = "extra"
+    DIFFERENT = "different"
+
+
+class WordIssue(Model):
+    """One word-level difference between expected and recognised speech."""
+
+    kind: WordIssueKind
+    expected: str = ""
+    heard: str = ""
+    word_index: int = Field(ge=0, description="Index into the expected words")
+
+
+class AudibilityCheck(Model):
+    """Is there a clear voice, at a sensible level and speed?"""
+
+    verdict: Verdict
+    loudness_db: float
+    peak_db: float
+    clipped_share: float = Field(ge=0, le=1)
+    silent_share: float = Field(ge=0, le=1)
+    longest_silence_s: float = 0.0
+    words_per_minute: float = 0.0
+    problems: tuple[str, ...] = ()
+
+
+class TranscriptCheck(Model):
+    """Does what was said match what is written?"""
+
+    verdict: Verdict
+    match: float = Field(ge=0, le=1)
+    heard: str = ""
+    issues: tuple[WordIssue, ...] = ()
+
+
+class ClipReport(Model):
+    """Everything known about one synthesised utterance."""
+
+    utterance_id: str
+    segment_ids: tuple[str, ...]
+    speaker: str
+    expected: str
+    start_s: float = Field(default=0.0, description="Position in the finished chapter")
+    duration_s: float = 0.0
+    attempts: int = 1
+    audibility: AudibilityCheck
+    transcript: TranscriptCheck
+
+    @property
+    def verdict(self) -> Verdict:
+        """The worse of the two checks."""
+        order = (Verdict.SKIPPED, Verdict.PASS, Verdict.WARN, Verdict.FAIL)
+        return max(self.audibility.verdict, self.transcript.verdict, key=order.index)
+
+
+class ChapterReport(Model):
+    """Validation of one chapter."""
+
+    chapter: int
+    clips: tuple[ClipReport, ...]
+    recogniser: str = ""
+    duration_s: float = 0.0
+    loudness_lufs: float | None = None
+    peak_dbtp: float | None = None
+
+    @property
+    def failed(self) -> tuple[ClipReport, ...]:
+        """Clips that still fail after all retries."""
+        return tuple(c for c in self.clips if c.verdict is Verdict.FAIL)

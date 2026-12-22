@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+dist/
+build/
+node_modules/
+web/dist/
+src/recitara/server/static/*
+!src/recitara/server/static/.gitkeep
+# Generated audio, downloaded models and projects never belong in git.
+*.onnx
+*.wav
+*.mp3
+*.m4b
+*.flac
+!src/recitara/soundscape/data/**
+/projects/
+.DS_Store
+.env

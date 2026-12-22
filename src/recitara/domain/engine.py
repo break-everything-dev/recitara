@@ -1,0 +1,58 @@
+"""What a speech engine can do, declared rather than discovered by failure."""
+
+from enum import StrEnum
+
+from pydantic import Field
+
+from recitara.domain.base import Model
+
+
+class EngineTier(StrEnum):
+    """The three families of engine."""
+
+    CLASSIC = "classic"
+    """Rule-based or older synthesis. Runs on anything, sounds synthetic."""
+    LOCAL = "local"
+    """Neural models on the user's own machine."""
+    REMOTE = "remote"
+    """A paid or self-hosted API."""
+
+
+class EngineCapabilities(Model):
+    """What the renderer may ask of an engine. Whatever is missing is done by shaping."""
+
+    voice_design: bool = Field(default=False, description="Accepts a description in words")
+    voice_cloning: bool = Field(default=False, description="Accepts a reference recording")
+    voice_blending: bool = Field(default=False, description="Can mix base voices")
+    emotion: bool = False
+    loudness: bool = Field(default=False, description="Can genuinely whisper or shout")
+    pace: bool = False
+    vocalisations: bool = False
+    deterministic: bool = False
+    languages: tuple[str, ...] = ("en",)
+    max_chars: int = Field(default=400, description="Longest text for one request")
+    parallel_requests: int = Field(default=1, ge=1)
+
+
+class EngineInfo(Model):
+    """Static description of an engine."""
+
+    id: str
+    name: str
+    tier: EngineTier
+    summary: str
+    licence: str
+    homepage: str = ""
+    capabilities: EngineCapabilities
+    needs_gpu: bool = False
+    download_mb: int = 0
+    tested: bool = Field(default=False, description="True only if we rendered and reviewed it")
+    recommended_for: str = ""
+
+
+class EngineStatus(Model):
+    """Whether an engine can be used right now, and what to do if it cannot."""
+
+    available: bool
+    reason: str = ""
+    fix: str = Field(default="", description="A command or an instruction for the user")
