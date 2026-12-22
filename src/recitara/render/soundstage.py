@@ -34,6 +34,11 @@ _HOLD_S = 1.0
 _DECAY_S = 3.0
 _LONGEST_EVENT_S = 9.0
 _LONGEST_LEAD_IN_S = 1.0
+_FOREGROUND_S = 6.0
+"""A sound that must be heard whole, like twelve strokes, has the listener's attention for
+this long. Then the story goes on, and the strokes go on behind it."""
+_RECEDED_DB = -10.0
+_AFTER_WHOLE_S = 1.0
 _EVENT_LEAD_S = 0.15
 """How long before the end of the phrase an event strikes."""
 _ONSET_BELOW_PEAK_DB = 12.0
@@ -60,6 +65,12 @@ class Soundstage:
     layers: tuple[Layer, ...] = ()
     missing: tuple[str, ...] = ()
     """Descriptions for which there is no sound."""
+
+    @property
+    def needs_s(self) -> float:
+        """How long the chapter has to be, so that nothing is cut that must be heard whole."""
+        whole = [layer.end_s for layer in self.layers if layer.asset.whole]
+        return max(whole, default=-_AFTER_WHOLE_S) + _AFTER_WHOLE_S
 
     @property
     def assets(self) -> tuple[SoundAsset, ...]:
@@ -169,10 +180,18 @@ def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> La
         end = moment.end_s + _HOLD_S + _DECAY_S
         envelope = _swell(moment, at)
     else:
-        samples, lead_in = _without_long_lead_in(samples)
-        start = max(0.0, moment.peak_s - _EVENT_LEAD_S - lead_in)
-        end = start + min(len(samples) / WORKING_RATE, _LONGEST_EVENT_S)
-        envelope = curves.fade(at, start, end, in_s=0.03, out_s=min(_DECAY_S, (end - start) / 2))
+        onset = _onset(samples)
+        # Recordings often wait for the thunder; listeners should not.
+        skipped = 0.0 if asset.whole else max(0.0, onset - _LONGEST_LEAD_IN_S)
+        samples = samples[round(skipped * WORKING_RATE) :]
+        start = max(0.0, moment.peak_s - _EVENT_LEAD_S - (onset - skipped))
+        end = start + len(samples) / WORKING_RATE
+        if asset.whole:
+            envelope = curves.fade(at, start, end, in_s=0.03, out_s=0.5) * _receding(at, moment)
+        else:
+            end = min(end, start + _LONGEST_EVENT_S, float(at[-1]))
+            out_s = min(_DECAY_S, (end - start) / 2)
+            envelope = curves.fade(at, start, end, in_s=0.03, out_s=out_s)
     loudness = loudest_moment(samples, WORKING_RATE)
     return Layer(
         asset=asset,
@@ -184,15 +203,16 @@ def _event(asset: SoundAsset, moment: Moment, level_db: float, at: Floats) -> La
     )
 
 
-def _without_long_lead_in(samples: Samples) -> tuple[Samples, float]:
-    """Return a sound that gets going soon, and after how many seconds it does.
+def _receding(at: Floats, moment: Moment) -> Floats:
+    """Step back after the first strokes."""
+    gone = np.clip((at - moment.peak_s - _FOREGROUND_S) / _DECAY_S, 0, 1)
+    return np.asarray(10 ** (_RECEDED_DB * gone / 20))
 
-    Recordings often wait for the thunder; listeners should not.
-    """
+
+def _onset(samples: Samples) -> float:
+    """Return after how many seconds a recording really gets going."""
     level = level_track(samples.mean(axis=1), WORKING_RATE, window_s=0.05)
-    onset = float(np.argmax(level > level.max() - _ONSET_BELOW_PEAK_DB)) * LEVEL_STEP_S
-    skipped = max(0.0, onset - _LONGEST_LEAD_IN_S)
-    return samples[round(skipped * WORKING_RATE) :], onset - skipped
+    return float(np.argmax(level > level.max() - _ONSET_BELOW_PEAK_DB)) * LEVEL_STEP_S
 
 
 def _total_db(layers: Sequence[Layer], at: Floats) -> Floats:

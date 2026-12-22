@@ -139,6 +139,9 @@ A listener hears about 0.1 s more than this, because voices fade in and out.
   middle of a sentence reaches about 0.3 instead of 0.5. The full level comes out in the
   pause; a pause within 1.5 s of the mention is lengthened for it, up to 1.2 s. A sound that
   is over in a moment, such as thunder, may come within 6 dB: it should startle.
+- Single sounds are faded out after nine seconds, except those that must be heard whole
+  (`SoundAsset.whole`), like twelve strokes of a clock: they step back by 10 dB after six
+  seconds and go on behind the story, and a chapter that ends with them waits for the last.
 - A bed or cue for which the library has nothing is named in `ChapterReport.remarks`.
 - The same sound twice within 6 s is one longer swell, of ten seconds at most. Different sounds keep 3.5 s apart,
   and there are never more than six cues in a minute. Surplus cues are left out.

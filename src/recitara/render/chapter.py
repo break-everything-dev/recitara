@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -177,6 +178,9 @@ def _stage(
         timeline = lay_out(takes, make_room(moments, timeline, pauses), style)
         moments = choose_moments(script, timeline)
     stage = build_soundstage(chapter, script.scenes, moments, timeline, sounds, settings)
+    if stage.needs_s > timeline.duration_s:
+        timeline = replace(timeline, duration_s=stage.needs_s)
+        stage = build_soundstage(chapter, script.scenes, moments, timeline, sounds, settings)
     return timeline, stage
 
 

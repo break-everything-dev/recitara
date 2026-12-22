@@ -24,6 +24,7 @@ from recitara.domain.report import Verdict
 from recitara.domain.script import Ambience, CoverageError, Room, Scene
 from recitara.domain.settings import (
     OutputSettings,
+    PauseSettings,
     ProductionSettings,
     ReadingStyle,
     SoundscapeSettings,
@@ -249,6 +250,47 @@ def test_a_recording_that_waits_for_its_thunder_is_started_later(render: Render)
     mention = result.timeline[1].end_s
     assert abs(float(np.argmax(sound)) * 0.1 + 0.2 - mention) < 0.6
     assert at(sound, mention - 3) < -65
+
+
+class Belfry(ToneLibrary):
+    """Twelve strokes, two and a half seconds apart."""
+
+    def find(self, description: str, *, loop: bool, seed: int = 0) -> SoundAsset | None:
+        t = np.arange(round(2.5 * 48_000)) / 48_000
+        stroke = 0.2 * np.sin(2 * np.pi * 6000 * t) * np.exp(-3 * t)
+        strokes = np.tile(np.stack([stroke, stroke], axis=1), (12, 1)).astype(np.float32)
+        clip = AudioClip(strokes, 48_000)
+        return SoundAsset("bell", "Bell", clip, loopable=False, licence="CC0", whole=True)
+
+
+def strokes_in(path: Path) -> np.ndarray:
+    """Loudness of each stroke of the bell."""
+    sound = background(path)
+    peaks = (sound[1:-1] >= sound[:-2]) & (sound[1:-1] > sound[2:]) & (sound[1:-1] > -50)
+    return sound[1:-1][peaks]
+
+
+def test_midnight_has_twelve_strokes_and_the_story_goes_on_in_front(render: Render) -> None:
+    after = [f"{LINE}, {LINE}, {LINE}."] * 6
+    chapter = build(f"{LINE}.", "The bell struck midnight.", *after, cues={"midnight": "bell"})
+    result = render(chapter, sounds=Belfry())
+    strokes = strokes_in(result.path)
+    assert len(strokes) == 12
+    assert strokes[0] > -19 - 9
+    assert strokes[4:].max() < -19 - 14
+
+
+def test_a_chapter_does_not_end_in_the_middle_of_a_stroke(render: Render) -> None:
+    """Not at the seventh stroke of twelve, and not with thunder cut off."""
+    result = render(build("The bell struck midnight.", cues={"midnight": "bell"}), sounds=Belfry())
+    assert len(strokes_in(result.path)) == 12
+    assert result.duration_s > result.timeline[-1].end_s + 28
+
+    hasty = DRY.model_copy(update={"pauses": PauseSettings(chapter_end=0.5)})
+    chapter = build(f"{LINE}, and then came the thunder.", cues={"the thunder": "thunder"})
+    result = render(chapter, hasty, sounds=ToneLibrary())
+    samples, _ = soundfile.read(result.path)
+    assert np.abs(samples[-240:]).max() < 0.02 * np.abs(samples).max()
 
 
 def test_the_sound_comes_when_the_recogniser_heard_the_word(
