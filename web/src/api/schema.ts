@@ -386,7 +386,7 @@ export interface paths {
         };
         /**
          * Get Cast
-         * @description Return the cast.
+         * @description Return the cast. Its `ETag` goes for changes to the cast and to every character.
          */
         get: operations["get_cast"];
         /**
@@ -461,7 +461,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/cast/{character}": {
+    "/api/projects/{project_id}/cast/import-from": {
         parameters: {
             query?: never;
             header?: never;
@@ -469,9 +469,36 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        /**
+         * Import Cast From
+         * @description Bring in the cast of another book in the library.
+         */
+        post: operations["import_cast_from"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/cast/{character}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Character
+         * @description Return one character.
+         */
+        get: operations["get_character"];
         /**
          * Replace Character
-         * @description Store one edited character. Choosing a voice locks it.
+         * @description Store one edited character.
+         *
+         *     Choosing a voice locks it. Changing the description of a voice that is not locked casts
+         *     a new one at once.
          */
         put: operations["replace_character"];
         post?: never;
@@ -530,7 +557,7 @@ export interface paths {
         };
         /**
          * Get Script
-         * @description Return the script of a chapter.
+         * @description Return the script of a chapter. Its `ETag` goes for every change below.
          */
         get: operations["get_script"];
         /**
@@ -583,6 +610,70 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/script/{n}/cues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Cue
+         * @description Have a sound at a place in the text. `/api/sounds/preview` lets people hear it first.
+         */
+        post: operations["add_cue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/script/{n}/cues/{cue}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Cue
+         * @description Take a sound out. A new analysis does not bring it back.
+         */
+        delete: operations["remove_cue"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Cue
+         * @description Change a sound or its level.
+         */
+        patch: operations["update_cue"];
+        trace?: never;
+    };
+    "/api/projects/{project_id}/script/{n}/scenes/{scene}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Scene
+         * @description Change where a scene takes place and what is heard throughout it.
+         */
+        patch: operations["update_scene"];
         trace?: never;
     };
     "/api/projects/{project_id}/script/{n}/segments/{segment}/preview": {
@@ -659,6 +750,26 @@ export interface paths {
         get: operations["get_report"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/reports/{n}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Line
+         * @description Note that a doubtful line sounds fine. It then no longer asks for attention.
+         */
+        post: operations["accept_line"];
         delete?: never;
         options?: never;
         head?: never;
@@ -745,6 +856,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/output.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bundle
+         * @description Download everything in the output folder at once.
+         */
+        get: operations["get_bundle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/output/{name}": {
         parameters: {
             query?: never;
@@ -809,6 +940,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description Hand in the answer to a job's `question`.
+         *
+         *     If it cannot be used, the next question says why.
+         */
+        post: operations["answer_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/events": {
         parameters: {
             query?: never;
@@ -833,6 +986,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptRequest
+         * @description Somebody listened to a line.
+         */
+        AcceptRequest: {
+            /** Utterance Id */
+            utterance_id: string;
+            /**
+             * Accepted
+             * @default true
+             */
+            accepted: boolean;
+        };
         /**
          * Ambience
          * @description A background sound that runs for a whole scene.
@@ -899,6 +1065,14 @@ export interface components {
              * Format: date-time
              */
             finished_at: string;
+        };
+        /**
+         * AnswerRequest
+         * @description What the chat answered, as it is.
+         */
+        AnswerRequest: {
+            /** Text */
+            text: string;
         };
         /** Attributed[Gender] */
         Attributed_Gender_: {
@@ -1062,6 +1236,22 @@ export interface components {
              */
             phase?: number | null;
             delivery?: components["schemas"]["Delivery"] | null;
+        };
+        /**
+         * BackgroundRequest
+         * @description A sound that runs throughout a scene.
+         */
+        BackgroundRequest: {
+            /**
+             * Sound
+             * @description Plain words: 'forest wind'
+             */
+            sound: string;
+            /**
+             * Level
+             * @description Unset: the usual level
+             */
+            level?: number | null;
         };
         /**
          * Basis
@@ -1249,6 +1439,11 @@ export interface components {
              * @description There is audio, but something changed since
              */
             stale: boolean;
+            /**
+             * Remix Only
+             * @description Stale, but the voices are fine; takes seconds
+             */
+            remix_only: boolean;
             /** Duration S */
             duration_s: number | null;
             /** Excluded */
@@ -1314,6 +1509,12 @@ export interface components {
              * @default []
              */
             cues: components["schemas"]["SoundCue"][];
+            /**
+             * Sounds Edited
+             * @description True once the user changed a scene or a sound; a new analysis then keeps all scenes and cues of this chapter
+             * @default false
+             */
+            sounds_edited: boolean;
         };
         /**
          * Character
@@ -1409,6 +1610,12 @@ export interface components {
              */
             phases: components["schemas"]["VoicePhase"][];
             /**
+             * Phases Edited
+             * @description True once the user changed the stages of life; a new analysis keeps them
+             * @default false
+             */
+            phases_edited: boolean;
+            /**
              * Reuse Voice
              * @description False means: when this cast is used for another book, keep the character but design a new voice
              * @default true
@@ -1454,6 +1661,12 @@ export interface components {
              */
             failed: number;
             /**
+             * Accepted
+             * @description Doubtful, but somebody found them fine
+             * @default 0
+             */
+            accepted: number;
+            /**
              * Skipped
              * @description Words not compared, but nothing else wrong
              * @default 0
@@ -1489,8 +1702,20 @@ export interface components {
              * @default 1
              */
             attempts: number;
+            /**
+             * Take Id
+             * @description Identifies this very recording: it changes when the line is recorded again
+             * @default
+             */
+            take_id: string;
             audibility: components["schemas"]["AudibilityCheck"];
             transcript: components["schemas"]["TranscriptCheck"];
+            /**
+             * Accepted
+             * @description Somebody listened and found it fine
+             * @default false
+             */
+            accepted: boolean;
         };
         /**
          * ConfigUpdate
@@ -1522,6 +1747,12 @@ export interface components {
             llm_base_url: string;
             /** Llm Context Tokens */
             llm_context_tokens?: number | null;
+            /**
+             * Speech Base Url
+             * @description Address of the 'openai-compatible' speech server, with /v1
+             * @default
+             */
+            speech_base_url: string;
             /**
              * Allow Sound Download
              * @default true
@@ -1572,6 +1803,12 @@ export interface components {
             /** Llm Context Tokens */
             llm_context_tokens: number | null;
             /**
+             * Speech Base Url
+             * @description Address of the 'openai-compatible' speech server, with /v1
+             * @default
+             */
+            speech_base_url: string;
+            /**
              * Allow Sound Download
              * @default true
              */
@@ -1586,6 +1823,42 @@ export interface components {
             keys: {
                 [key: string]: string;
             };
+        };
+        /**
+         * CuePatch
+         * @description Changes to a sound. A `level` of null goes back to the usual level.
+         */
+        CuePatch: {
+            /** Sound */
+            sound?: string | null;
+            /** Level */
+            level?: number | null;
+        };
+        /**
+         * CueRequest
+         * @description A sound at a place in the text.
+         */
+        CueRequest: {
+            /**
+             * At
+             * @description Character offset where it is mentioned
+             */
+            at: number;
+            /**
+             * Until
+             * @description End of the mention
+             */
+            until: number;
+            /**
+             * Sound
+             * @description Plain words: 'door creaking'
+             */
+            sound: string;
+            /**
+             * Level
+             * @description Unset: the usual level
+             */
+            level?: number | null;
         };
         /**
          * Delivery
@@ -1874,6 +2147,14 @@ export interface components {
             ffmpeg_help: string;
         };
         /**
+         * ImportFromRequest
+         * @description The project whose cast is to be brought in.
+         */
+        ImportFromRequest: {
+            /** Project Id */
+            project_id: string;
+        };
+        /**
          * IngestOptions
          * @description Choices about how files are read.
          */
@@ -1950,6 +2231,8 @@ export interface components {
              * @default
              */
             line: string;
+            /** @description Waits for an answer made by hand; see `POST …/answer` */
+            question: components["schemas"]["Question"] | null;
             /**
              * Error
              * @default
@@ -2297,6 +2580,16 @@ export interface components {
              * @description Files that came along but are not books
              */
             passed_over: string[];
+            /**
+             * Warnings
+             * @description Doubts about how the book was read
+             */
+            warnings: string[];
+            /**
+             * Output Folder
+             * @description Where finished files are, for people to find them
+             */
+            output_folder: string;
             analysis: components["schemas"]["AnalysisRecord"] | null;
         };
         /**
@@ -2349,30 +2642,35 @@ export interface components {
              *         "done": false,
              *         "message": "",
              *         "pending": [],
+             *         "remix_only": [],
              *         "stale": false
              *       },
              *       "analysed": {
              *         "done": false,
              *         "message": "",
              *         "pending": [],
+             *         "remix_only": [],
              *         "stale": false
              *       },
              *       "cast": {
              *         "done": false,
              *         "message": "",
              *         "pending": [],
+             *         "remix_only": [],
              *         "stale": false
              *       },
              *       "rendered": {
              *         "done": false,
              *         "message": "",
              *         "pending": [],
+             *         "remix_only": [],
              *         "stale": false
              *       },
              *       "exported": {
              *         "done": false,
              *         "message": "",
              *         "pending": [],
+             *         "remix_only": [],
              *         "stale": false
              *       }
              *     }
@@ -2426,6 +2724,27 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /**
+         * Question
+         * @description One question that waits for an answer.
+         */
+        Question: {
+            /**
+             * Number
+             * @description Counts the questions, so that a new one is noticed
+             */
+            number: number;
+            /**
+             * Text
+             * @description To be pasted into a chat as it is
+             */
+            text: string;
+            /**
+             * Answer File
+             * @description Where the answer may also be saved by hand
+             */
+            answer_file: string;
         };
         /**
          * ReadingStyle
@@ -2487,6 +2806,19 @@ export interface components {
              * @default []
              */
             ambience: components["schemas"]["Ambience"][];
+        };
+        /**
+         * ScenePatch
+         * @description Changes to a scene. `ambience` replaces the list; an empty one means silence.
+         */
+        ScenePatch: {
+            /** Setting */
+            setting?: string | null;
+            /** Mood */
+            mood?: string | null;
+            room?: components["schemas"]["Room"] | null;
+            /** Ambience */
+            ambience?: components["schemas"]["BackgroundRequest"][] | null;
         };
         /**
          * Segment
@@ -2672,6 +3004,12 @@ export interface components {
              */
             pending: number[];
             /**
+             * Remix Only
+             * @description Those of `pending` whose voices are fine: the chapter is only put together again, which takes seconds
+             * @default []
+             */
+            remix_only: number[];
+            /**
              * Message
              * @description A sentence for the user, empty if all is well
              * @default
@@ -2688,6 +3026,7 @@ export interface components {
              *       "done": false,
              *       "stale": false,
              *       "pending": [],
+             *       "remix_only": [],
              *       "message": ""
              *     }
              */
@@ -2697,6 +3036,7 @@ export interface components {
              *       "done": false,
              *       "stale": false,
              *       "pending": [],
+             *       "remix_only": [],
              *       "message": ""
              *     }
              */
@@ -2706,6 +3046,7 @@ export interface components {
              *       "done": false,
              *       "stale": false,
              *       "pending": [],
+             *       "remix_only": [],
              *       "message": ""
              *     }
              */
@@ -2715,6 +3056,7 @@ export interface components {
              *       "done": false,
              *       "stale": false,
              *       "pending": [],
+             *       "remix_only": [],
              *       "message": ""
              *     }
              */
@@ -2724,6 +3066,7 @@ export interface components {
              *       "done": false,
              *       "stale": false,
              *       "pending": [],
+             *       "remix_only": [],
              *       "message": ""
              *     }
              */
@@ -3776,7 +4119,9 @@ export interface operations {
     replace_cast: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -3909,10 +4254,79 @@ export interface operations {
             };
         };
     };
-    replace_character: {
+    import_cast_from: {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportFromRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeReport"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    get_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                character: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Character"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    replace_character: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
             path: {
                 project_id: string;
                 character: string;
@@ -4049,7 +4463,9 @@ export interface operations {
     replace_script: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
             path: {
                 project_id: string;
                 /** @description The chapter's `index`, counting from 0 */
@@ -4086,7 +4502,9 @@ export interface operations {
     update_segment: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
             path: {
                 project_id: string;
                 /** @description The chapter's `index`, counting from 0 */
@@ -4142,6 +4560,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Segment"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    add_cue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                project_id: string;
+                /** @description The chapter's `index`, counting from 0 */
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CueRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundCue"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    remove_cue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                project_id: string;
+                /** @description The chapter's `index`, counting from 0 */
+                n: number;
+                cue: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    update_cue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                project_id: string;
+                /** @description The chapter's `index`, counting from 0 */
+                n: number;
+                cue: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundCue"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    update_scene: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                project_id: string;
+                /** @description The chapter's `index`, counting from 0 */
+                n: number;
+                scene: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scene"];
                 };
             };
             /** @description Something for the user to correct */
@@ -4271,6 +4842,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterReport"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    accept_line: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                /** @description The chapter's `index`, counting from 0 */
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4427,6 +5035,37 @@ export interface operations {
             };
         };
     };
+    get_bundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
     get_output: {
         parameters: {
             query?: never;
@@ -4531,6 +5170,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Something for the user to correct */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessage"];
+                };
+            };
+        };
+    };
+    answer_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

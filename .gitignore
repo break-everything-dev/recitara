@@ -11,6 +11,7 @@ htmlcov/
 dist/
 build/
 node_modules/
+*.tsbuildinfo
 web/dist/
 src/recitara/server/static/*
 !src/recitara/server/static/.gitkeep

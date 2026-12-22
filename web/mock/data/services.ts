@@ -172,6 +172,26 @@ export const providers: ProviderEntry[] = [
     base_url: "http://127.0.0.1:11434/v1",
     note: "Free and private. Slower, and less sure of who is speaking.",
   },
+  {
+    id: "openai-compatible",
+    name: "Another server",
+    models: [],
+    default_model: "",
+    configured: true,
+    needs_key: false,
+    base_url: "",
+    note: "LM Studio, vLLM or any server that speaks the same language.",
+  },
+  {
+    id: "relay",
+    name: "By hand, through any chat window",
+    models: [],
+    default_model: "",
+    configured: true,
+    needs_key: false,
+    base_url: "",
+    note: "Writes each question to a file.",
+  },
 ];
 
 export const config: ConfigView = {
@@ -179,6 +199,7 @@ export const config: ConfigView = {
   llm_provider: "anthropic",
   llm_model: "claude-opus-4-8",
   llm_base_url: "",
+  speech_base_url: "",
   llm_context_tokens: null,
   allow_sound_download: true,
   sound_folder: "",

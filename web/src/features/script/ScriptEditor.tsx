@@ -7,6 +7,7 @@ import { type LineAttributes, Prose } from "@/components/Prose";
 import { useMargin } from "@/components/useMargin";
 import { goesOn, needsCheck, neighbourToCheck } from "@/model/attribution";
 import { describeDelivery } from "@/model/delivery";
+import { changeLine } from "@/model/scriptChanges";
 import type { VoiceColours } from "@/model/voiceColour";
 import { useBook } from "@/shell/BookContext";
 
@@ -16,7 +17,7 @@ import { MarginNotes } from "./MarginNotes";
 import { previewTrack } from "./preview";
 import styles from "./ScriptPage.module.css";
 import { ScriptToolbar } from "./ScriptToolbar";
-import { useSegmentChange } from "./useSegmentChange";
+import { useScriptChange } from "./useScriptChange";
 
 interface ScriptEditorProps {
   chapter: Chapter;
@@ -35,7 +36,7 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
   const [params] = useSearchParams();
   const [selected, setSelected] = useState(() => askedFor(segments, params));
   const [editing, setEditing] = useState(selected !== null);
-  const change = useSegmentChange(id, script.chapter);
+  const change = useScriptChange(id, script.chapter);
 
   const text = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
@@ -76,7 +77,7 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
   }, [arrival]);
 
   const confirm = (segment: Segment) => {
-    change.mutate({ segment, patch: { speaker: segment.speaker } });
+    change.mutate(changeLine(segment, { speaker: segment.speaker }));
     visit(neighbourToCheck(segments, segment.id, 1));
   };
 
@@ -149,7 +150,7 @@ export function ScriptEditor({ chapter, script, cast, colours }: ScriptEditorPro
                 key={current.id}
                 {...{ chapter, cast, script }}
                 segment={current}
-                onChange={(patch) => change.mutate({ segment: current, patch })}
+                onChange={(patch) => change.mutate(changeLine(current, patch))}
                 onConfirm={() => confirm(current)}
                 onClose={close}
               />

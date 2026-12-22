@@ -17,3 +17,15 @@ export function typeset(text: string, before = ""): string {
   }
   return result;
 }
+
+/**
+ * Turns a position in typeset text back into one in the plain text it was made from. Only
+ * dashes change their length: two characters become one.
+ */
+export function plainOffset(text: string, shown: number): number {
+  let offset = 0;
+  for (let count = 0; count < shown && offset < text.length; count += 1) {
+    offset += text.startsWith("--", offset) ? 2 : 1;
+  }
+  return offset;
+}

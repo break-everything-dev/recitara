@@ -128,6 +128,7 @@ function buildScript(chapter: Chapter): ChapterScript {
   return {
     chapter: chapter.index,
     segments,
+    sounds_edited: false,
     scenes: directions.scenes,
     cues: directions.cues.map(({ mention, ...cue }, index) => {
       const evidence = quoteFrom(chapter.index, mention);

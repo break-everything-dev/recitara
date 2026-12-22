@@ -12,6 +12,18 @@ export function Notices() {
       {notices.map((notice) => (
         <div key={notice.id} className={styles.notice} data-tone={notice.tone}>
           <p>{notice.text}</p>
+          {notice.action && (
+            <button
+              type="button"
+              className={styles.action}
+              onClick={() => {
+                notice.action?.run();
+                dismiss(notice.id);
+              }}
+            >
+              {notice.action.label}
+            </button>
+          )}
           <IconButton label="Dismiss" icon={<X aria-hidden />} onClick={() => dismiss(notice.id)} />
         </div>
       ))}

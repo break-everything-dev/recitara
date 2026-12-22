@@ -4438,6 +4438,12 @@
           },
           "transcript": {
             "$ref": "#/components/schemas/TranscriptCheck"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "description": "Somebody listened and found it fine",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -4453,7 +4459,8 @@
           "attempts",
           "take_id",
           "audibility",
-          "transcript"
+          "transcript",
+          "accepted"
         ],
         "title": "ClipReport",
         "description": "Everything known about one synthesised utterance."
