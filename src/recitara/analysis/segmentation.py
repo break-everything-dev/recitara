@@ -9,6 +9,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
+from recitara.analysis.dashes import Cut, split_dashed, take_punctuation
 from recitara.analysis.lexicon import SPEECH_VERB, THOUGHT_VERBS
 from recitara.analysis.quotes import (
     Quotation,
@@ -19,7 +20,7 @@ from recitara.analysis.quotes import (
     first_mark,
     starts_with_dash,
 )
-from recitara.analysis.tags import ANY_SPEECH_VERB, tag_after, tag_before
+from recitara.analysis.tags import tag_after, tag_before
 from recitara.domain.book import Book, Chapter, Paragraph, ParagraphKind
 from recitara.domain.script import Segment, SegmentKind
 
@@ -31,18 +32,6 @@ _NAMING = re.compile(
     r"words?|names?|titles?|terms?|phrase|motto|inscription|inscribed|marked|labelled|signed|"
     r"of|as|the|a|an|his|her|my|our|their|its)\W*$",
     re.IGNORECASE,
-)
-_NAME = r"[^\W\d_a-z]\w+(?:\s[^\W\d_a-z]\w+)?"
-_SPEAKER = rf"(?:he|she|they|I|we|the\s+\w+|(?:(?:Mrs?|Miss|Dr|Sir)\.?\s)?{_NAME})"
-_UNQUOTED_TAG = re.compile(
-    # "— Yes, said Stephen, I do." Nothing but the verb tells the tag from the speech.
-    rf"[,!?…]\s+(?P<tag>(?:(?i:{ANY_SPEECH_VERB.pattern})"
-    rf"(?:(?:-t)?-(?:il|elle|ils|elles|je|on)\b|\s+{_SPEAKER}\b)"
-    rf"|{_SPEAKER}\s+(?:{SPEECH_VERB.pattern}))[^,.;:!?—–]*[,.;:!?]?)"
-)
-_TAG_AFTER_DASH = re.compile(rf"\W*(?:\w+\W+){{0,2}}?(?:{ANY_SPEECH_VERB.pattern})", re.IGNORECASE)
-_INNER_DASH = re.compile(
-    r"(?<=[\s,.!?…])(?:[—–―]|--)(?=\s*\w)|(?<=[\w,.!?…])(?:[—–―]|--)(?=[\s.,;:])"
 )
 
 
@@ -84,11 +73,11 @@ def split_chapter(chapter: Chapter, style: QuoteStyle) -> list[Piece]:
             continue
         if paragraph.kind is ParagraphKind.HEADING:
             open_speech = False
-            pieces += _placed([_Cut(0, len(text), SegmentKind.HEADING)], text, paragraph)
+            pieces += _placed([Cut(0, len(text), SegmentKind.HEADING)], text, paragraph)
             continue
         if style.dashes and starts_with_dash(text):
             open_speech = False
-            pieces += _placed(_split_dashed(text), text, paragraph)
+            pieces += _placed(split_dashed(text), text, paragraph)
             continue
         carried = open_speech and _runs_on(chapter, position, style)
         resumed = open_speech and begins_with_mark(text, style)
@@ -188,18 +177,8 @@ def _end_at_tag(text: str, quotation: Quotation) -> Quotation:
 # --- One paragraph -----------------------------------------------------------------------
 
 
-@dataclass(frozen=True, slots=True)
-class _Cut:
-    """A piece in the making, with offsets into its paragraph."""
-
-    start: int
-    end: int
-    kind: SegmentKind
-    continues: bool = False
-
-
-def _split_quoted(text: str, quotations: Sequence[Quotation]) -> list[_Cut]:
-    cuts: list[_Cut] = []
+def _split_quoted(text: str, quotations: Sequence[Quotation]) -> list[Cut]:
+    cuts: list[Cut] = []
     position = 0
     after_speech = False
     limits = [*(q.start for q in quotations[1:]), len(text)] if quotations else []
@@ -207,22 +186,13 @@ def _split_quoted(text: str, quotations: Sequence[Quotation]) -> list[_Cut]:
         kind = _kind_of(text, quotation, after_speech=after_speech)
         if kind is SegmentKind.NARRATION:
             continue
-        end = _take_punctuation(text, quotation.end, limit)
+        end = take_punctuation(text, quotation.end, limit)
         if text[position : quotation.start].strip():
-            cuts.append(_Cut(position, quotation.start, SegmentKind.NARRATION))
-        cuts.append(_Cut(quotation.start, end, kind))
+            cuts.append(Cut(position, quotation.start, SegmentKind.NARRATION))
+        cuts.append(Cut(quotation.start, end, kind))
         position, after_speech = end, True
-    cuts.append(_Cut(position, len(text), SegmentKind.NARRATION))
+    cuts.append(Cut(position, len(text), SegmentKind.NARRATION))
     return cuts
-
-
-def _take_punctuation(text: str, end: int, limit: int) -> int:
-    """Punctuation glued to the closing mark belongs to the speech: ``“Yes”, said he``."""
-    while end < limit and not text[end].isspace() and not text[end].isalnum():
-        if text[end] in "([{“‘«\"'":
-            break
-        end += 1
-    return end
 
 
 def _kind_of(text: str, quotation: Quotation, *, after_speech: bool) -> SegmentKind:
@@ -257,53 +227,9 @@ def _is_speech_without_tag(
     return words > _SCARE_QUOTE_WORDS and pauses
 
 
-def _split_dashed(text: str) -> list[_Cut]:
-    """Split a paragraph that a dash marks as speech: ``—No sé —dijo él—. Quizá.``"""
-    lead = re.match(r"\s*(?:[—–―]|--)\s*", text)
-    inner_dashes = [m.start() for m in _INNER_DASH.finditer(text, lead.end() if lead else 0)]
-    cuts: list[_Cut] = []
-    position = 0
-    in_tag = False
-    for border in [*inner_dashes, len(text)]:
-        if border < position:
-            continue
-        if in_tag:  # this dash gives the word back, and closes the tag it belongs to
-            end = _take_punctuation(text, border, len(text))
-            cuts.append(_Cut(position, end, SegmentKind.NARRATION))
-            position, in_tag = end, False
-        else:
-            cuts += _split_unquoted_tag(text, position, border)
-            position = border
-            in_tag = _TAG_AFTER_DASH.match(text, border) is not None
-    cuts.append(_Cut(position, len(text), SegmentKind.DIALOGUE))
-    return _joined(cuts)
-
-
-def _split_unquoted_tag(text: str, start: int, end: int) -> list[_Cut]:
-    cuts: list[_Cut] = []
-    position = start
-    for match in _UNQUOTED_TAG.finditer(text, start, end):
-        cuts.append(_Cut(position, match.start("tag"), SegmentKind.DIALOGUE))
-        cuts.append(_Cut(match.start("tag"), match.end("tag"), SegmentKind.NARRATION))
-        position = match.end("tag")
-    cuts.append(_Cut(position, end, SegmentKind.DIALOGUE))
-    return cuts
-
-
-def _joined(cuts: Iterable[_Cut]) -> list[_Cut]:
-    """Join neighbours of the same kind."""
-    result: list[_Cut] = []
-    for cut in cuts:
-        if result and result[-1].kind is cut.kind:
-            result[-1] = replace(result[-1], end=cut.end)
-        else:
-            result.append(cut)
-    return result
-
-
-def _placed(cuts: Iterable[_Cut], text: str, paragraph: Paragraph) -> list[Piece]:
+def _placed(cuts: Iterable[Cut], text: str, paragraph: Paragraph) -> list[Piece]:
     """Trim whitespace, give stray punctuation to a neighbour, and shift to chapter offsets."""
-    kept: list[_Cut] = []
+    kept: list[Cut] = []
     pending: int | None = None  # start of punctuation still looking for a home
     for cut in cuts:
         inner = text[cut.start : cut.end]
@@ -320,7 +246,7 @@ def _placed(cuts: Iterable[_Cut], text: str, paragraph: Paragraph) -> list[Piece
         kept.append(replace(cut, start=start if pending is None else pending, end=end))
         pending = None
     if pending is not None:  # a paragraph without a single word
-        kept.append(_Cut(pending, len(text.rstrip()), SegmentKind.NARRATION))
+        kept.append(Cut(pending, len(text.rstrip()), SegmentKind.NARRATION))
     return [
         Piece(
             paragraph.index,
