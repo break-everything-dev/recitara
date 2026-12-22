@@ -1,0 +1,294 @@
+@layer components {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(18rem, 25rem);
+    justify-content: center;
+    align-items: start;
+    gap: var(--gap-6);
+    padding: var(--gap-6);
+  }
+
+  .sheet {
+    display: grid;
+    gap: var(--gap-7);
+    padding: var(--gap-7) clamp(1rem, 6vw, 4.5rem) var(--gap-8);
+    background: var(--page);
+  }
+
+  .titlePage {
+    display: grid;
+    justify-items: center;
+    gap: var(--gap-2);
+    padding-top: var(--gap-5);
+    text-align: center;
+  }
+
+  .titlePage h1 {
+    font-size: clamp(1.875rem, 4vw, var(--text-3xl));
+    font-weight: 750;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+  }
+
+  .titlePage p {
+    font-size: var(--text-l);
+    color: var(--soft);
+  }
+
+  .soft {
+    color: var(--soft);
+  }
+
+  .contents {
+    margin-top: var(--gap-3);
+  }
+
+  .contents li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-2);
+    min-height: 2.75rem;
+  }
+
+  .chapterName {
+    font-family: var(--font-book);
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .contents li[data-excluded] .chapterName {
+    color: var(--soft);
+    text-decoration: line-through;
+  }
+
+  .pencil {
+    position: absolute;
+    left: -2.25rem;
+    width: 2rem;
+    height: 2rem;
+    color: var(--soft);
+    opacity: 0;
+  }
+
+  .pencil svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .contents li:hover .pencil,
+  .pencil:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none), (max-width: 40rem) {
+    .pencil {
+      position: static;
+      opacity: 1;
+    }
+  }
+
+  /* Dots from the name to the number, as in any table of contents. */
+  .leader {
+    flex: 1;
+    min-width: 1rem;
+    height: 0.4em;
+    background: radial-gradient(circle, var(--edge) 1px, transparent 1.5px) left bottom / 8px 5px
+      repeat-x;
+  }
+
+  .length {
+    flex: none;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .include {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-right: -0.5rem;
+    cursor: pointer;
+  }
+
+  .include input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ink);
+    cursor: inherit;
+  }
+
+  .rename {
+    display: flex;
+    flex: 4;
+    align-items: center;
+  }
+
+  .rename input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.25rem 0.5rem;
+    border: 1.5px solid var(--edge);
+    border-radius: var(--round);
+    background: var(--page);
+    font-family: var(--font-book);
+    font-size: 1.0625rem;
+  }
+
+  .omissions {
+    display: grid;
+    gap: var(--gap-3);
+  }
+
+  .omissionGroup {
+    border-top: 1px solid var(--hair);
+    padding-top: var(--gap-3);
+  }
+
+  .omissionGroup summary span:first-child {
+    margin-right: var(--gap-2);
+  }
+
+  .omissionTitle {
+    font-weight: 600;
+  }
+
+  .omissionGroup ul {
+    max-height: 18rem;
+    margin-top: var(--gap-3);
+    overflow-y: auto;
+  }
+
+  .omissionGroup li {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--gap-3);
+    padding: var(--gap-2) 0;
+  }
+
+  .omissionGroup li span {
+    color: var(--soft);
+    font-size: var(--text-s);
+  }
+
+  .omissionGroup q {
+    font-family: var(--font-book);
+    font-size: 0.9375rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    quotes: none;
+  }
+
+  .side {
+    position: sticky;
+    top: var(--gap-6);
+    display: grid;
+    gap: var(--gap-6);
+  }
+
+  .promise {
+    display: grid;
+    gap: var(--gap-2);
+    padding-left: var(--gap-4);
+    border-left: 4px solid light-dark(var(--cloth), var(--cloth-second));
+  }
+
+  .promiseWords {
+    font: 600 var(--text-l) / 1.35 var(--font-title);
+    text-wrap: balance;
+  }
+
+  .panel {
+    display: grid;
+    justify-items: stretch;
+    gap: var(--gap-4);
+  }
+
+  .panel h2 {
+    font-size: var(--text-xl);
+  }
+
+  .start {
+    display: grid;
+    gap: var(--gap-4);
+  }
+
+  .onward {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--round);
+    background: var(--ink);
+    color: var(--page);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .again summary {
+    width: fit-content;
+    font-weight: 600;
+  }
+
+  .again[open] {
+    display: grid;
+    gap: var(--gap-3);
+  }
+
+  .details {
+    display: grid;
+    gap: var(--gap-4);
+  }
+
+  .coverField {
+    display: grid;
+    gap: var(--gap-1);
+    font-weight: 600;
+  }
+
+  .coverField input {
+    font-weight: 400;
+  }
+
+  .formEnd {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 80rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      gap: var(--gap-5);
+      padding: var(--gap-5);
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .side {
+      position: static;
+      order: -1;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .layout {
+      padding: var(--gap-5) var(--gap-4);
+    }
+
+    .sheet {
+      padding-block: var(--gap-5) var(--gap-7);
+    }
+
+    .titlePage {
+      padding-top: 0;
+    }
+  }
+}

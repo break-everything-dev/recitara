@@ -1,0 +1,12 @@
+@layer components {
+  .trigger {
+    color: var(--soft);
+  }
+
+  .answers {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--gap-2);
+    margin-top: var(--gap-5);
+  }
+}

@@ -1,0 +1,95 @@
+@layer components {
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-2) var(--gap-5);
+    padding: var(--gap-3) var(--gap-6);
+    background: var(--desk);
+  }
+
+  .chapters {
+    display: flex;
+    align-items: center;
+  }
+
+  .chapter {
+    width: 15rem;
+  }
+
+  .chapter label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .checks {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-1);
+    min-height: 2.5rem;
+    padding-left: var(--gap-4);
+    border-radius: var(--round);
+    background: var(--wait-tint);
+    font-weight: 600;
+  }
+
+  .checks[data-clear] {
+    gap: var(--gap-3);
+    padding: 0;
+    background: none;
+    font-weight: 400;
+    color: var(--soft);
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .keys {
+    display: grid;
+    gap: var(--gap-2);
+    margin-top: var(--gap-4);
+  }
+
+  .keys > div {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    align-items: center;
+  }
+
+  .keys dd {
+    margin: 0;
+  }
+
+  .keys kbd {
+    padding: 0.125rem 0.5rem;
+    border: 1.5px solid var(--edge);
+    border-bottom-width: 3px;
+    border-radius: var(--round);
+    font: 600 var(--text-s) / 1.5 var(--font-ui);
+  }
+
+  @media (max-width: 40rem) {
+    .toolbar {
+      padding: var(--gap-2) var(--gap-2);
+    }
+
+    .chapters {
+      width: 100%;
+    }
+
+    .chapter {
+      flex: 1;
+      width: auto;
+    }
+
+    .tools button:last-child {
+      display: none;
+    }
+  }
+}

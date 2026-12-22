@@ -1,0 +1,39 @@
+@layer components {
+  .stack {
+    position: fixed;
+    right: var(--gap-4);
+    bottom: var(--gap-4);
+    left: var(--gap-4);
+    z-index: 40;
+    display: grid;
+    justify-items: end;
+    gap: var(--gap-2);
+    pointer-events: none;
+  }
+
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-2);
+    max-width: 30rem;
+    padding: var(--gap-2) var(--gap-2) var(--gap-2) var(--gap-4);
+    border-radius: var(--round);
+    background: var(--ink);
+    color: var(--page);
+    pointer-events: auto;
+    animation: arrive var(--quick) ease-out;
+  }
+
+  .notice[data-tone="problem"] {
+    background: var(--stop-tint);
+    color: var(--ink);
+    border-left: 4px solid var(--stop);
+  }
+
+  @keyframes arrive {
+    from {
+      translate: 0 0.75rem;
+      opacity: 0;
+    }
+  }
+}

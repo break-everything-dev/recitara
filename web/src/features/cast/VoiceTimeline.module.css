@@ -1,0 +1,114 @@
+@layer components {
+  .single {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-2);
+    color: var(--soft);
+  }
+
+  .timeline {
+    display: grid;
+    gap: var(--gap-1);
+    justify-items: start;
+  }
+
+  .timeline h3 {
+    margin-bottom: var(--gap-1);
+  }
+
+  .track,
+  .ticks {
+    position: relative;
+    width: 100%;
+  }
+
+  .track {
+    height: 3rem;
+  }
+
+  .stretch {
+    --strength: calc(35% + 60% * var(--depth));
+    --fill: color-mix(in oklab, var(--voice-tint, var(--hair)) var(--strength), var(--page));
+
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--from) * 100%);
+    display: grid;
+    align-content: center;
+    width: calc(var(--width) * 100%);
+    padding: 0 var(--gap-3);
+    overflow: hidden;
+    border: 1.5px solid var(--voice-edge, var(--edge));
+    background: var(--fill);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .stretch + .stretch {
+    border-left-width: 3px;
+  }
+
+  /* A gradual change shows as one colour running into the next. */
+  .stretch[data-drifts="true"] {
+    background: linear-gradient(
+      to right,
+      var(--fill),
+      color-mix(in oklab, var(--voice-tint, var(--hair)) calc(35% + 60% * var(--next)), var(--page))
+    );
+  }
+
+  .stretch[data-drifts="true"] + .stretch {
+    border-left-width: 0;
+  }
+
+  .stretch span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stretch[aria-pressed="true"] {
+    z-index: 1;
+    outline: 2.5px solid var(--ink);
+    outline-offset: -1px;
+  }
+
+  .ticks {
+    height: 6px;
+  }
+
+  .ticks span {
+    position: absolute;
+    left: calc(var(--from) * 100%);
+    width: 1.5px;
+    height: 100%;
+    background: var(--edge);
+  }
+
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: var(--text-s);
+    color: var(--soft);
+  }
+
+  .editor {
+    width: 100%;
+    margin-top: var(--gap-2);
+  }
+
+  .editor summary {
+    font-weight: 600;
+  }
+
+  .editor[open] {
+    padding: var(--gap-4);
+    background: var(--well);
+  }
+
+  .editor > :not(summary) {
+    margin-top: var(--gap-3);
+  }
+}
