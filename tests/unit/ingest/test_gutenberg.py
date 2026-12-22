@@ -18,6 +18,7 @@ CATALOGUE = """Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelve
 """
 CSV_URL = "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv"
 BOOK = "https://www.gutenberg.org/cache/epub/5/"
+FEED = "https://www.gutenberg.org/ebooks/search.opds/"
 
 
 @pytest.fixture(autouse=True)
@@ -28,10 +29,30 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 @respx.mock
 def test_search_ranks_the_book_itself_first_and_downloads_the_catalogue_once() -> None:
     route = respx.get(CSV_URL).respond(text=CATALOGUE)
+    respx.get(url__startswith=FEED).respond(503)  # without it the catalogue ranks alone
     found = search("canterville ghost")
     assert [(b.id, b.author) for b in found] == [(14522, "Oscar Wilde"), (7, "A. Critic")]
     assert [b.title for b in search("miserables hugo")] == ["Les Misérables"]
     assert route.call_count == 1
+
+
+ALICE = """Text#,Type,Issued,Title,Language,Authors
+20000,Text,2000-01-01,Alice,en,"Nobody, A."
+11,Text,2000-01-01,Alice's Adventures in Wonderland,en,"Carroll, Lewis"
+"""
+
+
+@respx.mock
+def test_search_puts_the_most_read_match_first() -> None:
+    respx.get(CSV_URL).respond(text=ALICE)
+    feed = respx.get(url__startswith=FEED).respond(
+        text='<feed xmlns="http://www.w3.org/2005/Atom"><entry>'
+        "<id>https://www.gutenberg.org/ebooks/11.opds</id><title>Alice</title></entry></feed>"
+    )
+    assert [b.id for b in search("alice")] == [11, 20000]
+    assert "sort_order=downloads" in str(feed.calls.last.request.url)
+    feed.respond(503)
+    assert [b.id for b in search("alice")] == [11, 20000]
 
 
 @respx.mock

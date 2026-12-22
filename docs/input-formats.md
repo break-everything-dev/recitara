@@ -14,7 +14,8 @@ order given), a folder or a zip of chapter files.
 | MOBI, AZW | Not read. Convert to EPUB first, for example with Calibre's `ebook-convert`. |
 
 In folders and zips, files are sorted naturally (`chapter2` before `chapter10`). Hidden
-files, `README`, `LICENSE` and unsupported types are ignored.
+files and pictures are ignored. Anything else that is not read (an unsupported type, a
+`README` or `LICENSE`, an empty file) is listed in the omissions and in `Book.warnings`.
 
 ## What happens to the text
 
@@ -29,33 +30,39 @@ Nothing about the characters changes: no quote straightening, spelling or dash c
   elsewhere. Otherwise it stays.
 
 Whatever is not read is listed in the book's omissions with a reason: licence text,
-contents and picture lists, illustration captions, page numbers, footnotes, transcriber's
-notes and title pages. `IngestOptions.read_footnotes` and `read_captions` keep the last two
-kinds of note in the reading.
+contents and picture lists, illustration captions, page numbers, footnotes (a closing
+"Footnotes" section too), transcriber's notes, title pages, the printer's imprint after the
+last words and skipped files. `IngestOptions.read_footnotes` and `read_captions` keep
+footnotes and captions in the reading. An author the file does not name is taken from the
+"by" line of the title page.
 
 ## Chapters
 
-The first of these that applies decides:
+A pattern (`IngestOptions.chapter_pattern`, matched against the first line of each
+paragraph) decides alone; if nothing matches it, that is an error. Otherwise:
 
-1. `IngestOptions.chapter_pattern`, a regular expression matched against the first line of
-   each paragraph.
-2. The book's own table of contents.
-3. Headings such as `CHAPTER IV`, `Stave One`, `Letter 2`, `BOOK III`.
-4. Bare numbers that count up without starting again (`I`, `II` or `1`, `2`).
-5. The EPUB navigation file, then markup headings.
-6. Short lines in capitals with space above them, or other numbering.
+1. Headings such as `CHAPTER IV`, `Stave One`, `Letter 2` or `FIRST ACT` are all taken,
+   however the table of contents words them. `BOOK` and `PART` lines join the chapter after.
+2. Without those, the table of contents and bare numbers that count up (`I`, `II`), which
+   may start again in each part, complete each other.
+3. Then `BOOK` headings, the EPUB navigation file, markup headings and short lines in
+   capitals, in that order.
 
-Prefaces, introductions, prologues, epilogues and the like are chapters too. A book with no
+Contents lists are recognised with or without a "Contents" line, and are not read. Prefaces,
+introductions, prologues, epilogues and the like are chapters too. A book with no
 detectable chapters is one chapter. With several files, each file is a chapter.
 
-Detection is a judgement. It has been checked against a handful of Project Gutenberg books;
-look at the chapter list before rendering, and use a pattern if it is wrong.
+Detection is a judgement. Where it looks doubtful (numbering that jumps, contents entries
+with no chapter, one chapter far longer or shorter than the rest), `Book.warnings` says so
+in plain sentences. Look at the chapter list before rendering, and use a pattern if it is
+wrong.
 
 ## Project Gutenberg
 
 `recitara.ingest.gutenberg.search` uses Gutenberg's offline catalogue (about 20 MB), kept in
-`RECITARA_HOME/catalogue` and refreshed weekly; if it cannot be fetched, the site's OPDS
-search is used. `download` takes one book: plain text if available, otherwise EPUB.
+`RECITARA_HOME/catalogue` and refreshed weekly. The site's OPDS search is asked for the most
+downloaded matches, which are listed first; if the catalogue cannot be fetched, the OPDS
+results are used alone. `download` takes one book: plain text if available, otherwise EPUB.
 
 Project Gutenberg's [robot policy](https://www.gutenberg.org/policy/robot_access.html) does
 not allow bulk downloading from the main site. Use a

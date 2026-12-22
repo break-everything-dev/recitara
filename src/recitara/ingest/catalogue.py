@@ -50,7 +50,11 @@ def entry(ebook_id: int, title: str, author: str = "", language: str = "en") -> 
 def search(
     query: str, *, limit: int = 20, progress: Progress | None = None
 ) -> list[CatalogueEntry]:
-    """Find books whose title and author contain every word of ``query``, best first."""
+    """Find books whose title and author contain every word of ``query``, best first.
+
+    The catalogue says nothing about how much a book is read, so Gutenberg's own search is
+    asked for its most downloaded matches, and those come first.
+    """
     words = _words(query)
     if not words or limit < 1:
         return []
@@ -59,7 +63,19 @@ def search(
     except (DownloadError, OSError):
         return _search_feed(query)[:limit]
     with catalogue.open(encoding="utf-8", newline="") as file:
-        return rank(_rows(csv.DictReader(file)), words)[:limit]
+        found = rank(_rows(csv.DictReader(file)), words)
+    popular = _most_read(query)
+    found.sort(key=lambda item: popular.get(item.id, len(popular)))  # stable: ties keep rank
+    return found[:limit]
+
+
+def _most_read(query: str) -> dict[int, int]:
+    """Where each of the most downloaded matches stands; nothing if that cannot be asked."""
+    try:
+        feed = _search_feed(query, timeout=5)
+    except RecitaraError:
+        return {}
+    return {item.id: place for place, item in enumerate(feed)}
 
 
 def _cached_catalogue(progress: Progress | None) -> Path:
@@ -105,12 +121,13 @@ def _authors(listed: str) -> str:
 def _words(text: str) -> list[str]:
     folded = unicodedata.normalize("NFKD", text.casefold())
     plain = "".join(c for c in folded if not unicodedata.combining(c))
-    return re.findall(r"[^\W_]+", plain.replace("’", "").replace("'", ""))
+    owned = re.sub(r"['’]s\b", "", plain)  # "alice" must find "Alice's Adventures"
+    return re.findall(r"[^\W_]+", owned.replace("’", "").replace("'", ""))
 
 
 def rank(entries: Iterable[CatalogueEntry], words: list[str]) -> list[CatalogueEntry]:
     """Keep the entries that match every word, the likeliest first."""
-    found: list[tuple[tuple[bool, bool, bool, float, int], CatalogueEntry]] = []
+    found: list[tuple[tuple[bool, bool, bool, bool, int], CatalogueEntry]] = []
     for item in entries:
         title, author = _words(item.title), _words(item.author)
         if not all(word in title or word in author for word in words):
@@ -118,24 +135,27 @@ def rank(entries: Iterable[CatalogueEntry], words: list[str]) -> list[CatalogueE
         in_title = [word for word in words if word in title]
         english = item.language == "en"
         main = _words(re.split(r"[;:]", item.title)[0])
+        opening = main[1:] if main[:1] in (["the"], ["a"], ["an"]) else main
+        named = title == in_title == words or (english and main in (words, in_title))
         score = (
-            # The query names exactly this book. A mere series name does so only in English.
-            title == in_title == words or (english and main in (words, in_title)),
+            # The query names exactly this book. A mere series name does so only in English,
+            # and a single word is too little to name one.
+            named and len(words) > 1,
             bool(in_title),
             english,
-            len(in_title) / max(1, len(title)),
+            opening[: len(in_title)] == in_title,
             -item.id,  # the older of two editions is usually the standard one
         )
         found.append((score, item))
     return [item for _, item in sorted(found, key=lambda pair: pair[0], reverse=True)]
 
 
-def _search_feed(query: str) -> list[CatalogueEntry]:
-    """Gutenberg's OPDS search, for when the catalogue cannot be had."""
-    address = f"{SITE}/ebooks/search.opds/?query={quote_plus(query)}"
+def _search_feed(query: str, timeout: float = 30) -> list[CatalogueEntry]:
+    """Gutenberg's OPDS search, most downloaded first."""
+    address = f"{SITE}/ebooks/search.opds/?query={quote_plus(query)}&sort_order=downloads"
     try:
         response = httpx.get(
-            address, headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=30
+            address, headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=timeout
         )
         response.raise_for_status()
     except httpx.HTTPError as error:
