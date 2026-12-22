@@ -5,14 +5,14 @@ Development tool, not part of Recitara. Needs, in one folder:
     kokoro.jsonl, piper.jsonl, pocket.jsonl   from ``scripts/measure_voices.py``
     speaker-info.txt                          VCTK: age, gender and accent of each speaker
     SPEAKERS.TXT                              LibriSpeech: gender of each speaker
-    ages.json                                 estimated ages of LibriTTS speakers, optional
 
     python scripts/build_voice_tables.py measurements/
 
 Where facts come from: pitch, pace and timbre are measured. Gender is the corpus's or the
-publisher's. Age is the corpus's for VCTK, an estimate for LibriTTS and our judgement by
-ear and measurement for Kokoro. Kokoro's quality is its publisher's grade; elsewhere it
-combines intelligibility, noise and liveliness.
+publisher's. Kokoro's quality is its publisher's grade; elsewhere it combines
+intelligibility, noise and liveliness. Ages are known for VCTK only. The others are guesses
+and tagged as such: for Kokoro and Pocket ours, for LibriTTS from the measurements. (A
+model that estimates age from recordings took VCTK's 23-year-olds for 36, so we use none.)
 """
 
 import json
@@ -26,7 +26,9 @@ import numpy as np
 TABLES = Path(__file__).parents[1] / "src/recitara/tts/data"
 READING_WPM = 185
 """Ordinary pace of our passage, which has only one pause; 155 words a minute in a book."""
-LIBRITTS_VOICES = 150
+BANDS = 10
+PER_BAND = 7
+"""LibriTTS speakers to keep for each gender and tenth of the pitch range."""
 
 GRADES = {"A": 1.0, "A-": 0.95, "B-": 0.8, "C+": 0.7, "C": 0.6, "C-": 0.5, "D+": 0.45, "D": 0.4,
           "D-": 0.3, "F+": 0.15}  # fmt: skip
@@ -64,7 +66,7 @@ KOKORO: dict[str, tuple[str, int, tuple[str, ...]]] = {
 # Name of the VCTK speaker behind each preset, or what we hear: gender, age, accent. Not here:
 # cosette and jean, whose recordings may not be used commercially.
 POCKET: dict[str, str | tuple[str, int, str]] = {
-    "alba": ("female", 28, "en-GB (Scottish)"),
+    "alba": ("male", 28, ""),  # named after the actress, but pitch and formants are a man's
     "anna": "p228",
     "azelma": "p303",
     "bill_boerst": ("male", 60, "en-US"),
@@ -92,6 +94,7 @@ VCTK_ACCENTS = {
 }  # fmt: skip
 
 Voice = dict[str, Any]
+GUESSED = ["age guessed"]
 
 
 def rank(values: list[float]) -> Callable[[float], float]:
@@ -148,6 +151,7 @@ def kokoro(rows: list[dict[str, Any]]) -> list[Voice]:
             "accent": "en-GB" if accent == "b" else "en-US",
             "timbre": list(timbre),
             "quality": GRADES[grade],
+            "tags": GUESSED,
         }
         voices.append(measured(raw, **facts))
     return voices
@@ -186,13 +190,14 @@ def pocket(rows: list[dict[str, Any]], people: dict[str, dict[str, Any]]) -> lis
             person = people[origin]
         else:
             person = dict(zip(("gender", "age", "accent"), origin, strict=True))
+            person["tags"] = GUESSED
         name = raw["id"].replace("_", " ").title()
         facts = {"id": raw["id"], "name": name, **person, "timbre": []}
         voices.append(measured(raw, **facts, quality=heard_quality(raw, 0.75)))
     return voices
 
 
-def libritts(rows: list[dict[str, Any]], table: Path, ages: dict[str, int]) -> list[Voice]:
+def libritts(rows: list[dict[str, Any]], table: Path) -> list[Voice]:
     """The best speakers of each gender, spread over the whole range of pitch."""
     genders = {}
     for line in table.read_text(encoding="utf-8").splitlines():
@@ -204,19 +209,34 @@ def libritts(rows: list[dict[str, Any]], table: Path, ages: dict[str, int]) -> l
         speaker = raw["id"].split("/")[1]
         gender = genders[speaker]
         likely = raw["pitch_hz"] > 130 if gender == "female" else raw["pitch_hz"] < 185
-        if not likely or not acceptable(raw):
-            continue
-        facts = {
-            "id": raw["id"],
-            "name": f"LibriTTS {speaker}",
-            "gender": gender,
-            "age": ages.get(speaker, 40),
-            "accent": "en-US",
-            "timbre": [],
-            "quality": heard_quality(raw, 0.6),
-        }
-        voices.append(measured(raw, **facts))
+        if likely and acceptable(raw):
+            facts = {"id": raw["id"], "name": f"LibriTTS {speaker}", "gender": gender}
+            facts |= {"accent": "en-US", "timbre": [], "tags": GUESSED}
+            voices.append(measured(raw, **facts, quality=heard_quality(raw, 0.6)))
+    guess_ages(voices)
     return spread(voices)
+
+
+def guess_ages(voices: list[Voice]) -> None:
+    """Rank the speakers of each gender by what age does to a voice, between 22 and 70.
+
+    Voices get rougher and slower with age, and women's get lower.
+    """
+    for gender in ("female", "male"):
+        group = [voice for voice in voices if voice["gender"] == gender]
+        clear = rank([voice["raw"]["clarity_db"] for voice in group])
+        quick = rank([voice["raw"]["words_per_minute"] for voice in group])
+        high = rank([voice["raw"]["pitch_hz"] for voice in group])
+        youth = []
+        for voice in group:
+            raw = voice["raw"]
+            signs = [clear(raw["clarity_db"]), quick(raw["words_per_minute"])]
+            if gender == "female":
+                signs.append(high(raw["pitch_hz"]))
+            youth.append(sum(signs) / len(signs))
+        place = rank(youth)
+        for voice, young in zip(group, youth, strict=True):
+            voice["age"] = round(70 - 48 * place(young))
 
 
 def spread(voices: list[Voice]) -> list[Voice]:
@@ -226,10 +246,10 @@ def spread(voices: list[Voice]) -> list[Voice]:
         group = sorted(
             (voice for voice in voices if voice["gender"] == gender), key=lambda v: v["pitch_hz"]
         )
-        bands = [list(band) for band in np.array_split(np.array(group, dtype=object), 10)]
+        bands = [list(band) for band in np.array_split(np.array(group, dtype=object), BANDS)]
         for band in bands:
             band.sort(key=lambda voice: -voice["quality"])
-            kept += band[: LIBRITTS_VOICES // 20]
+            kept += band[:PER_BAND]
     return kept
 
 
@@ -267,11 +287,9 @@ def main() -> None:
     if found := rows("piper"):
         british = [row for row in found if "vctk" in row["id"]]
         american = [row for row in found if "libritts" in row["id"]]
-        ages_file = folder / "ages.json"
-        ages = json.loads(ages_file.read_text(encoding="utf-8")) if ages_file.exists() else {}
         voices = vctk(british, people)
         if american:
-            voices += libritts(american, folder / "SPEAKERS.TXT", ages)
+            voices += libritts(american, folder / "SPEAKERS.TXT")
         write("piper", voices)
 
 

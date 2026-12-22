@@ -31,6 +31,7 @@ _MAX_SIZE_ST = 3.0
 _TOLERANCE_ST = 2.0
 """People of one age and gender differ by more than this, so an unshifted voice that is this
 close is right as it is, and sounds better. Only what exceeds it is corrected."""
+_WORTHWHILE_ST = 0.5
 _MAX_SHIFT_ST = 2.5
 _MAX_CHILD_SHIFT_ST = 4.5
 _ADULT_AGE = 18
@@ -89,9 +90,11 @@ def _pitch_shift(design: VoiceDesign, card: VoiceCard) -> float:
     gap = semitones(target_pitch_hz(design), pitch_of(card))
     if design.age.value < _ADULT_AGE <= card.age:
         # A grown-up playing a child has to get all the way there.
-        return max(-_MAX_SHIFT_ST, min(_MAX_CHILD_SHIFT_ST, gap))
-    excess = max(0.0, abs(gap) - _TOLERANCE_ST)
-    return math.copysign(min(_MAX_SHIFT_ST, excess), gap)
+        shift = max(-_MAX_SHIFT_ST, min(_MAX_CHILD_SHIFT_ST, gap))
+    else:
+        excess = max(0.0, abs(gap) - _TOLERANCE_ST)
+        shift = math.copysign(min(_MAX_SHIFT_ST, excess), gap)
+    return shift if abs(shift) >= _WORTHWHILE_ST else 0.0
 
 
 def _formant_shift(design: VoiceDesign, card: VoiceCard, wanted: set[Timbre]) -> float:

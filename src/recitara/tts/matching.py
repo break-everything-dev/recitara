@@ -14,11 +14,12 @@ from recitara.domain.voice import Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.tts.residual import pitch_of, semitones, target_pitch_hz
 
 _WRONG_GENDER = 12.0
-_WRONG_GENDER_CHILD = 1.0
 _VOICE_BREAKS = 13
-"""Up to this age boys sound like girls, so a woman makes a better boy than a man does."""
+"""Up to this age boys sound like girls, so women play them, as they do in animation films."""
 _AGE_PER_DECADE = 1.0
-_WRONG_REGION = 3.0
+_MOST_DECADES = 4.0
+_WRONG_REGION = 4.5
+"""More than any gap in age: an old lord can be aged by shaping, but not made British."""
 _WRONG_LOCALITY = 0.8
 """A Scottish voice for somebody who is merely British, or the other way round."""
 _WRONG_LANGUAGE = 6.0
@@ -98,8 +99,8 @@ def misfit(design: VoiceDesign, card: VoiceCard) -> float:
     """How far a voice is from the design. Zero is perfect; about 10 is another person."""
     pitch_gap = abs(semitones(target_pitch_hz(design), pitch_of(card)))
     return (
-        _gender_gap(design, card.gender)
-        + _AGE_PER_DECADE * min(abs(design.age.value - card.age) / 10, 5.0)
+        _gender_gap(design, card)
+        + _AGE_PER_DECADE * min(abs(design.age.value - card.age) / 10, _MOST_DECADES)
         + _accent_gap(design.accent.value, card.accent)
         + _PITCH_PER_SEMITONE * min(pitch_gap, 12.0)
         + _timbre_gap(design.timbre.value, card.timbre)
@@ -126,11 +127,13 @@ def _nearness(option: Candidate, other: HeardVoice) -> float:
     return likeness * math.exp(-abs(semitones(pitch_of(option.card), other.pitch_hz)) / 6)
 
 
-def _gender_gap(design: VoiceDesign, offered: Gender) -> float:
-    wanted = design.gender.value
+def _gender_gap(design: VoiceDesign, card: VoiceCard) -> float:
+    wanted, offered = design.gender.value, card.gender
+    if design.age.value <= _VOICE_BREAKS < card.age:
+        return _WRONG_GENDER if offered is Gender.MALE else 0.0
     if wanted is offered or Gender.NEUTRAL in (wanted, offered):
         return 0.0
-    return _WRONG_GENDER if design.age.value > _VOICE_BREAKS else _WRONG_GENDER_CHILD
+    return _WRONG_GENDER
 
 
 def _accent_gap(wanted: str, offered: str) -> float:

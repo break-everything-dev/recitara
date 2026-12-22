@@ -2,7 +2,6 @@
 
 from collections.abc import Sequence
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
@@ -69,8 +68,10 @@ class PicoEngine(CastFromCards):
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         voice = str(request.voice.params.get("voice", "en-GB"))
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace
-        # Pico only takes text as an argument. The markup also protects a leading dash.
-        marked_up = f'<speed level="{round(speed * 100)}">{escape(text)}</speed>'
+        # Pico only takes text as an argument, where markup also protects a leading dash. It
+        # reads entities such as &amp; aloud, so angle brackets have to go instead.
+        plain = text.translate({ord("<"): " ", ord(">"): " "})
+        marked_up = f'<speed level="{round(speed * 100)}">{plain}</speed>'
 
         def command(_script: Path, sound: Path) -> list[str]:
             return ["pico2wave", "-l", voice, "-w", str(sound), marked_up]

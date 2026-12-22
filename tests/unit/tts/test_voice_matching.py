@@ -71,6 +71,17 @@ def test_blends_that_share_a_voice_crowd_each_other_in_proportion() -> None:
     assert 0 < half < most < 1
 
 
+def test_an_old_lord_is_british_first_and_old_second(design: Designer) -> None:
+    options = singles(
+        [
+            card("texan", Gender.MALE, age=75, pitch_hz=115, accent="en-US"),
+            card("student", Gender.MALE, age=22, pitch_hz=115, accent="en-GB"),
+        ]
+    )
+    assert best_match(design(Gender.MALE, age=75, accent="en-GB"), options).card.id == "student"
+    assert best_match(design(Gender.MALE, age=75), options).card.id == "texan"
+
+
 def test_a_plain_british_request_avoids_a_marked_regional_accent(design: Designer) -> None:
     options = singles([card("scot", accent="en-GB (Scottish)"), card("london")])
     assert best_match(design(accent="en-GB"), options).card.id == "london"

@@ -50,6 +50,7 @@ class Qwen3Engine(IsolatedEngine):
         ),
         needs_gpu=True,
         download_mb=7400,
+        tested=True,
         recommended_for="Best local quality, on a recent graphics card.",
     )
     environment = PrivateEnvironment("qwen3", ("qwen-tts==0.1.1",))
