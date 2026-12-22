@@ -12,7 +12,7 @@ from recitara.audio.effects import apply_delivery
 from recitara.audio.levels import from_db
 from recitara.audio.loudness import integrated_loudness
 from recitara.audio.resample import WORKING_RATE, resample
-from recitara.audio.shaping import apply_shaping
+from recitara.audio.shaping import treatment_for
 from recitara.audio.tone import high_pass
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Loudness
@@ -28,6 +28,7 @@ from recitara.ports import (
     SpeechRequest,
 )
 from recitara.render.cache import TakeRecord
+from recitara.render.nuance import Nuance
 from recitara.render.pauses import pause_inside
 from recitara.render.sentences import halve
 from recitara.render.timing import anchors_for
@@ -76,7 +77,7 @@ class Recorder:
         return f"{name}/{validation_settings.min_match}"
 
     def record(
-        self, utterance: Utterance, written: str, request: SpeechRequest
+        self, utterance: Utterance, written: str, request: SpeechRequest, nuance: Nuance
     ) -> tuple[AudioClip, TakeRecord]:
         """Speak until a take passes or the attempts run out; return the best one."""
         best: tuple[AudioClip, TakeRecord] | None = None
@@ -85,7 +86,7 @@ class Recorder:
         for attempt in self._attempts(request):
             made += 1
             try:
-                clip = self._speak(request, attempt)
+                clip = self._speak(request, attempt, nuance)
             except (EngineUnavailableError, CancelledByUserError):
                 raise
             except RecitaraError as error:
@@ -157,7 +158,7 @@ class Recorder:
                 texts = shorter
             yield _Attempt(request.seed + 1009 * retry, texts, pace)
 
-    def _speak(self, request: SpeechRequest, attempt: _Attempt) -> AudioClip:
+    def _speak(self, request: SpeechRequest, attempt: _Attempt, nuance: Nuance) -> AudioClip:
         capabilities = self._engine.info.capabilities
         delivery = request.delivery
         if attempt.pace != 1.0:
@@ -180,8 +181,9 @@ class Recorder:
                 raise RecitaraError("The speech engine returned no sound.")
             parts.append(trim_silence(_prepared(clip)))
         raw = _joined(parts, [pause_inside(t, self._settings.pauses) for t in attempt.texts])
-        shaped = apply_shaping(raw, request.voice.shaping)
-        return _without_overs(trim_silence(apply_delivery(shaped, delivery, capabilities)))
+        voice = treatment_for(request.voice.shaping).combine(nuance.treatment())
+        performed = apply_delivery(raw, delivery, capabilities, voice=voice)
+        return _without_overs(trim_silence(performed))
 
 
 def _prepared(clip: AudioClip) -> AudioClip:

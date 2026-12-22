@@ -119,7 +119,8 @@ def levels(takes: Sequence[Take], style: ReadingStyle) -> list[float]:
     for take in takes:
         deviation = _KEPT_VARIATION * (take.loudness_lufs - usual[_group(take)])
         kept = min(max(deviation, -_MOST_VARIATION_DB), _MOST_VARIATION_DB)
-        out.append(share * _LEVEL_DB[take.utterance.delivery.loudness] + kept)
+        effort = share * _LEVEL_DB[take.utterance.delivery.loudness]
+        out.append(effort + kept + take.nuance.level_db)
     return out
 
 

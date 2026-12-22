@@ -17,6 +17,8 @@ from recitara.domain.clip import AudioClip, Samples
 
 _TREMOR_SEMITONES = 0.7
 _TREMOR_GAIN_DB = 1.8
+_BEND_S = 1.4
+"""How far into the clip a raised or lowered start or end reaches."""
 _CHEST_HZ = 350.0
 _PRESENCE_HZ = 1200.0
 
@@ -27,6 +29,9 @@ class Treatment:
 
     pitch_semitones: float = 0.0
     formant_semitones: float = 0.0
+    start_semitones: float = 0.0
+    end_semitones: float = 0.0
+    """Extra pitch at the very start and end, easing off towards the middle."""
     tempo: float = 1.0
     pitch_range: float = 1.0
     roughness: float = 0.0
@@ -41,6 +46,8 @@ class Treatment:
         return Treatment(
             pitch_semitones=self.pitch_semitones + other.pitch_semitones,
             formant_semitones=self.formant_semitones + other.formant_semitones,
+            start_semitones=self.start_semitones + other.start_semitones,
+            end_semitones=self.end_semitones + other.end_semitones,
             tempo=self.tempo * other.tempo,
             pitch_range=self.pitch_range * other.pitch_range,
             roughness=min(1.0, self.roughness + other.roughness),
@@ -55,6 +62,8 @@ class Treatment:
         return Treatment(
             pitch_semitones=self.pitch_semitones * amount,
             formant_semitones=self.formant_semitones * amount,
+            start_semitones=self.start_semitones * amount,
+            end_semitones=self.end_semitones * amount,
             tempo=self.tempo**amount,
             pitch_range=self.pitch_range**amount,
             roughness=self.roughness * amount,
@@ -66,7 +75,15 @@ class Treatment:
 
     def without_melody(self) -> "Treatment":
         """Drop what makes no sense for a voice without vocal folds."""
-        return replace(self, pitch_semitones=0.0, pitch_range=1.0, roughness=0.0, tremor=0.0)
+        return replace(
+            self,
+            pitch_semitones=0.0,
+            start_semitones=0.0,
+            end_semitones=0.0,
+            pitch_range=1.0,
+            roughness=0.0,
+            tremor=0.0,
+        )
 
 
 def treat(clip: AudioClip, treatment: Treatment) -> AudioClip:
@@ -85,7 +102,7 @@ def treat(clip: AudioClip, treatment: Treatment) -> AudioClip:
             pitch_range=treatment.pitch_range,
             jitter=0.035 * treatment.roughness,
             subharmonic=0.4 * treatment.roughness,
-            wobble=wobble.pitch(treatment.tremor) if treatment.tremor else None,
+            wobble=_melody(clip.duration_s, treatment, wobble),
         ),
         seed=seed,
     )
@@ -103,6 +120,28 @@ def treat(clip: AudioClip, treatment: Treatment) -> AudioClip:
     return AudioClip(compress(samples, rate, ratio=treatment.compression), rate)
 
 
+def _melody(duration_s: float, treatment: Treatment, wobble: "_Wobble") -> Contour | None:
+    """Return the pitch factor over time, or ``None`` if the melody stays as it is."""
+    start, end = treatment.start_semitones, treatment.end_semitones
+    if not (start or end or treatment.tremor):
+        return None
+    reach = min(_BEND_S, 0.45 * duration_s)
+
+    def factor(times: Floats) -> Floats:
+        semitones = _TREMOR_SEMITONES * treatment.tremor * wobble.at(times)
+        semitones += start * _eased(1 - times / reach) + end * _eased(
+            1 - (duration_s - times) / reach
+        )
+        return np.asarray(2 ** (semitones / 12))
+
+    return factor
+
+
+def _eased(height: Floats) -> Floats:
+    height = np.clip(height, 0.0, 1.0)
+    return np.asarray(height * height * (3 - 2 * height))
+
+
 def seed_of(clip: AudioClip) -> int:
     """Return a number that depends only on the sound itself."""
     return zlib.crc32(clip.samples.tobytes())
@@ -117,9 +156,6 @@ class _Wobble:
         rate = 5.2 + 0.9 * _drift(random, len(self._times))
         depth = 0.75 + 0.35 * _drift(random, len(self._times))
         self._curve = depth * np.sin(2 * np.pi * np.cumsum(rate) * 0.01)
-
-    def pitch(self, amount: float) -> Contour:
-        return lambda times: 2 ** (_TREMOR_SEMITONES * amount * self.at(times) / 12)
 
     def gain(self, times: Floats, amount: float) -> Floats:
         # The level lags the pitch a little, as it does in real tremor.

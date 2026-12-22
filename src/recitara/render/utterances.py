@@ -15,10 +15,10 @@ from recitara.domain.settings import CastMode, ProductionSettings
 from recitara.render.sentences import Length, line_cuts, pieces, sentence_cuts, split_long
 from recitara.render.style import directed
 
-_SHORT = 70
+_SHORT = 45
 """A sentence shorter than this is spoken together with a neighbour."""
-_COMFORTABLE = 260
-"""Sentences are not joined beyond this: long takes are more likely to go wrong."""
+_COMFORTABLE = 170
+"""Sentences are not joined beyond this: within one take they all sound alike."""
 
 
 @dataclass(frozen=True, slots=True)

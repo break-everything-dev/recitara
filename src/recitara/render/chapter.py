@@ -20,6 +20,7 @@ from recitara.render.cache import ClipCache, read_clip
 from recitara.render.cues import choose_moments, make_room
 from recitara.render.mastering import master
 from recitara.render.mixing import Mixer, voice_level_db
+from recitara.render.nuance import plan_nuances
 from recitara.render.pauses import plan_pauses
 from recitara.render.recording import RenderError
 from recitara.render.result import RenderedChapter, SoundCredit
@@ -64,7 +65,8 @@ def render_chapter(
         lexicon=lexicon,
     )
     cued = _cued(script, settings, utterances) if sounds is not None else set()
-    takes = performer.perform_all(utterances, report, time_words_of=cued)
+    nuances = plan_nuances(chapter, utterances, settings)
+    takes = performer.perform_all(utterances, nuances, report, time_words_of=cued)
     total = len(takes)
     report.update("render", total, total, "Mixing")
 
@@ -119,14 +121,23 @@ def render_segment(
     cache_dir: Path,
     lexicon: Lexicon | None = None,
 ) -> AudioClip:
-    """Render a single segment, dry, exactly as it would sound in the chapter."""
-    wanted = tuple(s for s in script.segments if s.id == segment_id)
-    if not wanted:
+    """Render a single segment, dry, exactly as it would sound in the chapter.
+
+    If its first or last sentence shares a take with a neighbour, that is heard too.
+    """
+    if not any(s.id == segment_id for s in script.segments):
         raise RenderError(f"There is no line {segment_id!r} in chapter {chapter.index + 1}.")
-    alone = script.model_copy(update={"segments": wanted})
-    utterances = _plan(chapter, alone, settings, engine, lexicon)
-    if not utterances:
+    everything = _plan(chapter, script, settings, engine, lexicon)
+    context = zip(
+        everything,
+        plan_nuances(chapter, everything, settings),
+        plan_pauses(chapter, script, everything, settings),
+        strict=True,
+    )
+    chosen = [(u, nuance, pause) for u, nuance, pause in context if segment_id in u.segment_ids]
+    if not chosen:
         return AudioClip(np.zeros(WORKING_RATE // 10, dtype=np.float32), WORKING_RATE)
+    utterances, nuances, pauses = (list(column) for column in zip(*chosen, strict=True))
     performer = Performer(
         chapter,
         cast,
@@ -136,8 +147,7 @@ def render_segment(
         cache=ClipCache(cache_dir),
         lexicon=lexicon,
     )
-    takes = performer.perform_all(utterances, NullProgress())
-    pauses = plan_pauses(chapter, alone, utterances, settings)
+    takes = performer.perform_all(utterances, nuances, NullProgress())
     timeline = lay_out(takes, pauses, settings.reading_style)
     first, last = timeline.placed[0], timeline.placed[-1]
     voice_db = voice_level_db(settings.output.loudness_lufs, stereo=settings.soundscape.enabled)

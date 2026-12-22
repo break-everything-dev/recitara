@@ -19,8 +19,9 @@ from recitara.domain.clip import AudioClip
 from recitara.domain.report import ClipReport
 from recitara.ports import SpeechRequest
 from recitara.render.leftovers import remove_leftovers
+from recitara.render.nuance import Nuance
 
-PIPELINE_VERSION = 1
+PIPELINE_VERSION = 2
 """Raise it whenever a change to the code alters how takes sound. They are then recorded again."""
 
 
@@ -103,7 +104,7 @@ def read_clip(path: Path) -> AudioClip:
     return _decoded(path)
 
 
-def take_key(request: SpeechRequest, written: str) -> str:
+def take_key(request: SpeechRequest, nuance: Nuance, written: str) -> str:
     """Return the name under which the result of ``request`` is stored.
 
     ``written`` is the text on the page: the check compares with it, so it matters too.
@@ -111,6 +112,7 @@ def take_key(request: SpeechRequest, written: str) -> str:
     voice = request.voice.model_dump(mode="json", exclude={"label"})
     delivery = request.delivery.model_dump(mode="json", exclude={"basis", "evidence"})
     facts = {
+        "nuance": [nuance.pitch, nuance.start, nuance.end],
         "pipeline": PIPELINE_VERSION,
         "voice": voice,
         "delivery": delivery,

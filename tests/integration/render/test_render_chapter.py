@@ -34,8 +34,9 @@ from recitara.render import RenderedChapter, RenderError, render_chapter, render
 
 pytestmark = pytest.mark.usefixtures("neighbours")
 
-QUIET = ProductionSettings(soundscape=SoundscapeSettings(enabled=False))
-DRY = ProductionSettings(soundscape=SoundscapeSettings(room_acoustics=False))
+EXACT = ProductionSettings(variation=0)
+QUIET = EXACT.model_copy(update={"soundscape": SoundscapeSettings(enabled=False)})
+DRY = EXACT.model_copy(update={"soundscape": SoundscapeSettings(room_acoustics=False)})
 LINE = "the old clock on the stairs had stopped long before anybody came home"
 
 Render = Callable[..., RenderedChapter]
@@ -124,7 +125,7 @@ def test_pauses_hold_a_breath_of_air_instead_of_digital_silence(render: Render) 
     samples, rate = soundfile.read(result.path)
     pause = samples[round((first.end_s + 0.3) * rate) : round((second.start_s - 0.3) * rate)]
     assert -75 < 20 * np.log10(np.sqrt(np.mean(pause**2))) < -55
-    assert second.start_s - first.end_s == pytest.approx(2.0, rel=0.12)
+    assert second.start_s - first.end_s == pytest.approx(2.4, abs=0.02)
 
 
 def test_everyone_is_equally_loud_except_who_whispers_or_shouts(render: Render) -> None:
@@ -312,7 +313,7 @@ def test_plain_reading_keeps_the_place_but_not_the_drama(
 def test_characters_stand_in_the_room_and_the_narrator_does_not(render: Render) -> None:
     in_church = (scene(0, 1, room=Room.CHURCH),)
     chapter = build(f"{LINE}.", [f"ann:“{LINE}.”"], scenes=in_church)
-    result = render(chapter, ProductionSettings(), sounds=ToneLibrary())
+    result = render(chapter, EXACT, sounds=ToneLibrary())
     samples, rate = soundfile.read(result.path)
     side = samples[:, 0] - samples[:, 1]
 
@@ -325,7 +326,7 @@ def test_characters_stand_in_the_room_and_the_narrator_does_not(render: Render) 
     assert width(ann.end_s + 0.2, ann.end_s + 0.8) > 1e-4, "the church rings on"
 
 
-@pytest.mark.parametrize(("settings", "channels"), [(ProductionSettings(), 2), (QUIET, 1)])
+@pytest.mark.parametrize(("settings", "channels"), [(EXACT, 2), (QUIET, 1)])
 def test_all_chapters_of_a_production_have_the_same_channels(
     render: Render, library: ToneLibrary, settings: ProductionSettings, channels: int
 ) -> None:
@@ -562,14 +563,16 @@ def test_cancelling_leaves_no_half_finished_file(
     assert not folder.exists() or list(folder.iterdir()) == []
 
 
+@pytest.mark.parametrize("variation", [0, 1])
 def test_a_preview_is_the_same_take_as_in_the_chapter(
-    render: Render, engine: VowelEngine, tmp_path: Path
+    render: Render, engine: VowelEngine, tmp_path: Path, variation: float
 ) -> None:
+    settings = QUIET.model_copy(update={"variation": variation})
     chapter, script = build(f"{LINE}.", [f"ann:“{LINE}, {LINE}.”", " said Ann."])
-    result = render((chapter, script), QUIET)
+    result = render((chapter, script), settings)
     spoken = len(engine.requests)
     clip = render_segment(
-        chapter, script, "c0-p1-s0", Cast(), QUIET, engine=engine, cache_dir=tmp_path / "cache"
+        chapter, script, "c0-p1-s0", Cast(), settings, engine=engine, cache_dir=tmp_path / "cache"
     )
     assert len(engine.requests) == spoken
     entry = result.timeline[1]
