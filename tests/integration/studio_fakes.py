@@ -39,6 +39,7 @@ from recitara.domain.script import ChapterScript, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard
 from recitara.export import FinishedChapter
+from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.llm import ProviderInfo
 from recitara.ports import (
     EngineUnavailableError,
@@ -48,7 +49,6 @@ from recitara.ports import (
     SoundAsset,
     SpeechRequest,
 )
-from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.project.toolbox import Toolbox
 from recitara.render import RenderedChapter, SoundCredit, TimelineEntry
 
@@ -432,7 +432,11 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
 
     tools: dict[str, object] = {
         "load_book": load_book,
-        "search_gutenberg": lambda q: [CatalogueEntry(id=14522, title=f"About {q}")],
+        "search_gutenberg": lambda q: [
+            CatalogueEntry(
+                id=14522, title=f"About {q}", url="https://www.gutenberg.org/ebooks/14522"
+            )
+        ],
         "download_gutenberg": lambda n, d: (d / f"pg{n}.txt").write_text(BOOK, encoding="utf-8"),
         "extract_cover": lambda _: None,
         "list_providers": lambda: [
