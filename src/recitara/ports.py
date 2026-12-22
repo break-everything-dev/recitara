@@ -30,6 +30,14 @@ class LanguageModelError(RecitaraError):
     """The language model could not be reached or did not return a usable answer."""
 
 
+class UnusableAnswerError(LanguageModelError):
+    """The model answered, but not in a form we can use, even after a second try.
+
+    Unlike other failures this one is about a single request, so a caller may go on with
+    a smaller question or without the model.
+    """
+
+
 class CancelledByUserError(RecitaraError):
     """The user stopped the job."""
 
