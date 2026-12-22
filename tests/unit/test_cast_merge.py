@@ -116,6 +116,13 @@ def test_a_few_years_make_no_difference_to_an_adult() -> None:
     assert voice_of(cast, "Jane") == "old"
 
 
+def test_a_guessed_age_is_no_reason_to_change_a_voice() -> None:
+    guess = Attributed(value=24, basis=Basis.INFERRED, confidence=0.35, reason="‘Miss’")
+    before = someone("Miss Jane", "old", design=design().model_copy(update={"age": guess}))
+    cast, _ = merge([someone("Miss Jane", design=design(50))], [before])
+    assert voice_of(cast, "Miss Jane") == "old"
+
+
 def test_from_a_life_in_phases_the_one_of_the_right_age_is_taken() -> None:
     phases = tuple(
         VoicePhase(

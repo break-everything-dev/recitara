@@ -97,5 +97,6 @@ Decisions worth knowing:
 - **Phases do not travel.** From a life told in phases, the voice closest to the character's
   age in the new book is used; if that is unknown, the last one.
 - **"Clearly aged"** means four years or more for a child, and for adults at least twelve
-  years and 40 % of the younger age. The new voice keeps gender, accent and timbre.
+  years and 40 % of the younger age. Ages that were only guessed do not count. The new voice
+  keeps gender, accent and timbre.
 - If a stand-in was already given the voice of somebody who returns, the stand-in loses it.

@@ -12,6 +12,7 @@ T = TypeVar("T")
 
 _VOICE_BREAKS = 14
 """Around this age a voice changes so much that the old one no longer fits."""
+_MORE_THAN_A_GUESS = 0.5
 
 
 def merge_cast(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
@@ -112,12 +113,11 @@ def _carry_over(here: Character, earlier: Character, title: str) -> tuple[Charac
             *here.traits,
             *(_earlier_trait(t, title) for t in earlier.traits if t.attribute.lower() not in known),
         ),
-        "reuse_voice": earlier.reuse_voice,
+        "reuse_voice": here.reuse_voice and earlier.reuse_voice,
     }
-    age = here.design.age
-    known_age = None if age.basis is Basis.DEFAULT else age.value
-    voices, design, when = _voices_at(earlier, known_age)
-    then = None if design.age.basis is Basis.DEFAULT else design.age.value
+    now = _known_age(here.design)
+    voices, design, when = _voices_at(earlier, now)
+    then = _known_age(design)
 
     action, note = MergeAction.NEW_VOICE, ""
     if here.voice_locked:
@@ -125,9 +125,9 @@ def _carry_over(here: Character, earlier: Character, title: str) -> tuple[Charac
     elif not earlier.reuse_voice:
         note = "Set not to reuse the voice."
         identity |= {"voices": _unlike(here.voices, earlier)}
-    elif known_age is not None and then is not None and _sounds_another_age(then, known_age):
+    elif now is not None and then is not None and _sounds_another_age(then, now):
         note = (
-            f"About {then} years old in the earlier book and about {known_age} here, so the old "
+            f"About {then} years old in the earlier book and about {now} here, so the old "
             "voice was not reused. Accent and timbre were kept."
         )
         identity |= {
@@ -170,6 +170,15 @@ def _voices_at(
         if abs(character.design.age.value - age) < abs(chosen.design.age.value - age):
             return character.voices, character.design, ""
     return chosen.voices or character.voices, chosen.design, f"As in the phase “{chosen.label}”."
+
+
+def _known_age(design: VoiceDesign) -> int | None:
+    """Return the age unless it was little more than a guess, such as 24 for any 'Miss'."""
+    age = design.age
+    guessed = age.basis is Basis.DEFAULT or (
+        age.basis is Basis.INFERRED and age.confidence < _MORE_THAN_A_GUESS
+    )
+    return None if guessed else age.value
 
 
 def _sounds_another_age(then: int, now: int) -> bool:
