@@ -10,7 +10,7 @@ from recitara.domain.report import ChapterReport, Verdict
 from recitara.domain.settings import AudioFormat, ProductionSettings
 from recitara.project.folder import Project
 from recitara.project.manifest import AnalysisRecord, Manifest, Stages
-from recitara.project.stages import is_current
+from recitara.project.stages import is_current, lines_to_check
 from recitara.project.store import ListedProject
 
 
@@ -22,6 +22,8 @@ class ProjectSummary(Model):
     author: str = ""
     words: int = 0
     chapters: int = 0
+    duration_s: float = Field(default=0.0, description="Of what is recorded so far")
+    lines_to_check: int = Field(default=0, description="Lines with an uncertain speaker")
     stages: Stages = Stages()
     updated_at: AwareDatetime | None = None
     has_cover: bool = False
@@ -65,6 +67,7 @@ class ChapterInfo(Model):
     stale: bool = Field(description="There is audio, but something changed since")
     duration_s: float | None
     excluded: bool
+    lines_to_check: int = Field(description="Lines with an uncertain speaker, unconfirmed")
     checks: CheckCounts | None = Field(default=None, description="Unset without audio")
 
 
@@ -88,6 +91,8 @@ def summary(listed: ListedProject) -> ProjectSummary:
         author=manifest.author,
         words=manifest.words,
         chapters=manifest.chapters,
+        duration_s=manifest.duration_s,
+        lines_to_check=manifest.lines_to_check,
         stages=manifest.stages,
         updated_at=manifest.updated_at,
         has_cover=listed.has_cover,
@@ -130,6 +135,7 @@ def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
     record = project.render_record(index)
     cast = project.cast()
     report = project.report(index)
+    script = project.script(index)
     current = (
         record is not None
         and cast is not None
@@ -139,11 +145,12 @@ def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
         index=index,
         title=chapter.title,
         words=len(chapter.text.split()),
-        has_script=project.script(index) is not None,
+        has_script=script is not None,
         has_audio=record is not None,
         stale=record is not None and not current,
         duration_s=record.duration_s if record else None,
         excluded=index in manifest.excluded,
+        lines_to_check=lines_to_check(script) if script else 0,
         checks=count_checks(report) if record and report else None,
     )
 

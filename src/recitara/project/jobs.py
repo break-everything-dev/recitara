@@ -61,10 +61,13 @@ class Job(Model):
     done: int = 0
     total: int = 0
     message: str = ""
+    chapter: int | None = Field(default=None, description="Index of the chapter being recorded")
+    line: str = Field(default="", description="What is being said right now")
     error: str = ""
     interrupted: bool = Field(default=False, description="Failed because Recitara was closed")
     result: Outcome | None = None
     created_at: AwareDatetime = Field(default_factory=now)
+    started_at: AwareDatetime | None = Field(default=None, description="When its turn came")
     finished_at: AwareDatetime | None = None
 
     @property
@@ -188,7 +191,7 @@ class JobRunner:
                 if self._closing:
                     return
                 entry = self._queue.popleft()
-                self._update(entry, state=JobState.RUNNING)
+                self._update(entry, state=JobState.RUNNING, started_at=now())
                 self._save()
             self._work(entry)
 
@@ -241,6 +244,9 @@ class _JobProgress:
     def __init__(self, runner: JobRunner, entry: _Entry) -> None:
         self._runner = runner
         self._entry = entry
+
+    def now_at(self, chapter: int, line: str) -> None:
+        self._runner._update(self._entry, chapter=chapter, line=line)
 
     def update(self, stage: str, done: int, total: int, message: str = "") -> None:
         if self._entry.cancel.is_set():

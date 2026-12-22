@@ -2,6 +2,7 @@
 
 import io
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 import soundfile
 
@@ -23,6 +24,14 @@ _GOOD_LENGTH = range(40, 200)
 _LONGEST = 600
 
 
+@dataclass(frozen=True, slots=True)
+class Audition:
+    """What was said, and how it sounds."""
+
+    text: str
+    clip: AudioClip
+
+
 class Listening:
     """Use cases that return sound at once instead of writing chapters."""
 
@@ -38,7 +47,7 @@ class Listening:
         text: str = "",
         phase: int | None = None,
         delivery: Delivery | None = None,
-    ) -> AudioClip:
+    ) -> Audition:
         """Let a character speak: ``text``, or else one of their own lines from the book.
 
         ``phase`` is the position in the character's list of phases; without it the voice
@@ -53,10 +62,9 @@ class Listening:
             # The same path as in the book, fed with a book of one line. In the single
             # reader mode everyone sounds like the narrator, which is not the question here.
             manifest = project.manifest()
-            page, script = _one_line(
-                text.strip() or _own_line(project, character_id), character_id, delivery
-            )
-            return self._ws.tools.render_segment(
+            line = text.strip() or _own_line(project, character_id)
+            page, script = _one_line(line, character_id, delivery)
+            clip = self._ws.tools.render_segment(
                 page,
                 script,
                 script.segments[0].id,
@@ -66,6 +74,7 @@ class Listening:
                 cache_dir=project.cache_dir / "auditions",
                 lexicon=Lexicon(entries=manifest.pronunciations),
             )
+        return Audition(line, clip)
 
     def preview(self, project_id: str, chapter: int, segment_id: str) -> AudioClip:
         """Return one line of the script as it sounds in the chapter, without ambience."""

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from recitara.domain.base import Model
-from recitara.ports import EngineUnavailableError, LanguageModelError, RecitaraError
+from recitara.ports import EngineUnavailableError, RecitaraError
 from recitara.project.errors import (
     BrokenProjectError,
     BusyError,
@@ -27,7 +27,6 @@ _STATUS: tuple[tuple[type[RecitaraError], int], ...] = (
     (NotReadyError, 409),
     (EngineUnavailableError, 409),
     (BrokenProjectError, 500),
-    (LanguageModelError, 502),
     (RecitaraError, 400),
 )
 

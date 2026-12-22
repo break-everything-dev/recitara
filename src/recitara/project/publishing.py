@@ -84,9 +84,10 @@ class Publishing:
                 changes.set(export=record)
         stale = [n for n in current_stages(project, manifest).rendered.pending if n in indexes]
         duration = sum(chapter.duration_s for chapter in finished)
+        audio = sum(file.suffix.lower() in _FORMATS for file in files)
         return ExportOutcome(
-            summary=f"Wrote {len(files)} files with {chapters_text(len(finished))}, "
-            f"{duration_text(duration)}.",
+            summary=f"Wrote {'1 audio file' if audio == 1 else f'{audio} audio files'} with "
+            f"{chapters_text(len(finished))}, {duration_text(duration)}.",
             warnings=(
                 (f"{chapters_text(len(stale))} changed since the recording was made.",)
                 if stale
@@ -161,11 +162,9 @@ def _labelled(files: Iterable[Path], chapters: Sequence[int]) -> tuple[ExportedF
     for file in files:
         by_format.setdefault(file.suffix.lower(), []).append(file)
     labelled = []
-    for group in by_format.values():
+    for suffix, group in by_format.items():
         ordered = sorted(group, key=_by_name)
-        single = len(ordered) == len(chapters) and (
-            len(chapters) > 1 or ordered[0].suffix.lower() != ".m4b"
-        )
+        single = suffix in _FORMATS and suffix != ".m4b" and len(ordered) == len(chapters)
         for position, file in enumerate(ordered):
             chapter = chapters[position] if single else None
             labelled.append(ExportedFile(name=file.name, chapter=chapter))

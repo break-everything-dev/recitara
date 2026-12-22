@@ -74,8 +74,8 @@ class RenderRecord(Model):
 class Manifest(Model):
     """``project.json``: what cannot be derived from the other files.
 
-    ``title``, ``author``, ``words``, ``chapters`` and ``stages`` are copies, kept here so
-    that a list of projects can be shown without opening every book.
+    ``title`` to ``lines_to_check`` and ``stages`` are copies, kept here so that a list of
+    projects can be shown without opening every book.
     """
 
     schema_version: int = SCHEMA_VERSION
@@ -84,6 +84,8 @@ class Manifest(Model):
     author: str = ""
     words: int = 0
     chapters: int = 0
+    duration_s: float = 0.0
+    lines_to_check: int = 0
     created_at: AwareDatetime = Field(default_factory=now)
     updated_at: AwareDatetime = Field(default_factory=now)
     origin: str = Field(default="", description="Digest that recognises the same book given twice")

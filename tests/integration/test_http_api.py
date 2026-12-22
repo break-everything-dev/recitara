@@ -157,6 +157,7 @@ def test_editing_the_cast(client: TestClient, project: str) -> None:
     audition = client.post(f"{project}/cast/tom/audition", json={"text": "Good evening."})
     assert audition.headers["content-type"] == "audio/wav"
     assert audition.content[:4] == b"RIFF"
+    assert audition.headers["x-recitara-text"] == "Good%20evening."
     assert client.post(f"{project}/cast/tom/audition").status_code == 200
     merged = client.post(f"{project}/cast/merge", json={"keep": "alice", "absorb": "tom"})
     assert [c["id"] for c in merged.json()["characters"]] == ["narrator", "alice"]
@@ -256,9 +257,10 @@ class Gate:
         self.open = threading.Event()
 
     def render(self, chapter, *args, progress, **kwargs):
+        progress.update("render", 1, 2, "Who · is there?")
         self.reached.set()
         while not self.open.wait(0.01):
-            progress.update("speech", 1, 2)
+            progress.update("render", 1, 2, "Who · is there?")
         return render_chapter(chapter, *args, progress=progress, **kwargs)
 
 
@@ -270,6 +272,10 @@ def test_cancel_and_go_on_later(make_client) -> None:
     job = client.post(f"{path}/render").json()
     assert gate.reached.wait(5)
     assert client.delete(path).status_code == 409
+    running = client.get(f"/api/jobs/{job['id']}").json()
+    assert (running["chapter"], running["line"]) == (0, "Who · is there?")
+    assert running["message"] == "Chapter 1 of 3 · The Door · Who · is there?"
+    assert running["started_at"] >= running["created_at"]
     client.delete(f"/api/jobs/{job['id']}")
     assert follow(client, job["id"])[-1]["state"] == "cancelled"
     gate.open.set()

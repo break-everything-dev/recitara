@@ -14,7 +14,7 @@ from recitara.domain.script import ChapterScript
 from recitara.project.errors import BrokenProjectError, InvalidChangeError, NotFoundError
 from recitara.project.files import exclusive, write_atomically
 from recitara.project.manifest import SCHEMA_VERSION, Manifest, RenderRecord, now
-from recitara.project.stages import current_stages
+from recitara.project.stages import current_stages, included, lines_to_check
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 JsonObject = dict[str, JsonValue]
@@ -209,12 +209,17 @@ class Project:
     def save_manifest(self, manifest: Manifest) -> None:
         """Store the manifest, with the copied facts and the stages brought up to date."""
         book = self.book()
+        indexes = [chapter.index for chapter in included(self, manifest)]
+        records = [record for index in indexes if (record := self.render_record(index))]
+        scripts = [script for index in indexes if (script := self.script(index))]
         fresh = manifest.model_copy(
             update={
                 "title": book.metadata.title,
                 "author": book.metadata.author,
                 "words": book.word_count,
                 "chapters": len(book.chapters),
+                "duration_s": sum(record.duration_s for record in records),
+                "lines_to_check": sum(lines_to_check(script) for script in scripts),
                 "updated_at": now(),
                 "stages": current_stages(self, manifest),
             }

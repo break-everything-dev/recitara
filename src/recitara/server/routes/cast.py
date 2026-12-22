@@ -3,6 +3,7 @@
 import shutil
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -75,13 +76,15 @@ def recast_character(studio: StudioDep, project_id: str, character: str) -> Char
 def audition_character(
     studio: StudioDep, project_id: str, character: str, request: AuditionRequest | None = None
 ) -> Response:
-    """Hear a character say something."""
+    """Hear a character say something. `X-Recitara-Text` holds the words, percent-encoded."""
     request = request or AuditionRequest()
-    clip = studio.listening.audition(
+    audition = studio.listening.audition(
         project_id,
         character,
         text=request.text,
         phase=request.phase,
         delivery=request.delivery,
     )
-    return wav(to_wav(clip))
+    answer = wav(to_wav(audition.clip))
+    answer.headers["X-Recitara-Text"] = quote(audition.text)
+    return answer

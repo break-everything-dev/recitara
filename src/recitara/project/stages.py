@@ -14,6 +14,7 @@ from pydantic import JsonValue
 
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
+from recitara.domain.evidence import Basis
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import CastMode, OutputSettings, ProductionSettings
 from recitara.domain.voice import EngineVoice
@@ -22,10 +23,20 @@ from recitara.project.manifest import Manifest, RenderRecord, Stages, StageState
 if TYPE_CHECKING:
     from recitara.project.folder import Project
 
+_SURE_ENOUGH = 0.6
+
 
 def included(project: "Project", manifest: Manifest) -> list[Chapter]:
     """Return the chapters that belong in the audiobook."""
     return [c for c in project.book().chapters if c.index not in manifest.excluded]
+
+
+def lines_to_check(script: ChapterScript) -> int:
+    """Count the lines whose speaker is little more than a guess and was not confirmed."""
+    return sum(
+        s.speaker_confidence < _SURE_ENOUGH and s.speaker_basis is not Basis.USER
+        for s in script.segments
+    )
 
 
 def current_stages(project: "Project", manifest: Manifest) -> Stages:
@@ -162,7 +173,6 @@ def _audible(character: Character, engine: str) -> JsonValue:
 
     return {
         "id": character.id,
-        "role": character.role.value,
         "voice": sound(character.voices),
         "phases": [
             [phase.chapter, phase.paragraph, phase.glide, sound(phase.voices)]

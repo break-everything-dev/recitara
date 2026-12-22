@@ -57,7 +57,7 @@ def test_a_book_goes_all_the_way_to_files(studio: Studio, book_file: Path) -> No
     assert soundfile.info(project.audio_path(0)).frames > 0
 
     exported = studio.publishing.export(project.id)
-    assert len(exported.files) == 3
+    assert exported.summary.startswith("Wrote 3 audio files with 3 chapters")
     assert not exported.warnings
     assert [f.chapter for f in studio.publishing.files(project.id)] == [0, 1, 2]
     credits = (project.output_dir / "credits.txt").read_text(encoding="utf-8")
@@ -371,6 +371,16 @@ def test_a_line_can_be_given_to_somebody_else_but_not_to_a_stranger(
         studio.scripts.update_segment(analysed, 0, "c9", speaker="tom")
 
 
+def test_uncertain_lines_are_counted_until_somebody_confirms_them(
+    studio: Studio, analysed: str
+) -> None:
+    assert [c.lines_to_check for c in studio.details.chapters(analysed)] == [1, 0, 0]
+    assert studio.details.all()[0].lines_to_check == 1
+    line = next(s for s in _segments(studio, analysed, 0) if s.speaker == "tom")
+    studio.scripts.update_segment(analysed, 0, line.id, speaker="tom")
+    assert studio.details.all()[0].lines_to_check == 0
+
+
 def test_a_new_analysis_keeps_what_the_user_decided(studio: Studio, analysed: str) -> None:
     line = studio.scripts.get(analysed, 0).segments[1]
     studio.scripts.update_segment(analysed, 0, line.id, speaker="tom")
@@ -416,9 +426,9 @@ def test_an_audition_uses_the_characters_own_words_or_the_given_ones(
     project_id = studio.intake.from_paths([book_file]).id
     studio.reading.analyse(project_id)
     studio.details.update(project_id, settings={"cast_mode": "single_reader"})
-    clip = studio.listening.audition(project_id, "tom")
-    assert clip.duration_s > 0
-    assert engine.said[-1].text == '"Only the wind,"'
+    audition = studio.listening.audition(project_id, "tom")
+    assert audition.clip.duration_s > 0
+    assert audition.text == engine.said[-1].text == '"Only the wind,"'
     tom = studio.casts.get(project_id).get("tom")
     assert tom is not None
     assert engine.said[-1].voice == tom.voices["tones"]

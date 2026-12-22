@@ -163,7 +163,7 @@ def _segment(chapter: Chapter, p: Paragraph, n: int, start: int, end: int, speak
         kind=kind if speaker == "narrator" else SegmentKind.DIALOGUE,
         speaker=speaker,
         speaker_basis=Basis.INFERRED,
-        speaker_confidence=0.6,
+        speaker_confidence=0.5 if speaker == "tom" else 0.9,
     )
 
 
@@ -318,7 +318,8 @@ def render_chapter(
     cache_dir.mkdir(parents=True, exist_ok=True)
     position, pieces, timeline, clips = 0.0, [], [], []
     for number, segment in enumerate(script.segments):
-        progress.update("speech", number, len(script.segments))
+        text = chapter.slice(segment.start, segment.end)
+        progress.update("render", number, len(script.segments), text)
         clip = render_segment(
             chapter,
             script,
@@ -332,7 +333,6 @@ def render_chapter(
         pieces.append(clip.samples)
         end = position + clip.duration_s
         timeline.append(TimelineEntry(segment_id=segment.id, start_s=position, end_s=end))
-        text = chapter.slice(segment.start, segment.end)
         clips.append(_checked(segment, text, position, clip, recogniser))
         position = end
     (cache_dir / "clips").write_text("cached")
@@ -396,7 +396,7 @@ def export_book(
             file.write_bytes(chapter.master.read_bytes())
             written.append(file)
     (out_dir / "credits.txt").write_text(credits, encoding="utf-8")
-    return written
+    return [*written, out_dir / "credits.txt"]
 
 
 class Sounds:

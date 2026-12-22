@@ -43,6 +43,11 @@ def ok(result: Any) -> str:
     return result.stdout
 
 
+def _audio(result: Any) -> list[str]:
+    names = [Path(file).name for file in json.loads(result.stdout)["files"]]
+    return [name for name in names if name.endswith(".mp3")]
+
+
 # --- In one go ------------------------------------------------------------
 
 
@@ -65,8 +70,8 @@ def test_make_again_goes_on_instead_of_starting_over(make_run, book_file: Path) 
     second = run("make", book_file, "--json")
     assert "Going on with the project the-house." in second.stderr
     assert json.loads(first.stdout)["project"] == json.loads(second.stdout)["project"]
-    assert len(json.loads(first.stdout)["files"]) == 1
-    assert len(json.loads(second.stdout)["files"]) == 3
+    assert _audio(first) == ["01 - The Door.mp3"]
+    assert len(_audio(second)) == 3
     assert len(engine.said) == said + 6  # Chapters 2 and 3 only.
 
 
@@ -284,7 +289,7 @@ def test_ctrl_c_keeps_what_is_finished(make_run, book_file: Path) -> None:
     assert first.exit_code == 130
     assert "Run the same command again" in first.stderr
     second = run("make", book_file, "--json")
-    assert len(json.loads(second.stdout)["files"]) == 3
+    assert len(_audio(second)) == 3
 
 
 @pytest.mark.parametrize(
