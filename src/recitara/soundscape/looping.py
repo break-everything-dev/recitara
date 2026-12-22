@@ -4,8 +4,8 @@ import numpy as np
 import numpy.typing as npt
 from scipy.signal import stft
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.prepare import faded_edges
 
 _CROSSFADE_S = 2.0

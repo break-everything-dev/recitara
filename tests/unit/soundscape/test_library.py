@@ -13,11 +13,12 @@ import pytest
 import respx
 import soundfile
 
+from recitara.audio.loudness import event_loudness, integrated_loudness
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.ports import SoundAsset
 from recitara.soundscape import REFERENCE_LUFS, SoundscapeConfig, create_library
 from recitara.soundscape.catalogue import Recording, RecordingShop
 from recitara.soundscape.library import MatchingLibrary
-from recitara.soundscape.loudness import RATE, integrated_loudness, peak_loudness
 from recitara.soundscape.shelf import Shelf
 from recitara.soundscape.synth import synthetic_sounds
 from recitara.soundscape.user_folder import user_sounds
@@ -84,7 +85,7 @@ def test_a_recording_is_fetched_once_and_carries_its_paperwork(
     assert not first.synthetic
     assert first.clip.sample_rate == RATE
     assert first.clip.samples.shape == (2 * RATE, 2)
-    assert peak_loudness(first.clip.samples) == pytest.approx(REFERENCE_LUFS, abs=0.3)
+    assert event_loudness(first.clip.samples, RATE) == pytest.approx(REFERENCE_LUFS, abs=0.3)
 
 
 def test_only_the_useful_part_of_a_recording_is_used(
@@ -182,7 +183,7 @@ def test_two_layers_share_one_credit_line(tmp_path: Path, host: respx.MockRouter
     assert asset.licence == "CC0-1.0"
     assert not asset.synthetic
     assert asset.loopable
-    assert integrated_loudness(asset.clip.samples) == pytest.approx(REFERENCE_LUFS, abs=0.5)
+    assert integrated_loudness(asset.clip.samples, RATE) == pytest.approx(REFERENCE_LUFS, abs=0.5)
 
 
 def test_the_seed_decides_and_is_repeatable(tmp_path: Path) -> None:

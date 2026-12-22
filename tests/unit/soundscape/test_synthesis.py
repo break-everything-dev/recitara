@@ -11,13 +11,10 @@ import pytest
 from scipy.ndimage import median_filter
 from scipy.signal import welch
 
+from recitara.audio.loudness import event_loudness, integrated_loudness
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import (
-    RATE,
-    REFERENCE_LUFS,
-    integrated_loudness,
-    peak_loudness,
-)
+from recitara.soundscape import REFERENCE_LUFS
 from recitara.soundscape.synth import render
 from recitara.soundscape.synth.recipes import BEDS, EVENTS
 
@@ -47,7 +44,7 @@ def test_a_bed_is_a_seamless_circle(name: str) -> None:
     seam = np.abs(bed[0] - bed[-1]).max()
     assert len(bed) >= 30 * RATE
     assert seam <= np.percentile(steps, 99.9)
-    assert integrated_loudness(bed) == pytest.approx(REFERENCE_LUFS, abs=0.5)
+    assert integrated_loudness(bed, RATE) == pytest.approx(REFERENCE_LUFS, abs=0.5)
 
 
 @pytest.mark.parametrize("name", [*QUICK_BEDS, *(recipe.id for recipe in EVENTS)])
@@ -64,7 +61,7 @@ def test_an_event_begins_promptly_and_ends_in_silence(name: str) -> None:
     loud = np.flatnonzero(np.abs(event).max(axis=1) > 0.1 * np.abs(event).max())
     assert loud[0] < 1.5 * RATE
     assert np.abs(event[-RATE // 100 :]).max() < 0.003
-    assert peak_loudness(event) == pytest.approx(REFERENCE_LUFS, abs=0.5)
+    assert event_loudness(event, RATE) == pytest.approx(REFERENCE_LUFS, abs=0.5)
 
 
 @pytest.mark.parametrize("name", ["wind", "light-rain"])

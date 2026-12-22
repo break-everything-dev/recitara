@@ -5,10 +5,10 @@ import logging
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import AudioClip, Samples
 from recitara.ports import SoundAsset
 from recitara.soundscape.looping import excerpt, layered, recurring
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.matching import (
     THRESHOLD,
     Match,

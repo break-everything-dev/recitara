@@ -7,8 +7,8 @@ pitch of a creak is their rate, and the wood or iron around them gives it its co
 
 import numpy as np
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.synth.toolkit import (
     HOP,
     Curve,

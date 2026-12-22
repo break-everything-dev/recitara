@@ -7,8 +7,8 @@ import re
 
 import numpy as np
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 
 USUAL = 3
 """Strokes when nobody says how many: enough to be heard as striking, not as a mishap."""

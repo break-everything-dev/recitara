@@ -8,8 +8,8 @@ from uuid import uuid4
 
 import soundfile
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 
 PREPARATION = 2
 """Raise this when preparation or synthesis changes, so that old files are not reused."""

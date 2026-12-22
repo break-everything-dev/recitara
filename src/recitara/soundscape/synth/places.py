@@ -2,8 +2,8 @@
 
 import numpy as np
 
+from recitara.audio.resample import WORKING_RATE as RATE
 from recitara.domain.clip import Samples
-from recitara.soundscape.loudness import RATE
 from recitara.soundscape.synth.friction import timber
 from recitara.soundscape.synth.toolkit import (
     HOP,

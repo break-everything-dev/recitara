@@ -15,7 +15,6 @@ from recitara.audio.loudness import (
     LoudnessMeter,
     event_loudness,
     integrated_loudness,
-    k_weighted_power,
     true_peak_dbtp,
 )
 from recitara.audio.noise import ROOM_TONE_DBFS, room_tone
@@ -54,21 +53,6 @@ def test_a_short_sound_is_as_loud_as_a_long_one_of_the_same_strength() -> None:
     assert event_loudness(knock, RATE) == pytest.approx(event_loudness(sine(6, -20), RATE), abs=0.3)
     assert event_loudness(knock, RATE) == pytest.approx(-23.0, abs=0.3)
     assert event_loudness(np.zeros(RATE, dtype=np.float32), RATE) == -np.inf
-
-
-def test_the_sounds_and_the_renderer_measure_alike() -> None:
-    """Until the sound library uses these functions itself."""
-    from recitara.soundscape import loudness as sounds
-
-    sound = np.concatenate([stereo(phrases(0.7, 0.4, 1.3).samples), np.zeros((RATE, 2))])
-    sound = sound.astype(np.float32)
-    assert integrated_loudness(sound, RATE) == pytest.approx(
-        sounds.integrated_loudness(sound), abs=0.05
-    )
-    assert event_loudness(sound, RATE) == pytest.approx(sounds.peak_loudness(sound), abs=1e-6)
-    np.testing.assert_allclose(
-        k_weighted_power(sound, RATE), sounds.k_weighted_power(sound), atol=1e-9
-    )
 
 
 def test_true_peak_finds_what_lies_between_the_samples() -> None:
