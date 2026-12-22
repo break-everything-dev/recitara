@@ -55,6 +55,13 @@ class TranscriptCheck(Model):
     issues: tuple[WordIssue, ...] = ()
 
 
+class Rewrite(Model):
+    """A word of the page for which the voice was asked to say something else."""
+
+    written: str
+    spoken: str
+
+
 class ClipReport(Model):
     """Everything known about one synthesised utterance."""
 
@@ -72,6 +79,10 @@ class ClipReport(Model):
     )
     audibility: AudibilityCheck
     transcript: TranscriptCheck
+    rewrites: tuple[Rewrite, ...] = Field(
+        default=(),
+        description="Real words that were replaced, which no abbreviation or number explains",
+    )
 
     @property
     def verdict(self) -> Verdict:

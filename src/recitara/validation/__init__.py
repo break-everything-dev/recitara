@@ -13,6 +13,7 @@ from recitara.ports import Recogniser
 from recitara.speechtext import to_spoken, to_words
 from recitara.validation.audibility import check_audibility
 from recitara.validation.recogniser import RecogniserError, create_recogniser
+from recitara.validation.rewrites import doubtful_rewrites
 from recitara.validation.timing import listen
 from recitara.validation.transcript import check_transcript
 
@@ -45,6 +46,10 @@ def check_clip(
         transcript = TranscriptCheck(verdict=Verdict.SKIPPED, match=0.0)
     else:
         transcript = _check_words(clip, spoken, recogniser, settings.min_match, language)
+    rewrites = doubtful_rewrites(expected, spoken, heading=heading)
+    if rewrites and transcript.verdict is not Verdict.FAIL:
+        # Another take would say the same, so a person has to look at it.
+        transcript = transcript.model_copy(update={"verdict": Verdict.WARN})
     return ClipReport(
         utterance_id=utterance_id,
         segment_ids=segment_ids,
@@ -53,6 +58,7 @@ def check_clip(
         duration_s=clip.duration_s,
         audibility=audibility,
         transcript=transcript,
+        rewrites=rewrites,
     )
 
 

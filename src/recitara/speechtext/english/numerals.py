@@ -103,8 +103,8 @@ RULES = (
         # '62o 17′' is what is left of a degree sign in a plain text file.
         "degrees",
         re.compile(
-            r"(?:\s?°|(?<=\d)o(?=\s\d+\s?′))\s?(?P<scale>[FC]\b)?"
-            r"(?:(?P<minutes>\d+)\s?[′'](?:\s?(?P<seconds>\d+)\s?[″\"])?)?"
+            r"(?:\s?°|(?<=\d)o(?=\s\d+\s?′))(?:\s?(?P<scale>[FC])\b)?"
+            r"(?:\s?(?P<minutes>\d+)\s?[′'](?:\s?(?P<seconds>\d+)\s?[″\"])?)?"
         ),
         _degrees,
     ),
