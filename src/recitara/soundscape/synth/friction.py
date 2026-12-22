@@ -46,7 +46,7 @@ def creak(
 
 def timber(rng: Rng, *, seconds: float) -> Curve:
     """Wood under strain: a few uneven, countable snaps that crowd together and let go."""
-    return creak(rng, seconds=seconds, pitch=rng.uniform(22, 70), unevenness=0.22, brightness=0.35)
+    return creak(rng, seconds=seconds, pitch=rng.uniform(14, 48), unevenness=0.28, brightness=0.6)
 
 
 def door_creak(rng: Rng) -> Samples:

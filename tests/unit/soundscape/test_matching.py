@@ -33,13 +33,13 @@ BEDS = {
     "an old library with a fire": "fire-hearth",
     "a garden at dusk with a nightingale singing": "blackbird",
     "eerie old house at night": "synthetic:eerie",
-    "a ruined chapel, dripping water": "cave-|grotto",
+    "a ruined chapel, dripping water": "cave-dripping",
     "graveyard at midnight": "synthetic:eerie",
     # Weather
     "soft rain on the windows": "rain-on-window|rain-gusting-on-window",
-    "rain pattering on the roof of the attic": "rain-in-attic|rain-on-roof",
+    "rain pattering on the roof of the attic": "rain-in-attic",
     "distant rumbling thunder": "thunder-distant|thunder-roll",
-    "hailstorm drumming on the roof": "rain-on-roof",
+    "hailstorm drumming on the roof": "rain-in-attic",
     "forest wind and rustling leaves": "wind-in-leaves",
     # Water
     "waves breaking on a beach": "sea-",

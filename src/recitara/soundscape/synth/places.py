@@ -145,7 +145,7 @@ def ship_creaking(rng: Rng) -> Samples:
         for moment in random_times(rng, length, 0.8, bending)
     ]
     place(timbers, grains)
-    hold = in_room(rng, unit(timbers), seconds=0.7, wet=0.4, damping_hz=1500)
+    hold = in_room(rng, unit(timbers), seconds=0.7, wet=0.3, damping_hz=4000)
     hertz = frame_hertz(2048)
     lapping = np.maximum(
         1 + 0.35 * roll[::HOP, None] + 0.18 * frames_of(drift(rng, length, 1.5)), 0.3
@@ -153,4 +153,4 @@ def ship_creaking(rng: Rng) -> Samples:
     wash = lapping**1.3 * (1 / (1 + (hertz / 240) ** 1.4) + 0.10 * band(900, 2.4)(hertz))
     alive = texture(rng, length, 2048, seconds=0.12, octaves=0.5, depth_db=2.6)
     water = unit(sculpt(noise(rng, length, slope(-0.5, above=90)), wash * alive))
-    return 0.55 * hold + 0.8 * water
+    return 0.35 * hold + 0.8 * water

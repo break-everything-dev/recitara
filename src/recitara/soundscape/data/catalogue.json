@@ -79,7 +79,7 @@
   },
   {
     "id": "bee",
-    "title": "Bee on a flower",
+    "title": "Bee in a park",
     "kind": "event",
     "tags": [
       "buzzing bee",
@@ -88,14 +88,15 @@
       "bee in summer",
       "bee in a meadow"
     ],
-    "source": "https://freesound.org/s/157919/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/157919.wav",
-    "sha256": "c4f097969d5432fe73736e82c5d1d44f28658bad4573f9bbbb87fadce6f21399",
+    "source": "https://freesound.org/s/137760/",
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/137760.wav",
+    "sha256": "77e52d7a33f31981fd8f88877722e5b4b10e1bcf4e7f8856f6c49f2bf9b3286b",
     "licence": "CC0-1.0",
-    "author": "lolamadeus",
-    "start_s": 0.2,
-    "end_s": 8.0,
-    "repeats_every_s": 9.0
+    "author": "helupema",
+    "start_s": 0.1,
+    "end_s": 4.7,
+    "repeats_every_s": 7.0,
+    "low_cut_hz": 180.0
   },
   {
     "id": "birds-forest",
@@ -260,7 +261,8 @@
       "cave",
       "dripping cave",
       "dripping water",
-      "dripping"
+      "dripping",
+      "wet cave"
     ],
     "source": "https://freesound.org/s/343741/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/343741.wav",
@@ -1050,25 +1052,6 @@
     "end_s": 4.2
   },
   {
-    "id": "grotto",
-    "title": "Water dripping in a grotto",
-    "kind": "bed",
-    "tags": [
-      "water dripping and trickling in a cave",
-      "water in a cave",
-      "dripping cave",
-      "dripping water",
-      "wet cave"
-    ],
-    "source": "https://freesound.org/s/392668/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/392668.wav",
-    "sha256": "92b5199f90b0df8d9c9efde814f271f10deb6785169b8ba997a0dd2d9c8d7de5",
-    "licence": "CC0-1.0",
-    "author": "corkob",
-    "start_s": 0.3,
-    "end_s": 19.4
-  },
-  {
     "id": "gull",
     "title": "Herring gull",
     "kind": "event",
@@ -1473,7 +1456,8 @@
       "rain on a roof",
       "rain in an attic",
       "rain from inside",
-      "rain pattering on a roof"
+      "rain pattering on a roof",
+      "rain drumming on a roof"
     ],
     "source": "https://freesound.org/s/333509/",
     "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/333509.wav",
@@ -1502,25 +1486,6 @@
     "start_s": 0.3,
     "end_s": 16.8,
     "low_cut_hz": 80.0
-  },
-  {
-    "id": "rain-on-roof",
-    "title": "Rain on a roof",
-    "kind": "bed",
-    "tags": [
-      "rain on a roof",
-      "rain pattering on a roof",
-      "rain drumming on a roof",
-      "rain in an attic"
-    ],
-    "source": "https://freesound.org/s/397409/",
-    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/397409.wav",
-    "sha256": "171d1657c86b5217179a23ed6de79137ebe45c723ce698905596b88b5e0497cc",
-    "licence": "CC0-1.0",
-    "author": "edsward",
-    "start_s": 0.8,
-    "end_s": 17.8,
-    "notes": "A distant engine passes below 100 Hz."
   },
   {
     "id": "rain-on-window",
@@ -1763,7 +1728,8 @@
     "licence": "CC0-1.0",
     "author": "jakobhandersen",
     "start_s": 4.3,
-    "end_s": 10.7
+    "end_s": 10.7,
+    "low_cut_hz": 120.0
   },
   {
     "id": "skylark",
