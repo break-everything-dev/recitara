@@ -86,6 +86,7 @@ def test_faults_fail(heard: str) -> None:
         ("“I will.”", "I wish.", Verdict.WARN),
         ("“Papa!”", "Papar!", Verdict.PASS),
         ("“Sir!”", "Sir, sir, sir.", Verdict.FAIL),
+        ("she said,", "He said.", Verdict.FAIL),
         ("“Never!”", "I should say that this is never enough", Verdict.FAIL),
     ],
 )
@@ -104,7 +105,7 @@ def test_a_recogniser_that_doubts_itself_raises_no_alarm() -> None:
         return check_transcript(page, heard, min_match=0.9, confidence=confidence).verdict
 
     assert judged("asked Nell.", "Asked now.", now=0.11) is Verdict.PASS
-    assert judged("she panted.", "He panted.", he=0.74) is Verdict.WARN
+    assert judged("she panted.", "He panted.", he=0.74) is Verdict.FAIL
     assert judged("“Grandfather,”", "That's it.", thats=0.2, it=0.2) is Verdict.WARN
     assert judged("She was married again.", "She was married.", married=0.1) is Verdict.FAIL
 

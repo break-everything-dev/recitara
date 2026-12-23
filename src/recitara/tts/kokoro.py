@@ -58,6 +58,8 @@ _MELODISTS = {
     "f": ("af_heart", "af_kore", "af_sarah", "af_sky", "af_jessica", "bf_alice"),
     "m": ("am_michael", "am_fenrir", "am_puck", "bm_fable", "bm_lewis", "bm_daniel"),
 }
+_HURRY = 1.07
+"""Kokoro's ordinary pace against that of people who read the same book aloud."""
 _TAKE_SPREAD = 0.02
 """The model is deterministic. Another seed changes the speed by up to this share, which
 is inaudible but gives a different take when the first one had a slip."""
@@ -120,7 +122,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
         return _blend(voice.params)
 
     def _engine_voice(self, match: Candidate, design: VoiceDesign) -> EngineVoice:
-        natural = sum(share * _pace_of(name) for name, share in match.parts.items())
+        natural = _HURRY * sum(share * _pace_of(name) for name, share in match.parts.items())
         blend: dict[str, JsonValue] = dict(match.parts)
         return EngineVoice(
             engine=self.info.id,

@@ -14,6 +14,9 @@ _LONGEST = 510
 """Phonemes in one go; the size of the network's input."""
 _FRAME = SAMPLE_RATE // 100
 _LEEWAY = _FRAME
+_SOFT_START = 6 * _FRAME
+_LATE = 3
+"""The model counts this many of its steps (75 ms) before the sound sets in."""
 """How far past its nominal time a sound may reach."""
 
 
@@ -60,7 +63,8 @@ class KokoroModel:
         )
         samples = np.asarray(sound, dtype=np.float32).ravel()
         ends = np.cumsum(np.asarray(lengths, dtype=np.float64).ravel())
-        starts = np.round(ends[:-1] * len(samples) / ends[-1]).astype(int)
+        begins = np.maximum(0, ends[:-1] - _LATE)
+        starts = np.round(begins * len(samples) / ends[-1]).astype(int)
         return Spoken(samples, starts)
 
     def split(self, phonemes: str) -> list[str]:
@@ -82,11 +86,23 @@ def cut_out(spoken: Spoken, first: int, last: int) -> Samples:
     starts, sound = spoken.starts, spoken.samples
     begin, end = 0, len(sound)
     if first > 0:
-        begin = _quiet_moments(sound, starts[max(0, first - 2)], starts[first])[-1]
+        quiet = _quiet_moments(sound, starts[max(0, first - 2)], starts[first])
+        # The "sh" of "she" and the "h" of "he" are as quiet as a pause, so keep some of it.
+        begin = max(_start_of_last_pause(quiet), quiet[-1] - _SOFT_START)
     if last + 2 < len(starts):
         # The first quiet moment, not the quietest: a breath for the next words may follow.
         end = _quiet_moments(sound, starts[last], starts[last + 2])[0]
     return sound[begin:end]
+
+
+def _start_of_last_pause(quiet: list[int]) -> int:
+    """Return where the last unbroken run of quiet moments begins."""
+    begin = quiet[-1]
+    for moment in reversed(quiet[:-1]):
+        if begin - moment > _FRAME:
+            break
+        begin = moment
+    return begin
 
 
 def _quiet_moments(sound: Samples, start: int, end: int) -> list[int]:

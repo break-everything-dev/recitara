@@ -81,6 +81,7 @@ _SAME = {
     for word in group
 }  # fmt: skip
 """Words that sound the same although the rules above cannot see it."""
+_OPPOSITES = ({"he", "she"}, {"his", "her"}, {"him", "them"}, {"can", "cant"})
 _ENDINGS = ("s", "es", "d", "ed")
 _INFLECTED = 0.8
 """'Eye' for 'eyes' is the commonest slip of all, so it counts as the same word."""
@@ -105,6 +106,8 @@ def similarity(one: str, other: str) -> float:
     """Return how alike two lower-case words sound, from 0 to 1."""
     if one == other or (one in _SAME and _SAME[one] == _SAME.get(other)):
         return 1.0
+    if tells_another_story(one, other):
+        return 0.0
     short, long = sorted((one, other), key=len)
     if len(short) > 2 and long.startswith(short) and long[len(short) :] in _ENDINGS:
         return _INFLECTED
@@ -118,6 +121,11 @@ def similarity(one: str, other: str) -> float:
 def _likeness(a: str, b: str) -> float:
     longest = max(_length(a), _length(b))
     return max(0.0, 1.0 - _distance(a, b) / longest) if longest else 0.0
+
+
+def tells_another_story(one: str, other: str) -> bool:
+    """Whether two words are close in sound but mislead whoever hears the wrong one."""
+    return {one, other} in _OPPOSITES
 
 
 def _length(sequence: str) -> float:
