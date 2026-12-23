@@ -29,6 +29,8 @@ def from_units(units: Sequence[Unit]) -> Phones:
         base, stress = _taken_apart(sign)
         next_letters, following = flat[index + 1] if index + 1 < len(flat) else ("", "")
         after = flat[index + 2][1] if index + 2 < len(flat) else ""
+        if base == "HH" and following == "W":
+            continue  # 'Whitby': the h of 'wh' is Scottish and Southern
         if base == "ER":
             phones += [Phone("ɜː" if stress else "ə", stress), Phone("r")]
             continue

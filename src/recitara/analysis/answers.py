@@ -20,7 +20,7 @@ from recitara.domain.voice import Timbre
 E = TypeVar("E", bound=StrEnum)
 
 
-def _or(default: StrEnum) -> BeforeValidator:
+def one_of(default: StrEnum) -> BeforeValidator:
     """Accept any spelling of a member; anything else becomes ``default``."""
     vocabulary = type(default)
 
@@ -115,7 +115,7 @@ class Claim(StrEnum):
 class Observation(BaseModel):
     """One thing the text says about a person."""
 
-    about: Annotated[Topic, _or(Topic.MANNER)] = Topic.MANNER
+    about: Annotated[Topic, one_of(Topic.MANNER)] = Topic.MANNER
     learnt: Text = Field(default="", description="What it tells us, in a few words")
     quote: Text = Field(default="", description="Exact words from the text, at most 15")
     paragraph: Whole = Field(default=0, description="Number in front of the paragraph")
@@ -128,9 +128,9 @@ class PersonNote(BaseModel):
     aliases: list[Text] = Field(default=[], description="Every other name or description used")
     is_group: bool = False
     speaks: bool = Field(default=True, description="Says at least one line aloud")
-    gender: Annotated[Sex, _or(Sex.UNKNOWN)] = Sex.UNKNOWN
+    gender: Annotated[Sex, one_of(Sex.UNKNOWN)] = Sex.UNKNOWN
     observations: list[Observation] = []
-    weight: Annotated[Weight, _or(Weight.MINOR)] = Weight.MINOR
+    weight: Annotated[Weight, one_of(Weight.MINOR)] = Weight.MINOR
 
 
 class PeopleNotes(BaseModel):
@@ -166,7 +166,7 @@ class MergeNotes(BaseModel):
 class ValueNote(BaseModel):
     """How one value is known. The value itself is added by the subclasses."""
 
-    basis: Annotated[Claim, _or(Claim.UNKNOWN)] = Claim.UNKNOWN
+    basis: Annotated[Claim, one_of(Claim.UNKNOWN)] = Claim.UNKNOWN
     reason: Text = Field(default="", description="One short sentence")
     observations: list[Whole] = Field(default=[], description="Numbers of the observations")
 
@@ -174,7 +174,7 @@ class ValueNote(BaseModel):
 class SexNote(ValueNote):
     """Gender of the voice."""
 
-    value: Annotated[Sex, _or(Sex.UNKNOWN)] = Sex.UNKNOWN
+    value: Annotated[Sex, one_of(Sex.UNKNOWN)] = Sex.UNKNOWN
 
 
 class NumberNote(ValueNote):
@@ -224,7 +224,7 @@ class VoiceNote(BaseModel):
     timbre: TimbreNote = TimbreNote()
     accent: AccentNote = AccentNote()
     stages: list[StageNote] = []
-    weight: Annotated[Weight, _or(Weight.SUPPORTING)] = Weight.SUPPORTING
+    weight: Annotated[Weight, one_of(Weight.SUPPORTING)] = Weight.SUPPORTING
 
 
 class VoiceNotes(BaseModel):
@@ -251,7 +251,7 @@ class NewSpeaker(BaseModel):
     about: Text = ""
     is_group: bool = False
     age: Whole = 0
-    gender: Annotated[Sex, _or(Sex.UNKNOWN)] = Sex.UNKNOWN
+    gender: Annotated[Sex, one_of(Sex.UNKNOWN)] = Sex.UNKNOWN
 
 
 class LineNote(BaseModel):
@@ -262,12 +262,12 @@ class LineNote(BaseModel):
         default="",
         description="Id from the cast, or a new speaker's name; narrator if kind is quoted",
     )
-    kind: Annotated[LineKind, _or(LineKind.SPEECH)] = LineKind.SPEECH
+    kind: Annotated[LineKind, one_of(LineKind.SPEECH)] = LineKind.SPEECH
     said_how: Text = Field(default="", description="Exact words that tell how it is said")
     note: Text = Field(default="", description="Direction in a few words, or empty")
-    emotion: Annotated[Emotion, _or(Emotion.NEUTRAL)] = Emotion.NEUTRAL
+    emotion: Annotated[Emotion, one_of(Emotion.NEUTRAL)] = Emotion.NEUTRAL
     intensity: Half = 0.5
-    loudness: Annotated[Loudness, _or(Loudness.NORMAL)] = Loudness.NORMAL
+    loudness: Annotated[Loudness, one_of(Loudness.NORMAL)] = Loudness.NORMAL
     pace: One = 1.0
     vocalisations: Annotated[list[Vocalisation], _known(Vocalisation)] = []
     confidence: Half = 0.5
@@ -303,7 +303,7 @@ class SceneNote(BaseModel):
     setting: Text = ""
     mood: Text = ""
     background: list[BackgroundNote] = []
-    room: Annotated[Room, _or(Room.NONE)] = Field(
+    room: Annotated[Room, one_of(Room.NONE)] = Field(
         default=Room.NONE,
         description="Where the characters' voices sound; the narrator always stays close",
     )

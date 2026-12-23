@@ -6,7 +6,7 @@ the file.
 
 import json
 import lzma
-from collections.abc import Iterator
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from importlib.resources import files
 
@@ -18,11 +18,14 @@ from recitara.pronunciation.sounds import Phones
 class Dictionary:
     """The words, each as groups of letters with the sounds they stand for."""
 
-    def __init__(self, units: list[Unit], numbers: np.ndarray) -> None:
+    def __init__(
+        self, units: list[Unit], numbers: np.ndarray, odd: Mapping[str, Sequence[tuple[str, ...]]]
+    ) -> None:
         self.units = units
         """The groups, by number. The first one is the end of a word."""
         self.numbers = numbers
         """All words one after the other, as numbers of groups."""
+        self._odd = odd
         self._places: dict[str, list[int]] = {}
         letters = [unit[0] for unit in units]
         start = 0
@@ -34,10 +37,7 @@ class Dictionary:
             start = end + 1
 
     def __contains__(self, word: str) -> bool:
-        return word in self._places
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._places)
+        return word in self._places or word in self._odd
 
     def readings(self, word: str) -> tuple[Phones, ...]:
         """Return the ways to say a word that is in the dictionary itself."""
@@ -45,6 +45,7 @@ class Dictionary:
         for start in self._places.get(word, ()):
             end = start + int(np.argmin(self.numbers[start:] != 0))
             found.append(from_units([self.units[n] for n in self.numbers[start:end].tolist()]))
+        found += [from_units([("a", sounds)]) for sounds in self._odd.get(word, ())]
         return tuple(dict.fromkeys(found))
 
 
@@ -54,5 +55,9 @@ def english() -> Dictionary:
     packed = (files("recitara.pronunciation") / "data" / "english.xz").read_bytes()
     data = lzma.decompress(packed)
     size = int.from_bytes(data[:4], "little")
-    table = [(letters, tuple(sounds.split())) for letters, sounds in json.loads(data[4 : 4 + size])]
-    return Dictionary([("", ()), *table], np.frombuffer(data[4 + size :], dtype="<u2"))
+    header = json.loads(data[4 : 4 + size])
+    groups = [(letters, tuple(sounds.split())) for letters, sounds in header["groups"]]
+    odd: dict[str, list[tuple[str, ...]]] = {}
+    for word, sounds in header["odd"]:
+        odd.setdefault(word, []).append(tuple(sounds.split()))
+    return Dictionary([("", ()), *groups], np.frombuffer(data[4 + size :], dtype="<u2"), odd)

@@ -25,8 +25,7 @@ from pathlib import Path
 import httpx
 import numpy as np
 
-COMMIT = "master"
-SOURCE = "https://raw.githubusercontent.com/cmusphinx/cmudict"
+SOURCE = "https://raw.githubusercontent.com/cmusphinx/cmudict/master"
 TARGET = Path(__file__).parents[1] / "src/recitara/pronunciation/data"
 
 Entry = tuple[str, tuple[str, ...]]
@@ -38,7 +37,8 @@ LIKELY_AT_FIRST = {(1, 1): 1.0, (1, 0): 0.2, (1, 2): 0.02, (2, 1): 0.2}
 SAMPLE = 30_000
 ROUNDS = 7
 RAREST = 4
-"""Groups seen less often come from foreign names and typing errors. Their words are left out."""
+"""Groups seen less often, as in 'Worcester' and 'colonel', teach nothing about other words. Their
+words are kept as they are and not counted."""
 
 
 def main() -> None:
@@ -52,16 +52,18 @@ def main() -> None:
     aligned = [units for entry in entries if (units := aligned_with(entry, chances))]
     counts = Counter(unit for units in aligned for unit in units)
     kept = [units for units in aligned if all(counts[unit] >= RAREST for unit in units)]
+    there = {(letters_of(units), sounds_of(units)) for units in kept}
+    odd = [entry for entry in entries if entry not in there]
     TARGET.mkdir(exist_ok=True)
-    (TARGET / "english.xz").write_bytes(packed(kept))
+    (TARGET / "english.xz").write_bytes(packed(kept, odd))
     if not given:
         (TARGET / "LICENSE-CMUdict.txt").write_text(fetched("LICENSE"), encoding="utf-8")
-    print(f"{len(kept)} of {len(entries)} entries, {(TARGET / 'english.xz').stat().st_size} bytes")
+    print(f"{len(kept)} regular and {len(odd)} odd entries, {(TARGET / 'english.xz').stat().st_size} bytes")
 
 
 def fetched(name: str) -> str:
     """Download one file of the dictionary."""
-    return httpx.get(f"{SOURCE}/{COMMIT}/{name}", follow_redirects=True).raise_for_status().text
+    return httpx.get(f"{SOURCE}/{name}", follow_redirects=True).raise_for_status().text
 
 
 def read(text: str) -> Iterable[Entry]:
@@ -160,14 +162,29 @@ def aligned_with(entry: Entry, chances: dict[Unit, float]) -> tuple[Unit, ...]:
     return tuple(reversed(units))
 
 
-def packed(entries: list[tuple[Unit, ...]]) -> bytes:
+def letters_of(units: tuple[Unit, ...]) -> str:
+    """Return the word."""
+    return "".join(letters for letters, _ in units)
+
+
+def sounds_of(units: tuple[Unit, ...]) -> tuple[str, ...]:
+    """Return its pronunciation."""
+    return tuple(sound for _, sounds in units for sound in sounds)
+
+
+def packed(entries: list[tuple[Unit, ...]], odd: list[Entry]) -> bytes:
     """Write the groups as a table and every word as their numbers, with a 0 at its end."""
     counts = Counter(unit for units in entries for unit in units)
     table = sorted(counts, key=lambda unit: (-counts[unit], unit))
     number = {unit: index for index, unit in enumerate(table, start=1)}
-    ordered = sorted(entries, key=lambda units: ("".join(letters for letters, _ in units), units))
+    ordered = sorted(entries, key=lambda units: (letters_of(units), units))
     numbers = [value for units in ordered for value in (*(number[unit] for unit in units), 0)]
-    header = json.dumps([[letters, " ".join(sounds)] for letters, sounds in table]).encode()
+    header = json.dumps(
+        {
+            "groups": [[letters, " ".join(sounds)] for letters, sounds in table],
+            "odd": [[word, " ".join(sounds)] for word, sounds in odd],
+        }
+    ).encode()
     body = np.array(numbers, dtype="<u2").tobytes()
     data = len(header).to_bytes(4, "little") + header + body
     return lzma.compress(data, preset=9 | lzma.PRESET_EXTREME)

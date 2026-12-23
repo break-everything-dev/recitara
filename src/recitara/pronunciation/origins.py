@@ -69,8 +69,8 @@ _PLAIN = "b b, d d, f f, k k, l l, m m, n n, p p, r r, t t"
 _ORIGINS = (
     _origin(
         "Polish",
-        r"[łśźżćęąń]|sz(?![aeiou]?$)|cz(?!ar)|rz(?=[aeiouy])|dż|dź|ciech$|^zb|^zdz|^prz|^krz|"
-        r"[aeiouy](?:wicz|wski|wska|cki|cka|ński|ńska)$",
+        r"[łśźżćęąń]|sz(?![aeiou]?$)|cz(?!ar)|rz(?=[aiouy]|e(?!e))|dż|dź|ciech$|^zb|^zdz|^prz|^krz|"
+        r"[aeiouy](?:wicz|wski|wska|ński|ńska)$|...[aeiouy]cki$",
         SECOND_LAST,
         "szcz ʃtʃ, sz ʃ, cz tʃ, rz ʒ, dzi(?=[aeouó]) dʒ, dz(?=i) dʒ, dz dz, dż dʒ, dź dʒ, ch x, "
         "ci(?=[aeouó]) tʃ, c(?=i) tʃ, si(?=[aeouó]) ʃ, s(?=i) ʃ, zi(?=[aeouó]) ʒ, z(?=i) ʒ, "
@@ -80,7 +80,7 @@ _ORIGINS = (
     ),
     _origin(
         "Chinese",
-        r"^(?:x[iu]|q[iu]|zh)|(?:^|[ng])(?:xi|zh[aeiou]|qi[aou]?n?)|^c[aeu]?i?xi$",
+        r"^(?:x[iu]|qi|qu(?:an)?$|zh)|(?:^|[ng])(?:xi|zh[aeiou]|qi[aou]?n?)|^cixi$",
         LAST,
         "zhi ʒɜː, chi tʃɜː, shi ʃɜː, ri rɜː, zh dʒ, ch tʃ, sh ʃ, x ʃ, q tʃ, z dz, "
         "ci(?=$|[^aeiou]) tsɜː, si(?=$|[^aeiou]) sɜː, c ts, "
@@ -92,7 +92,7 @@ _ORIGINS = (
     _origin(
         "Russian",
         r"(?:[aeiouy](?:vich|vna|vsky|vskii|nsky|nskaya|vskaya|tsky|shchev|shkin|chev|zhny)$|"
-        r"zh(?=[aeiou].)|shch|^kh|kh(?=[aeior])|[^aeiou](?:nikov|nikova|nov|kov|kov[ai])$)",
+        r"zh(?=[aeiou].)|shch|^kh|(?<![ckt])kh(?=[aeior])(?!a?m$)|[^aeiou](?:nikov|nikova|nov|kov|kov[ai])$)",
         SECOND_LAST,
         "shch ʃtʃ, zh ʒ, kh k, ch tʃ, sh ʃ, ts ts, ya jɑː, yu juː, yo joʊ, ye jɛ, ky$ ki, iy$ i, "
         "ii$ i, y$ i, y i, a ɑː, e$ ə, e ɛ, ov$ ɒf, ev$ ɛf, i(?=[aeou]) i, i iː, o ɒ, u uː, "
@@ -101,8 +101,8 @@ _ORIGINS = (
     _origin(
         "Greek",
         r"^(?:ae|pt|ps|x[aeo]|cth|rh[aeo])|(?:eus|ides|ades|iades|ocles|icles|ostratus|andros|achus|"
-        r"ephone|elope|iope|ione|onoe|ocne|odice|ydice|aphne|yche|ache|oche|enes|anes|ates|otle)$|"
-        r"ys(?:tr|ch)|^chr?[aeo][rlo].*[aeo]$",
+        r"ephone|elope|iope|ione|onoe|ocne|odice|ydice|aphne|yche|enes|anes|ates)$|"
+        r"ys(?:tr|ch)|^ch(?:ae|ei|lo|lor)|^chr[aeoy]",
         THIRD_LAST,
         "^pt t, ^ps s, ^x z, ^cth θ, ^mn n, ^ct t, ae iː, oe iː, ei aɪ, eu(?=s$) iə, eu juː, au ɔː, "
         "ai aɪ, sh ʃ, ch k, ph f, th θ, rrh r, rh r, y(?=[^aeiou][aeiouy]) ɪ, y ɪ, es$ iːz, e$ i, us$ əs, "

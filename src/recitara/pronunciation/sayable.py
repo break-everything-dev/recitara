@@ -31,7 +31,7 @@ def made_sayable(phones: Phones) -> Phones:
 
 def is_sayable(phones: Phones) -> bool:
     """Whether nothing has to be slipped in."""
-    return all(len(_repaired(word)) == len(word) for word in words_of(phones))
+    return all(len(_repaired(word)) <= len(word) for word in words_of(phones))
 
 
 def _repaired(word: Sequence[Phone]) -> list[Phone]:
@@ -51,9 +51,11 @@ def _loosened(run: Sequence[Phone], *, opens: bool, closes: bool) -> list[Phone]
     """Put as few vowels as possible between consonants that follow each other."""
     if not run:
         return []
+    run = [phone for phone, before in zip(run, [None, *run], strict=False) if phone != before]
     fewest = 1 if opens and closes else 0
     for count in range(fewest, len(run) + 2):
-        for places in combinations(range(len(run) + 1), count):
+        # A vowel before everything is the last resort: 'muh-ksiz' is nearer to 'Mx…' than 'umk-siz'.
+        for places in sorted(combinations(range(len(run) + 1), count), key=lambda some: some[:1] == (0,)):
             groups = [
                 [phone.symbol for phone in run[start:end]]
                 for start, end in zip((0, *places), (*places, len(run)), strict=True)

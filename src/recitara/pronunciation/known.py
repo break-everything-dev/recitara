@@ -45,10 +45,18 @@ def is_common(word: str) -> bool:
     return word.lower() in _common()
 
 
+def is_familiar_name(word: str) -> bool:
+    """Whether the name turns up in many books, like 'London' and 'Elizabeth'."""
+    return word.lower() in _names()
+
+
 @lru_cache(maxsize=65536)
 def is_known(word: str) -> bool:
     """Whether the dictionary explains how to say the word, given in any case."""
     word = _APOSTROPHE.sub("'", word).lower()
+    if word.endswith("in'"):
+        word += "g"
+    word = word.replace("in'g", "ing").strip("'")
     if "'" in word:
         stem = _CONTRACTIONS.sub("", word)
         return stem != word and (not stem or is_known(stem) or f"{stem}n" in english())
@@ -87,6 +95,12 @@ def _is_compound(word: str) -> bool:
         word[:cut] in _common() and word[cut:] in _common()
         for cut in range(_SHORTEST, len(word) - _SHORTEST + 1)
     )
+
+
+@lru_cache(maxsize=1)
+def _names() -> frozenset[str]:
+    text = (files("recitara.pronunciation") / "data" / "names.txt").read_text(encoding="utf-8")
+    return frozenset(text.split())
 
 
 @lru_cache(maxsize=1)
