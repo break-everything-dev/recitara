@@ -82,8 +82,9 @@ depite      dih-SPYT?     inferred          2  Arsk for the depite.
 ```
 
 What would be heard wrong most often comes first: doubtful words, and frequent ones. So the first
-few lines are the ones worth hearing. A question mark means that nobody is sure. `by the voice` means that a word looks regular and the
-voice reads it by itself: what stands under *Said* is then only what we expect.
+few lines are the ones worth hearing. A question mark means that nobody is sure. `by the voice`
+means that a word looks regular and the voice reads it by itself. Under *Said* is then what Kokoro,
+Piper, eSpeak NG or Flite will make of it. Other voices cannot tell, and it is what we expect.
 
 | Option | Meaning |
 |---|---|

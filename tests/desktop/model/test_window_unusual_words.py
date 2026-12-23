@@ -80,6 +80,12 @@ def test_a_row_does_not_pretend_to_know_what_is_left_to_the_voice():
     assert spoken(LETTERS) == "letter by letter"
 
 
+def test_what_the_voice_can_tell_beforehand_is_shown_as_it_will_sound():
+    heard = ZORBLAX.model_copy(update={"said": "ZOH-blaks", "by_voice": True})
+    assert spoken(heard) == "ZOH-blaks"
+    assert "This is how the voice reads it by itself." in details(heard)["about"]
+
+
 def test_an_opened_word_says_where_it_stands_and_how_we_know():
     known = details(SIOBHAN)
     assert known["sentence"] == "Then Siobhán came in."

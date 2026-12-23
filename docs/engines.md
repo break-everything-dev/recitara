@@ -194,6 +194,8 @@ The base class splits long text, trims silence, keeps callers in line and casts.
   from `_phonemes(ipa, request)`; `pronunciation/notations.py` has several. Without that, words the
   voice cannot know arrive respelt, "her-my-uh-nee". An engine that takes directions sets
   `sounds_in_direction` and mentions them there. See [pronunciation.md](pronunciation.md).
+- An engine with a stage of its own for phonemes tells in `foretell(words)` how it will read words
+  that nobody helps it with. That is shown to people, and keeps it from naming letters.
 - `_known_voice` checks the voice against `voices()`. Casts can come from strangers.
 - `tested=True` is for engines whose speech was heard and understood, not for passing tests.
 - Anything that needs PyTorch derives from `IsolatedEngine` and brings a script in
