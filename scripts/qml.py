@@ -9,6 +9,7 @@ The check knows the types that Python gives to QML (``Recitara.Bridge``): it rea
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -25,7 +26,11 @@ FOLDERS = ("controls", "shell", "pages")
 
 def tool(name: str) -> str:
     """Return the path of a program that comes with Qt for Python."""
-    return str(Path(sysconfig.get_path("scripts")) / f"pyside6-{name}")
+    # Looked up, because on Windows it has an ending.
+    found = shutil.which(f"pyside6-{name}", path=sysconfig.get_path("scripts"))
+    if found is None:
+        raise SystemExit("Qt for Python is not installed. Run: uv sync")
+    return found
 
 
 def run(*command: str) -> subprocess.CompletedProcess[str]:
