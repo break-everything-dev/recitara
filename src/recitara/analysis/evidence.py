@@ -5,7 +5,6 @@ if it is found in the text, and what we keep is the text's own wording, not the 
 """
 
 import re
-from collections.abc import Iterable
 from difflib import SequenceMatcher
 
 from recitara.analysis.passages import BookIndex, Passage
@@ -51,12 +50,6 @@ def locate(quote: str, index: BookIndex, number: int) -> Evidence | None:
         ):
             return _evidence(passage, *span)
     return None
-
-
-def locate_all(quotes: Iterable[tuple[str, int]], index: BookIndex) -> tuple[Evidence, ...]:
-    """Every quotation that can be found, without duplicates."""
-    found = (locate(quote, index, number) for quote, number in quotes)
-    return tuple(dict.fromkeys(e for e in found if e is not None))
 
 
 def cite(passage: Passage, start: int, end: int) -> Evidence:

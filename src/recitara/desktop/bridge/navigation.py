@@ -90,11 +90,6 @@ class Navigation(QObject):
         """What to show on the page first."""
         return self.place.detail
 
-    @Property(bool, notify=changed)
-    def hasBack(self) -> bool:  # noqa: N802
-        """Whether ``back`` leads anywhere."""
-        return bool(self._before)
-
     @Slot()
     def openLibrary(self) -> None:  # noqa: N802
         """Show the shelf."""
