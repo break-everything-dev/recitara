@@ -11,6 +11,7 @@ from pathlib import Path
 from pydantic import AwareDatetime, Field, ValidationError
 
 from recitara.domain.base import Model
+from recitara.files import write_atomically
 
 log = logging.getLogger(__name__)
 
@@ -63,9 +64,8 @@ class PlaceStore:
             self._write()
 
     def _write(self) -> None:
-        draft = self._path.with_name(f".{self._path.name}.new")
+        content = _Places(books=self._books).model_dump_json(indent=2).encode()
         try:
-            draft.write_text(_Places(books=self._books).model_dump_json(indent=2), "utf-8")
-            draft.replace(self._path)
+            write_atomically(self._path, content, lasting=False)
         except OSError as error:
             log.warning("where somebody stopped listening could not be saved: %s", error)

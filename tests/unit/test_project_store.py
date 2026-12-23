@@ -11,7 +11,7 @@ import pytest
 
 from recitara.contract.errors import BrokenProjectError, BusyError, NotFoundError
 from recitara.domain.book import Book, BookMetadata, Chapter, Paragraph, SourceRef
-from recitara.project.files import read_replaceable, write_atomically
+from recitara.files import read_replaceable, write_atomically
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
 from recitara.project.store import ProjectStore
@@ -185,7 +185,7 @@ def test_a_file_that_somebody_is_reading_is_replaced_as_soon_as_they_are_done(
             raise refusal
         return replace(self, target)
 
-    monkeypatch.setattr("recitara.project.files._PATIENCE_S", 5.0)
+    monkeypatch.setattr("recitara.files._PATIENCE_S", 5.0)
     monkeypatch.setattr(Path, "replace", refuse_twice)
     write_atomically(file, b"new")
     assert file.read_bytes() == b"new"
@@ -204,7 +204,7 @@ def test_a_file_that_is_being_replaced_is_read_as_soon_as_the_new_one_is_there(
             raise refusal
         return read(self)
 
-    monkeypatch.setattr("recitara.project.files._PATIENCE_S", 5.0)
+    monkeypatch.setattr("recitara.files._PATIENCE_S", 5.0)
     monkeypatch.setattr(Path, "read_bytes", refuse_twice)
     assert read_replaceable(file) == b"new"
 

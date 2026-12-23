@@ -18,8 +18,8 @@ from fastapi import FastAPI
 from recitara import __version__
 from recitara.contract.address import Address
 from recitara.contract.errors import explain
+from recitara.files import write_atomically
 from recitara.paths import address_file, logs_dir
-from recitara.project.files import write_atomically
 from recitara.project.jobs import JobRunner
 from recitara.project.studio import Studio
 from recitara.service.app import create_app

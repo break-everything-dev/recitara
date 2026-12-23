@@ -241,20 +241,18 @@ def test_relay_writes_a_page_and_picks_the_answer_up_later(tmp_path: Path) -> No
 
 
 def test_relay_shows_a_page_only_when_it_is_complete(tmp_path: Path, monkeypatch) -> None:
-    write, seen = Path.write_text, []
+    sync, seen = os.fsync, []
 
-    def look_meanwhile(path: Path, text: str, **how: str) -> int:
-        written = write(path, text[: len(text) // 2], **how)
-        seen.extend(tmp_path.glob("*.prompt.md"))
-        return written + write(path, text, **how)
+    def look_meanwhile(handle: int) -> None:
+        seen.append(list(tmp_path.glob("*.prompt.md")))
+        sync(handle)
 
-    monkeypatch.setattr(Path, "write_text", look_meanwhile)
+    monkeypatch.setattr(os, "fsync", look_meanwhile)
     client = model("relay", base_url=str(tmp_path), timeout_s=0)
     with pytest.raises(LanguageModelError, match="Nobody has answered yet"):
         ask(client)
-    assert not seen
+    assert seen == [[]], "written once, and nothing to be seen until then"
     (page,) = tmp_path.glob("*.prompt.md")
-    monkeypatch.undo()
     os.utime(page, ns=(1, 1))
     with pytest.raises(LanguageModelError, match="Nobody has answered yet"):
         ask(client)

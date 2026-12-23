@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from recitara.domain.cast import CAST_SCHEMA_VERSION, Cast
 from recitara.domain.voice import EngineVoice
+from recitara.files import write_atomically
 from recitara.ports import RecitaraError
 
 _CAST_FILE = "cast.json"
@@ -107,10 +108,7 @@ class _Unpacker:
         content = _read(self._archive, name, _MOST_RECORDING_BYTES)
         path = self._folder / f"{hashlib.sha256(content).hexdigest()[:16]}{suffix}"
         if not path.exists():
-            self._folder.mkdir(parents=True, exist_ok=True)
-            unfinished = path.with_name(path.name + ".part")
-            unfinished.write_bytes(content)
-            unfinished.replace(path)
+            write_atomically(path, content)
         return path
 
 

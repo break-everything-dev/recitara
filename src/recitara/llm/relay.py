@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from recitara.files import write_atomically
 from recitara.llm.structured import ChatModel, Message
 from recitara.ports import HandQuestion, LanguageModelError
 
@@ -60,9 +61,7 @@ class RelayModel(ChatModel):
                 question.prompt_file.touch()  # The newest page is the one that is waited for.
             else:
                 # In one step: somebody may be looking for it, and would find it empty.
-                draft = self._folder / f".{stem}.new"
-                draft.write_text(prompt, encoding="utf-8")
-                draft.replace(question.prompt_file)
+                write_atomically(question.prompt_file, prompt.encode())
         except OSError as error:
             raise LanguageModelError(
                 f"Cannot write to the relay folder {self._folder}: {error.strerror}."

@@ -8,8 +8,8 @@ from pydantic import ValidationError
 
 from recitara.contract.jobs import Job, JobState
 from recitara.domain.base import Model
+from recitara.files import write_atomically
 from recitara.paths import home_dir
-from recitara.project.files import write_atomically
 
 log = logging.getLogger(__name__)
 

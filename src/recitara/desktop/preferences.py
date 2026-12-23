@@ -11,6 +11,7 @@ from pathlib import Path
 from pydantic import Field, ValidationError
 
 from recitara.domain.base import Model
+from recitara.files import write_atomically
 from recitara.paths import home_dir
 
 log = logging.getLogger(__name__)
@@ -115,9 +116,7 @@ class PreferenceStore:
 
     def _write(self) -> None:
         try:
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = self._path.with_suffix(".tmp")
-            temporary.write_text(self.value.model_dump_json(indent=2), encoding="utf-8")
-            temporary.replace(self._path)
+            content = self.value.model_dump_json(indent=2).encode()
+            write_atomically(self._path, content, lasting=False)
         except OSError as error:
             log.warning("the settings of the window could not be written: %s", error)

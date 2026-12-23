@@ -10,9 +10,9 @@ from pathlib import Path
 from pydantic import Field, SecretStr, ValidationError, field_serializer
 
 from recitara.contract.services import KEY_IS_SET, Preferences
+from recitara.files import exclusive, read_replaceable, write_atomically
 from recitara.paths import config_file
 from recitara.ports import RecitaraError
-from recitara.project.files import exclusive, read_replaceable, write_atomically
 from recitara.surroundings import environment
 
 _KEY_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*(\.[a-z0-9_]+)?")
