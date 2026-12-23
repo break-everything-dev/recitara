@@ -73,7 +73,8 @@ type a respelling (`respelling.py`), "her-MY-uh-nee", in which every sound has o
 | `flite` | American phone names in an SSML tag | yes |
 | `pico` | X-SAMPA in an SVOX tag | yes |
 | `pocket` | a respelling in small letters with hyphens | yes |
-| `qwen3`, `chatterbox`, `system`, `openai-compatible` | the same respelling. Their makers document no way to give phonemes | no |
+| `qwen3`, `chatterbox` | the same respelling. Their makers document no way to give phonemes | a few words only |
+| `system`, `openai-compatible` | the same respelling | no |
 | `elevenlabs` | version 4: phonetic script between slashes; `eleven_flash_v2`: a tag; others the respelling. Version 3 takes phonemes only from a dictionary stored in the account | no, from the documentation |
 | `gemini`, `openai` | the text as it is and a note in the direction: “Pronounce … as …”. Neither documents a better way | no |
 
@@ -134,6 +135,13 @@ were given to the voice as words: "Quantuvez" from eSpeak NG was heard as "C1-2-
 So without a language model nothing is spelt out any more, but half of the difficult names are
 still only guesses. Nine words of the set are among the 33 names in `data/corrections.txt`; they
 account for up to 5 points of the 63 %.
+
+**The large local voices** take from 15 seconds to several minutes a sentence here, so only a few
+words were tried, too few for more than a hint. Chatterbox, 8 words: 26 % of the sounds wrong as
+written, 21 % respelt. The respelling helped with words it did not know ("Pfft", "Tadhg")
+and did harm to names it knew ("Siobhán", "Oaxaca"). Qwen3, 3 words: 47 % and 8 %, and
+"Pfft" was named as a letter until it was respelt. So with a voice that takes no phonemes, a word
+that fails the check by ear is tried again as it is written.
 
 **A real chapter.** Chapter I of *Dracula* (5,700 words) from analysis to audio, with Kokoro and the
 answers of the language model. The list has 55 words of this chapter; 35 of them, and 9 words with
