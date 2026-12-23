@@ -47,7 +47,7 @@ def send(
             if response.is_success:
                 return response
             if response.status_code != 429 and response.status_code < 500:
-                raise _refusal(service, response)
+                raise _refusal(service, response, headers)
             problem = f"is busy or out of order (HTTP {response.status_code})"
             wait = _asked_to_wait(response)
         if attempt < _ATTEMPTS:
@@ -67,8 +67,13 @@ def key_status(service: str, key: str, variable: str, where: str) -> EngineStatu
     )
 
 
-def _refusal(service: str, response: httpx.Response) -> Exception:
+def _refusal(service: str, response: httpx.Response, headers: Mapping[str, str]) -> Exception:
     detail = _explanation(response)
+    for value in headers.values():
+        # Some services repeat a wrong key, and this text ends up in the log.
+        if secret := value.removeprefix("Bearer ").strip():
+            detail = detail.replace(secret, "[key]")
+    detail = detail[:300]
     if response.status_code in (404, 405):
         return NotOfferedError(f"{service} does not offer {response.url.path}. {detail}".strip())
     if response.status_code in (401, 403):
@@ -81,13 +86,13 @@ def _explanation(response: httpx.Response) -> str:
     try:
         body = response.json()
     except ValueError:
-        return response.text[:200]
+        return response.text
     for name in ("error", "detail"):
         if isinstance(body, dict) and name in body:
             body = body[name]
     if isinstance(body, dict):
         body = body.get("message", body)
-    return str(body)[:300]
+    return str(body)
 
 
 def _asked_to_wait(response: httpx.Response) -> float | None:

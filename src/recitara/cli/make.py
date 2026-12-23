@@ -2,15 +2,15 @@
 
 import re
 from enum import StrEnum
-from pathlib import Path
 from typing import Annotated
 
 import typer
 from pydantic import JsonValue
 
 from recitara.cli.cast import bring_in, print_merge
-from recitara.cli.display import showing_progress
+from recitara.cli.following import announce, result_of
 from recitara.cli.options import (
+    BackgroundOption,
     ChaptersOption,
     FormatOption,
     JsonOption,
@@ -27,7 +27,9 @@ from recitara.cli.session import (
     session,
 )
 from recitara.cli.steps import require_ffmpeg, show_files
+from recitara.contract.outcomes import MakeOutcome
 from recitara.contract.projects import IngestOptions
+from recitara.contract.requests import ProjectPatch
 from recitara.project.wording import duration_text
 
 _GUTENBERG = re.compile(r"(?:gutenberg:|https?://(?:www\.)?gutenberg\.org/ebooks/)(\d+)/?")
@@ -73,6 +75,7 @@ def make(
     chapter_pattern: Annotated[
         str, typer.Option(help="Regular expression for chapter headings, if detection fails.")
     ] = "",
+    background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Turn a book into an audiobook.
@@ -83,27 +86,30 @@ def make(
     run = session(ctx)
     wanted = chapter_numbers(chapters)
     settings = _settings(engine, cast, style, sounds, formats)
+    provider, model = model_choice(llm)
     require_ffmpeg()
     folder = existing_folder(out)
 
     project = _project_for(run, book, IngestOptions(chapter_pattern=chapter_pattern))
     if settings:
-        run.studio.details.update(project, settings=settings)
-    run.studio.production.check_ready(project)
+        run.client.update_project(project, ProjectPatch.model_validate({"settings": settings}))
     if cast_from:
         report = bring_in(run, project, cast_from)
         if not as_json:
             print_merge(run, report)
+    job = run.client.make(project, provider=provider, model=model, chapters=wanted, folder=folder)
+    if background:
+        announce(run, job, as_json=as_json)
+        return
+    made = result_of(run, job, MakeOutcome)
+    if made.analysed:
+        run.note(made.analysed.summary)
+    run.warn(made.warnings)
+    _sum_up(run, project, made, as_json=as_json)
 
-    _analyse_if_needed(run, project, llm, wanted)
-    with showing_progress(run.err) as progress:
-        recorded = run.studio.production.render(project, chapters=wanted, progress=progress)
-    run.warn(recorded.warnings)
-    with showing_progress(run.err) as progress:
-        exported = run.studio.publishing.export(
-            project, chapters=wanted, out_dir=folder, progress=progress
-        )
 
+def _sum_up(run: Session, project: str, made: MakeOutcome, *, as_json: bool) -> None:
+    recorded, exported = made.rendered, made.exported
     checks = recorded.checks
     if as_json:
         run.print_json(
@@ -154,35 +160,12 @@ def _settings(
 def _project_for(run: Session, book: list[str], options: IngestOptions) -> str:
     """Find the project of an earlier run, or create one."""
     number = _GUTENBERG.fullmatch(book[0]) if len(book) == 1 else None
-    source = int(number[1]) if number else [Path(name) for name in book]
-    known = run.studio.intake.find_same(source, options)
-    if known is not None:
-        run.note(f"Going on with the project {known.id}.")
-        return known.id
-    if isinstance(source, int):
-        project = run.studio.intake.from_gutenberg(source, options)
+    if number:
+        found = run.client.create_project_from_gutenberg(int(number[1]), options, reuse=True)
     else:
-        project = run.studio.intake.from_paths(source, options)
-    run.warn(run.studio.details.get(project.id).warnings)
-    return project.id
-
-
-def _analyse_if_needed(
-    run: Session, project: str, llm: str | None, wanted: list[int] | None
-) -> None:
-    detail = run.studio.details.get(project)
-    provider, model = model_choice(llm)
-    missing = set(detail.stages.analysed.pending)
-    if wanted is not None:
-        missing &= set(wanted)
-    used = detail.analysis.model if detail.analysis else ""
-    # Naming another model than last time is a request to read the book again.
-    another = llm is not None and run.studio.reading.model_name(provider, model) != used
-    if not missing and not another:
-        return
-    with showing_progress(run.err) as progress:
-        outcome = run.studio.reading.analyse(
-            project, provider=provider, model=model, chapters=wanted, progress=progress
-        )
-    run.note(outcome.summary)
-    run.warn(outcome.warnings)
+        found = run.client.create_project(book, options, reuse=True)
+    if found.known:
+        run.note(f"Going on with the project {found.project.id}.")
+    else:
+        run.warn(found.project.warnings)
+    return found.project.id

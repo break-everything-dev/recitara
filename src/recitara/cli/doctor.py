@@ -3,6 +3,7 @@
 import shutil
 from collections.abc import Callable
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 import typer
 from rich.table import Table
@@ -16,7 +17,9 @@ from recitara.domain.base import Model
 from recitara.extras import install_command
 from recitara.paths import home_dir
 from recitara.project import ffmpeg
-from recitara.project.studio import Studio
+
+if TYPE_CHECKING:
+    from recitara.project.studio import Studio
 
 _ROOMY_GB = 5
 
@@ -59,7 +62,7 @@ def doctor(ctx: typer.Context, as_json: JsonOption = False) -> None:
 Verdict = tuple[Health, str]
 
 
-def _safely(part: str, check: Callable[[Studio], Verdict], studio: Studio) -> Finding:
+def _safely(part: str, check: Callable[["Studio"], Verdict], studio: "Studio") -> Finding:
     """Run a check so that one failing part does not hide the others."""
     try:
         health, detail = check(studio)
@@ -69,19 +72,19 @@ def _safely(part: str, check: Callable[[Studio], Verdict], studio: Studio) -> Fi
     return Finding(part=part, health=health, detail=detail)
 
 
-def _ffmpeg(_: Studio) -> Verdict:
+def _ffmpeg(_: "Studio") -> Verdict:
     advice = ffmpeg.missing()
     return (Health.PROBLEM, advice) if advice else (Health.OK, "found")
 
 
-def _engines(studio: Studio) -> Verdict:
+def _engines(studio: "Studio") -> Verdict:
     ready = [e.info.name for e in studio.services.engines() if e.status.available]
     if ready:
         return Health.OK, f"ready: {', '.join(ready)}"
     return Health.PROBLEM, "No speech engine is ready. See: recitara engines"
 
 
-def _recogniser(studio: Studio) -> Verdict:
+def _recogniser(studio: "Studio") -> Verdict:
     name = studio.services.recogniser_name()
     if name:
         return Health.OK, name
@@ -92,7 +95,7 @@ def _recogniser(studio: Studio) -> Verdict:
     )
 
 
-def _language_model(studio: Studio) -> Verdict:
+def _language_model(studio: "Studio") -> Verdict:
     config = studio.services.config()
     if config.llm_provider == NO_MODEL:
         return (
@@ -106,7 +109,7 @@ def _language_model(studio: Studio) -> Verdict:
     return Health.OK, f"{config.llm_provider} answers"
 
 
-def _disk(studio: Studio) -> Verdict:
+def _disk(studio: "Studio") -> Verdict:
     folder = home_dir()
     existing = next(p for p in (folder, *folder.parents) if p.exists())
     free = shutil.disk_usage(existing).free / 1e9
@@ -116,7 +119,7 @@ def _disk(studio: Studio) -> Verdict:
     return Health.OK, detail
 
 
-def _projects(studio: Studio) -> Verdict:
+def _projects(studio: "Studio") -> Verdict:
     found = studio.details.all()
     broken = [project.id for project in found if project.problem]
     if broken:
@@ -124,7 +127,7 @@ def _projects(studio: Studio) -> Verdict:
     return Health.OK, f"{len(found)} found"
 
 
-_CHECKS: dict[str, Callable[[Studio], Verdict]] = {
+_CHECKS: dict[str, Callable[["Studio"], Verdict]] = {
     "ffmpeg": _ffmpeg,
     "Speech engine": _engines,
     "Recogniser": _recogniser,

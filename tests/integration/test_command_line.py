@@ -1,32 +1,53 @@
 """The command line as a person and as a script would use it."""
 
 import json
-from collections.abc import Callable
+import re
+import sys
+import threading
+import types
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 import typer
+from served import Served
 from studio_fakes import ToneEngine, render_chapter
 from typer.testing import CliRunner
 
+from recitara.cli import window
 from recitara.cli.main import app
 from recitara.cli.session import Session
+from recitara.client import Client, ServiceGoneError
+from recitara.contract.jobs import Job
+from recitara.domain.engine import EngineTier
 from recitara.project import ffmpeg
 
 Run = Callable[..., Any]
 
 
 @pytest.fixture
-def make_run(make_studio, tmp_path: Path, monkeypatch) -> Callable[..., Run]:
+def make_run(make_studio, make_service, tmp_path: Path, monkeypatch) -> Callable[..., Run]:
+    """Run commands next to a service on the same data folder, started when first needed."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RECITARA_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("COLUMNS", "200")
     monkeypatch.setattr(ffmpeg, "missing", lambda: "")
 
     def make(*engines: ToneEngine, **replaced: object) -> Run:
+        served: list[Served] = []
+
+        def reach(start: bool) -> Client:
+            if served and served[-1].ended(0):
+                served.pop()
+            if not served:
+                if not start:
+                    raise ServiceGoneError("The background service is not running.")
+                served.append(make_service(*engines, **replaced))
+            return Client(served[-1].line())
+
         def run(*args: object, stdin: str | None = None) -> Any:
-            session = Session(make_studio=lambda: make_studio(*engines, **replaced))
+            session = Session(lambda: make_studio(*engines, **replaced), reach)
             return CliRunner().invoke(app, [str(a) for a in args], obj=session, input=stdin)
 
         return run
@@ -315,7 +336,7 @@ def test_the_doctor_survives_a_broken_part(make_run) -> None:
     ("args", "code", "message"),
     [
         (("render", "ghost"), 1, "Error: There is no project “ghost”.\n"),
-        (("render", "../ghost"), 1, "Error: There is no project “../ghost”.\n"),
+        (("render", "../ghost"), 1, "Error: There is nothing called “../ghost”.\n"),
         (("new", "nowhere.txt"), 1, "Error: There is no file nowhere.txt.\n"),
         (("make", "x.txt", "--chapters", "3-1"), 2, "not a list of chapters"),
         (("make", "x.txt", "--format", "mp4"), 2, "Known: mp3, m4b"),
@@ -331,33 +352,178 @@ def test_mistakes_end_in_one_line_and_a_status(
     assert "Traceback" not in result.output
 
 
-def test_bugs_are_owned_up_to_and_debug_shows_them(make_run, book_file: Path) -> None:
+def test_bugs_are_owned_up_to(make_run, book_file: Path) -> None:
     def bug(*args: object, **kwargs: object) -> None:
         raise KeyError("oops")
 
-    run = make_run(render_chapter=bug)
+    run = make_run(render_chapter=bug, search_gutenberg=bug)
     run("new", book_file)
     run("analyse", "the-house")
     result = run("render", "the-house")
     assert result.exit_code == 70
-    assert "inside Recitara (KeyError: 'oops')" in result.stderr
-    assert isinstance(run("--debug", "render", "the-house").exception, KeyError)
+    assert "Something went wrong inside Recitara. The log has details under" in result.stderr
+    assert "recitara.log" in result.stderr
+    here = run("gutenberg", "search", "ghost")
+    assert here.exit_code == 70
+    assert "inside Recitara (KeyError: 'oops')" in here.stderr
+    assert isinstance(run("--debug", "gutenberg", "search", "ghost").exception, KeyError)
 
 
-def test_ctrl_c_keeps_what_is_finished(make_run, book_file: Path) -> None:
-    def impatient(chapter, *args, **kwargs):
-        if chapter.index == 1 and not interrupted:
-            interrupted.append(True)
-            raise KeyboardInterrupt
-        return render_chapter(chapter, *args, **kwargs)
+# --- In the background ----------------------------------------------------------------------
 
-    interrupted: list[bool] = []
-    run = make_run(render_chapter=impatient)
+
+class Gate:
+    """Lets a test hold a recording in the middle."""
+
+    def __init__(self) -> None:
+        self.reached = threading.Event()
+        self.open = threading.Event()
+
+    def render(self, chapter, *args, progress, **kwargs):
+        progress.update("render", 1, 4, "Who is there?")
+        self.reached.set()
+        while not self.open.wait(0.01):
+            progress.update("render", 1, 4, "Who is there?")
+        return render_chapter(chapter, *args, progress=progress, **kwargs)
+
+
+def impatient(monkeypatch, stage: str) -> None:
+    """Press Ctrl+C as soon as a job that is followed gets to ``stage``."""
+    follow = Client.follow
+    pressed = []
+
+    def followed(client: Client, job: str) -> Iterator[Job]:
+        for state in follow(client, job):
+            yield state
+            if state.stage == stage and not pressed:
+                pressed.append(True)
+                raise KeyboardInterrupt
+
+    monkeypatch.setattr(Client, "follow", followed)
+
+
+def test_ctrl_c_stops_the_job_and_keeps_what_is_finished(
+    make_run, book_file: Path, monkeypatch
+) -> None:
+    gate = Gate()
+
+    def slow_second_chapter(chapter, *args, **kwargs):
+        render = gate.render if chapter.index == 1 else render_chapter
+        return render(chapter, *args, **kwargs)
+
+    run = make_run(render_chapter=slow_second_chapter)
+    impatient(monkeypatch, "render")
     first = run("make", book_file)
     assert first.exit_code == 130
     assert "Run the same command again" in first.stderr
+    assert "stopped" in ok(run("jobs"))
+    gate.open.set()
     second = run("make", book_file, "--json")
     assert len(_audio(second)) == 3
+
+
+def test_a_job_in_the_background_is_seen_watched_and_stopped(
+    make_run, book_file: Path, monkeypatch
+) -> None:
+    gate = Gate()
+    run = make_run(render_chapter=gate.render)
+    assert "There were no jobs yet." in ok(run("jobs"))
+    started = ok(run("make", book_file, "-b"))
+    assert "Started making “the-house” in the background." in started
+    job = re.search(r"recitara jobs stop (\w+)", started)[1]
+    assert gate.reached.wait(5)
+    waiting = json.loads(ok(run("export", "the-house", "--background", "--json")))
+    assert (waiting["kind"], waiting["state"]) == ("export", "queued")
+
+    listed = ok(run("jobs")).splitlines()
+    assert "waiting" in listed[1]
+    assert re.search(rf"{job}\s+making “the-house”\s+recording \(2 of 3\), \d+%", listed[2])
+    assert [j["state"] for j in json.loads(ok(run("jobs", "--json")))] == ["queued", "running"]
+    unclear = run("jobs", "stop")
+    assert unclear.exit_code == 1
+    assert "Which one?" in unclear.stderr
+    assert "Stopped exporting “the-house”." in ok(run("jobs", "stop", waiting["id"][:6]))
+
+    impatient(monkeypatch, "render")
+    watched = run("jobs", "watch")
+    assert watched.exit_code == 0
+    assert "It goes on in the background." in watched.stderr
+    assert run("service", "stop").exit_code == 1
+    assert "Stopped making “the-house”. Finished work is kept." in ok(run("jobs", "stop"))
+    assert run("jobs", "watch").stderr == "Error: Nothing is running or waiting.\n"
+    assert run("jobs", "stop", job).exit_code == 1
+
+
+def test_watching_to_the_end_shows_what_came_of_it(make_run, book_file: Path) -> None:
+    gate = Gate()
+    run = make_run(render_chapter=gate.render)
+    ok(run("make", book_file, "-b"))
+    assert gate.reached.wait(5)
+    threading.Timer(0.3, gate.open.set).start()
+    watched = run("jobs", "watch")
+    assert "Wrote 3 audio files" in ok(watched)
+    assert "Recording  Chapter 1 of 3" in watched.stderr
+    assert "Wrote 3 audio files" in ok(run("jobs"))
+
+
+def test_the_service_can_be_seen_and_ended(make_run, book_file: Path) -> None:
+    run = make_run()
+    assert "Not running." in ok(run("service"))
+    assert "It was not running." in ok(run("service", "stop"))
+    ok(run("engines", "install", "tones"))
+    assert "Nothing to do." in ok(run("service"))
+    assert "Stopped." in ok(run("service", "stop"))
+    assert "Not running." in ok(run("service"))
+    # What was done is still known, although nobody is there to ask.
+    assert "installing “tones”" in ok(run("jobs"))
+
+
+def test_a_change_made_here_reaches_the_running_service(make_run, book_file: Path) -> None:
+    given: dict[str, dict[str, str]] = {}
+    run = make_run(ToneEngine("beeps", tier=EngineTier.REMOTE), set_speech_keys=given.__setitem__)
+    ok(run("engines", "test", "beeps"))
+    assert given["beeps"] == {}
+    ok(run("config", "key", "beeps", stdin="sk-new\n"))
+    given.clear()
+    ok(run("engines", "test", "beeps"))
+    assert given["beeps"] == {"api_key": "sk-new"}
+
+
+# --- The window -----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def opened(monkeypatch) -> list[list[str]]:
+    """Stand in for the window. Holds what it was opened with."""
+    calls: list[list[str]] = []
+    module = types.ModuleType("recitara.desktop.main")
+    module.main = lambda arguments: calls.append(arguments) or 0
+    monkeypatch.setitem(sys.modules, "recitara.desktop.main", module)
+    monkeypatch.setattr(window, "find_spec", lambda name: object())
+    monkeypatch.setenv("DISPLAY", ":1")
+    return calls
+
+
+def test_without_a_command_the_window_opens(run: Run, opened, book_file: Path) -> None:
+    ok(run())
+    ok(run("open"))
+    ok(run("new", book_file))
+    ok(run("open", "the-house"))
+    assert opened == [[], [], ["the-house"]]
+    assert run("open", "ghost").stderr == "Error: There is no project “ghost”.\n"
+
+
+def test_without_qt_or_a_display_it_says_what_to_do(run: Run, opened, monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM"):
+        monkeypatch.delenv(name, raising=False)
+    blind = run()
+    assert blind.exit_code == 1
+    assert "no display" in blind.stderr
+    assert "recitara make BOOK" in blind.stderr
+    monkeypatch.setattr(window, "find_spec", lambda name: None)
+    assert "Install it with: " in run().stderr
+    assert opened == []
 
 
 @pytest.mark.parametrize(

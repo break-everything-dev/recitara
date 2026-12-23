@@ -1,6 +1,7 @@
 """The service as a real process: found, started, replaced, killed."""
 
 import os
+import signal
 import stat
 import subprocess
 import sys
@@ -18,6 +19,11 @@ from recitara.contract.errors import BusyError
 from recitara.paths import address_file, logs_dir
 
 BOOK = "CHAPTER I\n\n“Who is there?” said Alice.\n\nNobody answered.\n"
+
+
+@pytest.fixture(autouse=True)
+def no_real_service() -> None:
+    """Here it is meant."""
 
 
 @pytest.fixture(autouse=True)
@@ -118,6 +124,30 @@ def test_another_version_makes_room_unless_it_is_at_work(tmp_path: Path, monkeyp
     assert old.finish(job).state == "cancelled"
     connect().close()
     until_gone()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Ctrl+C cannot be sent to one process there")
+def test_ctrl_c_in_a_terminal_stops_the_job_and_not_the_service(tmp_path: Path) -> None:
+    client = connect()
+    book = tmp_path / "book.txt"
+    book.write_text(BOOK, encoding="utf-8")
+    project = client.create_project([book]).project.id
+    command = [sys.executable, "-m", "recitara", "analyse", project, "--llm", "relay"]
+    terminal = subprocess.Popen(command, stderr=subprocess.PIPE, text=True)
+    while not (jobs := client.jobs()) or jobs[0].question is None:
+        assert terminal.poll() is None
+        time.sleep(0.05)
+    terminal.send_signal(signal.SIGINT)
+    _, said = terminal.communicate(timeout=20)
+    assert (terminal.returncode, "Run the same command again" in said) == (130, True)
+    assert client.job(jobs[0].id).state == "cancelled"
+
+
+def test_small_commands_do_not_start_the_service() -> None:
+    for arguments in (["--help"], ["jobs"], ["jobs", "--json"], ["service"], ["service", "stop"]):
+        command = [sys.executable, "-m", "recitara", *arguments]
+        subprocess.run(command, check=True, capture_output=True)
+    assert not address_file().exists()
 
 
 def test_a_start_that_fails_says_why(home: Path, monkeypatch) -> None:

@@ -16,9 +16,10 @@ from voice_designs import Designer
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 from recitara.domain.voice import EngineVoice, Gender
 from recitara.ports import EngineUnavailableError, SpeechEngine, SpeechRequest
+from recitara.surroundings import lending
 from recitara.tts import web
 from recitara.tts.clips import SpeechError
-from recitara.tts.credentials import set_credentials
+from recitara.tts.credentials import credential, set_credentials
 from recitara.tts.elevenlabs import ElevenLabsEngine
 from recitara.tts.gemini import GeminiEngine
 from recitara.tts.openai import OpenAIEngine
@@ -284,3 +285,27 @@ def test_a_key_in_the_environment_is_enough(monkeypatch: pytest.MonkeyPatch) -> 
     set_credentials("openai", {})
     monkeypatch.setenv("OPENAI_API_KEY", SECRET)
     assert OpenAIEngine().status().available
+
+
+def test_our_own_variable_beats_the_stored_key_and_that_beats_a_general_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "general")
+    assert credential("openai", "api_key", "OPENAI_API_KEY") == SECRET
+    monkeypatch.setenv("RECITARA_OPENAI_API_KEY", "ours")
+    assert credential("openai", "api_key", "OPENAI_API_KEY") == "ours"
+    with lending({"RECITARA_OPENAI_API_KEY": "of the one who asks"}):
+        assert credential("openai", "api_key", "OPENAI_API_KEY") == "of the one who asks"
+
+
+@pytest.mark.parametrize("padding", [0, 290])
+def test_a_key_that_a_service_repeats_is_not_passed_on(
+    server: respx.MockRouter, padding: int
+) -> None:
+    told = f"{'x' * padding} Incorrect key: {SECRET}"
+    server.post("https://api.test/speech").respond(401, json={"error": {"message": told}})
+    with pytest.raises(EngineUnavailableError) as caught:
+        web.send(
+            "X", "POST", "https://api.test/speech", headers={"Authorization": f"Bearer {SECRET}"}
+        )
+    assert "sk-" not in str(caught.value)

@@ -3,9 +3,13 @@
 Everything the window can start can also be started here. Both work on the same projects.
 
 ```
+recitara                       open the window
 recitara make BOOK             from a book to audio files in one go
 recitara doctor                check that everything needed is in place
 ```
+
+`recitara open PROJECT` opens the window at one book. The window needs Qt for Python and a
+display; without them everything below works all the same.
 
 Results go to standard output, progress and notes to standard error, so output can be piped.
 `--json` prints a result for programs. `recitara COMMAND --help` lists all options.
@@ -39,6 +43,7 @@ time has the book read again; what you decided in the meantime stays.
 | `--format mp3,m4b` | any of mp3, m4b, m4a, opus, flac, wav |
 | `--out DIR` | write the files there instead of the project's `output` folder |
 | `--chapter-pattern REGEX` | how chapter headings look, if they are not found |
+| `-b`, `--background` | start it and return at once |
 
 ## Step by step
 
@@ -100,17 +105,36 @@ beats `OPENAI_API_KEY`. The same goes for every service.
 
 `RECITARA_HOME` moves all data (projects, models, settings) to another folder.
 
-## The background service
+## In the background
 
-One process per data folder does the work for the window. It starts when it is needed and ends
-five minutes after the last job if nobody is there. Its log is `logs/recitara.log` in the data
-folder.
+`make`, `analyse`, `render`, `export` and `engines install` are done by a background service,
+one per data folder. It starts by itself when it is needed, and ends five minutes after the
+last job if nobody is there. The window uses the same one, so window and terminal always see
+the same jobs. They run one after the other.
+
+A command shows the progress and waits for the result. **Ctrl+C stops the job.** Closing the
+terminal does not: the job goes on. With `-b` the command returns at once.
+
+```
+$ recitara make emma.epub -b
+Started making “emma” in the background.
+See how far it is:  recitara jobs watch 3f9a2c11d0e4
+Stop it:            recitara jobs stop 3f9a2c11d0e4
+```
 
 | Command | What it does |
 |---|---|
-| `recitara service` | say whether it runs and whether it has anything to do |
+| `recitara jobs` | what is running, waiting and recently finished, with the time left; `--all` for more |
+| `recitara jobs watch [ID]` | follow a job, whoever started it; Ctrl+C ends only the watching |
+| `recitara jobs stop [ID]` | stop a job; finished work is kept |
+| `recitara service` | say whether the service runs and whether it has anything to do |
 | `recitara service stop` | end it; with `--now` even if it is at work |
-| `recitara service run` | run it in this terminal, for looking at it or for a server |
+| `recitara service run` | run it in this terminal until Ctrl+C, for a server or for looking at it |
+
+The beginning of an id is enough, and with only one job none is needed. The service uses the
+keys that are in the environment of the command that started a job, for that job only. It runs
+until you log out; what was running then is marked as interrupted, and the same command goes on.
+Its log is `logs/recitara.log` in the data folder.
 
 ## Exit status
 
@@ -120,5 +144,5 @@ folder.
 | 1 | not possible; the reason is one line on standard error |
 | 2 | wrong usage |
 | 3 | done, but some lines did not pass their check; see `recitara check` |
-| 70 | a bug in Recitara; `recitara --debug COMMAND …` shows the details |
+| 70 | a bug in Recitara; the message says where to find the details |
 | 130 | stopped with Ctrl+C; run the command again to go on |

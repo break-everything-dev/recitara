@@ -35,7 +35,11 @@ def connect(*, start: bool = True) -> Client:
     ``ServiceGoneError`` is raised. One of another version is replaced if it has nothing to
     do, and otherwise named in a ``BusyError``.
     """
-    return Client(_reach(start, replace=True), renew=lambda start: _reach(start, replace=False))
+
+    def renew(again: bool) -> httpx.Client:
+        return _reach(start and again, replace=False)
+
+    return Client(_reach(start, replace=True), renew=renew)
 
 
 def _reach(start: bool, *, replace: bool) -> httpx.Client:

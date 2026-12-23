@@ -19,6 +19,16 @@ from recitara.service.app import create_app
 MakeStudio = Callable[..., Studio]
 
 
+@pytest.fixture(autouse=True)
+def no_real_service(monkeypatch) -> None:
+    """Keep a test from starting a process that would use, and download, the real engines."""
+
+    def refuse(output: Path) -> None:
+        raise AssertionError("this test would have started a real service")
+
+    monkeypatch.setattr("recitara.client.starting._spawn", refuse)
+
+
 @pytest.fixture
 def make_studio(tmp_path: Path) -> Iterator[MakeStudio]:
     """Build studios that share one data folder, as after a restart."""

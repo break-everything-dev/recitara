@@ -93,7 +93,8 @@ and the command line are its clients. They can come and go.
   finished chapters and cached speech are on disk. A client notices, and starts another one.
 - **Keys come along.** A client sends the keys in its environment with every request. The
   service uses them for that request and the job it starts, and never stores them.
-- Commands that read or edit a project may work on its files directly, without the service.
+- Whatever computes for long or loads a speech model goes through the service, from the command
+  line too. Commands that only read or edit may work on the project's files directly.
   Locks in the project folder, whole-file replacement and checks for changed files make that
   safe, and the service notices the change within a second.
 

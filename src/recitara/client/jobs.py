@@ -32,15 +32,19 @@ class JobCalls(StreamCalls):
 
         Raises ``ServiceGoneError`` if the service stops before the job is finished.
         """
-        for _, data in self._stream(at("jobs", job, "events")):
-            state = understood(Job, data)
-            yield state
-            if state.finished:
-                return
+        cut_off: ServiceGoneError | None = None
+        try:
+            for _, data in self._stream(at("jobs", job, "events")):
+                state = understood(Job, data)
+                yield state
+                if state.finished:
+                    return
+        except ServiceGoneError as error:
+            cut_off = error
         raise ServiceGoneError(
             "The background service stopped while it was working. Start the same thing again: "
             "finished work is kept."
-        )
+        ) from cut_off
 
     def finish(self, job: str) -> Job:
         """Wait until a job is finished and return its last state."""

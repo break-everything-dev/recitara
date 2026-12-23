@@ -9,7 +9,6 @@ from recitara.cli import tables
 from recitara.cli.options import JsonOption, ProjectArg
 from recitara.cli.session import Session, session
 from recitara.contract.casts import MergeAction, MergeReport
-from recitara.project.casts import require_character
 
 app = typer.Typer(no_args_is_help=True, help="Show the cast, or carry it to another book.")
 
@@ -32,6 +31,8 @@ def show(
     run = session(ctx)
     cast = run.studio.casts.get(project)
     if character:
+        from recitara.project.casts import require_character
+
         cast = cast.model_copy(update={"characters": (require_character(cast, character),)})
     if as_json:
         run.print_json(cast)
@@ -71,8 +72,8 @@ def bring_in(run: Session, project: str, source: str) -> MergeReport:
     """Import from a file if there is one of that name, else from a project."""
     file = Path(source)
     if file.exists() or file.suffix:
-        return run.studio.casts.import_file(project, file)
-    return run.studio.casts.import_project(project, source)
+        return run.client.import_cast(project, file)
+    return run.client.import_cast_from(project, source)
 
 
 def print_merge(run: Session, report: MergeReport) -> None:
