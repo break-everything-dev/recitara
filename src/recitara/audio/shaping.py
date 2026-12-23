@@ -1,7 +1,6 @@
 """Turns one voice into another: higher, smaller, slower, older, hoarser."""
 
-from recitara.audio.treatment import Treatment, treat
-from recitara.domain.clip import AudioClip
+from recitara.audio.treatment import Treatment
 from recitara.domain.voice import VoiceShaping
 
 
@@ -15,8 +14,3 @@ def treatment_for(shaping: VoiceShaping) -> Treatment:
         breathiness=shaping.breathiness,
         tremor=shaping.tremor,
     )
-
-
-def apply_shaping(clip: AudioClip, shaping: VoiceShaping) -> AudioClip:
-    """Return the mono ``clip`` with ``shaping`` applied; untouched if that is neutral."""
-    return treat(clip, treatment_for(shaping))

@@ -154,8 +154,8 @@ room. A single reader is in no room at all.
 
 ## Voices and effects
 
-`apply_shaping` moves pitch, formants and tempo independently by pitch-synchronous
-overlap-add. Up to about ±4 semitones of pitch and ±3 of formants it is hard to tell from
+A voice is given its shape (`VoiceShaping`) by `audio/treatment.py`, which moves pitch, formants
+and tempo independently by pitch-synchronous overlap-add. Up to about ±4 semitones of pitch and ±3 of formants it is hard to tell from
 an untouched voice; beyond that it becomes a character voice, which may be what you want.
 
 `apply_delivery` only does what `EngineCapabilities` says the engine cannot. Voice, delivery
