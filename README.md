@@ -23,6 +23,10 @@ listens to every line to make sure that nothing was dropped or changed.
 - **Voices that travel and voices that age.** Take a cast to the next book of a series, except
   the voices you do not want to reuse. Let a character grow old within one book, suddenly or
   little by little.
+- **Names it has never seen.** Words that no dictionary knows are found before the recording
+  starts. How they sound comes from you, from the book, from the language model or from rules,
+  and is checked by ear afterwards. Nothing is spelt out letter by letter, and the few doubtful
+  ones are listed for you, the most frequent first.
 - **Scenes you can hear.** Ambience stays at the edge of attention, swells when the text
   mentions it and settles again. All recordings are CC0 or public domain, and you can change
   every sound beside the line that asked for it.
@@ -116,7 +120,7 @@ More in [docs/language-models.md](docs/language-models.md).
 | [Command line](docs/cli.md) | [Architecture](docs/architecture.md) and [decisions](docs/decisions/) |
 | [Input formats](docs/input-formats.md) and [output formats](docs/output-formats.md) | [How a book is read](docs/analysis.md) |
 | [Engines](docs/engines.md) and [language models](docs/language-models.md) | [Casting](docs/casting.md), [rendering](docs/rendering.md), [validation](docs/validation.md) |
-| [Sounds](docs/sounds.md) | [The window](docs/window.md) and [the service](docs/api.md) |
+| [Sounds](docs/sounds.md) and [pronunciation](docs/pronunciation.md) | [The window](docs/window.md) and [the service](docs/api.md) |
 | [Licensing](docs/licensing.md) | [Contributing](CONTRIBUTING.md) |
 
 ## Licence

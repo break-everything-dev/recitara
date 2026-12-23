@@ -27,6 +27,9 @@ The first version.
   system, Pocket TTS, Qwen3-TTS, Chatterbox, and as services OpenAI, compatible servers,
   ElevenLabs and Gemini.
 
+- Names and unusual words are found, looked up or worked out, said the same way throughout the
+  book and the series, checked by ear, and listed for you to correct.
+
 ### Sound
 
 - Ambience and effects from 170 free recordings and from synthesis, quiet under the voice and
