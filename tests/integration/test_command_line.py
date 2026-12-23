@@ -285,7 +285,8 @@ def test_engines_can_be_listed_and_tried(run: Run, tmp_path: Path) -> None:
     assert "times as fast as speaking" in said
     assert (tmp_path / "x.wav").read_bytes()[:4] == b"RIFF"
     unknown = run("engines", "install", "ghost")
-    assert unknown.stderr == "Error: There is no speech engine “ghost”.\n"
+    # Whoever looks early enough sees it start first.
+    assert unknown.stderr.endswith("Error: There is no speech engine “ghost”.\n")
 
 
 def test_configuration_never_shows_a_key(run: Run) -> None:
