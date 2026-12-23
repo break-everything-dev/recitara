@@ -51,6 +51,7 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `project` | Project folder, caches, jobs, use cases | `ProjectStore`, `Studio` |
 | `service` | The background process: HTTP API below, the queue's owner, its life | `python -m recitara.service` |
 | `client` | One typed method per route; finds the service or starts it | `connect() -> Client`, `Client.events()` |
+| `desktop` | The window: Qt, a client of the service; see [window.md](window.md) | `recitara-window` |
 | `cli` | The command line | `recitara …` |
 
 ## Project folder
@@ -98,8 +99,8 @@ and the command line are its clients. They can come and go.
   Locks in the project folder, whole-file replacement and checks for changed files make that
   safe, and the service notices the change within a second.
 
-`contract` and `client` import neither numpy nor any feature package, which keeps the start of
-the window and of small commands quick. The layer rules check that, too.
+`contract`, `client` and `desktop` import neither numpy nor any feature package, which keeps the
+start of the window and of small commands quick. The layer rules check that, too.
 
 ## HTTP API
 

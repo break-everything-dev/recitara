@@ -1,0 +1,3110 @@
+{
+ "schema_version": 1,
+ "title": "Middlemarch",
+ "series": "",
+ "characters": [
+  {
+   "id": "narrator",
+   "name": "Narrator",
+   "aliases": [],
+   "role": "narrator",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 45,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 9120
+  },
+  {
+   "id": "dorothea-brooke",
+   "name": "Dorothea Brooke",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 19,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 812
+  },
+  {
+   "id": "tertius-lydgate",
+   "name": "Tertius Lydgate",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 27,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 764
+  },
+  {
+   "id": "rosamond-vincy",
+   "name": "Rosamond Vincy",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 22,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 455
+  },
+  {
+   "id": "will-ladislaw",
+   "name": "Will Ladislaw",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 25,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 431
+  },
+  {
+   "id": "fred-vincy",
+   "name": "Fred Vincy",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 23,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 402
+  },
+  {
+   "id": "mary-garth",
+   "name": "Mary Garth",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 22,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 318
+  },
+  {
+   "id": "nicholas-bulstrode-banker-of-the-shrubs-near-middlemarch",
+   "name": "Nicholas Bulstrode, banker, of The Shrubs near Middlemarch",
+   "aliases": [],
+   "role": "main",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 60,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 296
+  },
+  {
+   "id": "mr-brooke",
+   "name": "Mr. Brooke",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 60,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 280
+  },
+  {
+   "id": "celia-brooke",
+   "name": "Celia Brooke",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 18,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 241
+  },
+  {
+   "id": "caleb-garth",
+   "name": "Caleb Garth",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 55,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 230
+  },
+  {
+   "id": "the-reverend-edward-casaubon",
+   "name": "The Reverend Edward Casaubon",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 48,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 204
+  },
+  {
+   "id": "mrs-cadwallader",
+   "name": "Mrs. Cadwallader",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 50,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 188
+  },
+  {
+   "id": "sir-james-chettam",
+   "name": "Sir James Chettam",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 30,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 175
+  },
+  {
+   "id": "camden-farebrother",
+   "name": "Camden Farebrother",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 40,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 171
+  },
+  {
+   "id": "mrs-vincy",
+   "name": "Mrs. Vincy",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 45,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 150
+  },
+  {
+   "id": "mr-vincy",
+   "name": "Mr. Vincy",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 52,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 142
+  },
+  {
+   "id": "peter-featherstone",
+   "name": "Peter Featherstone",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 74,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 131
+  },
+  {
+   "id": "susan-garth",
+   "name": "Susan Garth",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 46,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 122
+  },
+  {
+   "id": "john-raffles",
+   "name": "John Raffles",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 60,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 118
+  },
+  {
+   "id": "harriet-bulstrode",
+   "name": "Harriet Bulstrode",
+   "aliases": [],
+   "role": "supporting",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 50,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 86
+  },
+  {
+   "id": "mr-hawley",
+   "name": "Mr. Hawley",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 50,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 64
+  },
+  {
+   "id": "humphrey-cadwallader",
+   "name": "Humphrey Cadwallader",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 55,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 58
+  },
+  {
+   "id": "mrs-plymdale",
+   "name": "Mrs. Plymdale",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 48,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 41
+  },
+  {
+   "id": "mr-trumbull",
+   "name": "Mr. Trumbull",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 45,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 40
+  },
+  {
+   "id": "mrs-dollop",
+   "name": "Mrs. Dollop",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 55,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 33
+  },
+  {
+   "id": "mr-mawmsey",
+   "name": "Mr. Mawmsey",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 50,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 30
+  },
+  {
+   "id": "joshua-rigg",
+   "name": "Joshua Rigg",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 32,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 24
+  },
+  {
+   "id": "mr-standish",
+   "name": "Mr. Standish",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 60,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 22
+  },
+  {
+   "id": "mrs-farebrother",
+   "name": "Mrs. Farebrother",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 70,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 21
+  },
+  {
+   "id": "miss-noble",
+   "name": "Miss Noble",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 72,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 18
+  },
+  {
+   "id": "miss-winifred-farebrother",
+   "name": "Miss Winifred Farebrother",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 45,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 16
+  },
+  {
+   "id": "naumann",
+   "name": "Naumann",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 30,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 15
+  },
+  {
+   "id": "mr-bambridge",
+   "name": "Mr. Bambridge",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 40,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 15
+  },
+  {
+   "id": "mr-horrock",
+   "name": "Mr. Horrock",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 42,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 9
+  },
+  {
+   "id": "dr-sprague",
+   "name": "Dr. Sprague",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 58,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 9
+  },
+  {
+   "id": "dr-minchin",
+   "name": "Dr. Minchin",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 52,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 8
+  },
+  {
+   "id": "mr-wrench",
+   "name": "Mr. Wrench",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 47,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 8
+  },
+  {
+   "id": "mr-toller",
+   "name": "Mr. Toller",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 49,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 7
+  },
+  {
+   "id": "tantripp",
+   "name": "Tantripp",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 40,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 7
+  },
+  {
+   "id": "ben-garth",
+   "name": "Ben Garth",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 9,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 7
+  },
+  {
+   "id": "letty-garth",
+   "name": "Letty Garth",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 8,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 6
+  },
+  {
+   "id": "mrs-waule",
+   "name": "Mrs. Waule",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 62,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 6
+  },
+  {
+   "id": "solomon-featherstone",
+   "name": "Solomon Featherstone",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 64,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 5
+  },
+  {
+   "id": "madame-laure",
+   "name": "Madame Laure",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "female",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 28,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 5
+  },
+  {
+   "id": "dagley",
+   "name": "Dagley",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 45,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 5
+  },
+  {
+   "id": "mr-limp",
+   "name": "Mr. Limp",
+   "aliases": [],
+   "role": "minor",
+   "summary": "",
+   "traits": [],
+   "design": {
+    "gender": {
+     "value": "male",
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From the name.",
+     "evidence": []
+    },
+    "age": {
+     "value": 60,
+     "basis": "inferred",
+     "confidence": 0.5,
+     "reason": "From how others speak of them.",
+     "evidence": []
+    },
+    "pitch": {
+     "value": 0,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "pace": {
+     "value": 1,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "energy": {
+     "value": 0.5,
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "timbre": {
+     "value": [],
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "accent": {
+     "value": "",
+     "basis": "default",
+     "confidence": 0.5,
+     "reason": "",
+     "evidence": []
+    },
+    "description": ""
+   },
+   "voices": {},
+   "phases": [],
+   "phases_edited": false,
+   "reuse_voice": true,
+   "voice_locked": false,
+   "line_count": 3
+  }
+ ],
+ "narrator_is": null
+}

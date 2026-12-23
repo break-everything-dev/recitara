@@ -14,6 +14,7 @@ keywords = ["audiobook", "text-to-speech", "tts", "project-gutenberg", "epub", "
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
+  "Environment :: X11 Applications :: Qt",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -43,14 +44,25 @@ dependencies = [
 kokoro = ["kokoro-onnx>=0.5"]
 piper = ["piper-tts>=1.9"]
 asr = ["faster-whisper>=1.1"]
-recommended = ["recitara[kokoro,asr]"]
-all = ["recitara[kokoro,piper,asr]"]
+# The window. Essentials and Addons only: both are under the LGPL.
+# jeepney speaks D-Bus: Qt for Python cannot send the numbers a desktop notification needs.
+desktop = [
+  "PySide6-Essentials>=6.8",
+  "PySide6-Addons>=6.8",
+  "jeepney>=0.8; sys_platform == 'linux'",
+]
+recommended = ["recitara[kokoro,asr,desktop]"]
+all = ["recitara[kokoro,piper,asr,desktop]"]
 
 [project.scripts]
 recitara = "recitara.cli.main:app"
 
+[project.gui-scripts]
+recitara-window = "recitara.desktop.main:main"
+
 [dependency-groups]
 dev = [
+  "recitara[desktop]",
   "import-linter>=2.1",
   "mypy>=1.13",
   "pytest>=8.3",
@@ -90,13 +102,15 @@ plugins = ["pydantic.mypy"]
 module = [
   "soundfile.*", "kokoro_onnx.*", "piper_tts.*", "faster_whisper.*", "espeakng_loader.*",
   # Installed only in the private environments of isolated engines.
-  "chatterbox.*", "huggingface_hub.*", "pocket_tts.*", "qwen_tts.*", "torch.*",
+  "chatterbox.*", "huggingface_hub.*", "jeepney.*", "pocket_tts.*", "qwen_tts.*", "torch.*",
 ]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# What passed leaves nothing behind.
+tmp_path_retention_policy = "failed"
 markers = [
   "models: needs real speech or recognition models on disk (slow; not run in CI)",
   "network: talks to the internet (not run in CI)",
@@ -120,6 +134,7 @@ name = "Layers point downwards"
 type = "layers"
 layers = [
   "recitara.cli",
+  "recitara.desktop",
   "recitara.service | recitara.client",
   "recitara.project",
   "recitara.render",
@@ -136,7 +151,7 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Clients of the service stay light"
 type = "forbidden"
-source_modules = ["recitara.client", "recitara.contract"]
+source_modules = ["recitara.desktop", "recitara.client", "recitara.contract"]
 forbidden_modules = [
   "recitara.service", "recitara.project", "recitara.render", "recitara.casting",
   "recitara.export", "recitara.ingest", "recitara.analysis", "recitara.llm", "recitara.tts",

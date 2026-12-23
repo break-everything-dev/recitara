@@ -6,7 +6,7 @@ from typing import Annotated
 import typer
 
 from recitara import __version__
-from recitara.cli import cast, config, engines, gutenberg, jobs, script, service, steps
+from recitara.cli import cast, config, engines, gutenberg, jobs, menu_entry, script, service, steps
 from recitara.cli.doctor import doctor
 from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
@@ -65,3 +65,4 @@ app.add_typer(gutenberg.app, name="gutenberg")
 app.add_typer(engines.app, name="engines")
 app.add_typer(config.app, name="config")
 app.add_typer(service.app, name="service")
+app.add_typer(menu_entry.app, name="menu-entry")
