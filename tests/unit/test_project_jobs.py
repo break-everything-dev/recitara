@@ -2,6 +2,7 @@
 
 import errno
 import logging
+import os
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -13,6 +14,7 @@ from recitara.contract.errors import BusyError, NotFoundError
 from recitara.contract.jobs import JobKind, JobState
 from recitara.contract.outcomes import Outcome
 from recitara.ports import Progress, RecitaraError
+from recitara.project.by_hand import Asker, Mailbox
 from recitara.project.jobs import JobRunner
 from recitara.project.progress import Stepper
 from recitara.project.waiting import Lane
@@ -283,6 +285,32 @@ def test_a_job_by_hand_queues_for_the_machine_once_it_needs_it(runner: JobRunner
     step = runner.get(made.id).step
     assert (step.number, step.of) == (3, 3)
     assert runner.get(first.id).state is JobState.SUCCEEDED
+
+
+def test_a_question_nobody_answered_last_time_is_not_asked_for_another_book(
+    runner: JobRunner, tmp_path: Path
+) -> None:
+    page = tmp_path / "0001-abc.prompt.md"
+    page.write_text("Who speaks in Emma?")
+    os.utime(page, ns=(1, 1))
+    watching, asked, go_on = (threading.Event() for _ in range(3))
+
+    def ask(progress: Progress) -> None:
+        assert isinstance(progress, Asker)
+        progress.asks_through(Mailbox(str(tmp_path)))
+        watching.set()
+        asked.wait(60)
+        page.write_text("Who speaks in Emma?")  # As a model does that asks the same again.
+        go_on.wait(60)
+
+    job = runner.submit(JobKind.ANALYSE, "persuasion", ask, lane=Lane.PERSON)
+    assert watching.wait(60)
+    assert runner.get(job.id).question is None
+    asked.set()
+    while (question := runner.get(job.id).question) is None:
+        time.sleep(0.01)
+    assert question.text == "Who speaks in Emma?"
+    go_on.set()
 
 
 def test_a_job_by_hand_can_be_stopped_while_it_queues(runner: JobRunner) -> None:
