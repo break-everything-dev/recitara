@@ -1,5 +1,8 @@
 """Turns a mix into the finished file: no overs, safely on disk, measured."""
 
+import errno
+import os
+import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +30,10 @@ class Mastered:
     peak_dbtp: float
 
 
+_NO_ROOM = 1_000_000
+"""Bytes. Blocks are written while they last, so a full disk still has a few of them free."""
+
+
 def master(
     mixer: Mixer, settings: OutputSettings, target: Path, *, on_block: Callable[[], None]
 ) -> Mastered:
@@ -42,6 +49,11 @@ def master(
     try:
         result = _write(mixer, draft, settings, on_block)
         draft.replace(target)
+    except soundfile.LibsndfileError as error:
+        # The library says "System error" whatever happened, but here the user can help.
+        if shutil.disk_usage(target.parent).free < _NO_ROOM:
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), str(target)) from error
+        raise
     finally:
         draft.unlink(missing_ok=True)
     return result

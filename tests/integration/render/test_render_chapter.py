@@ -5,6 +5,7 @@ import shutil
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from recitara import casting, validation
 from recitara.audio.loudness import LoudnessMeter, integrated_loudness, true_peak_dbtp
+from recitara.contract.errors import explain
 from recitara.domain.cast import Cast
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Loudness
@@ -105,6 +107,25 @@ def test_the_master_has_the_loudness_the_peak_and_the_format_asked_for(render: R
     assert true_peak_dbtp(samples) <= -3.0
     assert result.report.loudness_lufs == pytest.approx(-19.0, abs=0.5)
     assert result.duration_s == pytest.approx(info.duration, abs=0.001)
+
+
+def test_a_full_disk_is_called_that(render: Render, tmp_path: Path, monkeypatch) -> None:
+    write = soundfile.SoundFile.write
+
+    def refuse(file: soundfile.SoundFile, data: np.ndarray) -> None:
+        if isinstance(file.name, BytesIO):
+            write(file, data)
+        else:
+            raise soundfile.LibsndfileError(2)  # All it says is "System error".
+
+    monkeypatch.setattr(soundfile.SoundFile, "write", refuse)
+    with pytest.raises(soundfile.LibsndfileError):
+        render(build("The rain fell."))
+    monkeypatch.setattr(shutil, "disk_usage", lambda _: shutil._ntuple_diskusage(9, 9, 0))
+    with pytest.raises(OSError, match="No space left") as full:
+        render(build("The rain fell."))
+    assert "The disk is full" in (explain(full.value) or "")
+    assert not list(tmp_path.rglob("*.part"))
 
 
 def test_a_loud_target_is_reached_without_going_over_the_peak(render: Render) -> None:
