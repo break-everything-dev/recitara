@@ -46,6 +46,7 @@ class Hub:
         self.loudspeaker.failed.connect(self.notices.problem)
 
     def close(self) -> None:
-        """Be quiet and hang up."""
+        """Be quiet, look away and hang up."""
         self.loudspeaker.stop()
+        self.appearance.close()
         self.link.close()

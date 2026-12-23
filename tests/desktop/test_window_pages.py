@@ -1,5 +1,7 @@
 """What every page owes everybody. A new page is covered as soon as it is in the list."""
 
+from collections.abc import Callable, Iterator
+
 import pytest
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QAccessible, QImage, QPalette
@@ -71,19 +73,46 @@ def test_these_checks_find_what_they_look_for(window) -> None:
     assert nameless(window)
 
 
-def test_system_colours_follow_the_desktop_while_the_window_is_open(app, open_window) -> None:
+@pytest.fixture
+def other_colours() -> Iterator[Callable[[], None]]:
+    """Choose other colours for the desktop, and the old ones again after the test."""
+    before = QApplication.palette()
+
+    def choose() -> None:
+        changed = QPalette(before)
+        changed.setColor(QPalette.ColorRole.Window, "#203040")
+        changed.setColor(QPalette.ColorRole.Base, "#102030")
+        changed.setColor(QPalette.ColorRole.WindowText, "#ffffff")
+        QApplication.setPalette(changed)
+
+    yield choose
+    QApplication.setPalette(before)
+
+
+def test_system_colours_follow_the_desktop_while_the_window_is_open(
+    open_window, other_colours
+) -> None:
     sample = open_window(theme="desktop")
     sample.show("library")
-    before = QApplication.palette()
-    changed = QPalette(before)
-    changed.setColor(QPalette.ColorRole.Window, "#203040")
-    changed.setColor(QPalette.ColorRole.Base, "#102030")
-    changed.setColor(QPalette.ColorRole.WindowText, "#ffffff")
-    try:
-        QApplication.setPalette(changed)
-        wait_until(lambda: sample.window.color().name() == "#203040", "the new colour")
-    finally:
-        QApplication.setPalette(before)
+    heard: list[bool] = []
+    sample.hub.appearance.changed.connect(lambda: heard.append(True))
+    other_colours()
+    wait_until(lambda: sample.window.color().name() == "#203040", "the new colour")
+    assert len(heard) == 1, "worked out more often than needed"
+
+
+def test_a_window_that_was_closed_does_not_follow_the_desktop_any_more(
+    open_window, other_colours
+) -> None:
+    closed = open_window(theme="desktop")
+    closed.show("library")
+    closed.close()
+    heard: list[bool] = []
+    closed.hub.appearance.changed.connect(lambda: heard.append(True))
+    other_colours()
+    still_open = open_window(theme="desktop")
+    still_open.show("library")
+    assert not heard
 
 
 def test_a_book_shows_its_own_cover_and_a_new_one_when_it_changes(window, tmp_path) -> None:
