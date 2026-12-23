@@ -6,6 +6,8 @@ import pytest
 from books import PROSE, gutenberg, of_kind, omitted, titles, write
 
 from recitara.contract.projects import IngestOptions
+from recitara.desktop.bridge.incoming import look_into
+from recitara.desktop.model.chapter_pattern import preview_pattern
 from recitara.domain.book import Book, OmissionReason, ParagraphKind
 from recitara.ingest import load_book
 from recitara.ports import RecitaraError
@@ -127,6 +129,32 @@ def test_a_users_pattern_wins(tmp_path: Path) -> None:
 def test_a_broken_pattern_is_explained(tmp_path: Path) -> None:
     with pytest.raises(RecitaraError, match="chapter pattern"):
         load(tmp_path, PROSE, IngestOptions(chapter_pattern="("))
+
+
+@pytest.mark.parametrize("ending", [".txt", ".md"])
+def test_what_the_window_shows_of_a_pattern_is_what_comes_out(tmp_path: Path, ending: str) -> None:
+    text = f"Day 1\n{PROSE}\n\nChapter 9\n\n{PROSE}\nDay 2\n{PROSE}\n\nDay 3\n{PROSE}"
+    path = tmp_path / f"days{ending}"
+    path.write_text(text, encoding="utf-8")
+    incoming = look_into([path])
+    shown = preview_pattern(incoming.text, r"^Day \d", in_blocks=incoming.in_blocks).matches
+    made = load_book([path], options=IngestOptions(chapter_pattern=r"^Day \d"))
+    # Markdown joins the lines of a paragraph.
+    assert [heading.text for heading in shown] == [c.text[:5] for c in made.chapters]
+    assert len(shown) == (3 if ending == ".txt" else 2)
+
+
+@pytest.mark.parametrize("pattern", ["^([A-Z]+ ?)+$", r"(\w+\s*)+:", "^(([A-Z ])*)*$"])
+def test_a_pattern_that_would_take_for_ever_is_refused(tmp_path: Path, pattern: str) -> None:
+    text = f"THIS BOOK IS FOR THE USE OF ANYONE ANYWHERE, AT NO COST.\n\n{PROSE}"
+    with pytest.raises(RecitaraError, match="would take for ever"):
+        load(tmp_path, text, IngestOptions(chapter_pattern=pattern))
+
+
+def test_a_pattern_with_a_repeated_group_is_fine_if_it_is_quick(tmp_path: Path) -> None:
+    text = f"Of the door\n\n{PROSE}\n\nOf the stair behind it\n\n{PROSE}"
+    book = load(tmp_path, text, IngestOptions(chapter_pattern=r"^Of( [a-z]+)+$"))
+    assert titles(book) == ["Of the door", "Of the stair behind it"]
 
 
 def test_a_heading_drawn_inside_a_picture_survives(tmp_path: Path) -> None:

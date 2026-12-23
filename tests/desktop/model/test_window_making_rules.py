@@ -39,19 +39,26 @@ from recitara.domain.report import ChapterReport, Rewrite, WordIssue, WordIssueK
 TEXT = "Title\n\nLetter 1\nTo Mrs. Saville\n\nLetter 2 was lost.\nLetter 3\n\n  LETTER 4  \n"
 
 
-def test_a_pattern_finds_headings_where_a_block_of_text_begins():
-    (found,) = preview_pattern(TEXT, r"^Letter \d+$").matches
+def test_a_pattern_finds_headings_on_any_line_or_where_a_block_of_text_begins():
+    found = preview_pattern(TEXT, r"^Letter \d+$").matches
+    assert [(heading.line, heading.text) for heading in found] == [(3, "Letter 1"), (7, "Letter 3")]
+    (found,) = preview_pattern(TEXT, r"^Letter \d+$", in_blocks=True).matches
     assert (found.line, found.text) == (3, "Letter 1")
 
 
 def test_a_pattern_may_have_flags_and_group_names():
     preview = preview_pattern(TEXT, r"(?i)^letter (?P<number>\d+)$")
     assert preview.error == ""
-    assert [m.line for m in preview.matches] == [3, 9]
+    assert [m.line for m in preview.matches] == [3, 7, 9]
 
 
 def test_a_pattern_that_is_not_finished_is_explained():
     assert "not complete" in preview_pattern(TEXT, "^(Letter").error
+
+
+def test_a_pattern_that_would_take_for_ever_is_explained():
+    preview = preview_pattern("THE PROJECT GUTENBERG EBOOK OF EMMA, FOR ANYONE.", "^([A-Z]+ ?)+$")
+    assert "Write [A-Z ]+ instead" in preview.error
 
 
 def test_no_pattern_finds_nothing_and_is_no_mistake():
