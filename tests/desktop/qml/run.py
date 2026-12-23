@@ -3,6 +3,7 @@
 QT_QPA_PLATFORM=offscreen uv run python tests/desktop/qml/run.py -input tests/desktop/qml
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.engine import furnish, load_fonts
 from recitara.desktop.preferences import PreferenceStore
 
+os.environ.setdefault("QV4_GC_TIMELIMIT", "0")  # See ``make_engine``.
 kept: list[object] = []
 
 

@@ -146,8 +146,11 @@ FocusScope {
   would write over half a word whenever anything on the page changes. Somebody
   who leaves the page, or the program, is done, too: the window then sends `settled` for them.
 - `Scroll` for whatever scrolls; for a `ListView` set `interactive: false` and put a `Wheel` in
-  it. `ListRow` for rows, `ContextMenu` for the right mouse button, `ConfirmDialog` before what
+  it. `LongList` for rows of different heights that may be hundreds: it makes only those near the
+  view, and nothing jumps when a row turns out higher than was thought. `ListRow` for rows, `ContextMenu` for the right mouse button, `ConfirmDialog` before what
   is hard to take back, `Problem` for what went wrong, `Empty` for a page with nothing on it.
+- `asynchronous` on a `Loader` changes nothing here: Qt makes the content at once all the same. What
+  takes too long has to be made in portions, as `LongList` does it, or not at all.
 - Name each key once in a `Shortcut`. `StandardKey.Close` next to `"Ctrl+W"` is the same key
   twice on some desktops, and Qt then does nothing.
 - Pages about a book have the spine to their left: 248 pixels wide, 204 below a width of 1100.
@@ -259,6 +262,10 @@ the page to itself until somebody is opened. It then folds into a column of name
 whole cast* unfolds it. Arrow keys go from one to the next and the panel follows; Space plays the
 voice, Enter goes into the panel, Esc comes back, Ctrl+F searches. Tab stops only once in the list:
 its rows are `reachable: …` one at a time.
+
+A long novel has hundreds of characters, and a row takes some 5 ms to make. So the list is a
+`LongList`: what is not in it as an item cannot be found among the children of anything. Ask for a
+row by its number instead: `people.reveal(bridge.openRow)` makes it, if need be, and scrolls there.
 
 The Script page is the largest user of it, and is split by what a part is about:
 
@@ -374,5 +381,10 @@ window, Qt drawing by itself; through a graphics driver in software about half a
 | Turning to it on the Script page, until it can be read | 0.2 to 0.35 s; 0.1 s when it was open before |
 | Scrolling | 80 pictures a second; our own work for 40 pixels is 0.5 ms, and in one of twenty steps, when names and notes come into view, 6 to 8 ms |
 | Changing who speaks a line, until it shows | 0.02 to 0.05 s |
+
+A cast of 300 opens in 0.2 to 0.3 s, one of 12 in 0.15 to 0.25 s; going from one character to the
+next takes 0.02 s. `test_window_cast.py` counts the rows that are made. Now and then something takes
+0.04 to 0.12 s longer: then Qt collects its garbage, in one go, because its way of doing it bit by
+bit has broken pages (`make_engine`).
 
 Neither numpy nor scipy nor any other library that only the service needs is loaded.
