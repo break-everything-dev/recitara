@@ -54,6 +54,8 @@ a misspelt property is found there.
 
 Every page has a file for its bridge and one for its QML, and both are wired up already. Fill
 them in. **The library is the example**: `bridge/library.py` and `pages/LibraryPage.qml`.
+A page that grows is taken apart into a folder of its name, such as `pages/make/`; what several
+pages use is in `parts/`, and what knows nothing of books in `controls/`.
 
 ### The bridge
 
@@ -74,7 +76,7 @@ class CastBridge(Bridge):
 ```
 
 - **`hub`** has one of each for the whole window: `link` (asks the service), `jobs`, `notices`,
-  `navigation`, `loudspeaker`, `preferences`.
+  `navigation`, `loudspeaker`, `audiobook`, `services`, `preferences`.
 - **`book`** (`OpenBook`) has a `Document` for everything the service knows about the book:
   `project`, `chapters`, `cast`, `omissions`, `pronunciations`, `output`, and by chapter
   `chapter(n)`, `script(n)`, `report(n)`, `timeline(n)`. It reads one when somebody first wants
