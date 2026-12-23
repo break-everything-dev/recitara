@@ -24,7 +24,9 @@ from recitara.speechtext import Expansion, Lexicon, to_spoken
         # Stammering, which is not a row of initials; its sound is told beside the text
         ("“W-w-what?” B-but n-no", "“W-w-what?” B-but n-no"),
         # Letters with full stops that make a word are kept apart
-        ("C.A.T. is no cat", "C-A-T is no cat"),
+        ("C.A.T. is no cat", "C, A, T is no cat"),
+        ("A. E. W. Mason wrote it", "A-E-W Mason wrote it"),
+        ("“W-R-I-G-H-T,” said he, I-I-I said", "“W, R, I, G, H, T,” said he, I-I-I said"),
         ("He wrote Q.E.D. and left the U.S.A.", "He wrote QED and left the USA."),
         ("D-Day, S-shaped, a T-shirt, I-I am", "D-Day, S-shaped, a T-shirt, I-I am"),
         # Years

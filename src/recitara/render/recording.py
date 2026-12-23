@@ -183,7 +183,7 @@ class Recorder:
             delivery = delivery.model_copy(update={"pace": slower})
         texts, sounds = attempt.texts, request.sounds
         if attempt.other_way:
-            text, sounds = _told_otherwise(request, phonemes=capabilities.phonemes)
+            text, sounds = told_otherwise(request, phonemes=capabilities.phonemes)
             texts = (text,)
         parts: list[AudioClip] = []
         at = 0
@@ -239,7 +239,7 @@ def _without_overs(clip: AudioClip) -> AudioClip:
     return AudioClip(clip.samples * np.float32(ceiling / peak), clip.sample_rate)
 
 
-def _told_otherwise(request: SpeechRequest, *, phonemes: bool) -> tuple[str, tuple[SaidAs, ...]]:
+def told_otherwise(request: SpeechRequest, *, phonemes: bool) -> tuple[str, tuple[SaidAs, ...]]:
     """Return a line whose unusual words went wrong, with other help for the voice.
 
     After phonemes it gets respellings. After respellings it gets the words as they are written,

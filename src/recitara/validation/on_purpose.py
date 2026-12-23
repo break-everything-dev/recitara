@@ -9,8 +9,9 @@ from functools import lru_cache
 
 from recitara.pronunciation.lettering import Letters, letters_in
 from recitara.pronunciation.suggesting import plain_letters
-from recitara.speechtext import stammers
+from recitara.speechtext import stammers, to_spoken
 
+_NUMBER = re.compile(r"\b\d{1,2}(?=[A-Z]\W?s\b)")
 _BETWEEN = r"[\s.,\-–—'’]*"
 
 
@@ -19,6 +20,8 @@ def as_the_line_has_it(line: str, transcript: str) -> str:
     if any(True for _ in stammers(line)):
         for stammer in reversed([*stammers(transcript)]):
             transcript = transcript[: stammer.start] + stammer.word + transcript[stammer.end :]
+    # 'Three Bs' may come back as '3B's'.
+    transcript = _NUMBER.sub(lambda match: f"{to_spoken(match[0])} ", transcript)
     at = 0
     for letters in letters_in(line):
         if len(letters.names) == 1 and not letters.ending:

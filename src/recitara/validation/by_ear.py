@@ -23,7 +23,7 @@ from recitara.pronunciation.on_purpose import attempts
 from recitara.pronunciation.respelling import respelling
 from recitara.pronunciation.sounds import SPACE, Phone, Phones, parse, to_ipa
 from recitara.pronunciation.suggesting import plain_letters, suggest
-from recitara.speechtext import Stammer, stammers
+from recitara.speechtext import Stammer, stammers, to_spoken
 from recitara.validation.on_purpose import as_the_line_has_it
 
 _WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
@@ -119,7 +119,8 @@ def _asked_for(line: str, sounds: Sequence[SaidAs]) -> list[_Asked]:
 def _verdict(heard: "Heard", sounds: int, on_purpose: Letters | Stammer | None) -> Verdict:
     share = heard.share
     if isinstance(on_purpose, Stammer):
-        share = _stammered(heard.text, on_purpose)
+        if heard.is_alone:
+            share = _stammered(heard.text, on_purpose)
     elif isinstance(on_purpose, Letters):
         if on_purpose.ending and heard.text == f"{on_purpose.names}s".upper():
             return Verdict.FAIL  # "Pee ess": the plural was taken for another letter.
@@ -161,6 +162,8 @@ class Heard:
     start: int
     end: int
     """Where ``text`` stands in the transcript."""
+    is_alone: bool = False
+    """``written`` is the word and nothing else."""
     is_written: bool = False
     """The recogniser wrote just what the line has."""
 
@@ -203,13 +206,16 @@ def heard_as(
     before = [match for match in left if match.start() >= begin]
     whole = (*beside(before), *parse(ipa), *beside(after))
     meant = tuple(phone for phone in whole if phone.symbol != SPACE)
-    as_words = _far(_sounds_of(_WORD.findall(stretch.lower())), meant)
-    as_letters = _far(_sounds_of_transcript(stretch), meant)
+    spoken = to_spoken(stretch) if re.search(r"\d", stretch) else stretch  # 'C80' for C-A-T
+    as_words = _far(_sounds_of(_WORD.findall(spoken.lower())), meant)
+    as_letters = _far(_sounds_of_transcript(spoken), meant)
     named = _names_letters(line[start:end], stretch) and as_letters >= RIGHT
     if re.search("[AEIOUY]", stretch):
         named = named and as_letters < as_words  # It writes 'IFA' for Aoife.
     wrong = min(as_words, as_letters)
-    return Heard(stretch, wrong, wrong / max(1, len(meant)), named, written, *place)
+    share = wrong / max(1, len(meant))
+    is_alone = not before and not after
+    return Heard(stretch, wrong, share, named, written, *place, is_alone=is_alone)
 
 
 def _far(said: Phones, meant: Phones) -> float:

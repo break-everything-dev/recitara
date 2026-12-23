@@ -21,11 +21,20 @@ def _joined(match: re.Match[str]) -> str:
     letters = re.sub(r"[\s.-]", "", match[0])
     if letters in _WORDS:
         letters = " ".join(letters).replace("A ", "A, ")
-    elif len(letters) > 2 and set(letters) & set("AEIOU") and not is_acronym(letters):
-        letters = "-".join(letters)  # Together, 'C.A.T.' would be an animal.
     after = word_after(match)
+    if len(letters) > 2 and set(letters) & set("AEIOU") and not is_acronym(letters):
+        # Together, 'C.A.T.' would be an animal. The initials of a name are said without a pause.
+        letters = ("-" if continues_name(after) else ", ").join(letters)
     stop = "." if ends_sentence(match) and not continues_name(after) else ""
     return letters + stop
+
+
+def _one_by_one(match: re.Match[str]) -> str:
+    """'W-R-I-G-H-T' is read letter by letter, with time to write it down."""
+    letters = match[0].split("-")
+    if len({letter.lower() for letter in letters}) == 1:
+        return match[0]  # 'I-I-I don't know' is no spelling.
+    return ", ".join(letters)
 
 
 def _single(match: re.Match[str]) -> str:
@@ -37,6 +46,7 @@ def _single(match: re.Match[str]) -> str:
 
 
 RULES = (
+    Rule("spelling", re.compile(r"(?<![\w'’-])[^\W\d_](?:-[^\W\d_]){2,}(?![\w'’-])"), _one_by_one),
     Rule(
         "degree",
         re.compile(r"(?<![A-Z]\.)\b(Ph|LL|D|M|B)\.\s?(D|B|A|Sc|Litt|Phil)\.(?=[\s,;)]|$)"),

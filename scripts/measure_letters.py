@@ -6,20 +6,22 @@
 ``tests/data/pronunciation/letters.tsv`` holds sentences in which somebody goes letter by letter
 or minds the Ps and Qs, sentences with words that only look like letters, and some in which people
 stammer. Every sentence is said twice: as the engine takes it from the page, and with the marks
-that a production adds. What counts is what the recogniser hears in the real recording.
+that a production adds. What counts is what the recogniser hears in the real recording. As in a
+production, what went wrong is said once more, with other help.
 """
 
 import argparse
 import csv
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from recitara.domain.report import Verdict
 from recitara.domain.voice import EngineVoice, VoiceDesign
 from recitara.ports import Recogniser, SpeechEngine, SpeechRequest
 from recitara.pronunciation.marking import Glossary
+from recitara.render.recording import told_otherwise
 from recitara.speechtext import to_spoken
 from recitara.tts.registry import get_engine
 from recitara.validation import create_recogniser
@@ -76,6 +78,8 @@ def is_right(sentence: Sentence, transcript: str) -> bool:
     if sentence.kind == "stammer":
         checks, _ = check_words(sentence.line, (), transcript)
         return all(check.verdict is Verdict.PASS for check in checks)
+    if sentence.kind == "words":
+        transcript = to_spoken(transcript)  # '1920s'
     transcript = as_the_line_has_it(sentence.line, transcript)
     for target in sentence.targets:
         heard = min(
@@ -102,23 +106,31 @@ def main() -> None:
 
 
 def measure(engine: SpeechEngine, voice: EngineVoice, listener: Recogniser) -> None:
-    """Print one line for every sentence that is not right in both ways, and a table."""
+    """Print one line for every sentence that is not right in every way, and a table."""
     right: dict[tuple[str, str], int] = defaultdict(int)
     total: dict[str, int] = defaultdict(int)
+
+    def heard(request: SpeechRequest) -> str:
+        return " ".join(word.text for word in listener.transcribe(engine.synthesise(request)))
+
     for sentence in sentences():
         total[sentence.kind] += 1
-        heard = {}
-        for way in ("alone", "told"):
-            marks = Glossary({}).on_purpose(sentence.line) if way == "told" else ()
-            clip = engine.synthesise(SpeechRequest(text=sentence.line, voice=voice, sounds=marks))
-            heard[way] = " ".join(word.text for word in listener.transcribe(clip))
-            right[sentence.kind, way] += is_right(sentence, heard[way])
-        fine = {way: is_right(sentence, text) for way, text in heard.items()}
+        alone = SpeechRequest(text=sentence.line, voice=voice)
+        told = replace(alone, sounds=Glossary({}).on_purpose(sentence.line))
+        transcripts = {"alone": heard(alone), "told": heard(told)}
+        if not is_right(sentence, transcripts["told"]):
+            text, sounds = told_otherwise(told, phonemes=engine.info.capabilities.phonemes)
+            transcripts["second attempt"] = heard(replace(told, text=text, sounds=sounds))
+        fine = {way: is_right(sentence, text) for way, text in transcripts.items()}
+        right[sentence.kind, "alone"] += fine["alone"]
+        right[sentence.kind, "told"] += fine["told"]
+        right[sentence.kind, "in the end"] += any((fine["told"], fine.get("second attempt")))
         if not all(fine.values()):
-            print(engine.info.id, sentence.line, fine, heard, sep=" | ", flush=True)
-    print(f"\n| {engine.info.name} | alone | told |\n|---|---|---|")
+            print(engine.info.id, sentence.line, fine, transcripts, sep=" | ", flush=True)
+    ways = ("alone", "told", "in the end")
+    print(f"\n| {engine.info.name} | {' | '.join(ways)} |\n|---|---|---|---|")
     for kind, title in KINDS.items():
-        cells = [f"{right[kind, way]} of {total[kind]}" for way in ("alone", "told")]
+        cells = [f"{right[kind, way]} of {total[kind]}" for way in ways]
         print(f"| {title} | {' | '.join(cells)} |", flush=True)
 
 
