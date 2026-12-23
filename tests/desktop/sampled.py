@@ -106,7 +106,7 @@ class SampledWindow:
         try:
             wait_until(lambda: library.ready, "the shelf")
         except AssertionError as error:
-            # It happens once in thousands of times. This is to find out why.
+            # It has happened once, on a busy machine, and nobody knows why. This would tell.
             link = self.hub.link
             asked = f"{len(link._waiting)} waiting, {link._flying} on their way"
             said = f"{link.state} {link.problem!r}, {asked}, {library.problem!r}"

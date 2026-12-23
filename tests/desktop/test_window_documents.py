@@ -156,3 +156,20 @@ def test_nothing_is_said_to_change_when_nothing_did(wire, letters) -> None:
     letters.refresh()
     wire.all()
     assert not heard
+
+
+def test_a_reading_that_failed_is_repeated_if_there_was_news_meanwhile(wire) -> None:
+    answers = iter([RecitaraError("not yet"), ("a",)])
+
+    def read(_: dict) -> tuple:
+        answer = next(answers)
+        if isinstance(answer, RecitaraError):
+            raise answer
+        return answer
+
+    document = Document(wire, "letters", read)
+    document.want()
+    document.refresh()
+    wire.all()
+    assert document.value == ("a",)
+    assert document.problem is None

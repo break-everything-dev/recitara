@@ -125,6 +125,10 @@ class Document(QObject, Generic[T]):
 
     def _unread(self, error: RecitaraError) -> None:
         self._reading = False
+        if self._again:
+            # Something has changed since we asked, perhaps what was in the way.
+            self.refresh()
+            return
         self.problem = error
         self.changed.emit()
 
