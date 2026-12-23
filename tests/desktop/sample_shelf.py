@@ -36,6 +36,7 @@ from window_builders import (
 
 from recitara import casting, ingest, llm
 from recitara.analysis import Analysis
+from recitara.analysis.waiting import RepeatedProgress
 from recitara.contract.projects import AnalysisRecord, TimelineEntry
 from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import (
@@ -351,6 +352,8 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
 
     def read(book, model, *, progress=None, **options) -> Analysis:
         if isinstance(model, RelayModel):
+            if progress:  # As the real one does, or nobody could stop it while it waits.
+                model.while_waiting = RepeatedProgress(progress).waits_for
             for chapter in book.chapters[:2]:
                 model.complete(system="You read a book.", prompt=chapter.text, schema=People)
         texts = [c.text for c in canterville_chapters()]

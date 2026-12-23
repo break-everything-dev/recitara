@@ -31,6 +31,7 @@ from sampled import SampledWindow
 from served import TOKEN, give_back, whereabouts
 
 from recitara.desktop.app import make_application
+from recitara.llm import relay
 from recitara.project import ffmpeg
 from recitara.service.app import make_routes
 
@@ -111,6 +112,7 @@ def _windows(home: Path, shelf: Path) -> Iterator[OpenWindow]:
     with pytest.MonkeyPatch.context() as surroundings:
         surroundings.setenv("RECITARA_HOME", str(home))
         surroundings.setattr(ffmpeg, "missing", lambda: "")  # Nothing here is a real recording.
+        surroundings.setattr(relay, "_POLL_S", 0.05)  # Nobody is typing an answer.
         yield make
         for window in opened:
             window.close()
