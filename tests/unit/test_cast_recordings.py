@@ -48,8 +48,11 @@ def test_no_absolute_path_is_stored_and_all_are_found_after_a_move(home: Path) -
     assert [Path(path).read_bytes() for path in found] == [b"aunt", b"reader"]
 
 
-def test_casts_with_absolute_paths_from_before_a_move_are_repaired(home: Path) -> None:
-    old = cast_of("/gone/projects/old-name/voices/aunt.wav", "/gone/models/voices/reader.wav")
+@pytest.mark.parametrize("gone", ["/gone/{}/{}/voices/{}", "C:\\gone\\{}\\{}\\voices\\{}"])
+def test_absolute_paths_from_before_a_move_or_another_system_are_repaired(
+    home: Path, gone: str
+) -> None:
+    old = cast_of(gone.format("projects", "old", "aunt.wav"), gone.format("r", "m", "reader.wav"))
     found = recordings(with_located_recordings(old, home / "projects/book"))
     assert [Path(path).read_bytes() for path in found] == [b"aunt", b"reader"]
 

@@ -91,7 +91,7 @@ def sketch(rng: Rng, seconds: float, period_s: float, *, roughness: float = 0.5)
         curve += strength * layer / max(float(layer.std()), 1e-12)
         strength *= roughness
         cycles *= 2
-    return (curve - curve.mean()) / max(float(curve.std()), 1e-12)
+    return np.asarray((curve - curve.mean()) / max(float(curve.std()), 1e-12))
 
 
 def stretched(curve: Curve, length: int) -> Curve:
@@ -115,7 +115,7 @@ def frames_of(curve: Curve) -> Curve:
 
 def frame_hertz(window: int) -> Curve:
     """Centre frequency of each bin of ``sculpt``."""
-    return np.maximum(np.fft.rfftfreq(window, 1 / RATE), RATE / window / 2)
+    return np.asarray(np.maximum(np.fft.rfftfreq(window, 1 / RATE), RATE / window / 2))
 
 
 def texture(

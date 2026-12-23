@@ -6,7 +6,7 @@ Engines need real paths. The project converts once when it reads a cast and once
 """
 
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from recitara.casting.archive import REFERENCE, map_voices, with_reference
 from recitara.domain.cast import Cast
@@ -35,8 +35,9 @@ def with_portable_recordings(cast: Cast, folder: Path) -> Cast:
 def with_located_recordings(cast: Cast, folder: Path) -> Cast:
     """Return ``cast``, as read from ``folder``, with paths that engines can open.
 
-    Also repairs casts from before: a path into a folder that has been renamed leads to the
-    recording of the same name in the folders where recordings are kept.
+    Also repairs casts from before: a path into a folder that has been renamed, or that was
+    on another computer, leads to the recording of the same name in the folders where
+    recordings are kept.
     """
 
     def located(reference: str) -> str:
@@ -46,11 +47,12 @@ def with_located_recordings(cast: Cast, folder: Path) -> Cast:
         path = Path(relative)
         if ".." in path.parts:
             return reference
-        if not path.is_absolute():
+        origin = PureWindowsPath(relative)  # understands the paths of every system
+        if not origin.anchor:
             return str(root / path)
         if path.is_file():
             return reference
-        moved = (home / path.parent.name / path.name for home in (folder, models_dir()))
+        moved = (home / origin.parent.name / origin.name for home in (folder, models_dir()))
         return next((str(place) for place in moved if place.is_file()), reference)
 
     return _map_references(cast, located)
