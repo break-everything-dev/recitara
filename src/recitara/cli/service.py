@@ -7,6 +7,7 @@ import typer
 
 from recitara.cli.options import JsonOption
 from recitara.cli.session import session
+from recitara.contract.errors import BusyError
 
 _END_S = 20.0
 
@@ -66,6 +67,11 @@ def run_service(
     from recitara.service.run import serve
 
     run = session(ctx)
+    if client := run.running_service():
+        raise BusyError(
+            f"It is running already, as process {client.health().pid}. End that one first: "
+            "recitara service stop"
+        )
     run.out.print("Running. Press Ctrl+C to stop.")
     serve(idle_s=float("inf") if idle is None else idle * 60)
     run.out.print("Stopped.")

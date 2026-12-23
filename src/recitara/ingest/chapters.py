@@ -1,10 +1,10 @@
 """Finding where chapters begin."""
 
-import re
 from collections.abc import Sequence
 from itertools import pairwise
 from statistics import median
 
+from recitara.contract.patterns import HeadingPattern
 from recitara.ingest.document import Block
 from recitara.ingest.frontmatter import same_heading
 from recitara.ingest.headings import GROUPING, SPECIAL, Candidate, classify, key
@@ -23,8 +23,8 @@ def find_starts(
     headings and lines in capitals. Prefaces and the like are added to any of them.
     """
     if pattern:
-        regex = re.compile(pattern)
-        return [i for i, b in enumerate(blocks) if regex.search(b.text.split("\n")[0])]
+        heading = HeadingPattern(pattern)
+        return [i for i, b in enumerate(blocks) if heading.fits(b.text.split("\n")[0])]
     found = {i: c for i, block in enumerate(blocks) if (c := classify(block))}
     keyword = [i for i, c in found.items() if c.family == "keyword"]
     grouping = [i for i in keyword if found[i].keyword in GROUPING]

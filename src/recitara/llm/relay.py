@@ -56,8 +56,13 @@ class RelayModel(ChatModel):
         )
         try:
             self._folder.mkdir(parents=True, exist_ok=True)
-            # Also if it is there already: the newest page is the one that is waited for.
-            question.prompt_file.write_text(prompt, encoding="utf-8")
+            if question.prompt_file.exists():
+                question.prompt_file.touch()  # The newest page is the one that is waited for.
+            else:
+                # In one step: somebody may be looking for it, and would find it empty.
+                draft = self._folder / f".{stem}.new"
+                draft.write_text(prompt, encoding="utf-8")
+                draft.replace(question.prompt_file)
         except OSError as error:
             raise LanguageModelError(
                 f"Cannot write to the relay folder {self._folder}: {error.strerror}."

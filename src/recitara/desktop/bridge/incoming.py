@@ -13,7 +13,8 @@ from recitara.ports import RecitaraError
 
 _MOST = 5000
 """More files than this in a folder: somebody has picked their whole library, or their disk."""
-_PLAIN = {".txt", ".md"}
+_LINE_BY_LINE = {".txt", ".text"}
+_PLAIN = {*_LINE_BY_LINE, ".md"}
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,11 @@ class Incoming:
     ignored: tuple[str, ...]
     text: str
     """What the first file says, or nothing if only the service can read it."""
+
+    @property
+    def in_blocks(self) -> bool:
+        """Whether an empty line has to come before a heading in the first file."""
+        return self.files[0].path.suffix.lower() not in _LINE_BY_LINE
 
 
 def look_into(paths: Iterable[Path]) -> Incoming:

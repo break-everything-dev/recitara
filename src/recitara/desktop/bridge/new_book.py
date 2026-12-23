@@ -147,8 +147,24 @@ class NewBookBridge(ArrivalBridge):
         self.changed.emit()
 
     def _try_pattern(self) -> None:
-        text = self._incoming.text if self._incoming else ""
-        self._preview = preview_pattern(text, self._options.chapter_pattern)
+        """Have a worker look for the headings: a long book has many lines."""
+        incoming, pattern = self._incoming, self._options.chapter_pattern
+        if incoming is None or not pattern.strip():
+            self._show_headings(PatternPreview())
+            return
+
+        def found(preview: PatternPreview) -> None:
+            if incoming is self._incoming and pattern == self._options.chapter_pattern:
+                self._show_headings(preview)
+
+        self.hub.link.ask(
+            lambda _: preview_pattern(incoming.text, pattern, in_blocks=incoming.in_blocks),
+            found,
+            self.hub.notices.problem,
+        )
+
+    def _show_headings(self, preview: PatternPreview) -> None:
+        self._preview = preview
         self._headings.show(
             [
                 {"line": f"line {number(heading.line)}", "text": heading.text}

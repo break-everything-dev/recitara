@@ -1,6 +1,7 @@
 """Each provider's own dialect, spoken to a pretend server."""
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -237,6 +238,27 @@ def test_relay_writes_a_page_and_picks_the_answer_up_later(tmp_path: Path) -> No
     answer.write_text(f"Here you go:\n```json\n{GOOD}\n```", encoding="utf-8")
     assert ask(client) == "virginia"
     assert len(list((tmp_path / "relay").glob("*.prompt.md"))) == 1
+
+
+def test_relay_shows_a_page_only_when_it_is_complete(tmp_path: Path, monkeypatch) -> None:
+    write, seen = Path.write_text, []
+
+    def look_meanwhile(path: Path, text: str, **how: str) -> int:
+        written = write(path, text[: len(text) // 2], **how)
+        seen.extend(tmp_path.glob("*.prompt.md"))
+        return written + write(path, text, **how)
+
+    monkeypatch.setattr(Path, "write_text", look_meanwhile)
+    client = model("relay", base_url=str(tmp_path), timeout_s=0)
+    with pytest.raises(LanguageModelError, match="Nobody has answered yet"):
+        ask(client)
+    assert not seen
+    (page,) = tmp_path.glob("*.prompt.md")
+    monkeypatch.undo()
+    os.utime(page, ns=(1, 1))
+    with pytest.raises(LanguageModelError, match="Nobody has answered yet"):
+        ask(client)
+    assert page.stat().st_mtime_ns > 1, "asked again, it is the newest page"
 
 
 def test_relay_asks_about_a_bad_answer_on_a_new_page(tmp_path: Path) -> None:

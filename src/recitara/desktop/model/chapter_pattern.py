@@ -3,6 +3,11 @@
 import re
 from dataclasses import dataclass
 
+from recitara.contract.patterns import (
+    EndlessPatternError,
+    HeadingPattern,
+    UnfinishedPatternError,
+)
 from recitara.desktop.model.format import count
 
 
@@ -22,27 +27,31 @@ class PatternPreview:
     matches: tuple[Heading, ...] = ()
 
 
-def preview_pattern(text: str, pattern: str) -> PatternPreview:
+def preview_pattern(text: str, pattern: str, *, in_blocks: bool = False) -> PatternPreview:
     """Apply a pattern the way the reader of books does.
 
-    That is: to the first line of every block of text that follows an empty line.
+    In plain text any line may be a heading. Where empty lines make the paragraphs, as in
+    Markdown (``in_blocks``), only the first line after one.
     """
     if not pattern.strip():
         return PatternPreview()
     try:
-        expression = re.compile(pattern)
-    except (re.error, OverflowError):
+        heading = HeadingPattern(pattern)
+    except UnfinishedPatternError:
         return PatternPreview("This pattern is not complete yet. Check brackets and backslashes.")
     lines = re.split(r"\r\n|\r|\n", text)
-    return PatternPreview(
-        matches=tuple(
-            Heading(number + 1, line.strip())
-            for number, line in enumerate(lines)
-            if line.strip()
-            and (number == 0 or not lines[number - 1].strip())
-            and expression.search(line.strip())
+    try:
+        return PatternPreview(
+            matches=tuple(
+                Heading(number + 1, line.strip())
+                for number, line in enumerate(lines)
+                if line.strip()
+                and (not in_blocks or number == 0 or not lines[number - 1].strip())
+                and heading.fits(line.strip())
+            )
         )
-    )
+    except EndlessPatternError as error:
+        return PatternPreview(str(error))
 
 
 def describe_preview(preview: PatternPreview, *, text_known: bool) -> str:
