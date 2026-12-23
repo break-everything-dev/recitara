@@ -38,8 +38,10 @@ footnotes and captions in the reading. An author the file does not name is taken
 
 ## Chapters
 
-A pattern (`IngestOptions.chapter_pattern`, matched against the first line of each
-paragraph) decides alone; if nothing matches it, that is an error. Otherwise:
+A pattern (`IngestOptions.chapter_pattern`) decides alone; if nothing matches it, that is an
+error. In plain text every line is held against it, elsewhere the first line of each paragraph.
+`contract/patterns.py` does it, for the window's preview as well, and refuses a pattern that would
+take for ever. Otherwise:
 
 1. Headings such as `CHAPTER IV`, `Stave One`, `Letter 2` or `FIRST ACT` are all taken,
    however the table of contents words them. `BOOK` and `PART` lines join the chapter after.
