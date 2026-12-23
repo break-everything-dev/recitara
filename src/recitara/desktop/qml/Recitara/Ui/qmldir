@@ -57,6 +57,13 @@ TextField 1.0 controls/TextField.qml
 Tip 1.0 controls/Tip.qml
 Wheel 1.0 controls/Wheel.qml
 Words 1.0 controls/Words.qml
+ChosenEngine 1.0 parts/ChosenEngine.qml
+EngineList 1.0 parts/EngineList.qml
+EnginePicker 1.0 parts/EnginePicker.qml
+EngineRow 1.0 parts/EngineRow.qml
+JobStatus 1.0 parts/JobStatus.qml
+ModelPicker 1.0 parts/ModelPicker.qml
+OwnServer 1.0 parts/OwnServer.qml
 Banner 1.0 shell/Banner.qml
 BookFrame 1.0 shell/BookFrame.qml
 Main 1.0 shell/Main.qml

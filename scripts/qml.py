@@ -21,7 +21,7 @@ DESKTOP = ROOT / "src/recitara/desktop"
 QML = DESKTOP / "qml"
 UI = QML / "Recitara/Ui"
 TESTS = ROOT / "tests/desktop/qml"
-FOLDERS = ("controls", "shell", "pages")
+FOLDERS = ("controls", "parts", "shell", "pages")
 
 
 def tool(name: str) -> str:

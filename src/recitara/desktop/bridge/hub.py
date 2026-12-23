@@ -9,8 +9,8 @@ from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.loudspeaker import Loudspeaker
 from recitara.desktop.bridge.navigation import Navigation
 from recitara.desktop.bridge.notices import Notices
-from recitara.desktop.places import PlaceStore
 from recitara.desktop.bridge.services import Services
+from recitara.desktop.places import PlaceStore
 from recitara.desktop.preferences import PreferenceStore
 
 
