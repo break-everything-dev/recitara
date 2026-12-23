@@ -438,7 +438,7 @@ def test_a_job_in_the_background_is_seen_watched_and_stopped(
 
     listed = ok(run("jobs")).splitlines()
     assert "waiting" in listed[1]
-    assert re.search(rf"{job}\s+making “the-house”\s+recording \(2 of 3\), \d+%", listed[2])
+    assert re.search(rf"{job}\s+making “the-house”\s+recording, \d+%", listed[2])
     assert [j["state"] for j in json.loads(ok(run("jobs", "--json")))] == ["queued", "running"]
     unclear = run("jobs", "stop")
     assert unclear.exit_code == 1

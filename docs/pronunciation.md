@@ -25,7 +25,8 @@ are full; those are never touched whatever happens. What remains is listed:
   "wind", "bow" and a dozen more. The words next to them settle three quarters of the places.
 
 A word that another rule turns into something else ("Mr", "XII") never reaches a voice and is not
-listed. English books only: other languages have no list yet.
+listed. Stammering is such a case: "W-w-what" is said "wuh-wuh-what", because voices name the
+letters ("double-u, double-u"), and the check compares the line without it. English books only: other languages have no list yet.
 
 ## How they are said
 
@@ -67,7 +68,7 @@ type a respelling (`respelling.py`), "her-MY-uh-nee", in which every sound has o
 
 | Engine | Gets | Tried |
 |---|---|---|
-| `kokoro` | its phonemes. The rest of the line is said as if a word stood there, so "the" is right before a vowel | yes |
+| `kokoro` | its phonemes. The rest of the line is said as if a word stood there, so "the" is right before a vowel. It cannot hold a consonant, so "Shh" becomes "shush" | yes |
 | `piper` | phonemes in double square brackets | yes |
 | `espeak` | its own phoneme names in double square brackets | yes |
 | `flite` | American phone names in an SSML tag | yes |

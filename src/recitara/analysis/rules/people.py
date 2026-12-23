@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 
 from recitara.analysis.names import (
+    SPOUSE_TITLE,
     clearly_different,
     gender_of_name,
     introduces_somebody,
@@ -14,6 +15,7 @@ from recitara.analysis.names import (
     parse_name,
     same_name,
     slug,
+    with_surname_of,
 )
 from recitara.analysis.rules.directory import Directory, Person
 from recitara.analysis.segmentation import Piece
@@ -33,6 +35,12 @@ _APPOSITION = re.compile(
 )
 """Not in a list: "the King, the Queen, and Alice" are three people."""
 _PRONOUN = re.compile(r"\b(?:(he|his|him|himself)|(she|her|hers|herself))\b", re.IGNORECASE)
+_OTHER_SIDE = {
+    **dict.fromkeys(["uncle", "aunt"], ("nephew", "niece")),
+    **dict.fromkeys(["grandfather", "grandmother"], ("grandson", "granddaughter")),
+    **dict.fromkeys(["master", "mistress"], ("servant", "maid", "valet", "butler")),
+}
+"""If there is "Scrooge's nephew", then "the uncle" is Scrooge."""
 _VOTING_REACH = 90
 """Characters after a name in which a pronoun is taken to mean that person."""
 
@@ -125,7 +133,10 @@ def _group(names: Counter[str]) -> list[list[str]]:
 
 
 def _join_descriptions(groups: list[list[str]], text: str) -> list[list[str]]:
-    """Use "Mrs. Umney, the housekeeper," to find out who "the old housekeeper" is."""
+    """Use "Mrs. Umney, the housekeeper," to find out who "the old housekeeper" is.
+
+    "Scrooge's nephew" tells who "the uncle" is in the same way.
+    """
     owners: defaultdict[str, set[int]] = defaultdict(set)
     for match in _APPOSITION.finditer(text):
         noun = parse_name(match["what"]).noun
@@ -133,6 +144,26 @@ def _join_descriptions(groups: list[list[str]], text: str) -> list[list[str]]:
         for number, group in enumerate(groups):
             if any(before.endswith(name) for name in group):
                 owners[noun].add(number)
+    relations = [parse_name(name) for group in groups for name in group]
+    for noun, others in _OTHER_SIDE.items():
+        for relation in relations:
+            if relation.owner and relation.noun in others:
+                owners[noun].update(
+                    number
+                    for number, group in enumerate(groups)
+                    if any(
+                        name == relation.owner or same_name(name, relation.owner) for name in group
+                    )
+                )
+    for number, group in enumerate(groups):  # "Mr. Bennet's wife"
+        for relation in map(parse_name, group):
+            title = SPOUSE_TITLE.get(relation.noun)
+            spouse = with_surname_of(title, relation.owner) if title and relation.owner else ""
+            owners[relation.noun].update(
+                n
+                for n, g in enumerate(groups)
+                if n != number and any(same_name(spouse, o) for o in g)
+            )
     joined: list[list[str]] = [list(group) for group in groups]
     for number, group in enumerate(groups):
         described = parse_name(group[0])

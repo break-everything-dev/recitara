@@ -104,6 +104,13 @@ def test_the_engines_that_say_so_take_phonemes() -> None:
         assert type(get_engine(engine_id))._phonemes is not Engine._phonemes
 
 
+def test_a_hush_gets_a_vowel_from_a_voice_that_cannot_hold_a_consonant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hush = SaidAs(SAID.start, SAID.end, "ʃʃʃ")
+    assert "ʃˈʌʃ" in line_for(monkeypatch, KokoroEngine(), hush, blend={"bf_alice": 1})
+
+
 def test_marks_survive_the_division_of_a_long_line() -> None:
     text = "One two three. Then Siobhán spoke."
     marked = MarkedText(text, (SaidAs(20, 27, "ʃɪˈvɔːn"),))

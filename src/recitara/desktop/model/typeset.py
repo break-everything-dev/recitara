@@ -12,6 +12,8 @@ from dataclasses import dataclass
 _OPENS_AFTER = re.compile(r"[\s(\[{—–\-“‘\"']")
 _MARK = re.compile(r"[\"']")
 _CURLY = {'"': "“”", "'": "‘’"}
+_CLIPPED = re.compile(r"'(?:[Ee]m|[Tt](?:is|was|were|will|would)|cause|bout|neath|gainst|til)\b")
+"""Words that have lost their beginning. The mark stands for it and opens nothing."""
 
 
 def typeset(text: str, before: str = "") -> str:
@@ -24,7 +26,8 @@ def typeset(text: str, before: str = "") -> str:
 
     def curl(mark: re.Match[str]) -> str:
         previous = text[mark.start() - 1] if mark.start() else before
-        opens = not previous or _OPENS_AFTER.match(previous)
+        opens = not previous or bool(_OPENS_AFTER.match(previous))
+        opens = opens and not _CLIPPED.match(text, mark.start())
         return _CURLY[mark.group()][0 if opens else 1]
 
     return _MARK.sub(curl, text)

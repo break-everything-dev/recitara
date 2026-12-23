@@ -117,6 +117,7 @@ def test_without_a_tray_the_window_is_minimised_so_that_nobody_loses_it(
     sample.show("library")
     close(sample)
     assert sample.window.windowStates() & Qt.WindowState.WindowMinimized
+    assert sample.window.isVisible(), "or no list of windows has it"
     assert "minimised" in told[0][1]
     sample.recitara.come_forward("")
     assert not sample.window.windowStates() & Qt.WindowState.WindowMinimized

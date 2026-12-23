@@ -16,17 +16,50 @@ _IMPRINT = re.compile(
 _BY = re.compile(r"(?:written )?by(?:\s+|$)(.*)", re.I | re.S)
 _NAME = re.compile(r"(?:[A-Z][\w’'.-]*)(?:\s+(?:[A-Z(][\w’'.)-]*|de|van|von|le)){1,4}")
 
+_ONE_NAME = re.compile(r"[A-Z][^\W\d_]{2,}(?<!day)")
+_SMALL_WORDS = {
+    *("a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "of", "on", "or"),
+    *("the", "to", "with"),
+}
+
 
 def byline(blocks: list[Block]) -> str:
     """The name after "by" near the top of the book, or nothing."""
-    lines = [line.strip("_ ") for block in blocks[:12] for line in block.text.split("\n")]
-    for i, line in enumerate(lines):
+    return _title_page(blocks)[1]
+
+
+def printed_title(blocks: list[Block]) -> str:
+    """The title that stands above "by Somebody" at the very top of the book, or nothing."""
+    above, author = _title_page(blocks)
+    if not author or not above or len(above) > 4 or any(len(line.split()) > 12 for line in above):
+        return ""
+    first = blocks[0].text.split("\n")
+    title = " ".join(line.strip("_ ") for line in first[: len(above)]).strip()
+    return _in_title_case(title) if title.isupper() else title
+
+
+def _title_page(blocks: list[Block]) -> tuple[list[str], str]:
+    """The lines above "by Somebody", and that somebody."""
+    texts = [block.text.split("\n") for block in blocks[:12]]
+    lines = [(line.strip("_ "), len(text) <= 2) for text in texts for line in text]
+    for i, (line, is_brief) in enumerate(lines):
         if not (match := _BY.fullmatch(line)):
             continue
-        name = (match[1] or (lines[i + 1] if i + 1 < len(lines) else "")).strip("_ ,.")
-        if len(name) <= 40 and _NAME.fullmatch(name):
-            return name.title() if name.isupper() else name
-    return ""
+        name = (match[1] or (lines[i + 1][0] if i + 1 < len(lines) else "")).strip("_ ,.")
+        # Aesop and Voltaire have one name; so does London, in the middle of a paragraph.
+        is_name = _NAME.fullmatch(name) or (is_brief and _ONE_NAME.fullmatch(name))
+        if len(name) <= 40 and is_name:
+            above = [text for text, _ in lines[:i] if text]
+            return above, name.title() if name.isupper() else name
+    return [], ""
+
+
+def _in_title_case(capitals: str) -> str:
+    words = capitals.lower().split()
+    return " ".join(
+        word if number and word in _SMALL_WORDS else word[:1].upper() + word[1:]
+        for number, word in enumerate(words)
+    )
 
 
 def remove_title_page(doc: Document, title: str, entries: Collection[str]) -> None:

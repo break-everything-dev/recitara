@@ -12,6 +12,15 @@ Rectangle {
     readonly property ScriptContents contents: bridge.contents
     readonly property bool tight: width < 860
 
+    // A line was looked for with the mouse. The keys that settle it work in the text.
+    signal stepped
+
+    function _step(direction: int, byKeyboard: bool) {
+        bridge.stepToCheck(direction, true);
+        if (!byKeyboard)
+            stepped();
+    }
+
     implicitHeight: Theme.control + 2 * Theme.gap3
     color: Theme.desk
 
@@ -68,14 +77,16 @@ Rectangle {
 
                 IconButton {
                     label: "Previous line to check"
+                    focusPolicy: Qt.TabFocus
                     symbol: "chevron-left"
-                    onClicked: toolbar.bridge.stepToCheck(-1, true)
+                    onClicked: toolbar._step(-1, visualFocus)
                 }
 
                 IconButton {
                     label: "Next line to check"
+                    focusPolicy: Qt.TabFocus
                     symbol: "chevron-right"
-                    onClicked: toolbar.bridge.stepToCheck(1, true)
+                    onClicked: toolbar._step(1, visualFocus)
                 }
             }
         }

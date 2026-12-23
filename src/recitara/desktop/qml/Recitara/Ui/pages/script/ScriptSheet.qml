@@ -285,6 +285,10 @@ FocusScope {
         return place.y + place.height;
     }
 
+    function take() {
+        prose.forceActiveFocus(Qt.OtherFocusReason);
+    }
+
     function _closed() {
         bridge.closeNote();
         prose.forceActiveFocus(Qt.OtherFocusReason);

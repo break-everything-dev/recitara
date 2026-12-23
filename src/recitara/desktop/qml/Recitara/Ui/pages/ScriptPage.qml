@@ -34,6 +34,7 @@ FocusScope {
         z: 1
         visible: !page.bridge.blank
         bridge: page.bridge
+        onStepped: sheet.take()
     }
 
     Loading {

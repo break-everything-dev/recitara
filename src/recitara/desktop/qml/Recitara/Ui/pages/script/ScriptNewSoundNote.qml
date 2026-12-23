@@ -16,6 +16,7 @@ ScriptNoteFrame {
     readonly property bool marked: (place.quote ?? "") !== ""
 
     label: "Add a sound here"
+    Component.onCompleted: Qt.callLater(field.take)
 
     Words {
         Layout.fillWidth: true
@@ -36,6 +37,8 @@ ScriptNoteFrame {
     }
 
     SoundField {
+        id: field
+
         Layout.fillWidth: true
         sounds: note.sounds
         loudspeaker: note.loudspeaker

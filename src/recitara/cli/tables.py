@@ -192,4 +192,6 @@ def _problems(clip: ClipReport) -> str:
         if word.verdict in {Verdict.WARN, Verdict.FAIL}
     ]
     found = [*clip.audibility.problems, *names, *words]
+    if not found and clip.transcript.match > 0.99:
+        found = [f"heard “{clip.transcript.heard}”"]
     return "; ".join(found) or f"only {clip.transcript.match:.0%} of the words were recognised"

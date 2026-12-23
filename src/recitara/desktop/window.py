@@ -120,9 +120,10 @@ class WindowKeeper(QObject):
         """Catch the close button, and remember where the window is."""
         kind = event.type()
         if kind == QEvent.Type.Close:
-            # The answer is given here and not by Qt, which would only hide the window.
+            # The answer is given here and not by Qt, which would only hide the window: also
+            # one that was just minimised because there is no tray to find it in again.
             self.close()
-            if not self._gone and not self.hidden:
+            if not self._gone and self._window.isVisible():
                 event.ignore()
                 return True
         elif (
