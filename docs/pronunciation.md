@@ -77,8 +77,8 @@ type a respelling (`respelling.py`), "her-MY-uh-nee", in which every sound has o
 | `elevenlabs` | version 4: phonetic script between slashes; `eleven_flash_v2`: a tag; others the respelling. Version 3 takes phonemes only from a dictionary stored in the account | no, from the documentation |
 | `gemini`, `openai` | the text as it is and a note in the direction: “Pronounce … as …”. Neither documents a better way | no |
 
-Words with two readings and noises go only to engines that take phonemes. The others read whole
-sentences and usually know.
+Words with two readings go only to engines that take phonemes. The others read whole sentences and
+usually know.
 
 ## How well it works
 

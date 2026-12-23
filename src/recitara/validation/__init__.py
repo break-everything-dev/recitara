@@ -1,5 +1,6 @@
 """Checks the audio against the text."""
 
+from collections.abc import Callable, Sequence
 from functools import partial
 
 from recitara.domain.clip import AudioClip
@@ -7,16 +8,18 @@ from recitara.domain.report import (
     ClipReport,
     TranscriptCheck,
     Verdict,
+    WordCheck,
     WordIssue,
     WordIssueKind,
 )
 from recitara.domain.settings import ValidationSettings
-from recitara.ports import Recogniser
+from recitara.ports import Recogniser, SaidAs
 from recitara.speechtext import to_spoken, to_words
 from recitara.validation.audibility import check_audibility
+from recitara.validation.by_ear import check_words
 from recitara.validation.recogniser import RecogniserError, create_recogniser
 from recitara.validation.rewrites import doubtful_rewrites
-from recitara.validation.timing import listen
+from recitara.validation.timing import Listening, listen
 from recitara.validation.transcript import check_transcript
 
 __all__ = ["RecogniserError", "check_clip", "create_recogniser"]
@@ -34,20 +37,33 @@ def check_clip(
     language: str = "en",
     quiet: bool = False,
     heading: bool = False,
+    line: str = "",
+    sounds: Sequence[SaidAs] = (),
 ) -> ClipReport:
     """Test that a clip is audible and says ``expected``.
 
     ``expected`` may be the text of the page or its spoken form; both come to the same.
     ``quiet`` relaxes the level test for lines that are meant to be whispered. ``heading``
-    means what it does for ``to_spoken``: a lone 'I' is then the number one.
+    means what it does for ``to_spoken``: a lone 'I' is then the number one. ``sounds`` are the
+    words of ``line``, the text that the voice was given, whose sound it was told; they are
+    compared by sound.
     """
     spoken = to_spoken(expected, language=language, heading=heading)
     audibility = check_audibility(clip, spoken, quiet=quiet)
     nothing_there = audibility.silent_share == 1
+    words: tuple[WordCheck, ...] = ()
     if recogniser is None or not settings.enabled or nothing_there:
         transcript = TranscriptCheck(verdict=Verdict.SKIPPED, match=0.0)
     else:
-        transcript = _check_words(clip, spoken, recogniser, settings.min_match, language)
+        heard = listen(clip, recogniser.transcribe(clip, language=language))
+        words, _ = check_words(line, sounds, heard.text)
+        compare = partial(check_transcript, spoken, min_match=settings.min_match, language=language)
+        transcript = _check_transcript(
+            heard,
+            len(to_words(spoken, language=language)),
+            # What sounds as intended counts as written, however the recogniser spells it.
+            lambda text, sure: compare(check_words(line, sounds, text)[1], confidence=sure),
+        )
     rewrites = doubtful_rewrites(expected, spoken, heading=heading)
     if rewrites and transcript.verdict is not Verdict.FAIL:
         # Another take would say the same, so a person has to look at it.
@@ -60,20 +76,21 @@ def check_clip(
         duration_s=clip.duration_s,
         audibility=audibility,
         transcript=transcript,
+        words=words,
         rewrites=rewrites,
     )
 
 
-def _check_words(
-    clip: AudioClip, spoken: str, recogniser: Recogniser, min_match: float, language: str
+def _check_transcript(
+    heard: Listening, length: int, compare: Callable[[str, dict[str, float]], TranscriptCheck]
 ) -> TranscriptCheck:
-    heard = listen(clip, recogniser.transcribe(clip, language=language))
-    compare = partial(check_transcript, spoken, min_match=min_match, language=language)
-    check = compare(heard.text, confidence=heard.confidence)
-    surplus = _words_after_the_end(check, len(to_words(spoken, language=language)))
+    """Compare the transcript with the ``length`` words of the page."""
+    check = compare(heard.text, heard.confidence)
+    surplus = _words_after_the_end(check, length)
     if surplus and heard.is_impossibly_fast(surplus):
         heard = heard.without_last(surplus)
-        check = compare(heard.text, confidence=heard.confidence)
+        check = compare(heard.text, heard.confidence)
+    check = check.model_copy(update={"heard": heard.text})
     index = heard.hidden_speech()
     if index is None:
         return check

@@ -169,5 +169,10 @@ def _problems(clip: ClipReport) -> str:
         wording[issue.kind].format(expected=issue.expected, heard=issue.heard)
         for issue in clip.transcript.issues
     ]
-    found = [*clip.audibility.problems, *words]
+    names = [
+        f"“{word.word}” should sound like “{word.respelling}”, heard “{word.heard}”"
+        for word in clip.words
+        if word.verdict in {Verdict.WARN, Verdict.FAIL}
+    ]
+    found = [*clip.audibility.problems, *names, *words]
     return "; ".join(found) or f"only {clip.transcript.match:.0%} of the words were recognised"

@@ -15,7 +15,7 @@ from conftest import SlowStarter, ToneLibrary, VowelEngine
 from manuscripts import build
 from scipy.signal import butter, sosfiltfilt
 
-from recitara import casting
+from recitara import casting, validation
 from recitara.audio.loudness import LoudnessMeter, integrated_loudness, true_peak_dbtp
 from recitara.domain.cast import Cast
 from recitara.domain.clip import AudioClip
@@ -40,6 +40,8 @@ EXACT = ProductionSettings(variation=0)
 QUIET = EXACT.model_copy(update={"soundscape": SoundscapeSettings(enabled=False)})
 DRY = EXACT.model_copy(update={"soundscape": SoundscapeSettings(room_acoustics=False)})
 LINE = "the old clock on the stairs had stopped long before anybody came home"
+
+REAL_CHECK = validation.check_clip
 
 Render = Callable[..., RenderedChapter]
 
@@ -770,3 +772,44 @@ def test_a_line_tried_again_in_pieces_keeps_its_sounds(render: Render) -> None:
     for request in engine.requests:
         words = [request.text[s.start : s.end] for s in request.sounds]
         assert words == ["Siobhán"] * request.text.count("Siobhán")
+
+
+class Ears:
+    """Hears the last thing the engine said; a word it was given phonemes for as letters."""
+
+    name = "test:ears"
+
+    def __init__(self, engine: VowelEngine) -> None:
+        self.engine = engine
+
+    def transcribe(self, clip: AudioClip, *, language: str = "en") -> list[HeardWord]:
+        request = self.engine.requests[-1]
+        text = request.text
+        for said in reversed(request.sounds):
+            text = f"{text[: said.start]}{'K. V. S.' if said.ipa else 'Kvaseer'}{text[said.end :]}"
+        words = text.split()
+        step = clip.duration_s / len(words)
+        return [HeardWord(w, i * step, (i + 1) * step) for i, w in enumerate(words)]
+
+
+@pytest.mark.parametrize("deterministic", [False, True])
+def test_a_name_that_is_spelt_out_is_said_again_from_its_respelling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, deterministic: bool
+) -> None:
+    monkeypatch.setattr(validation, "check_clip", REAL_CHECK)
+    engine = VowelEngine(phonemes=True, deterministic=deterministic)
+    done = render_chapter(
+        *build(f"Then Kvasir said {LINE}."),
+        Cast(),
+        QUIET,
+        engine=engine,
+        sounds=None,
+        recogniser=Ears(engine),
+        target=tmp_path / "one.flac",
+        cache_dir=tmp_path / "cache",
+        lexicon=Lexicon(sounds={"Kvasir": "ˈkvɑːsɪər"}),
+    )
+    assert [[s.ipa for s in r.sounds] for r in engine.requests] == [["ˈkvɑːsɪər"], [""]]
+    (clip,) = done.report.clips
+    assert (clip.verdict, clip.attempts) == (Verdict.PASS, 2)
+    assert clip.words[0].heard == "Kvaseer"
