@@ -57,8 +57,9 @@ def check_listing(*, fix: bool) -> list[str]:
     """Compare ``qmldir`` with the files that are there."""
     lines = ["module Recitara.Ui", "singleton Theme 1.0 Theme.qml", "singleton Icons 1.0 Icons.qml"]
     for folder in FOLDERS:
-        names = sorted(file.stem for file in (UI / folder).glob("*.qml"))
-        lines += [f"{name} 1.0 {folder}/{name}.qml" for name in names]
+        # Parts of a page have a folder of their own below it.
+        found = sorted((UI / folder).rglob("*.qml"), key=lambda file: file.stem)
+        lines += [f"{file.stem} 1.0 {file.relative_to(UI).as_posix()}" for file in found]
     listing, wanted = UI / "qmldir", "\n".join(lines) + "\n"
     if listing.exists() and listing.read_text("utf-8") == wanted:
         return []

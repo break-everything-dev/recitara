@@ -11,6 +11,18 @@ ListRow {
     implicitHeight: Theme.control
     verticalPadding: 0
 
+    // It lies on the desk and not on paper, so it takes the colour of the page it belongs to.
+    background: Rectangle {
+        color: tab.current ? Theme.page : tab.hovered || tab.down ? Theme.veil : "transparent"
+
+        Rectangle {
+            visible: tab.current
+            width: 4
+            height: parent.height
+            color: Theme.solid
+        }
+    }
+
     Row {
         height: Theme.control
         spacing: Theme.gap3

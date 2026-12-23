@@ -13,6 +13,8 @@ ColumnLayout {
     property string timeLeft: ""
     property real share: 0
     property bool unknown: false
+    // It has not begun: there is no progress to show.
+    property bool waiting: false
     // Somebody has pressed Stop, and the work has not come to its end yet.
     property bool stopping: false
 
@@ -42,6 +44,7 @@ ColumnLayout {
 
     Progress {
         Layout.fillWidth: true
+        visible: !status.waiting
         label: status.work
         value: status.share
         unknown: status.unknown

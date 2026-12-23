@@ -278,6 +278,18 @@ Rectangle {
                     placeholder: "A line of their own from the book"
                     fromBook: true
                 }
+                SuggestField {
+                    Layout.fillWidth: true
+                    label: "Model"
+                    placeholder: "The usual one"
+                    suggestions: ["Small", "Middle", "Large"]
+                }
+                TextField {
+                    Layout.fillWidth: true
+                    label: "Key"
+                    secret: true
+                    text: "never shown"
+                }
                 TextField {
                     Layout.fillWidth: true
                     label: "Cannot be changed now"
@@ -314,6 +326,46 @@ Rectangle {
                         }
                     ]
                     value: "keep"
+                }
+                Row {
+                    spacing: Theme.gap5
+
+                    Radio {
+                        text: "Kokoro"
+                        on: gallery.on
+                        onChosen: gallery.on = true
+                    }
+                    Radio {
+                        text: "Piper"
+                        on: !gallery.on
+                        onChosen: gallery.on = false
+                    }
+                    Radio {
+                        text: "Not ready"
+                        enabled: false
+                    }
+                    Badge {
+                        strong: true
+                        text: "Recommended"
+                    }
+                    Badge {
+                        text: "Tested"
+                    }
+                }
+                Row {
+                    spacing: 6
+
+                    Chip {
+                        text: "warm"
+                        on: true
+                    }
+                    Chip {
+                        text: "dark"
+                    }
+                    Chip {
+                        text: "shrill"
+                        enabled: false
+                    }
                 }
                 Switch {
                     Layout.fillWidth: true
@@ -442,6 +494,13 @@ Rectangle {
             Sheet {
                 title: "What happens"
 
+                JobStatus {
+                    Layout.fillWidth: true
+                    work: "Recording"
+                    detail: "Chapter II: “I have no wish to be told”"
+                    timeLeft: "42 %, about 5 min left"
+                    share: 0.42
+                }
                 Progress {
                     Layout.fillWidth: true
                     label: "Recording"

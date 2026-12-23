@@ -18,14 +18,23 @@ T.ItemDelegate {
     // An arrow key has led here.
     signal arrived
 
+    // What holds all rows of the list, if they are not neighbours: each may lie in something else.
+    property Item within: parent
+
     function _go(step: int) {
-        // Rows are neighbours in a Column or a ListView; anything else between them is skipped.
-        const all = Array.from(parent.children).filter(item => item instanceof ListRow && item.visible && item.enabled).sort((a, b) => a.y - b.y);
-        const next = all[all.indexOf(row) + step];
+        const top = item => item.mapToItem(within, 0, 0).y;
+        const all = _rows(within).sort((a, b) => top(a) - top(b));
+        const next = all[all.indexOf(row) + step] as ListRow;
         if (next) {
             next.forceActiveFocus(Qt.TabFocusReason);
-            (next as ListRow).arrived();
+            next.arrived();
         }
+    }
+
+    function _rows(item: Item): list<Item> {
+        if (item instanceof ListRow)
+            return item.visible && item.enabled ? [item] : [];
+        return Array.from(item.children).reduce((found, child) => found.concat(_rows(child)), []);
     }
 
     implicitWidth: 200

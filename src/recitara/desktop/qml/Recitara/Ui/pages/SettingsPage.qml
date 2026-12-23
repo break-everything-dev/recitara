@@ -26,7 +26,7 @@ FocusScope {
     }
 
     Column {
-        id: list
+        id: tabs
 
         x: head.x
         y: head.y + head.height + Theme.gap5
@@ -50,7 +50,7 @@ FocusScope {
             SettingsTab {
                 required property var modelData
 
-                width: list.width
+                width: tabs.width
                 label: modelData.label
                 symbol: modelData.symbol
                 current: modelData.group === page.bridge.group
@@ -65,7 +65,7 @@ FocusScope {
     Scroll {
         id: scroll
 
-        x: list.x + list.width + page.side
+        x: tabs.x + tabs.width + page.side
         y: head.y + head.height
         width: page.width - x
         height: page.height - y

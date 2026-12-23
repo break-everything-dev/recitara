@@ -24,6 +24,7 @@ Rectangle {
     required property string install
     required property bool removable
     required property bool installing
+    required property bool waiting
     required property string work
     required property string detail
     required property real share
@@ -163,6 +164,7 @@ Rectangle {
                     detail: row.detail
                     share: row.share
                     unknown: row.unsized
+                    waiting: row.waiting
                     timeLeft: row.timeLeft
                     onStopped: {
                         stopping = true;

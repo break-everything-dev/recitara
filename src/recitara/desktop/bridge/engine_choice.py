@@ -38,8 +38,8 @@ SAMPLE = "Once upon a time there was a book that wanted to be heard. This is how
 _FIELDS = (
     "engine", "name", "summary", "bestFor", "needs", "licence", "homepage",
     "recommended", "badges", "usable", "obstacle", "keyPage", "ownServer",
-    "install", "removable", "installing", "work", "detail", "share", "unsized", "timeLeft",
-    "failure", "track",
+    "install", "removable", "failure", "track",
+    "installing", "waiting", "work", "detail", "share", "unsized", "timeLeft",
 )  # fmt: skip
 
 
@@ -172,6 +172,7 @@ class EngineChoice(Bridge):
             "install": install_label(info) if status.can_install and not working else "",
             "removable": status.can_remove,
             "installing": working is not None,
+            "waiting": working is not None and working.state is JobState.QUEUED,
             "work": describe_job(working) if working else "",
             "detail": working.message if working else "",
             "share": working.share if working else 0.0,
