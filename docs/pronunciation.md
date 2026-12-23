@@ -153,13 +153,16 @@ that finds and does not find, is in [validation.md](validation.md#names-and-unus
 
 `project/words.py` makes one list of all this for people: the word, how it is said, how we know,
 whether it is doubtful (confidence below 0.6), how often it occurs, and the sentence of its first
-place. Doubtful words come first, and of those the frequent ones: mistakes there are heard most.
+place. First comes what is likely to be heard wrong most often: how doubtful a word is, times how
+often the book has it. So a main character's name stands above a word of dialect that occurs once.
 What the user has decided comes last. A word is heard from the narrator, in its sentence or
 alone, also in a way that is only being tried.
 
 - `GET /api/projects/{id}/words`, `PATCH …/words`, `POST …/words/hear`; `client.words()`,
   `change_word()`, `hear_word()`
 - `recitara words PROJECT`, see [cli.md](cli.md#names-and-unusual-words)
+- in the window, "Pronunciation" above the script. While the list is open nothing changes its place,
+  so a word that was just corrected does not run away
 
 What the user types is kept as typed in the project's `pronunciations`. Three ways are understood:
 phonetic script between slashes, syllables with the stressed one in capitals, and any spelling. The
