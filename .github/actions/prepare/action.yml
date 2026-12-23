@@ -1,0 +1,24 @@
+name: Prepare
+description: Python, ffmpeg, what Qt expects of a Linux system, and everything Recitara needs.
+inputs:
+  python:
+    description: The version of Python
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v5
+      with:
+        python-version: ${{ inputs.python }}
+        enable-cache: true
+    - shell: bash
+      run: |
+        case "$RUNNER_OS" in
+          Linux) sudo apt-get update -q && sudo apt-get install -yq ffmpeg espeak-ng \
+            libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0 libgssapi-krb5-2 \
+            libpulse0 libxkbcommon0 ;;
+          macOS) brew install ffmpeg espeak-ng ;;
+          Windows) choco install ffmpeg -y --no-progress ;;
+        esac
+    - shell: bash
+      run: uv sync --locked

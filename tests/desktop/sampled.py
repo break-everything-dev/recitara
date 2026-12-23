@@ -12,7 +12,7 @@ from PySide6.QtGui import QAccessible
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from sample_shelf import build_shelf, sample_tools
-from served import Served
+from served import PATIENCE_S, Served, whereabouts
 
 from recitara.client import Client
 from recitara.contract.jobs import JobKind
@@ -25,14 +25,23 @@ from recitara.project.jobs import JobRunner
 from recitara.project.store import ProjectStore
 from recitara.project.studio import Studio
 
-PATIENCE_S = 20
+_REST_S = 0.06
+"""How long nothing may happen before a page has come to rest. The slowest timer that is part of
+building one takes 50 ms."""
+
+_open: list["SampledWindow"] = []
 
 
 def wait_until(happened: Callable[[], object], what: str = "it", patience: float = PATIENCE_S):
-    """Let Qt work until something is true, and return it."""
+    """Let Qt work until something is true, and return it.
+
+    If it never is, the test says what the windows showed and what their services were doing.
+    """
     deadline = time.monotonic() + patience
     while not (result := happened()):
-        assert time.monotonic() < deadline, f"waited for {what} in vain"
+        if time.monotonic() > deadline:
+            seen = "\n".join(window.report() for window in _open) or whereabouts()
+            raise AssertionError(f"waited {patience:.0f} s for {what} in vain\n{seen}")
         QCoreApplication.processEvents()
         time.sleep(0.002)
     return result
@@ -83,6 +92,7 @@ class SampledWindow:
             has_tray=lambda: self.has_tray,
         )
         self.recitara.start()
+        _open.append(self)
 
     def _serve(self, pace_s: float) -> Served:
         studio = Studio(
@@ -103,14 +113,10 @@ class SampledWindow:
     def show(self, page: str, book: str = "", part: str = "", detail: str = "") -> None:
         """Open a page and wait until everything on it is there."""
         library = self.recitara.bridge.library_bridge
-        try:
-            wait_until(lambda: library.ready, "the shelf")
-        except AssertionError as error:
-            # It has happened once, on a busy machine, and nobody knows why. This would tell.
-            link = self.hub.link
-            asked = f"{len(link._waiting)} waiting, {link._flying} on their way"
-            said = f"{link.state} {link.problem!r}, {asked}, {library.problem!r}"
-            raise AssertionError(f"{error}: {said}") from None
+        wait_until(lambda: library.ready, "the shelf")
+        for gallery in self.items("GalleryPage"):  # It lies on top of everything.
+            gallery.setParentItem(None)
+            gallery.deleteLater()
         if page in {"library", "new", "settings"}:
             self.hub.navigation.go(Place(page, part=part))
         elif page == "gallery":
@@ -138,12 +144,31 @@ class SampledWindow:
         start(next(p.id for p in client.projects() if p.id.startswith(book)))
         wait_until(lambda: any(j.done > 2 for j in self.hub.jobs.active), "work to begin")
 
-    def settle(self, seconds: float = 0.1) -> None:
+    def settle(self, seconds: float = _REST_S) -> None:
         """Let everything come to rest: answers arrive, and what depends on them moves."""
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline or self.hub.link.busy:
+        rested = 0.0
+        while rested < seconds:
+            before = time.monotonic()
             QCoreApplication.processEvents()
             time.sleep(0.002)
+            # A computer that was away for a while has not given the window time to rest.
+            rested = 0.0 if self.hub.link.busy else rested + min(time.monotonic() - before, 0.01)
+
+    def report(self) -> str:
+        """Say how things are, for a test that waits in vain."""
+        link, here = self.hub.link, self.hub.navigation.place
+        frame = self.recitara.bridge.book
+        troubles = [self.recitara.bridge.library_bridge.problem, frame.problem if frame else ""]
+        lines = [
+            f"The window is at {here}.",
+            f"Its link is {link.state} {link.problem}, {len(link._waiting)} questions wait and "
+            f"{link._flying} are on their way.",
+            *(f"It could not read something: {trouble}" for trouble in troubles if trouble),
+            "It shows:",
+            *(f"  {line}" for line in self.words().splitlines()[:40]),
+            self.served.doing(),
+        ]
+        return "\n".join(lines)
 
     def items(
         self, kind: str = "", *, inside: QQuickItem | None = None, **properties: object
@@ -227,6 +252,7 @@ class SampledWindow:
         if self._closed:
             return
         self._closed = True
+        _open.remove(self)
         self.recitara.close()
         self.served.stop()
         self.recitara.deleteLater()

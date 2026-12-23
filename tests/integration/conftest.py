@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from http_helpers import TOKEN, finish
-from served import Served
+from served import Served, give_back, take_app
 from studio_fakes import BOOK, ToneEngine, toolbox
 
 from recitara.domain.engine import EngineTier
@@ -14,7 +14,6 @@ from recitara.project.config import ConfigStore
 from recitara.project.jobs import JobRunner
 from recitara.project.store import ProjectStore
 from recitara.project.studio import Studio
-from recitara.service.app import create_app
 
 MakeStudio = Callable[..., Studio]
 
@@ -72,7 +71,7 @@ def make_client(make_studio, tmp_path: Path) -> Iterator:
 
     def make(*engines: ToneEngine, tools: dict | None = None) -> TestClient:
         runner = JobRunner(tmp_path / "home" / "jobs.json")
-        app = create_app(make_studio(*engines, **(tools or {})), runner, token=TOKEN)
+        app = take_app(make_studio(*engines, **(tools or {})), runner)
         client = TestClient(
             app,
             base_url="http://localhost:8000",
@@ -86,6 +85,7 @@ def make_client(make_studio, tmp_path: Path) -> Iterator:
     yield make
     for client in open_clients:
         client.__exit__(None, None, None)
+        give_back(client.app)
 
 
 @pytest.fixture

@@ -41,29 +41,42 @@ def create_app(
     Nobody gets in without ``token``. ``on_end`` is called when it is time to shut down:
     somebody asked for it, or nobody has needed anything for ``idle_s``.
     """
-    life = Life(runner, idle_s=idle_s, on_end=on_end)
+    app = make_routes(token)
+    equip(app, studio, runner, Life(runner, idle_s=idle_s, on_end=on_end))
+    return app
 
-    @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        watching = asyncio.create_task(life.watch())
-        yield
-        watching.cancel()
-        runner.close()
-        studio.close()
 
+def equip(app: FastAPI, studio: Studio, runner: JobRunner, life: Life) -> None:
+    """Say what the routes work with. Not while the application is running."""
+    app.state.studio = studio
+    app.state.runner = runner
+    app.state.life = life
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    watching = asyncio.create_task(app.state.life.watch())
+    yield
+    watching.cancel()
+    app.state.runner.close()
+    app.state.studio.close()
+
+
+def make_routes(token: str) -> FastAPI:
+    """Return the application without anything to work with yet; ``equip`` adds that.
+
+    Apart from ``create_app``, because this is what takes the time.
+    """
     app = FastAPI(
         title="Recitara",
         version=__version__,
         description="Turns books into full-cast audiobooks, word for word.",
-        lifespan=lifespan,
+        lifespan=_lifespan,
         docs_url=None,  # The interactive pages load scripts from elsewhere.
         redoc_url=None,
         generate_unique_id_function=_operation_id,
-        middleware=[Middleware(Gatekeeper, token=token), Middleware(Reception, life=life)],
+        middleware=[Middleware(Gatekeeper, token=token), Middleware(Reception)],
     )
-    app.state.studio = studio
-    app.state.runner = runner
-    app.state.life = life
     add_error_handlers(app)
 
     failure: dict[int | str, dict[str, Any]] = {

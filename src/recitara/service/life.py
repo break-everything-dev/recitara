@@ -64,9 +64,8 @@ class Life:
 class Reception:
     """Notes who comes and goes, and lends the service the keys they bring along."""
 
-    def __init__(self, app: ASGIApp, *, life: Life) -> None:
+    def __init__(self, app: ASGIApp) -> None:
         self._app = app
-        self._life = life
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Pass a request on."""
@@ -74,9 +73,10 @@ class Reception:
             await self._app(scope, receive, send)
             return
         keys = from_header(Headers(scope=scope).get(KEYS_HEADER, ""))
-        self._life.arrived()
+        life: Life = scope["app"].state.life
+        life.arrived()
         try:
             with lending(keys):
                 await self._app(scope, receive, send)
         finally:
-            self._life.left()
+            life.left()
