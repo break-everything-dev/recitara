@@ -65,7 +65,9 @@ class JobRunner:
         self._on_quiet = on_quiet or (lambda: None)
         self._quiet_after_s = quiet_after_s
         self._closing = False
-        self._save()
+        self._over = False
+        # Not forgiving, as later: whoever cannot write here now will not get far.
+        write_journal(self._journal, self._past)
         self._workers = [
             threading.Thread(target=self._run, args=(lane,), name=f"jobs-{lane}", daemon=True)
             for lane in Lane
@@ -186,6 +188,7 @@ class JobRunner:
             self._past = interrupted(self._all())
             self._entries.clear()
             self._save()
+            self._over = True
         self._only_one.release()
 
     # --- The workers -----------------------------------------------------------------
@@ -267,7 +270,18 @@ class JobRunner:
         return [*self._past, *(entry.job for entry in self._entries.values())]
 
     def _save(self) -> None:
-        write_journal(self._journal, self._all())
+        """Write the list down for the service after us.
+
+        A full disk must not end the queue. The list is worth less than the work, and the next
+        change writes it again. After the end it belongs to somebody else, although a job that
+        could not be stopped in time may still be finishing here.
+        """
+        if self._over:
+            return
+        try:
+            write_journal(self._journal, self._all())
+        except OSError as error:
+            log.warning("the list of jobs could not be written: %s", error)
 
 
 class _JobProgress:

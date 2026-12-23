@@ -143,7 +143,8 @@ FocusScope {
   A control shows what the page says, so a refused change jumps back by itself.
 - What somebody types is theirs until they are done. Put `FieldValue { into: name; value: … }` into
   a `TextField` or `TextArea` that shows something of the service, and answer `settled`. A `Binding`
-  would write over half a word whenever anything on the page changes.
+  would write over half a word whenever anything on the page changes. Somebody
+  who leaves the page, or the program, is done, too: the window then sends `settled` for them.
 - `Scroll` for whatever scrolls; for a `ListView` set `interactive: false` and put a `Wheel` in
   it. `ListRow` for rows, `ContextMenu` for the right mouse button, `ConfirmDialog` before what
   is hard to take back, `Problem` for what went wrong, `Empty` for a page with nothing on it.
@@ -344,6 +345,7 @@ tray vanishes later, the window comes back minimised.
   click on the notification opens the book.
 - Notifications appear when work ends, fails or has a question, and the window is not in front.
   On Linux we speak to the desktop ourselves (`notifications.py`), elsewhere the tray icon does.
+- Leaving waits up to three seconds for changes that are still on their way to the service.
 - There is one window per data folder. A second start brings the first to the front, on Wayland
   with the activation token it was given, and may name a book to open.
 - If the service goes away, a banner says so. The client starts it again after a crash; after

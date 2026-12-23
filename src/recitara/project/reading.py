@@ -15,7 +15,7 @@ from recitara.project.folder import Project
 from recitara.project.manifest import now
 from recitara.project.scripts import checked
 from recitara.project.stages import included
-from recitara.project.wording import chapters_text
+from recitara.project.wording import chapters_text, voices_text
 from recitara.project.words import Words
 from recitara.project.workspace import Workspace
 
@@ -76,7 +76,7 @@ class Reading:
             warnings += self._words.look_for(project, reader, progress)
             warnings += self._voice_everyone(project_id)
         return AnalyseOutcome(
-            summary=f"Found {len(cast.characters)} voices in {chapters_text(len(wanted))}.",
+            summary=f"Found {voices_text(len(cast.characters))} in {chapters_text(len(wanted))}.",
             warnings=tuple(warnings),
             characters=len(cast.characters),
             chapters=tuple(wanted),

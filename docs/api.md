@@ -122,6 +122,11 @@ person visits can send requests to it. Therefore:
 - Only local names are accepted in the `Host` header, which defeats DNS rebinding.
 - Whatever has an `Origin` or a `Sec-Fetch-Site` header comes from a web page and is refused.
 - Project ids are checked against what exists; they are never joined to a path unseen.
+- A client does not trust the port either. The file with the address outlives a service that
+  crashed, and another program may be listening there by now. So the first request has no token
+  and no keys, only `X-Recitara-Challenge` with random text. The service refuses it with a `401`
+  whose `X-Recitara-Proof` is the HMAC-SHA256 of that text under the token. Nobody else can say
+  that, and only then does the client talk to it.
 
-`POST /api/quit` and `GET /api/health` must keep their meaning in all versions: with them a
-newer client replaces an older service.
+That exchange and `POST /api/quit` must keep their meaning in all versions: with them a newer
+client replaces an older service.

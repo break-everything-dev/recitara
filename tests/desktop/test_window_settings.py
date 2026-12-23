@@ -200,7 +200,8 @@ def test_the_licence_of_everything_can_be_read(window) -> None:
 
 def test_nothing_ships_without_a_licence() -> None:
     parts = {part.name: part for part in components()}
-    for name in ("Recitara", "Besley", "Cabin", "Literata", "Lucide", "pydantic", "numpy"):
+    ours = ("Recitara", "Besley", "Cabin", "Literata", "Lucide", "CMU Pronouncing Dictionary")
+    for name in (*ours, "pydantic", "numpy"):
         assert parts[name].texts, name
     assert "doc.qt.io" in parts["PySide6_Essentials"].text()
     assert "lgpl-3.0.txt" in parts["PySide6_Essentials"].text()

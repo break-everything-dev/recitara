@@ -11,7 +11,7 @@ import pytest
 from sampled import wait_until
 
 from recitara.desktop.menu_entry import add_menu_entry, remove_menu_entry
-from recitara.desktop.single import Doorbell, knock
+from recitara.desktop.single import Doorbell, become_the_one, knock
 from recitara.ports import RecitaraError
 
 
@@ -36,6 +36,49 @@ def test_a_second_start_finds_the_first_and_says_which_book(app, tmp_path, monke
     assert (rung, second.returncode) == (["emma"], 0)
     assert os.environ["XDG_ACTIVATION_TOKEN"] == "from the menu"
     bell.close()
+
+
+def starts(home: Path) -> subprocess.Popen:
+    """Start what decides whether there will be a window, and say 1 if there will."""
+    script = (
+        "import sys; from pathlib import Path; from recitara.desktop.single import become_the_one; "
+        "sys.exit(0 if become_the_one(Path(sys.argv[1]), 'emma') is None else 1)"
+    )
+    return subprocess.Popen([sys.executable, "-c", script, str(home)])
+
+
+def test_two_quick_clicks_make_one_window(app, tmp_path) -> None:
+    first = become_the_one(tmp_path, "")
+    assert first is not None
+    second = starts(tmp_path)
+    # The first is still loading its pages. The second must not take that for an empty place.
+    with pytest.raises(subprocess.TimeoutExpired):
+        second.wait(1.5)
+    bell = Doorbell(tmp_path)
+    rung: list[str] = []
+    bell.rung.connect(rung.append)
+    wait_until(lambda: second.poll() is not None, "the second start")
+    assert (rung, second.returncode) == (["emma"], 0)
+    bell.close()
+    first.release()
+
+
+def test_a_window_that_is_just_leaving_makes_room(app, tmp_path) -> None:
+    first = become_the_one(tmp_path, "")
+    assert first is not None
+    second = starts(tmp_path)
+    with pytest.raises(subprocess.TimeoutExpired):
+        second.wait(1.0)
+    first.release()
+    assert second.wait(60) == 1
+
+
+def test_a_window_that_hangs_does_not_stand_in_the_way(app, tmp_path, monkeypatch) -> None:
+    first = become_the_one(tmp_path, "")
+    assert first is not None
+    monkeypatch.setattr("recitara.desktop.single._START_S", 0.1)
+    assert become_the_one(tmp_path, "") is not None
+    first.release()
 
 
 def test_nobody_answers_for_another_data_folder(app, tmp_path) -> None:

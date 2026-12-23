@@ -5,14 +5,19 @@ import hashlib
 import json
 import logging
 import os
+import time
+from contextlib import suppress
 from pathlib import Path
 
+from filelock import FileLock, Timeout
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 log = logging.getLogger(__name__)
 
 _PATIENCE_MS = 1000
+_START_S = 15.0
+"""How long another window may take until it hears us. It may only just be starting."""
 _ANSWER = b"coming\n"
 ACTIVATION_VARIABLES = ("XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID")
 """With these a desktop says that a user asked for this start, so that it may come forward."""
@@ -22,6 +27,28 @@ def _name(home: Path) -> str:
     """Name the meeting point of a data folder. Another user or folder has another one."""
     where = f"{getpass.getuser()} {home.absolute()}"
     return f"recitara-window-{hashlib.sha256(where.encode()).hexdigest()[:16]}"
+
+
+def become_the_one(home: Path, book: str) -> FileLock | None:
+    """Return the lock of the one window of a data folder, or ``None`` if there is one already.
+
+    That one then comes forward and opens ``book``. It may only just be starting: two quick clicks
+    in a menu start us twice before the first can hear anything. The system gives the lock back
+    when a window ends, however it ends.
+    """
+    home.mkdir(parents=True, exist_ok=True)
+    lock = FileLock(home / ".window.lock")
+    deadline = time.monotonic() + _START_S
+    while True:
+        with suppress(Timeout):
+            lock.acquire(timeout=0)
+            return lock
+        if knock(home, book):
+            return None
+        if time.monotonic() > deadline:
+            log.warning("the window that is there does not answer, so here is another one")
+            return lock
+        time.sleep(0.05)
 
 
 def knock(home: Path, book: str) -> bool:

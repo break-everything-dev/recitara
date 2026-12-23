@@ -1,7 +1,15 @@
 """Changes to a book, against the real service: the way ``docs/window.md`` tells pages to do it."""
 
+import time
+from collections.abc import Callable
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
 from sampled import SampledWindow, wait_until
 
+from recitara.client import Client
+from recitara.contract.errors import InvalidChangeError
 from recitara.contract.requests import SegmentPatch
 from recitara.desktop.bridge.document import CHANGED_ELSEWHERE
 from recitara.desktop.bridge.open_book import OpenBook
@@ -41,6 +49,83 @@ def test_quick_changes_to_several_people_all_arrive(window) -> None:
     assert stored.get("virginia-otis").summary == "Kind."
     assert book.cast.value == stored
     assert not window.hub.notices.rows.rows
+
+
+def describe(sample: SampledWindow, words: str) -> None:
+    """Type into the description of a voice, and stay there."""
+    sample.show("cast", GHOST, "sir-simon")
+    sample.click(sample.item("Disclosure", label="The voice in words"))
+    field = sample.item("TextArea", label="What a casting director would write")
+    sample.click(field)
+    sample.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    sample.type(words)
+    assert field.property("text") == words
+
+
+def pressing(key: Qt.Key, modifier: Qt.KeyboardModifier) -> Callable[[SampledWindow], None]:
+    return lambda sample: sample.press(key, modifier)
+
+
+@pytest.mark.parametrize(
+    "leave",
+    [
+        pytest.param(pressing(Qt.Key.Key_Q, Qt.KeyboardModifier.ControlModifier), id="quitting"),
+        pytest.param(pressing(Qt.Key.Key_L, Qt.KeyboardModifier.ControlModifier), id="the shelf"),
+        pytest.param(pressing(Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier), id="going back"),
+        pytest.param(lambda sample: sample.click(sample.items("CastEntry")[3]), id="another voice"),
+    ],
+)
+def test_words_in_a_field_are_kept_however_somebody_leaves_it(
+    open_window, monkeypatch, leave
+) -> None:
+    monkeypatch.setattr(QApplication, "quit", lambda *_: None)
+    window = open_window()
+    opened(window, "cast")
+    before = window.served.client.cast(GHOST).value
+    describe(window, "Hoarse.")
+    leave(window)
+    after = window.served.client.cast(GHOST).value
+    changed = [c.id for c in after.characters if c != before.get(c.id)]
+    assert changed == ["sir-simon"]
+    assert "Hoarse." in after.get("sir-simon").model_dump_json()
+
+
+def test_leaving_waits_for_changes_that_are_still_on_their_way(open_window, monkeypatch) -> None:
+    monkeypatch.setattr(QApplication, "quit", lambda *_: None)
+    window = open_window()
+    window.recitara.keeper.leaving.connect(window.hub.link.close)
+    book = opened(window, "cast")
+    for words in ("Tired.", "Kind.", "Very tired."):
+        summarise(window, book, "sir-simon", words)
+    window.recitara.keeper.leave()
+    wait_until(lambda: window.hub.link._closed, "the end")
+    assert window.served.client.cast(GHOST).value.get("sir-simon").summary == "Very tired."
+
+
+def test_a_service_that_does_not_answer_does_not_keep_anybody(open_window, monkeypatch) -> None:
+    left: list[bool] = []
+    monkeypatch.setattr(QApplication, "quit", lambda *_: left.append(True))
+    monkeypatch.setattr("recitara.desktop.window._LAST_CHANGES_MS", 50)
+    window = open_window()
+    book = opened(window, "cast")
+    window.hub.link.ask(lambda _: time.sleep(1), lane=f"change {GHOST} cast")
+    summarise(window, book, "sir-simon", "Never heard.")
+    window.recitara.keeper.leave()
+    assert not left
+    wait_until(lambda: left, "the end")
+
+
+def test_a_refusal_is_told_although_the_book_is_closed_by_then(window, monkeypatch) -> None:
+    def refuse(*_: object, **__: object) -> None:
+        time.sleep(0.3)
+        raise InvalidChangeError("That cannot be.")
+
+    monkeypatch.setattr(Client, "replace_character", refuse)
+    book = opened(window, "cast")
+    summarise(window, book, "sir-simon", "Tired.")
+    window.hub.navigation.openLibrary()
+    wait_until(lambda: window.hub.notices.rows.rows, "the refusal")
+    assert window.hub.notices.rows.rows[0]["text"] == "That cannot be."
 
 
 def test_a_change_based_on_an_old_version_is_not_forced_on_somebody_else(window) -> None:

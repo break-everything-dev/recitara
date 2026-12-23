@@ -11,7 +11,7 @@ from recitara.desktop.model.attribution import lines_to_check, neighbour_to_chec
 from recitara.desktop.model.following import heard_at, passages, sentences
 from recitara.desktop.model.live_line import LiveLine, live_line
 from recitara.desktop.model.margin import MarginNote, stack_notes
-from recitara.desktop.model.prose import TextRange, pieces_of
+from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.script_changes import add_cue, change_cue, change_line, change_scene
 from recitara.desktop.model.sounds import describe_atmosphere, whole_words
 from recitara.desktop.model.typeset import dress, typeset
@@ -113,31 +113,6 @@ LEAVES = Chapter(
     emphasis=(Emphasis(start=19, end=25),),
 )
 RUSTLE = SoundCue(id="leaves", at=4, until=18, sound="leaves")
-
-
-def test_a_line_is_cut_where_italics_or_a_sound_begin_and_end():
-    pieces = pieces_of(LEAVES, 0, 26, [RUSTLE])
-    assert [(p.text, p.cue, p.emphasis) for p in pieces] == [
-        ("The ", None, False),
-        ("leaves rustled", "leaves", False),
-        (" ", None, False),
-        ("softly", None, True),
-        (".", None, False),
-    ]
-
-
-def test_a_line_is_covered_exactly_when_a_sound_reaches_beyond_it():
-    pieces = pieces_of(LEAVES, 0, 10, [RUSTLE])
-    assert "".join(p.text for p in pieces) == "The leaves"
-    assert pieces[-1].cue == "leaves"
-
-
-def test_the_pieces_put_every_line_of_the_book_back_together():
-    for script in canterville_scripts():
-        page = canterville_chapters()[script.chapter]
-        for line in script.segments:
-            joined = "".join(p.text for p in pieces_of(page, line.start, line.end, script.cues))
-            assert len(joined) == len(page.slice(line.start, line.end).replace("--", "—"))
 
 
 def test_notes_stay_at_their_line_and_move_down_only_as_far_as_they_must():

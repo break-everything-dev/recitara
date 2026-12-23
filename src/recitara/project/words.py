@@ -13,7 +13,7 @@ from recitara.project.folder import Project
 from recitara.project.lexicon import sounds_from_user
 from recitara.project.workspace import Workspace
 from recitara.pronunciation.respelling import respelling
-from recitara.pronunciation.sounds import parse
+from recitara.pronunciation.sounds import is_readable, parse
 from recitara.render.sentences import sentence_cuts, split_long
 
 _SURE = 0.6
@@ -72,7 +72,7 @@ class Words:
         book, cast = project.book(), project.cast()
         for word in cast.words if cast else ():
             known = listed.get(word.written)
-            if known is not None:
+            if known is not None and (not word.said.value or is_readable(word.said.value)):
                 listed[word.written] = known.model_copy(
                     update={"said": word.said, "respelling": _for_people(word.said.value)}
                 )

@@ -8,14 +8,17 @@ import sys
 import threading
 import time
 from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+from filelock import FileLock
 
 from recitara import __version__
 from recitara.client import Client, ServiceGoneError, connect
 from recitara.contract.address import Address
 from recitara.contract.errors import BusyError
+from recitara.contract.keys import to_header
 from recitara.paths import address_file, logs_dir
 
 BOOK = "CHAPTER I\n\n“Who is there?” said Alice.\n\nNobody answered.\n"
@@ -111,6 +114,37 @@ def test_after_a_crash_the_next_request_starts_another(tmp_path: Path) -> None:
     assert client.finish(client.analyse(project, provider="none").id).state == "succeeded"
 
 
+def test_whoever_got_the_port_of_a_crashed_service_hears_no_secrets(monkeypatch) -> None:
+    heard: list[str] = []
+
+    class Stranger(BaseHTTPRequestHandler):
+        """Finds everything all right, as a web server with one page for all addresses does."""
+
+        def do_GET(self) -> None:
+            heard.append(str(self.headers))
+            self.send_response(200)
+            self.send_header("X-Recitara-Proof", "trust me")
+            self.end_headers()
+
+        def log_message(self, *_: object) -> None:
+            """Say nothing."""
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-secret")
+    keys = to_header({"OPENAI_API_KEY": "sk-secret"})
+    with HTTPServer(("127.0.0.1", 0), Stranger) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        old = Address(pid=1, port=server.server_port, token="old-token", version=__version__)
+        address_file().parent.mkdir()
+        address_file().write_text(old.model_dump_json())
+        with pytest.raises(ServiceGoneError, match="is not running"):
+            connect(start=False)
+        ours = connect()  # The stranger does not stand in the way of a new one.
+        assert ours.health().pid != old.pid
+        server.shutdown()
+    assert heard
+    assert not any(secret in said for said in heard for secret in ("old-token", keys))
+
+
 def test_another_version_makes_room_unless_it_is_at_work(tmp_path: Path, monkeypatch) -> None:
     old = connect()
     address = Address.model_validate_json(address_file().read_bytes())
@@ -155,6 +189,17 @@ def test_a_start_that_fails_says_why(home: Path, monkeypatch) -> None:
     (home / "projects").mkdir()
     (home / "jobs.json").mkdir()  # Cannot be written.
     with pytest.raises(ServiceGoneError, match=r"did not start.*service-output\.log"):
+        connect()
+
+
+def test_a_start_that_is_held_up_by_another_says_so(home: Path, monkeypatch) -> None:
+    monkeypatch.setattr("recitara.client.starting._START_S", 0.1)
+    monkeypatch.setattr("recitara.client.starting._STOP_S", 0.0)
+    home.mkdir()
+    with (
+        FileLock(home / ".service.lock"),
+        pytest.raises(ServiceGoneError, match="Another Recitara is still trying"),
+    ):
         connect()
 
 

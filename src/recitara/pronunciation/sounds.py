@@ -10,6 +10,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 
 VOWELS = (
     "iː", "ɪ", "i", "ɛ", "æ", "ɑː", "ɒ", "ɔː", "ʌ", "ʊ", "uː", "u", "ɜː", "ə",
@@ -107,6 +108,16 @@ def parse(ipa: str) -> Phones:
     if not phones:
         raise UnreadableSoundsError("There is no sound in it.")
     return stressed(_with_r_vowels(phones))
+
+
+@lru_cache(maxsize=8192)
+def is_readable(ipa: str) -> bool:
+    """Whether ``parse`` understands it; nothing at all is not readable, either."""
+    try:
+        parse(ipa)
+    except UnreadableSoundsError:
+        return False
+    return True
 
 
 def _longest_match(text: str, at: int) -> str:
