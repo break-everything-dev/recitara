@@ -197,10 +197,14 @@ def test_a_question_is_answered_inside_the_app(by_hand: TestClient) -> None:
     assert "Who is in The House?" in question["text"]
     assert question["answer_file"].endswith(".answer.json")
     by_hand.post(f"/api/jobs/{job}/answer", json={"text": "Alice, I think."})
-    again = wait_for(
-        by_hand, job, lambda j: j["question"] and j["question"]["number"] > question["number"]
-    )["question"]
-    assert "no complete JSON object" in again["text"]
+    again = wait_for(by_hand, job, lambda j: j["question"] and j["question"]["refusals"])
+    again = again["question"]
+    assert (again["number"], again["text"]) == (question["number"], question["text"])
+    assert "It is not complete" in again["refused"]
+    assert "no complete JSON object" in again["complaint"], "for the chat"
+    same = by_hand.post(f"/api/jobs/{job}/answer", json={"text": "Alice, I think."})
+    assert same.status_code == 422
+    assert "the same answer as before" in same.json()["detail"]
     by_hand.post(f"/api/jobs/{job}/answer", json={"text": '{"names": ["Alice"]}'})
     done = follow(by_hand, job)[-1]
     assert (done["state"], done["question"]) == ("succeeded", None)

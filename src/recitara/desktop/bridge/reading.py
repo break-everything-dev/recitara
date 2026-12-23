@@ -33,7 +33,7 @@ class ReadingBridge(Bridge):
         self._refused = ""
         self._stopping = ""
         self._last: tuple[str, Question] | None = None
-        self._answered: tuple[str, int] | None = None
+        self._answered: tuple[str, int, int] | None = None
         self._problem = ""
         self._models = ModelChoice(hub, self._choice, self._choose, self)
         book.job_changed.connect(self._update)
@@ -187,7 +187,11 @@ class ReadingBridge(Bridge):
 
     @Property("QVariantMap", notify=changed)
     def question(self) -> dict[str, object]:
-        """``number``, ``text``, ``length`` in words, and ``file`` for an answer in a file."""
+        """What waits for an answer.
+
+        ``number``, ``text``, ``length`` in words, ``file`` for an answer in a file; ``refused``
+        says why the last answer could not be used, and ``note`` what became of the question before.
+        """
         question = self._question
         if question is None:
             return {}
@@ -196,15 +200,17 @@ class ReadingBridge(Bridge):
             "text": question.text,
             "length": says.question_length(question.text),
             "file": question.answer_file,
+            "refused": "" if self.checking else question.refused,
+            "note": question.note,
         }
 
     @Property(bool, notify=changed)
     def checking(self) -> bool:
         """Whether an answer is on its way, or is being looked at."""
         question, job = self._question, self._job
-        return (
-            question is not None and job is not None and self._answered == (job.id, question.number)
-        )
+        if question is None or job is None:
+            return False
+        return self._answered == (job.id, question.number, question.refusals)
 
     @Property(str, notify=changed)
     def answerProblem(self) -> str:  # noqa: N802
@@ -217,13 +223,19 @@ class ReadingBridge(Bridge):
         if self._question:
             QGuiApplication.clipboard().setText(self._question.text)
 
+    @Slot()
+    def copyComplaint(self) -> None:  # noqa: N802
+        """Put on the clipboard what the chat should know about its answer."""
+        if self._question:
+            QGuiApplication.clipboard().setText(self._question.complaint)
+
     @Slot(str)
     def answer(self, text: str) -> None:
         """Hand in what the chat answered."""
         job, question = self._job, self._question
         if job is None or question is None or not text.strip():
             return
-        self._answered, self._problem = (job.id, question.number), ""
+        self._answered, self._problem = (job.id, question.number, question.refusals), ""
         self.changed.emit()
 
         def refused(error: RecitaraError) -> None:

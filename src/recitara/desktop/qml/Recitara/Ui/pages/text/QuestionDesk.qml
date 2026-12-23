@@ -43,6 +43,12 @@ Rectangle {
         interval: 3000
     }
 
+    Timer {
+        id: told
+
+        interval: 3000
+    }
+
     ColumnLayout {
         id: column
 
@@ -67,6 +73,15 @@ Rectangle {
             Paragraph {
                 Layout.fillWidth: true
                 text: "Your chat finds out who speaks and how. Recitara asks, you carry the question there and the answer back."
+            }
+
+            Problem {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.gap3
+                visible: (desk.question.note ?? "") !== ""
+                waits: true
+                title: "The last question stays without an answer"
+                text: desk.question.note ?? ""
             }
         }
 
@@ -147,6 +162,18 @@ Rectangle {
 
                 Problem {
                     Layout.fillWidth: true
+                    visible: (desk.question.refused ?? "") !== "" && desk.reading.answerProblem === ""
+                    title: "This answer cannot be used"
+                    text: desk.question.refused ?? ""
+                    action: told.running ? "Copied" : "Copy a message to your chat about it"
+                    onActed: {
+                        desk.reading.copyComplaint();
+                        told.restart();
+                    }
+                }
+
+                Problem {
+                    Layout.fillWidth: true
                     visible: desk.reading.answerProblem !== ""
                     title: "The answer did not arrive"
                     text: desk.reading.answerProblem
@@ -166,7 +193,7 @@ Rectangle {
 
                     Words {
                         Layout.fillWidth: true
-                        text: desk.reading.checking ? "The next question comes in a moment." : "Then the next question comes, until the whole book has been read. If an answer cannot be used, the next question says why."
+                        text: desk.reading.checking ? "This takes a moment." : "Then the next question comes, until the whole book has been read. If an answer cannot be used, you read here why."
                         font: Theme.small
                         color: Theme.soft
                     }

@@ -17,8 +17,14 @@ class RepeatedProgress:
 
     def waits_for(self, question: HandQuestion) -> None:
         """Say which question waits, and what to do about it."""
-        self._progress.update(
-            *self._latest,
-            f"Question {question.number} waits for you. Paste {question.prompt_file} into a "
-            f"chat window and save the reply next to it as {question.answer_file.name}.",
-        )
+        if question.refused:
+            message = (
+                f"The answer to question {question.number} cannot be used. {question.refused} "
+                f"Save a better one as {question.answer_file}."
+            )
+        else:
+            message = (
+                f"Question {question.number} waits for you. Paste {question.prompt_file} into a "
+                f"chat window and save the reply next to it as {question.answer_file.name}."
+            )
+        self._progress.update(*self._latest, f"{question.note} {message}".strip())

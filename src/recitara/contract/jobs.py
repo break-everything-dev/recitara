@@ -50,6 +50,14 @@ class Question(Model):
     number: int = Field(description="Counts the questions, so that a new one is noticed")
     text: str = Field(description="To be pasted into a chat as it is")
     answer_file: str = Field(description="Where the answer may also be saved by hand")
+    refusals: int = Field(
+        default=0, description="How many answers to it could not be used; the question stays"
+    )
+    refused: str = Field(default="", description="Why the last of them could not be used")
+    complaint: str = Field(default="", description="The same as a message to the chat")
+    note: str = Field(
+        default="", description="What became of the question before, if no answer to it was usable"
+    )
 
 
 class Step(Model):

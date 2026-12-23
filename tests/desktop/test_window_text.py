@@ -205,6 +205,37 @@ def test_questions_are_carried_to_a_chat_and_back(unread, monkeypatch):
     wait_until(lambda: "is ready for you" not in unread.words(), "the desk to be cleared")
 
 
+def test_an_answer_that_cannot_be_used_is_refused_with_a_reason(unread):
+    reading = page(unread).reading
+    reading.models.chooseReader("relay")
+    reading.start()
+    wait_until(lambda: "Question 1 is ready for you" in unread.words(), "the question")
+    unread.settle()
+    field = unread.item("TextArea", label="Paste the answer here")
+    unread.click(field)
+    unread.type('{"names": ["Ogi')
+    asked = reading.question["text"]
+    unread.click(unread.item("Button", text="Hand in the answer"))
+    wait_until(lambda: "This answer cannot be used" in unread.words(), "the reason")
+    assert "It is not complete" in unread.words()
+    assert "Question 1 is ready for you" in unread.words()
+    assert field.property("text") == '{"names": ["Ogi', "it can be mended"
+    assert reading.question["text"] == asked
+    unread.click(unread.item("Button", text="Copy a message to your chat about it"))
+    assert "Please answer the original request again" in QGuiApplication.clipboard().text()
+    # The same once more changes nothing, and says so.
+    unread.click(unread.item("Button", text="Hand in the answer"))
+    wait_until(lambda: "the same answer as before" in unread.words(), "the reason")
+    assert field.property("text") == '{"names": ["Ogi'
+    unread.click(field)
+    unread.press(Qt.Key.Key_End, Qt.KeyboardModifier.ControlModifier)
+    unread.type('lvy"]}')
+    unread.click(unread.item("Button", text="Hand in the answer"))
+    wait_until(lambda: "Question 2 is ready for you" in unread.words(), "the next question")
+    assert field.property("text") == ""
+    assert "This answer cannot be used" not in unread.words()
+
+
 def test_an_answer_that_did_not_arrive_is_not_lost(unread, monkeypatch):
     reading = page(unread).reading
     reading.models.chooseReader("relay")

@@ -123,6 +123,12 @@ def test_a_question_is_announced_as_one():
     asked = job(kind=JobKind.ANALYSE, question=Question(number=1, text="Who?", answer_file="a"))
     assert describe_job(asked) == "Waiting for your answer"
     assert announcement(asked, "Emma")[0] == "“Emma” has a question for you"
+    refused = asked.question.model_copy(update={"refusals": 1, "refused": "It is not complete."})
+    asked = asked.model_copy(update={"question": refused})
+    assert announcement(asked, "Emma") == (
+        "Your answer about “Emma” cannot be used",
+        "It is not complete.",
+    )
 
 
 def test_a_job_of_several_parts_says_what_it_is_doing_now():

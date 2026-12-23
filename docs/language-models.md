@@ -66,16 +66,18 @@ questions, two per chapter, and two or three about names and unusual words.
 
 The progress message names the waiting file at once. A question waits for a day unless you
 set a time limit, cancelling takes effect within about a second, and a file that is still
-being saved is not read before it has stopped changing. A program can show the question
-itself: `AnsweredByHand` in `ports.py` hands it number, text and both paths.
+being saved is not read before it has stopped changing. An answer that cannot be used stays where
+it is; the message says what is wrong with it, and the question waits until the file has changed.
+A program can show the question itself: `AnsweredByHand` in `ports.py` hands it number, text, both
+paths, and why the last answer was refused.
 
 ## What happens when something goes wrong
 
 - Too many requests, server errors and timeouts are retried up to five times, waiting as
   long as the service asks for.
-- An answer in the wrong form is sent back once with the reason. If that fails, the text is
-  asked about again in halves, and at last read by rule. The project then shows a warning
-  saying which paragraphs.
+- An answer in the wrong form is sent back once with the reason; a person who answers by hand has
+  three tries. If that fails, the text is asked about again in halves, and at last read by rule.
+  The project then shows a warning saying which paragraphs.
 - Wrong keys, missing models and services that are not running stop the job with a sentence
   that says what to do. Everything answered so far is kept.
 
