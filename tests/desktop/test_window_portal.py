@@ -1,19 +1,21 @@
 """File dialogs come from the desktop, where Qt needs a hint for it."""
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
 
-from recitara.desktop import portal
 from recitara.desktop.portal import desktop_dialogs
 
+pytestmark = pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="other systems need no hint"
+)
 VARIABLE = "QT_QPA_PLATFORMTHEME"
 
 
 @pytest.fixture
 def data(tmp_path: Path, monkeypatch) -> Path:
-    monkeypatch.setattr(portal.sys, "platform", "linux")
     monkeypatch.setenv("XDG_DATA_DIRS", f"/nowhere:{tmp_path}")
     monkeypatch.delenv(VARIABLE, raising=False)
     return tmp_path

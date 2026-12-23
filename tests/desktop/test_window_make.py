@@ -1,5 +1,6 @@
 """Making the audiobook: choosing, one button, and watching it happen."""
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -114,12 +115,22 @@ def test_a_book_that_cannot_be_made_says_why_where_the_button_is(make, monkeypat
 
 def test_a_book_nobody_has_read_can_be_made_as_well(window) -> None:
     window.show("make", "the-yellow-wallpaper")
+    steps: set[tuple[JobKind, int]] = set()
+
+    def look() -> None:
+        steps.update((job.step.kind, job.step.of) for job in window.hub.jobs.active if job.step)
+
+    window.recitara.bridge.book.make.studio.changed.connect(look)
     assert "First the book is read, to find out who speaks and how." in window.words()
     window.click(window.item("Button", text="Make the audiobook"))
-    wait_until(lambda: "Step 1 of 3" in window.words(), "the reading")
     wait_until(lambda: "The files are ready." in window.words(), "the end", patience=60)
+    assert (JobKind.ANALYSE, 3) in steps
+    assert (JobKind.RENDER, 3) in steps
 
 
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="needs a sound system on other computers"
+)
 def test_a_chapter_can_be_heard_from_here(make) -> None:
     make.click(make.item("PlayButton", what="Chapter II"))
     speaker = make.hub.loudspeaker
