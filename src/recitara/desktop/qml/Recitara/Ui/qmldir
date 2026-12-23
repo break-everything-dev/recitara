@@ -32,6 +32,8 @@ Link 1.0 controls/Link.qml
 ListRow 1.0 controls/ListRow.qml
 Loaded 1.0 controls/Loaded.qml
 Loading 1.0 controls/Loading.qml
+LongList 1.0 controls/LongList.qml
+LongListRow 1.0 controls/LongListRow.qml
 Marked 1.0 controls/Marked.qml
 Menu 1.0 controls/Menu.qml
 MenuItem 1.0 controls/MenuItem.qml

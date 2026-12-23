@@ -190,6 +190,48 @@ Item {
     }
 
     Component {
+        id: novel
+
+        Scroll {
+            id: stage
+
+            readonly property LongList rows: persons
+            readonly property ListModel people: ListModel {}
+
+            width: 300
+            height: 200
+            Component.onCompleted: {
+                for (let i = 0; i < 300; ++i)
+                    people.append({
+                        name: "Person " + i
+                    });
+            }
+
+            LongList {
+                id: persons
+
+                width: stage.width
+                view: stage
+                guess: 30
+                model: stage.people
+                delegate: LongListRow {
+                    id: place
+
+                    required property string name
+
+                    within: persons
+                    sourceComponent: ListRow {
+                        // Some are higher than others, and none is as high as was guessed.
+                        height: 40 + 10 * (place.index % 3)
+                        label: place.name
+                        within: persons
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
         id: list
 
         Column {
@@ -403,6 +445,57 @@ Item {
             tryVerify(() => item.contentY > 0);
             wait(200);
             verify(rows[7].mapToItem(item, 0, 0).y + rows[7].height <= item.height);
+        }
+
+        // The rows of a long list that are made, by name, and how far below its upper edge they are.
+        function rowsOf(stage: Scroll): var {
+            const found = {};
+            for (const place of stage.rows.children[0].children) {
+                if (place instanceof LongListRow && place.item)
+                    found[(place.item as ListRow).label] = place.mapToItem(stage, 0, 0).y;
+            }
+            return found;
+        }
+
+        function test_a_long_list_makes_only_what_is_near_the_view() {
+            const item = made(novel);
+            tryVerify(() => item.rows.count === 300 && item.rows.last > 0 && !item.rows.busy);
+            verify(Object.keys(rowsOf(item)).length < 20);
+            item.jumpTo(9000);
+            tryVerify(() => !item.rows.busy);
+            verify(Object.keys(rowsOf(item)).length < 25);
+        }
+
+        function test_a_long_list_stays_put_while_rows_come_and_go_above() {
+            const item = made(novel);
+            tryVerify(() => item.rows.count === 300 && item.rows.last > 0);
+            item.jumpTo(6000);
+            waitForRendering(item);
+            const [name, top] = Object.entries(rowsOf(item)).find(([, y]) => y > 20);
+            item.people.insert(0, {
+                name: "Somebody new"
+            });
+            item.people.remove(20, 5);
+            waitForRendering(item);
+            tryVerify(() => !item.rows.busy);
+            fuzzyCompare(rowsOf(item)[name], top, 0.1);
+        }
+
+        function test_a_long_list_arrives_at_a_row_that_was_not_made() {
+            const item = made(novel);
+            tryVerify(() => item.rows.count === 300 && item.rows.last > 0);
+            const row = item.rows.reveal(222);
+            compare(row.label, "Person 222");
+            waitForRendering(item);
+            tryVerify(() => !item.rows.busy);
+            const top = rowsOf(item)["Person 222"];
+            verify(top >= 0 && top + row.height <= item.height, top);
+            item.people.clear();
+            tryCompare(item.rows, "count", 0);
+            item.people.append({
+                name: "Anna"
+            });
+            tryVerify(() => "Anna" in rowsOf(item));
         }
 
         function test_up_and_down_go_from_row_to_row() {

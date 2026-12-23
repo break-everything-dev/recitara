@@ -8,7 +8,6 @@ import Recitara.Ui
 Column {
     id: entry
 
-    required property int index
     required property string character
     required property string heading
     required property string name
@@ -20,7 +19,6 @@ Column {
     required property int hue
     required property bool locked
     required property string role
-    required property string track
 
     // What holds all entries, for the arrow keys.
     required property Item within
@@ -150,8 +148,6 @@ Column {
                     width: parent.width
                     active: !entry.slim
                     visible: active
-                    // Those out of sight may take their time, so that a cast of fifty opens at once.
-                    asynchronous: entry.index > 7
                     sourceComponent: Phrases {
                         topPadding: 2
                         phrases: entry.phrases

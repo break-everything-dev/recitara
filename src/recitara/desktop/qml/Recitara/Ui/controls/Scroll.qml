@@ -17,24 +17,53 @@ Flickable {
     // text that follows a voice, should leave the page alone for a while.
     signal touched
 
+    // What was last brought into view, until somebody scrolls.
+    property Item revealed: null
+
     // Brings an item inside of the content into view, with a little air around it.
     function reveal(item: Item) {
         const top = item.mapToItem(contentItem, 0, 0).y - Theme.gap4;
         const bottom = top + item.height + 2 * Theme.gap4;
-        if (bottom - top > height || top < contentY)
+        if (Math.abs(top - contentY) > 2 * height)
+            jumpTo(top - height / 3);
+        else if (bottom - top > height || top < wheel.goal - 1)
             wheel.glideTo(top);
-        else if (bottom > contentY + height)
+        else if (bottom > wheel.goal + height + 1)
             wheel.glideTo(bottom - height);
+        revealed = item;
+    }
+
+    // Once more, when things have found another place.
+    function revealAgain() {
+        if (revealed)
+            reveal(revealed);
+    }
+
+    function letGo() {
+        revealed = null;
     }
 
     // Glides to a place in the content.
     function goTo(top: real) {
+        letGo();
         wheel.glideTo(top);
     }
 
     function toTop() {
-        wheel.glide.stop();
-        contentY = originY - topMargin;
+        jumpTo(originY - topMargin);
+    }
+
+    // Is at a place at once, as if the page had been opened there.
+    function jumpTo(top: real) {
+        letGo();
+        wheel.stop();
+        contentY = wheel.bounded(top);
+    }
+
+    // Moves along with something that has moved. Wherever the page is gliding to moves, too.
+    function shift(by: real) {
+        if (Math.abs(by) > 0.01)
+            contentY = wheel.bounded(contentY + by);
     }
 
     function _holds(item: Item): bool {
@@ -44,6 +73,8 @@ Flickable {
         }
         return false;
     }
+
+    onTouched: letGo()
 
     contentWidth: width
     contentHeight: holder.childrenRect.height + holder.childrenRect.y

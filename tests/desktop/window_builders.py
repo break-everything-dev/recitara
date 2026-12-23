@@ -52,6 +52,17 @@ def long_cast() -> Cast:
     return Cast.model_validate_json((DATA / "middlemarch-cast.json").read_text("utf-8"))
 
 
+def crowd(people: int) -> Cast:
+    """As many as in the longest novels, of as many kinds as in the long cast."""
+    narrator, *some = long_cast().characters
+    others = (some[n % len(some)] for n in range(people - 1))
+    renamed = (
+        one.model_copy(update={"id": f"p-{n}", "name": f"{one.name} {n}"})
+        for n, one in enumerate(others)
+    )
+    return Cast(characters=(narrator, *renamed))
+
+
 def segment(**changes) -> Segment:
     values = {
         "id": "c0-p1-s0",

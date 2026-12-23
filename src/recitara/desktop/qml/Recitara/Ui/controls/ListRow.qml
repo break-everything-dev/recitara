@@ -23,10 +23,16 @@ T.ItemDelegate {
     // What holds all rows of the list, if they are not neighbours: each may lie in something else.
     property Item within: parent
 
-    function _go(step: int) {
+    function _neighbour(step: int): ListRow {
+        if (within instanceof LongList)
+            return _rows((within as LongList).beside(row, step))[0] as ListRow;
         const top = item => item.mapToItem(within, 0, 0).y;
         const all = _rows(within).sort((a, b) => top(a) - top(b));
-        const next = all[all.indexOf(row) + step] as ListRow;
+        return all[all.indexOf(row) + step] as ListRow;
+    }
+
+    function _go(step: int) {
+        const next = _neighbour(step);
         if (next) {
             next.forceActiveFocus(Qt.TabFocusReason);
             next.arrived();
@@ -34,6 +40,8 @@ T.ItemDelegate {
     }
 
     function _rows(item: Item): list<Item> {
+        if (!item)
+            return [];
         if (item instanceof ListRow)
             return item.visible && item.enabled ? [item] : [];
         return Array.from(item.children).reduce((found, child) => found.concat(_rows(child)), []);

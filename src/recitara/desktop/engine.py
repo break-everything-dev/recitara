@@ -1,6 +1,7 @@
 """Fonts and the QML engine: what the window, the gallery and the tests have in common."""
 
 import logging
+import os
 from pathlib import Path
 
 from PySide6.QtCore import QtMsgType, QUrl, qInstallMessageHandler
@@ -14,6 +15,9 @@ from recitara.desktop.bridge.prose import Pictures
 
 QML_FOLDER = Path(__file__).parent / "qml"
 UI_FOLDER = QML_FOLDER / "Recitara" / "Ui"
+
+_COLLECTOR = "QV4_GC_TIMELIMIT"
+"""How long Qt may collect garbage at a time, in milliseconds. 0: until it is done."""
 
 log = logging.getLogger("recitara.desktop.qt")
 
@@ -44,8 +48,21 @@ def log_qt_messages() -> None:
 
 
 def make_engine() -> QQmlEngine:
-    """Return an engine that knows ``Recitara.Ui`` and ``Recitara.Bridge``."""
-    engine = QQmlEngine()
+    """Return an engine that knows ``Recitara.Ui`` and ``Recitara.Bridge``.
+
+    Since 6.8 Qt collects garbage bit by bit. With 6.12.1, a page that is made meanwhile may lose
+    what QML has added to one of its objects: all functions of a ``Wheel`` were gone, and the
+    panel around it could not be scrolled. That happened in 2 of 24 windows, and in none of 24
+    since Qt collects in one go.
+    """
+    given = os.environ.get(_COLLECTOR)
+    os.environ[_COLLECTOR] = given or "0"
+    try:
+        engine = QQmlEngine()
+    finally:
+        # Not for the programs that we start.
+        if given is None:
+            del os.environ[_COLLECTOR]
     furnish(engine)
     return engine
 
