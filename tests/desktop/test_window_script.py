@@ -377,14 +377,41 @@ def test_a_chapter_that_cannot_be_fetched_says_so_and_can_be_tried_again(ghost, 
 # ---- words, and small windows ----
 
 
-def test_a_name_is_told_how_it_sounds_and_forgotten_again(ghost):
+def test_an_unusual_word_is_heard_changed_and_forgotten_again(ghost):
     ghost.click(ghost.item("Button", text="Pronunciation"))
-    ghost.type("Otis\r")
-    ghost.type("Oh-tis\r")
-    wait_until(lambda: "sounds like “Oh-tis”" in ghost.words(), "the entry")
-    assert ghost.served.client.pronunciations(GHOST) == {"Otis": "Oh-tis"}
-    ghost.click(ghost.item("IconButton", label="Forget Otis"))
+    wait_until(lambda: ghost.items("UnusualWord"), "the list")
+    first = ghost.items("UnusualWord")[0]
+    word, before = first.property("word"), first.property("said")
+    assert first.property("doubtful") is True
+    ghost.click(ghost.items("PlayButton", inside=first)[0])
+    wait_until(lambda: ghost.hub.loudspeaker.track == f"word {word} True ", "the sound")
+
+    page(ghost).words.toggle(word)
+    ghost.settle()
+    ghost.click(ghost.item("TextField", label="Sounds like"))
+    ghost.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    ghost.type("OH-tis\r")
+    wait_until(lambda: ghost.served.client.pronunciations(GHOST) == {word: "OH-tis"}, "the change")
+    ghost.settle()
+    assert "Your choice" in ghost.words()
+    ghost.click(ghost.item("Button", text="Forget my choice"))
     wait_until(lambda: not ghost.served.client.pronunciations(GHOST), "it to be forgotten")
+    ghost.settle()
+    assert ghost.items("UnusualWord")[0].property("said") == before
+
+
+def test_a_word_that_is_not_on_the_list_can_be_put_there(ghost):
+    ghost.click(ghost.item("Button", text="Pronunciation"))
+    wait_until(lambda: ghost.items("UnusualWord"), "the list")
+    ghost.type("housekeeper")
+    assert not ghost.items("UnusualWord")
+    ghost.click(ghost.item("TextField", label="Sounds like"))
+    ghost.type("HOUSS-kee-per\r")
+    wait_until(
+        lambda: ghost.served.client.pronunciations(GHOST) == {"housekeeper": "HOUSS-kee-per"},
+        "the new entry",
+    )
+    wait_until(lambda: ghost.items("UnusualWord", word="housekeeper"), "it to be on the list")
 
 
 def test_a_small_window_has_signs_in_the_margin_and_the_note_below(ghost):

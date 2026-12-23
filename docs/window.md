@@ -78,7 +78,7 @@ class CastBridge(Bridge):
 - **`hub`** has one of each for the whole window: `link` (asks the service), `jobs`, `notices`,
   `navigation`, `loudspeaker`, `audiobook`, `services`, `preferences`.
 - **`book`** (`OpenBook`) has a `Document` for everything the service knows about the book:
-  `project`, `chapters`, `cast`, `omissions`, `pronunciations`, `output`, and by chapter
+  `project`, `chapters`, `cast`, `omissions`, `words`, `output`, and by chapter
   `chapter(n)`, `script(n)`, `report(n)`, `timeline(n)`. It reads one when somebody first wants
   it and again whenever the book changes, whoever changed it. `book.job` is the latest job.
 - **`_needs(…)`** names what the page cannot do without, `_likes(…)` what it can show later,

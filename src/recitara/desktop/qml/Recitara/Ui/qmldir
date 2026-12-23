@@ -119,7 +119,6 @@ NewBookPage 1.0 pages/NewBookPage.qml
 Omissions 1.0 pages/text/Omissions.qml
 OutputFileLine 1.0 pages/listen/OutputFileLine.qml
 PhaseEditor 1.0 pages/cast/PhaseEditor.qml
-Pronunciations 1.0 pages/script/Pronunciations.qml
 QuestionDesk 1.0 pages/text/QuestionDesk.qml
 ReadingOptions 1.0 pages/newbook/ReadingOptions.qml
 ReadingPanel 1.0 pages/text/ReadingPanel.qml
@@ -151,6 +150,9 @@ Studio 1.0 pages/make/Studio.qml
 TakeAway 1.0 pages/listen/TakeAway.qml
 TextPage 1.0 pages/TextPage.qml
 TraitList 1.0 pages/cast/TraitList.qml
+UnusualWord 1.0 pages/script/UnusualWord.qml
+UnusualWordForm 1.0 pages/script/UnusualWordForm.qml
+UnusualWords 1.0 pages/script/UnusualWords.qml
 VoiceAttributes 1.0 pages/cast/VoiceAttributes.qml
 VoiceName 1.0 pages/cast/VoiceName.qml
 VoiceSearch 1.0 pages/cast/VoiceSearch.qml
