@@ -413,6 +413,20 @@ def test_a_line_can_be_given_to_somebody_else_but_not_to_a_stranger(
         studio.scripts.update_segment(analysed, 0, "c9", speaker="tom")
 
 
+def test_the_cast_counts_a_line_for_whoever_got_it(studio: Studio, analysed: str) -> None:
+    def lines() -> dict[str, int]:
+        return {c.id: c.line_count for c in studio.casts.get(analysed).characters}
+
+    before = lines()
+    line = studio.scripts.get(analysed, 0).segments[1]
+    other = next(name for name in before if name != line.speaker)
+
+    studio.scripts.update_segment(analysed, 0, line.id, speaker=other)
+
+    moved = {line.speaker: before[line.speaker] - 1, other: before[other] + 1}
+    assert lines() == before | moved
+
+
 def test_a_retake_outdates_its_chapter_and_survives_a_new_analysis(
     studio: Studio, rendered: str
 ) -> None:

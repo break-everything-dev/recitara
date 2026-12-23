@@ -1,12 +1,13 @@
 """Editing who says what, and how."""
 
+from collections import Counter
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
 from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.domain.book import Chapter
-from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID
+from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID, Cast
 from recitara.domain.delivery import Delivery
 from recitara.domain.evidence import Basis
 from recitara.domain.script import ChapterScript, CoverageError, Segment, verify_coverage
@@ -108,13 +109,29 @@ def edit_script(
 ) -> ChapterScript:
     """Read, change, check and store a script while nobody else can."""
     page = project.chapter(chapter)
-    with project.changing():
+    with project.changing() as changes:
         script = require_script(project, chapter)
         require_unchanged(f"The script of chapter {chapter + 1}", expected, script)
-        known = {c.id for c in require_cast(project).characters}
-        edited = checked(page, change(page, script), known)
+        cast = require_cast(project)
+        edited = checked(page, change(page, script), {c.id for c in cast.characters})
         project.save_script(edited)
+        # The cast says how much everybody has to say, but not of chapters that are left out.
+        if chapter not in changes.manifest.excluded:
+            recounted = _recounted(cast, script, edited)
+            if recounted != cast:
+                project.save_cast(recounted)
     return edited
+
+
+def _recounted(cast: Cast, before: ChapterScript, after: ChapterScript) -> Cast:
+    """Return the cast after some lines have found another speaker."""
+    lines = Counter(segment.speaker for segment in after.segments)
+    lines.subtract(segment.speaker for segment in before.segments)
+    for character in cast.characters:
+        if lines[character.id]:
+            count = max(0, character.line_count + lines[character.id])
+            cast = cast.replace(character.model_copy(update={"line_count": count}))
+    return cast
 
 
 def require_script(project: Project, chapter: int) -> ChapterScript:
