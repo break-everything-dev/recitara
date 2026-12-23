@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
 from recitara.contract.events import News
 from recitara.ports import RecitaraError
@@ -90,6 +90,7 @@ class Link(QObject):
         self._waiting: list[_Job] = []
         self._lanes: dict[str, deque[_Job]] = {}
         self._flying = 0
+        self._after_all: Callable[[], None] | None = None
         self._closed = False
         self.state = LinkState.CONNECTING
         self.problem = ""
@@ -228,8 +229,27 @@ class Link(QObject):
         queue.popleft()
         if queue:
             self._send(queue[0])
+            return
+        del self._lanes[lane]
+        if not self._lanes:
+            self._all_answered()
+
+    def when_answered(self, then: Callable[[], None], patience_ms: int) -> None:
+        """Call ``then`` once everything in the lanes has its answer, or after ``patience_ms``.
+
+        Changes travel in lanes. Those behind the first are still here, and would be lost if we
+        hung up now.
+        """
+        self._after_all = then
+        if self._lanes:
+            QTimer.singleShot(patience_ms, self._all_answered)
         else:
-            del self._lanes[lane]
+            self._all_answered()
+
+    def _all_answered(self) -> None:
+        then, self._after_all = self._after_all, None
+        if then:
+            then()
 
     def _emit(self, signal: Any, value: object) -> None:
         """Send something to the window's thread, unless the window is gone by now."""

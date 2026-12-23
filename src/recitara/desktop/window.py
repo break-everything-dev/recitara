@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QObject, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import Q_ARG, QEvent, QMetaObject, QObject, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtWidgets import QSystemTrayIcon
@@ -24,6 +24,8 @@ log = logging.getLogger(__name__)
 _TRAY_CHECK_MS = 5000
 _LINGER_MS = 10 * 60 * 1000
 """How long we stay after the work is done, for somebody to click on the notification."""
+_LAST_CHANGES_MS = 3000
+"""How long leaving may wait for changes to arrive. Usually they take a few hundredths."""
 
 
 class WindowKeeper(QObject):
@@ -75,6 +77,7 @@ class WindowKeeper(QObject):
         hub.jobs.asked.connect(self._announce)
         hub.loudspeaker.changed.connect(self.refresh)
         hub.preferences.watch(self.refresh)
+        hub.navigation.leaving.connect(self._finish_typing)
         # A tray can vanish with a restart of the panel, and nobody tells us.
         self._watch = QTimer(self, interval=_TRAY_CHECK_MS)
         self._watch.timeout.connect(self._do_not_get_lost)
@@ -206,14 +209,27 @@ class WindowKeeper(QObject):
         QTimer.singleShot(3000, self.leave)
 
     def leave(self) -> None:
-        """Go, now and without questions."""
+        """Go without questions, as soon as the last changes have arrived."""
         if self._gone:
             return
+        self._finish_typing()
         self._gone = True
         self._remember_place()
         self.tray.show(False)
         self.notifications.close()
-        self.leaving.emit()
+        self._hub.link.when_answered(self.leaving.emit, _LAST_CHANGES_MS)
+
+    def _finish_typing(self) -> None:
+        """Take what somebody is typing for said, as if they had gone on to the next field.
+
+        A field tells its page when the keyboard leaves it. Shortcuts take the page away while the
+        keyboard is still there, and the words would be gone without a trace.
+        """
+        item = self._window.activeFocusItem()
+        while item is not None and item.metaObject().indexOfSignal("settled(QString)") < 0:
+            item = item.parentItem()
+        if item is not None:
+            QMetaObject.invokeMethod(item, "settled", Q_ARG(str, item.property("text")))
 
     def let_go(self) -> None:
         """Stop watching the window, which is about to be taken apart."""

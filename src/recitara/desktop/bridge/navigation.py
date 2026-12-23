@@ -47,6 +47,8 @@ class Navigation(QObject):
     """The address bar that the window does not show."""
 
     changed = Signal()
+    leaving = Signal()
+    """The place is about to change. What somebody is typing there counts as said."""
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -57,6 +59,7 @@ class Navigation(QObject):
         """Open a page. ``instead`` leaves no way back to the one before."""
         if place == self.place:
             return
+        self.leaving.emit()
         if not instead:
             self._before = [*self._before, self.place][-_LONGEST_WAY_BACK:]
         self.place = place
@@ -134,6 +137,7 @@ class Navigation(QObject):
     def back(self) -> None:
         """Return to where we were before."""
         if self._before:
+            self.leaving.emit()
             self.place = self._before.pop()
             self.changed.emit()
 
