@@ -1,6 +1,7 @@
 """The settings the service remembers: what new books start with, keys, and sounds."""
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, QUrl, Signal, Slot
@@ -133,7 +134,8 @@ class DefaultsBridge(Bridge):
         """Look for sounds in another folder: a path, or an address from a dialog."""
         address = QUrl(folder)
         path = address.toLocalFile() if address.isLocalFile() else folder.strip()
-        self._save({"sound_folder": path})
+        # Written as this system writes it: Qt has forward slashes everywhere.
+        self._save({"sound_folder": str(Path(path)) if path else ""})
 
     @Property(bool, notify=changed)
     def fetchSounds(self) -> bool:  # noqa: N802
