@@ -158,15 +158,14 @@ class EspeakEngine(CastFromCards):
         )
 
     def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
-        """Double square brackets switch eSpeak to phoneme input, so none may come from the page.
+        """Double square brackets switch eSpeak to phoneme input, so none may come from the page."""
+        return super()._with_sounds(line.between(lambda t: t.replace("[[", "[ [")), request)
 
-        The names of phonemes are those of its English voices; others get the text alone.
-        """
-        plain = line.between(lambda text: text.replace("[[", "[ ["))
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
         if primary(request.language) != "en":
-            return plain.text
+            return ""  # The names of its phonemes differ from language to language.
         british = request.voice.params.get("voice") != "en-us"
-        return plain.written(lambda said: f"[[{espeak_input(parse(said.ipa), british=british)}]]")
+        return f"[[{espeak_input(parse(ipa), british=british)}]]"
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         params, delivery = request.voice.params, request.delivery

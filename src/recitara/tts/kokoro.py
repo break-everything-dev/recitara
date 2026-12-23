@@ -25,7 +25,7 @@ from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
 from recitara.tts.kokoro_model import SAMPLE_RATE, KokoroModel, cut_out
 from recitara.tts.letters import respell_foreign_letters
-from recitara.tts.marked import MarkedText, fenced, without_fences
+from recitara.tts.marked import fenced, without_fences
 from recitara.tts.matching import Candidate
 from recitara.tts.memory import give_back
 from recitara.tts.residual import shaping_for
@@ -135,9 +135,9 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             label=match.card.name,
         )
 
-    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
         british = _dialect(_blend(request.voice.params)) == "en-gb"
-        return line.written(lambda said: fenced(espeak_ipa(parse(said.ipa), british=british)))
+        return fenced(espeak_ipa(parse(ipa), british=british))
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         blend = _blend(request.voice.params)

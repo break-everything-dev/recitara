@@ -19,6 +19,7 @@ from recitara.ports import (
     CancelledByUserError,
     EngineUnavailableError,
     Progress,
+    SaidAs,
     SpeechRequest,
 )
 from recitara.tts.clips import SpeechError, join, trim_silence
@@ -48,6 +49,9 @@ class Engine(ABC):
     info: EngineInfo
     reads_every_script = False
     """Whether the engine itself can pronounce a Greek word in an English sentence."""
+
+    sounds_in_direction = False
+    """Whether ``_speak`` puts the sounds of words into its direction. The text then stays."""
 
     def __init__(self) -> None:
         self._turns = BoundedSemaphore(self.info.capabilities.parallel_requests)
@@ -91,11 +95,23 @@ class Engine(ABC):
         return join(clips)
 
     def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
-        """Write the words whose sounds are known the way ``_speak`` wants them.
+        """Write the words whose sounds are known the way ``_speak`` wants them."""
 
-        Engines that take phonemes override this and say so in their capabilities.
+        def written(said: SaidAs) -> str:
+            word = line.text[said.start : said.end]
+            if said.ipa and self.sounds_in_direction:
+                return word
+            return (said.ipa and self._phonemes(said.ipa, request)) or respelt(said, word)
+
+        return line.written(written)
+
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        """Return what tells this engine the sounds of a word, or ``""`` if nothing does.
+
+        Engines that take phonemes override this and say so in their capabilities. The others
+        get the word respelt.
         """
-        return line.written(lambda said: respelt(said, line.text[said.start : said.end]))
+        return ""
 
     def runs_here(self) -> bool:
         """Whether this engine exists for this operating system at all."""

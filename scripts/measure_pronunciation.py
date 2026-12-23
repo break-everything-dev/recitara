@@ -225,6 +225,13 @@ def heard(
                 if (word.word, way) in known:
                     continue
                 marks = told[way].in_text(text) if way in told else ()
+                same = next(
+                    (r for r in done if r["word"] == word.word and r["told"] == _ipa(marks)), 0
+                )
+                if same:  # Told the same, it says the same.
+                    done.append({**same, "way": way})
+                    file.write(json.dumps(done[-1], ensure_ascii=False) + "\n")
+                    continue
                 clip = engine.synthesise(SpeechRequest(text=text, voice=voice, sounds=marks))
                 transcript = " ".join(w.text for w in listener.transcribe(clip))
                 spoken = to_spoken(word.word).strip(".")
@@ -241,12 +248,16 @@ def heard(
                     "heard": nearest.text if nearest else transcript,
                     "share": round(nearest.share, 3) if nearest else None,
                     "spelt": bool(nearest and nearest.spelt_out and not word.is_letters),
-                    "told": marks[0].ipa if marks else "",
+                    "told": _ipa(marks),
                 }
                 done.append(row)
                 file.write(json.dumps(row, ensure_ascii=False) + "\n")
                 file.flush()
     return done
+
+
+def _ipa(marks: tuple[SaidAs, ...]) -> str:
+    return marks[0].ipa if marks else ""
 
 
 def table(title: str, rows: Iterable[tuple[str, ...]]) -> None:

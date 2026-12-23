@@ -1,11 +1,14 @@
 """Says in plain words what a casting director or a director would say.
 
-For engines that take instructions in English. The words come from our closed
-vocabularies; the text of the book never goes in here.
+For engines that take instructions in English. The words come from our closed vocabularies. Of
+the book only single names go in here, with how they are said.
 """
 
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 from recitara.domain.voice import Gender, Timbre, VoiceDesign
+from recitara.ports import SpeechRequest
+from recitara.pronunciation.respelling import respelling
+from recitara.pronunciation.sounds import parse
 from recitara.tts.languages import NAMES
 
 _PERSON = {Gender.FEMALE: "woman", Gender.MALE: "man", Gender.NEUTRAL: "person"}
@@ -47,6 +50,17 @@ _STATES = {
     Vocalisation.HOARSE: "hoarsely",
     Vocalisation.MUFFLED: "muffled, as if through cloth",
 }
+
+
+def describe_sounds(text: str, request: SpeechRequest) -> str:
+    """Say how the unusual words in ``text`` sound: ``Pronounce “Siobhán” as shih-VAWN (…).``"""
+    known = {request.text[said.start : said.end]: said.ipa for said in request.sounds if said.ipa}
+    notes = [
+        f"“{word}” as {respelling(parse(ipa))} (/{ipa}/)"
+        for word, ipa in known.items()
+        if word in text
+    ]
+    return f"Pronounce {', '.join(notes)}." if notes else ""
 
 
 def describe_voice(design: VoiceDesign) -> str:

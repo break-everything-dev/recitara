@@ -14,7 +14,7 @@ from recitara.pronunciation.guessing import guess
 from recitara.pronunciation.initials import are_initials
 from recitara.pronunciation.origins import read_by_origin
 from recitara.pronunciation.sayable import made_sayable
-from recitara.pronunciation.sounds import Phone, Phones, stressed
+from recitara.pronunciation.sounds import Phone, Phones, parse, stressed
 
 _AS_ENGLISH_WRITES = str.maketrans(
     {
@@ -82,7 +82,25 @@ def _guessed(word: str) -> Suggestion:
     )
 
 
+_CONSONANTS = {
+    "sch": "ʃ", "ch": "tʃ", "sh": "ʃ", "th": "θ", "ph": "f", "kh": "k", "gh": "ɡ", "zh": "ʒ",
+    "ck": "k", "ng": "ŋ", "wh": "w", "c": "k", "q": "k", "x": "ks", "g": "ɡ", "j": "dʒ",
+}  # fmt: skip
+
+
+def _letter_by_sound(letters: str) -> Phones:
+    """Give every consonant its usual sound.
+
+    For words without a vowel. The dictionary teaches to name such letters: it has 'mr' and 'tv'.
+    """
+    table = "|".join((*_CONSONANTS, "."))
+    sounds = [_CONSONANTS.get(some, some) for some in re.findall(table, letters)]
+    return parse("".join(sounds))
+
+
 def _readable(letters: str) -> tuple[Phones, float]:
+    if letters and not re.search("[aeiouy]", letters):
+        return _letter_by_sound(letters), 0.0
     guesses = guess(letters) if letters else ()
     if not guesses:
         return (Phone("ə", 1),), 0.0

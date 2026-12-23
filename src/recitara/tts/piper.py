@@ -109,9 +109,12 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         )
 
     def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+        """Piper reads phonemes between double square brackets, so none may come from the page."""
+        return super()._with_sounds(line.between(lambda t: t.replace("[[", "[ [")), request)
+
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
         british = str(request.voice.params.get("voice")) == _BRITISH
-        plain = line.between(lambda text: text.replace("[[", "[ ["))
-        return plain.written(lambda said: f"[[ {espeak_ipa(parse(said.ipa), british=british)} ]]")
+        return f"[[ {espeak_ipa(parse(ipa), british=british)} ]]"
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         from piper_tts import SynthesisConfig

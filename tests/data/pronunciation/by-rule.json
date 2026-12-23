@@ -271,7 +271,7 @@
    "said": {
     "value": "bɒmk",
     "basis": "inferred",
-    "confidence": 0.55,
+    "confidence": 0.7,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
@@ -423,13 +423,13 @@
    "written": "Ccs",
    "kind": "name",
    "said": {
-    "value": "ˌsiːˈsiːz",
+    "value": "kəs",
     "basis": "inferred",
-    "confidence": 0.55,
+    "confidence": 0.3,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
-   "respelling": "see-SEEZ",
+   "respelling": "kuhss",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -687,13 +687,13 @@
    "written": "Dgld",
    "kind": "name",
    "said": {
-    "value": "dʒəld",
+    "value": "dɡəld",
     "basis": "inferred",
-    "confidence": 0.4,
+    "confidence": 0.3,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
-   "respelling": "juhld",
+   "respelling": "dguhld",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -819,13 +819,13 @@
    "written": "Dzt",
    "kind": "name",
    "said": {
-    "value": "dʒət",
+    "value": "dəzt",
     "basis": "inferred",
-    "confidence": 0.4,
+    "confidence": 0.3,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
-   "respelling": "juht",
+   "respelling": "duhzt",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -1745,7 +1745,7 @@
    "said": {
     "value": "kərk",
     "basis": "inferred",
-    "confidence": 0.7,
+    "confidence": 0.3,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
@@ -2251,7 +2251,7 @@
    "said": {
     "value": "əŋ",
     "basis": "inferred",
-    "confidence": 0.7,
+    "confidence": 0.3,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
@@ -2271,13 +2271,13 @@
    "written": "Ngaio",
    "kind": "name",
    "said": {
-    "value": "nəˈɡeɪoʊ",
+    "value": "nəˈɡɑːioʊ",
     "basis": "inferred",
     "confidence": 0.4,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
-   "respelling": "nuh-GAY-oh",
+   "respelling": "nuh-GAH-ee-oh",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -2383,7 +2383,7 @@
    "said": {
     "value": "nəkbz",
     "basis": "inferred",
-    "confidence": 0.55,
+    "confidence": 0.7,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
@@ -2801,7 +2801,7 @@
    "said": {
     "value": "ˈkwiːkwəɡ",
     "basis": "default",
-    "confidence": 0.3,
+    "confidence": 0.4,
     "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
     "evidence": []
    },
@@ -3263,7 +3263,7 @@
    "said": {
     "value": "ˈtboʊli",
     "basis": "inferred",
-    "confidence": 0.55,
+    "confidence": 0.3,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },
@@ -3593,7 +3593,7 @@
    "said": {
     "value": "vəɡˈvɒk",
     "basis": "inferred",
-    "confidence": 0.4,
+    "confidence": 0.55,
     "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
     "evidence": []
    },

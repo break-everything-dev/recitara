@@ -13,7 +13,7 @@ from recitara.pronunciation.notations import xsampa
 from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.letters import require_latin
-from recitara.tts.marked import MarkedText, fenced, without_fences
+from recitara.tts.marked import fenced, without_fences
 from recitara.tts.matching import Candidate
 from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for
@@ -77,10 +77,10 @@ class PicoEngine(CastFromCards):
             label=match.card.name,
         )
 
-    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
         """Fence the phonemes, because ``_speak`` removes all markup that is not its own."""
         british = str(request.voice.params.get("voice")) == "en-GB"
-        return line.written(lambda said: fenced(xsampa(parse(said.ipa), british=british)))
+        return fenced(xsampa(parse(ipa), british=british))
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         voice = self._known_voice(request.voice)

@@ -26,6 +26,7 @@ _BEAM = 20
 _HOPELESS = 6.0
 """Beginnings this much less likely than the best one (as a logarithm) are given up."""
 _TO_COMPARE = 40
+_NEUTRAL = ("AH0", "ER0", "IH0")
 _END = (1 << _BITS) - 1
 _CONTEXT = (1 << (_BITS * (_ORDER - 1))) - 1
 
@@ -58,8 +59,8 @@ class LetterModel:
         self._units = dictionary.units
         self._levels = _counted(dictionary.numbers)
         by_letters: dict[str, list[int]] = defaultdict(list)
-        for number, (letters, _) in enumerate(self._units):
-            if letters:
+        for number, (letters, sounds) in enumerate(self._units):
+            if letters and not _is_name_of_letter(letters, sounds):
                 by_letters[letters].append(number)
         self._by_letters = {letters: np.array(them) for letters, them in by_letters.items()}
         self._scores: dict[tuple[int, str], tuple[list[int], list[float]]] = {}
@@ -114,6 +115,16 @@ class LetterModel:
             known = numbers.tolist(), np.log(chances).tolist()
             self._scores[context, letters] = known
         return known
+
+
+def _is_name_of_letter(letters: str, sounds: tuple[str, ...]) -> bool:
+    """Whether a consonant stands for a full vowel, as the b does in 'TV' and 'BBC'.
+
+    The dictionary has such words, but nobody should learn from them.
+    """
+    if any(letter in "aeiouy" for letter in letters):
+        return False
+    return any(sound[-1].isdigit() and sound not in _NEUTRAL for sound in sounds)
 
 
 def _counted(numbers: np.ndarray) -> list[_Counts]:

@@ -158,10 +158,10 @@ def test_pronunciations_reach_the_voice_and_outdate_the_audio(make_studio, book_
     project_id = studio.intake.from_paths([book_file]).id
     studio.reading.analyse(project_id)
     studio.production.render(project_id)
-    studio.details.set_pronunciations(project_id, {"garden": "gar-den", " ": "x"})
+    studio.details.set_pronunciations(project_id, {"garden": "gahrden", " ": "x"})
     assert studio.details.get(project_id).stages.rendered.stale
     studio.production.render(project_id, chapters=[1])
-    assert any("gar-den" in request.text for request in engine.said)
+    assert any("gahrden" in request.text for request in engine.said)
 
 
 def test_an_edit_during_the_recording_is_not_lost(make_studio, book_file: Path) -> None:

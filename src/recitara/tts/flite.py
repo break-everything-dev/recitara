@@ -10,7 +10,7 @@ from recitara.pronunciation.notations import arpabet
 from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.letters import to_ascii
-from recitara.tts.marked import MarkedText, fenced, has_fences, without_fences
+from recitara.tts.marked import fenced, has_fences, without_fences
 from recitara.tts.matching import Candidate
 from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for
@@ -78,9 +78,9 @@ class FliteEngine(CastFromCards):
             label=match.card.name,
         )
 
-    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
         """Fence the phonemes: they go into markup, in which the text has to be protected."""
-        return line.written(lambda said: fenced(arpabet(parse(said.ipa))))
+        return fenced(arpabet(parse(ipa)))
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace

@@ -16,13 +16,14 @@ _BEGINNING = re.compile(rf"^[{_CONSONANTS}]*")
 _ENDING = re.compile(rf"[{_CONSONANTS}]*$")
 _CROWDED = re.compile(rf"[{_CONSONANTS}]{{5,}}")
 _CAPITAL_INSIDE = re.compile(r"(?<!\bMc)(?<!\bMac)(?<=[a-z])[A-Z]")
+_SCOTTISH = re.compile(r"^Ma?c(?=[A-Z])")
 _PREFIXED = re.compile(r"^(?:[OoDdLlNn]|Mac?|th|qu|jus|ent?r)['’ʼ]")
 _HARMLESS_ACCENTS = frozenset("éèêàâôûîçëïáíóúñ")
 
 
 def is_odd(word: str) -> bool:
     """Whether the spelling of ``word`` follows no English pattern."""
-    letters = plain_letters(word)
+    letters = plain_letters(_SCOTTISH.sub("", word))
     if not re.search("[aeiouy]", letters) or _CROWDED.search(letters):
         return True
     if _is_new(_BEGINNING, letters, _beginnings()) or _is_new(_ENDING, letters, _endings()):
