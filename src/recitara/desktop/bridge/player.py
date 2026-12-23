@@ -147,8 +147,7 @@ class Player(QObject):
         self._devices.audioOutputsChanged.connect(self._follow_device)
         self._player = QMediaPlayer(self)
         self._connect_output()
-        if hasattr(self._player, "setPitchCompensation"):
-            self._player.setPitchCompensation(True)
+        self._player.setPitchCompensation(True)
         self._player.playbackStateChanged.connect(self._state_changed)
         self._player.mediaStatusChanged.connect(self._status_changed)
         self._player.errorOccurred.connect(self._error)
