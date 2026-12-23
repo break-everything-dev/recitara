@@ -13,13 +13,14 @@ from typing import TYPE_CHECKING, Any
 from pydantic import JsonValue
 
 from recitara.casting import needs_voice
+from recitara.contract.projects import Stages, StageState
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
 from recitara.domain.evidence import Basis
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import CastMode, OutputSettings, ProductionSettings
 from recitara.domain.voice import EngineVoice
-from recitara.project.manifest import Manifest, RenderRecord, Stages, StageState
+from recitara.project.manifest import Manifest, RenderRecord
 from recitara.render import SOUND_VERSION
 from recitara.speechtext.pronunciation import respell
 from recitara.speechtext.typography import tidy

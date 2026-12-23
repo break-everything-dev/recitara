@@ -14,7 +14,7 @@ from urllib.parse import quote_plus
 
 import httpx
 
-from recitara.domain.base import Model
+from recitara.contract.services import CatalogueEntry
 from recitara.fetch import DownloadError, fetch
 from recitara.ingest.archive import xml
 from recitara.paths import home_dir
@@ -24,16 +24,6 @@ SITE = "https://www.gutenberg.org"
 USER_AGENT = "recitara (audiobook maker; one book at a time, at the user's request)"
 _CATALOGUE_URL = f"{SITE}/cache/epub/feeds/pg_catalog.csv"
 _WEEK = 7 * 24 * 3600
-
-
-class CatalogueEntry(Model):
-    """One book in Project Gutenberg."""
-
-    id: int
-    title: str
-    author: str = ""
-    language: str = "en"
-    url: str
 
 
 def entry(ebook_id: int, title: str, author: str = "", language: str = "en") -> CatalogueEntry:

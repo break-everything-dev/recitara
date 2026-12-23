@@ -3,7 +3,7 @@
 from typing import TypeVar
 
 from recitara.casting.matching import Matches
-from recitara.casting.report import MergeAction, MergeEntry, MergeReport
+from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
 from recitara.domain.cast import Cast, Character, Trait, VoicePhase
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.voice import EngineVoice, VoiceDesign

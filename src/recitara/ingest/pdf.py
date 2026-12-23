@@ -8,11 +8,11 @@ from collections import Counter
 from pypdf import PdfReader as PyPdf
 from pypdf.errors import PyPdfError
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason, SourceRef
 from recitara.ingest.document import Block, Document
 from recitara.ingest.headings import KEYWORD_LINE
 from recitara.ingest.layout import is_break, wrap_width
-from recitara.ingest.options import IngestOptions
 from recitara.ports import RecitaraError
 
 _PAGE_NUMBER = re.compile(r"(page\s+)?[-–— ]*(\d{1,4}|[ivxl]{1,7})[-–— ]*", re.I)

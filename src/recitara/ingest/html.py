@@ -3,11 +3,11 @@
 import re
 from html.parser import HTMLParser
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason, ParagraphKind, SourceRef
 from recitara.ingest.document import Block, Document
 from recitara.ingest.encoding import decode
 from recitara.ingest.headings import KEYWORD_LINE, SPECIAL
-from recitara.ingest.options import IngestOptions
 
 _BLOCKS = frozenset(
     [

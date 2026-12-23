@@ -1,29 +1,24 @@
-"""Request bodies, and the few answers that are not domain models."""
+"""What clients send."""
 
 from pydantic import Field
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.base import Model
 from recitara.domain.book import BookMetadata
 from recitara.domain.delivery import Delivery
 from recitara.domain.script import Room
-from recitara.domain.settings import ProductionSettings
-from recitara.project.config import Preferences
+from recitara.domain.settings import OutputSettings, ProductionSettings
+
+_PATH = "An absolute path on this computer"
 
 
-class Health(Model):
-    """Whether the basics are in place."""
+class NewProjectRequest(Model):
+    """Files or folders to make a project from. They are copied."""
 
-    version: str
-    ffmpeg: bool = Field(description="Whether the ffmpeg program was found")
-    ffmpeg_help: str = Field(default="", description="How to install it, if it was not")
-
-
-class ConfigUpdate(Preferences):
-    """New defaults. What is left out stays as it is."""
-
-    keys: dict[str, str] = Field(
-        default_factory=dict,
-        description="By service. 'set' leaves a key alone, an empty text forgets it",
+    paths: tuple[str, ...] = Field(min_length=1, description=_PATH)
+    options: IngestOptions = IngestOptions()
+    reuse: bool = Field(
+        default=False, description="Go on with the project that was made from the same files"
     )
 
 
@@ -31,6 +26,14 @@ class GutenbergRequest(Model):
     """Which Project Gutenberg book to fetch."""
 
     ebook_id: int = Field(ge=1)
+    options: IngestOptions = IngestOptions()
+    reuse: bool = Field(default=False, description="Go on with the project of this book")
+
+
+class FileRequest(Model):
+    """A file to read, or to write."""
+
+    path: str = Field(min_length=1, description=_PATH)
 
 
 class ProjectPatch(Model):
@@ -135,7 +138,34 @@ class RenderRequest(Model):
     force: bool = Field(default=False, description="Record from scratch, ignoring the cache")
 
 
-class Pronunciations(Model):
-    """Written forms and how they are said, e.g. 'Otis' -> 'Oh-tis'."""
+class ExportRequest(Model):
+    """What to write. Without ``chapters`` the book has to be complete."""
 
-    entries: dict[str, str]
+    output: OutputSettings | None = Field(
+        default=None, description="Becomes the project's setting; unset means as before"
+    )
+    chapters: list[int] | None = Field(default=None, description="Indexes; unset means all")
+    folder: str = Field(default="", description=f"{_PATH}; empty: the project's output folder")
+
+
+class MakeRequest(Model):
+    """How to go the whole way. What is done already and still fits is not done again."""
+
+    provider: str = Field(
+        default="", description="Another one than last time has the book read again"
+    )
+    model: str = ""
+    chapters: list[int] | None = Field(default=None, description="Indexes; unset means all")
+    folder: str = Field(default="", description=f"{_PATH}; empty: the project's output folder")
+
+
+class TryRequest(Model):
+    """A sentence to try an engine with."""
+
+    text: str = Field(min_length=1, max_length=600)
+
+
+class QuitRequest(Model):
+    """Ends the service."""
+
+    stop_work: bool = Field(default=False, description="Even if a job is running or waiting")

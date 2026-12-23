@@ -2,7 +2,8 @@
 
 import pytest
 
-from recitara.casting import MergeAction, MergeEntry, merge_cast
+from recitara.casting import merge_cast
+from recitara.contract.casts import MergeAction, MergeEntry
 from recitara.domain.book import SourceRef, Span
 from recitara.domain.cast import Cast, Character, Trait, VoicePhase
 from recitara.domain.evidence import Attributed, Basis, Evidence

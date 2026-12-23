@@ -3,8 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Omission, OmissionReason, ParagraphKind, SourceRef
-from recitara.ingest.options import IngestOptions
 
 
 @dataclass

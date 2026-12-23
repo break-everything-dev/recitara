@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import Protocol
 
 from recitara import analysis, casting, export, ingest, llm, render, soundscape, validation
+from recitara.contract.casts import MergeReport
+from recitara.contract.projects import IngestOptions
+from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import Book, BookMetadata, Chapter
 from recitara.domain.cast import Cast, Character
 from recitara.domain.clip import AudioClip
@@ -31,7 +34,7 @@ class LoadBook(Protocol):
         self,
         paths: Sequence[Path],
         *,
-        options: ingest.IngestOptions | None = None,
+        options: IngestOptions | None = None,
         progress: Progress | None = None,
     ) -> Book: ...
 
@@ -137,7 +140,7 @@ class Toolbox:
     """The feature packages as seen by the use cases. The defaults are the real ones."""
 
     load_book: LoadBook = ingest.load_book
-    search_gutenberg: Callable[[str], list[gutenberg.CatalogueEntry]] = gutenberg.search
+    search_gutenberg: Callable[[str], list[CatalogueEntry]] = gutenberg.search
     download_gutenberg: Callable[[int, Path], Path] = gutenberg.download
     extract_cover: Callable[[Path], bytes | None] = ingest.extract_cover
     list_providers: Callable[[], list[llm.ProviderInfo]] = llm.list_providers
@@ -150,7 +153,7 @@ class Toolbox:
     assign_voices: AssignVoices = casting.assign_voices
     export_cast: Callable[[Cast, Path], Path] = casting.export_cast
     import_cast: Callable[[Path, Path], Cast] = casting.import_cast
-    merge_cast: Callable[[Cast, Cast], tuple[Cast, casting.MergeReport]] = casting.merge_cast
+    merge_cast: Callable[[Cast, Cast], tuple[Cast, MergeReport]] = casting.merge_cast
     list_engines: Callable[[], list[EngineInfo]] = registry.list_engines
     get_engine: GetEngine = registry.get_engine
     install_engine: InstallEngine = registry.install_engine

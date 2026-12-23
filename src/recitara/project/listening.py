@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import soundfile
 
+from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.domain.book import Chapter, Paragraph, SourceRef
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
 from recitara.domain.clip import AudioClip
@@ -13,7 +14,6 @@ from recitara.domain.delivery import Delivery
 from recitara.domain.script import ChapterScript, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.project.casts import Casts, require_character
-from recitara.project.errors import InvalidChangeError, NotFoundError
 from recitara.project.folder import Project
 from recitara.project.production import speech_cache
 from recitara.project.scripts import require_script, require_segment

@@ -4,11 +4,12 @@ import tempfile
 from collections.abc import Collection
 from pathlib import Path
 
-from recitara.casting import MergeReport, needs_voice
+from recitara.casting import needs_voice
+from recitara.contract.casts import MergeReport
+from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID, Cast, Character
 from recitara.ports import EngineUnavailableError, SpeechEngine
 from recitara.project.decisions import decided_character, without_outdated_voices
-from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.project.folder import Project
 from recitara.project.stages import has_voices
 from recitara.project.versions import Expected, require_unchanged

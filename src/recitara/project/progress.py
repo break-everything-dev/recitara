@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
+from recitara.contract.jobs import JobKind
 from recitara.domain.book import Chapter
 from recitara.ports import Progress
 
@@ -13,6 +14,15 @@ class Follower(Protocol):
 
     def now_at(self, chapter: int, line: str) -> None:
         """Take note of the chapter's index and of what its worker last said."""
+        ...
+
+
+@runtime_checkable
+class Stepper(Protocol):
+    """A ``Progress`` that also wants to know which part of a longer job begins."""
+
+    def begins(self, kind: JobKind, number: int, of: int) -> None:
+        """Take note. What needs the whole machine may have to wait here for its turn."""
         ...
 
 

@@ -1,13 +1,4 @@
-"""What a long-running use case has to say when it is done."""
-
-from recitara.domain.base import Model
-
-
-class Outcome(Model):
-    """A sentence for the user, and anything they should know although nothing failed."""
-
-    summary: str
-    warnings: tuple[str, ...] = ()
+"""Numbers in sentences."""
 
 
 def chapters_text(count: int) -> str:

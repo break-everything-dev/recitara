@@ -4,6 +4,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID
 from recitara.domain.delivery import Delivery
@@ -11,7 +12,6 @@ from recitara.domain.evidence import Basis
 from recitara.domain.script import ChapterScript, CoverageError, Segment, verify_coverage
 from recitara.project.casts import require_cast
 from recitara.project.decisions import decided_script
-from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.project.folder import Project
 from recitara.project.versions import Expected, require_unchanged
 from recitara.project.workspace import Workspace

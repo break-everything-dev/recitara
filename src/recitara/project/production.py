@@ -4,18 +4,17 @@ import shutil
 from collections.abc import Sequence
 from pathlib import Path
 
-from pydantic import Field
-
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.outcomes import RenderOutcome
+from recitara.contract.projects import CheckCounts
 from recitara.domain.book import Chapter
 from recitara.domain.script import verify_coverage
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, SpeechEngine
 from recitara.project.casts import Casts, require_cast
 from recitara.project.checks import keep_acceptance
-from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
 from recitara.project.manifest import RenderRecord, now
-from recitara.project.outcome import Outcome, chapters_text, duration_text
 from recitara.project.progress import ChapterProgress
 from recitara.project.scripts import require_script
 from recitara.project.stages import (
@@ -25,19 +24,9 @@ from recitara.project.stages import (
     render_fingerprint,
     speech_fingerprint,
 )
-from recitara.project.views import CheckCounts, count_checks
+from recitara.project.wording import chapters_text, duration_text
 from recitara.project.workspace import Workspace
 from recitara.speechtext import Lexicon
-
-
-class RenderOutcome(Outcome):
-    """What was recorded."""
-
-    recorded: tuple[int, ...] = ()
-    remixed: tuple[int, ...] = Field(default=(), description="Only put together again")
-    unchanged: tuple[int, ...] = Field(default=(), description="Chapters that were up to date")
-    duration_s: float = Field(default=0.0, description="Of all requested chapters together")
-    checks: CheckCounts = CheckCounts()
 
 
 class Production:
@@ -169,7 +158,7 @@ def _outcome(
     recorded = [index for index in done if index not in remixed]
     records = [record for c in wanted if (record := project.render_record(c.index))]
     reports = [report for c in wanted if (report := project.report(c.index))]
-    counts = [count_checks(report) for report in reports]
+    counts = [CheckCounts.of(report) for report in reports]
     checks = CheckCounts(
         **{name: sum(getattr(c, name) for c in counts) for name in CheckCounts.model_fields}
     )

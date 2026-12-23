@@ -8,11 +8,11 @@ from typing import TypeVar
 from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 
 from recitara.casting import with_located_recordings, with_portable_recordings
+from recitara.contract.errors import BrokenProjectError, InvalidChangeError, NotFoundError
 from recitara.domain.book import Book, Chapter
 from recitara.domain.cast import Cast
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript
-from recitara.project.errors import BrokenProjectError, InvalidChangeError, NotFoundError
 from recitara.project.files import exclusive, write_atomically
 from recitara.project.manifest import SCHEMA_VERSION, Manifest, RenderRecord, now
 from recitara.project.stages import current_stages, included, lines_to_check

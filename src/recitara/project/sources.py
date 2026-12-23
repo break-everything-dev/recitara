@@ -4,8 +4,8 @@ import hashlib
 from collections.abc import Sequence
 from pathlib import Path
 
-from recitara.ingest import IngestOptions
-from recitara.project.errors import InvalidChangeError, NotFoundError
+from recitara.contract.errors import InvalidChangeError, NotFoundError
+from recitara.contract.projects import IngestOptions
 from recitara.project.naming import BOOK_EXTENSIONS, is_hidden
 
 

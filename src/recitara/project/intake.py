@@ -1,18 +1,17 @@
-"""Turns files, uploads and catalogue numbers into projects."""
+"""Turns files and catalogue numbers into projects."""
 
 import shutil
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import BinaryIO
 
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.projects import IngestOptions
+from recitara.contract.services import CatalogueEntry
 from recitara.domain.settings import ProductionSettings
-from recitara.ingest import IngestOptions
-from recitara.ingest.gutenberg import CatalogueEntry
-from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
-from recitara.project.naming import common_title, is_hidden, natural_order, safe_relative_path
-from recitara.project.sources import gather, is_book_file, nothing_readable, origin_of
+from recitara.project.naming import common_title, natural_order
+from recitara.project.sources import gather, origin_of
 from recitara.project.workspace import Workspace
 
 Fill = Callable[[Path], list[str]]
@@ -34,37 +33,6 @@ class Intake:
                 target = source / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(original, target)
-            return passed_over
-
-        return self._create(fill, options)
-
-    def from_uploads(
-        self, files: Sequence[tuple[str, BinaryIO]], options: IngestOptions | None = None
-    ) -> Project:
-        """Create a project from uploads, given as (relative path, content).
-
-        In a folder, what is not a book file is passed over and noted. If nothing is left,
-        that is an error, and so is a single file that is not a book.
-        """
-
-        def fill(source: Path) -> list[str]:
-            passed_over = []
-            for name, content in files:
-                relative = safe_relative_path(name)
-                if not is_book_file(relative):
-                    if len(relative.parts) == 1:
-                        raise nothing_readable([relative.name])
-                    if not is_hidden(relative):
-                        passed_over.append(relative.as_posix())
-                    continue
-                target = source / relative
-                if target.exists():
-                    raise InvalidChangeError(f"“{relative.name}” was uploaded twice.")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with target.open("wb") as file:
-                    shutil.copyfileobj(content, file)
-            if not any(source.iterdir()):
-                raise nothing_readable(passed_over or [name for name, _ in files])
             return passed_over
 
         return self._create(fill, options)

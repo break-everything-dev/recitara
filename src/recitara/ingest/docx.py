@@ -2,11 +2,11 @@
 
 from lxml import etree
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason, ParagraphKind, SourceRef
 from recitara.ingest.archive import joined, local, member, open_zip, xml
 from recitara.ingest.document import Block, Document
 from recitara.ingest.layout import is_break
-from recitara.ingest.options import IngestOptions
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"

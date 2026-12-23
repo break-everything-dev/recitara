@@ -3,8 +3,8 @@
 import hashlib
 from collections.abc import Collection
 
+from recitara.contract.errors import ChangedMeanwhileError
 from recitara.domain.base import Model
-from recitara.project.errors import ChangedMeanwhileError
 
 Expected = Collection[str] | None
 """Versions a change is based on. ``None`` means that nobody asked for the comparison."""

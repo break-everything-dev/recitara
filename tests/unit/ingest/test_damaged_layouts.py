@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 from books import omitted, spoken, titles, write
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason
-from recitara.ingest import IngestOptions, load_book
+from recitara.ingest import load_book
 from recitara.ports import RecitaraError
 
 FILES = {"01.txt": "The first part.", "02.rtf": "{\\rtf1 Lost.}", "03.txt": "The third part."}
