@@ -4,13 +4,13 @@ import re
 from bisect import bisect_right
 from itertools import accumulate
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason, ParagraphKind, SourceRef
 from recitara.ingest import emphasis
 from recitara.ingest.cleanup import find_cuts, find_licence
 from recitara.ingest.document import Block, Document
 from recitara.ingest.encoding import decode
 from recitara.ingest.layout import Line, arrange, is_break, wrap_width
-from recitara.ingest.options import IngestOptions
 
 _UNWRAPPED = 120
 

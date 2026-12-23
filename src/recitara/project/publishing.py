@@ -1,33 +1,24 @@
 """Writing the files the user takes away."""
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from pydantic import Field
-
+from recitara.contract.errors import NotReadyError
+from recitara.contract.outcomes import ExportOutcome
+from recitara.contract.projects import OutputFile
 from recitara.domain.book import Chapter
 from recitara.domain.settings import AudioFormat, OutputSettings
 from recitara.export import FinishedChapter
 from recitara.ports import Progress
-from recitara.project.bundle import zip_of
-from recitara.project.errors import NotFoundError, NotReadyError
 from recitara.project.folder import Project
 from recitara.project.manifest import ExportedFile, ExportRecord, now
-from recitara.project.naming import is_hidden, natural_order
-from recitara.project.outcome import Outcome, chapters_text, duration_text
+from recitara.project.naming import natural_order
 from recitara.project.stages import current_stages, export_fingerprint, included
-from recitara.project.views import OutputFile
+from recitara.project.wording import chapters_text, duration_text
 from recitara.project.workspace import Workspace
 from recitara.render import SoundCredit
 
 _FORMATS = {f".{audio_format.value}": audio_format for audio_format in AudioFormat}
-
-
-class ExportOutcome(Outcome):
-    """What was written."""
-
-    files: tuple[Path, ...] = Field(default=(), exclude=True)
-    duration_s: float = 0.0
 
 
 class Publishing:
@@ -94,7 +85,7 @@ class Publishing:
                 if stale
                 else ()
             ),
-            files=tuple(files),
+            files=tuple(str(file) for file in files),
             duration_s=duration,
         )
 
@@ -108,6 +99,7 @@ class Publishing:
         return [
             OutputFile(
                 name=path.name,
+                path=str(path),
                 size=path.stat().st_size,
                 format=_FORMATS[path.suffix.lower()],
                 chapter=chapters.get(path.name),
@@ -115,20 +107,6 @@ class Publishing:
             for path in sorted(project.output_dir.iterdir(), key=_by_name)
             if path.is_file() and path.suffix.lower() in _FORMATS and not path.name.startswith(".")
         ]
-
-    def file(self, project_id: str, name: str) -> Path:
-        """Return the path of one listed file. Any other name is refused."""
-        if name not in {file.name for file in self.files(project_id)}:
-            raise NotFoundError(f"There is no file “{name}”.")
-        return self._ws.store.open(project_id).output_dir / name
-
-    def bundle(self, project_id: str) -> Iterator[bytes]:
-        """Yield a zip with everything in the output folder."""
-        folder = self._ws.store.open(project_id).output_dir
-        if not self.files(project_id):
-            raise NotReadyError("There are no finished files yet. Export the book first.")
-        files = [p for p in folder.iterdir() if p.is_file() and not is_hidden(Path(p.name))]
-        return zip_of(sorted(files, key=_by_name))
 
     def _engine_name(self, engine_id: str) -> str:
         infos = self._ws.tools.list_engines()

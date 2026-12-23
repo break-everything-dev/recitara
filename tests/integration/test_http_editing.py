@@ -1,14 +1,12 @@
-"""What the second round added to the API: sounds, second tabs, answers by hand."""
+"""Editing through the API: sounds, second windows, answers by hand."""
 
-import io
 import time
-import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from http_helpers import UPLOAD, finish, follow
+from http_helpers import finish, follow
 from pydantic import BaseModel
 from studio_fakes import ToneEngine, analyse_book
 
@@ -90,39 +88,28 @@ def test_an_accepted_line_stops_asking_for_attention(client: TestClient, rendere
 # --- Casts and files --------------------------------------------------
 
 
-def test_voices_come_from_another_book_in_the_library(client: TestClient, project: str) -> None:
-    second = client.post("/api/projects", files=UPLOAD).json()["id"]
+def test_voices_come_from_another_book_in_the_library(
+    client: TestClient, project: str, book: dict
+) -> None:
+    second = client.post("/api/projects", json=book).json()["project"]["id"]
     path = f"/api/projects/{second}/cast/import-from"
     report = client.post(path, json={"project_id": "the-house"}).json()
     assert {e["action"] for e in report["entries"]} == {"reused"}
     assert client.post(path, json={"project_id": "ghost"}).status_code == 404
 
 
-def test_all_files_in_one_zip(client: TestClient, rendered: str) -> None:
-    assert client.get(f"{rendered}/output.zip").status_code == 409
-    finish(client, f"{rendered}/export")
-    answer = client.get(f"{rendered}/output.zip")
-    assert 'filename="the-house.zip"' in answer.headers["content-disposition"]
-    folder = Path(client.get(rendered).json()["output_folder"])
-    with zipfile.ZipFile(io.BytesIO(answer.content)) as archive:
-        assert archive.testzip() is None
-        assert set(archive.namelist()) == {p.name for p in folder.iterdir()}
-        name = "02 - The Window.mp3"
-        assert archive.read(name) == (folder / name).read_bytes()
+# --- Two windows --------------------------------------------------
 
 
-# --- Two tabs --------------------------------------------------
-
-
-def test_the_slower_of_two_tabs_is_told(client: TestClient, project: str) -> None:
+def test_the_slower_of_two_windows_is_told(client: TestClient, project: str) -> None:
     path = f"{project}/{CAST_ALICE}"
     first = client.get(path)
     whole = client.get(f"{project}/cast")
-    entry = {**first.json(), "summary": "From tab A"}
+    entry = {**first.json(), "summary": "From window A"}
     match = {"If-Match": first.headers["etag"]}
     stored = client.put(path, json=entry, headers=match)
     assert stored.status_code == 200
-    late = client.put(path, json={**first.json(), "summary": "From tab B"}, headers=match)
+    late = client.put(path, json={**first.json(), "summary": "From window B"}, headers=match)
     assert late.status_code == 412
     assert "changed somewhere else in the meantime" in late.json()["detail"]
     stale_cast = {"If-Match": whole.headers["etag"]}
@@ -173,7 +160,7 @@ class People(BaseModel):
 
 
 @pytest.fixture
-def by_hand(make_client, tmp_path: Path) -> TestClient:
+def by_hand(make_client, tmp_path: Path, book: dict) -> TestClient:
     """A server whose analysis asks one question through the real relay model."""
     folder = tmp_path / "relay"
 
@@ -190,8 +177,8 @@ def by_hand(make_client, tmp_path: Path) -> TestClient:
 
     client = make_client(ToneEngine("tones"), tools={"analyse_book": ask})
     settings = {"llm_provider": "relay", "llm_base_url": str(folder)}
-    assert client.put("/api/config", json=settings).status_code == 200
-    client.post("/api/projects", files=UPLOAD)
+    assert client.patch("/api/config", json=settings).status_code == 200
+    client.post("/api/projects", json=book)
     return client
 
 
@@ -221,10 +208,12 @@ def test_a_question_is_answered_inside_the_app(by_hand: TestClient) -> None:
     assert late.status_code == 409
 
 
-def test_nothing_queues_behind_a_question_and_stop_stops_it(by_hand: TestClient) -> None:
+def test_nothing_queues_behind_a_question_and_stop_stops_it(
+    by_hand: TestClient, book: dict
+) -> None:
     job = by_hand.post("/api/projects/the-house/analyse").json()["id"]
     wait_for(by_hand, job, lambda j: j["question"])
-    other = by_hand.post("/api/projects", files=UPLOAD).json()["id"]
+    other = by_hand.post("/api/projects", json=book).json()["project"]["id"]
     path = f"/api/projects/{other}"
     assert finish(by_hand, f"{path}/analyse", {"provider": "none"})["state"] == "succeeded"
     second = by_hand.post(f"{path}/analyse").json()

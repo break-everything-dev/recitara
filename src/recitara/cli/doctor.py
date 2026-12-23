@@ -10,12 +10,12 @@ from rich.text import Text
 
 from recitara.cli.options import JsonOption
 from recitara.cli.session import Exit, session
+from recitara.contract.errors import explain
+from recitara.contract.services import NO_MODEL
 from recitara.domain.base import Model
 from recitara.extras import install_command
 from recitara.paths import home_dir
 from recitara.project import ffmpeg
-from recitara.project.config import NO_MODEL
-from recitara.project.errors import explain
 from recitara.project.studio import Studio
 
 _ROOMY_GB = 5

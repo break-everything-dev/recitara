@@ -1,4 +1,4 @@
-"""The one object behind both the web server and the command line."""
+"""The one object behind both the background service and the command line."""
 
 from recitara.project.casts import Casts
 from recitara.project.checks import Checks
@@ -6,6 +6,7 @@ from recitara.project.config import ConfigStore
 from recitara.project.details import Details
 from recitara.project.intake import Intake
 from recitara.project.listening import Listening
+from recitara.project.making import Making
 from recitara.project.production import Production
 from recitara.project.publishing import Publishing
 from recitara.project.reading import Reading
@@ -42,6 +43,7 @@ class Studio:
         self.production = Production(self._workspace, self.casts)
         self.listening = Listening(self._workspace, self.casts)
         self.publishing = Publishing(self._workspace)
+        self.making = Making(self._workspace, self.reading, self.production, self.publishing)
         self.services = Services(self._workspace)
 
     def release_unused(self) -> None:

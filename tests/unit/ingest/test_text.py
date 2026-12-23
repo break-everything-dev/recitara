@@ -14,8 +14,9 @@ from books import (
     write,
 )
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Book, OmissionReason, ParagraphKind
-from recitara.ingest import IngestOptions, load_book
+from recitara.ingest import load_book
 
 
 def load(tmp_path: Path, text: str | bytes, options: IngestOptions | None = None) -> Book:

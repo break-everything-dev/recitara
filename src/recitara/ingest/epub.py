@@ -9,10 +9,10 @@ from urllib.parse import unquote
 
 from lxml import etree
 
+from recitara.contract.projects import IngestOptions
 from recitara.ingest.archive import joined, local, member, open_zip, xml
 from recitara.ingest.document import Document
 from recitara.ingest.html import parse_html
-from recitara.ingest.options import IngestOptions
 from recitara.ports import RecitaraError
 
 

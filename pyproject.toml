@@ -14,7 +14,6 @@ keywords = ["audiobook", "text-to-speech", "tts", "project-gutenberg", "epub", "
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
-  "Environment :: Web Environment",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -31,7 +30,6 @@ dependencies = [
   "platformdirs>=4.2",
   "pydantic>=2.8",
   "pypdf>=5.0",
-  "python-multipart>=0.0.9",
   "rich>=13.7",
   "scipy>=1.12",
   "soundfile>=0.12",
@@ -66,8 +64,6 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/recitara"]
-# The built web app is generated, so it is not in git, but the wheel needs it.
-artifacts = ["src/recitara/server/static/**"]
 
 [tool.ruff]
 line-length = 100
@@ -112,22 +108,39 @@ branch = true
 
 # --- Layering -----------------------------------------------------------------
 # The domain knows nothing about anyone. Feature packages know the domain and the
-# ports, never each other, except where listed. Only `project` (the use cases),
-# `server` and `cli` may wire features together.
+# ports, never each other, except where listed. Only `project` (the use cases), `service`
+# and `cli` may wire features together.
 [tool.importlinter]
 root_package = "recitara"
+include_external_packages = true
+exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Layers point downwards"
 type = "layers"
 layers = [
   "recitara.cli",
-  "recitara.server",
+  "recitara.service | recitara.client",
   "recitara.project",
   "recitara.render",
   "recitara.casting | recitara.export | recitara.ingest | recitara.analysis | recitara.llm | recitara.tts | recitara.soundscape | recitara.validation",
   "recitara.audio | recitara.speechtext",
   "recitara.fetch",
+  "recitara.contract",
   "recitara.ports",
-  "recitara.extras | recitara.paths | recitara.domain",
+  "recitara.extras | recitara.paths | recitara.surroundings | recitara.domain",
+]
+
+# Whatever the window imports delays its appearance, and its process must not hold what only
+# the service needs. Not even indirectly.
+[[tool.importlinter.contracts]]
+name = "Clients of the service stay light"
+type = "forbidden"
+source_modules = ["recitara.client", "recitara.contract"]
+forbidden_modules = [
+  "recitara.service", "recitara.project", "recitara.render", "recitara.casting",
+  "recitara.export", "recitara.ingest", "recitara.analysis", "recitara.llm", "recitara.tts",
+  "recitara.soundscape", "recitara.validation", "recitara.audio", "recitara.speechtext",
+  "recitara.fetch",
+  "fastapi", "lxml", "numpy", "scipy", "soundfile", "starlette", "uvicorn",
 ]

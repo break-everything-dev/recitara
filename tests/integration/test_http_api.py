@@ -1,22 +1,24 @@
 """The HTTP API from the outside: the whole way through, and everything that must not work."""
 
-import json
 import re
 import threading
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from http_helpers import UPLOAD, finish, follow
+from http_helpers import finish, follow
 from studio_fakes import render_chapter
 
 from recitara.domain.settings import PauseSettings
+from recitara.project import ffmpeg
+from recitara.service.security import Gatekeeper
 
 # --- The whole way ------------------------------------------------------------------------
 
 
-def test_from_upload_to_download(client: TestClient) -> None:
-    created = client.post("/api/projects", files=UPLOAD).json()
+def test_from_a_file_to_finished_files(client: TestClient, book: dict) -> None:
+    created = client.post("/api/projects", json=book).json()["project"]
     assert (created["id"], created["metadata"]["title"]) == ("the-house", "The House")
     path = f"/api/projects/{created['id']}"
     assert not created["stages"]["analysed"]["done"]
@@ -46,7 +48,10 @@ def test_from_upload_to_download(client: TestClient) -> None:
     report = client.get(f"{path}/reports/0").json()
     assert report["recogniser"] == "ears"
 
-    assert finish(client, f"{path}/export", {"formats": ["mp3", "m4b"]})["state"] == "succeeded"
+    assert (
+        finish(client, f"{path}/export", {"output": {"formats": ["mp3", "m4b"]}})["state"]
+        == "succeeded"
+    )
     files = client.get(f"{path}/output").json()
     assert [(f["format"], f["chapter"]) for f in files] == [
         ("mp3", 0),
@@ -54,44 +59,43 @@ def test_from_upload_to_download(client: TestClient) -> None:
         ("mp3", 2),
         ("m4b", None),
     ]
-    download = client.get(f"{path}/output/{files[0]['name']}")
-    assert len(download.content) == files[0]["size"]
-    assert "attachment" in download.headers["content-disposition"]
+    assert Path(files[0]["path"]).stat().st_size == files[0]["size"]
     summary = client.get("/api/projects").json()[0]
     assert (summary["words"], summary["stages"]["exported"]["done"]) == (39, True)
 
 
-def test_players_can_jump(client: TestClient, rendered: str) -> None:
-    whole = client.get(f"{rendered}/audio/0")
-    assert whole.headers["accept-ranges"] == "bytes"
-    part = client.get(f"{rendered}/audio/0", headers={"Range": "bytes=100-199"})
-    assert part.status_code == 206
-    assert part.content == whole.content[100:200]
-    assert part.headers["content-range"] == f"bytes 100-199/{len(whole.content)}"
-    beyond = client.get(f"{rendered}/audio/0", headers={"Range": "bytes=99999999-"})
-    assert beyond.status_code == 416
+def test_a_recording_is_a_file_on_this_computer(client: TestClient, rendered: str) -> None:
+    first = client.get(f"{rendered}/audio/0").json()
+    assert Path(first["path"]).read_bytes()[:4] == b"fLaC"
+    finish(client, f"{rendered}/render", {"chapters": [0], "force": True})
+    assert client.get(f"{rendered}/audio/0").json()["changed_at"] > first["changed_at"]
+    assert client.get(f"{rendered}/audio/9").status_code == 404
 
 
-def test_folders_arrive_with_their_structure_and_without_clutter(client: TestClient) -> None:
-    names = ["Emma/ch10.txt", "Emma/ch2.txt", "Emma/cover.jpg", "Emma/.DS_Store"]
-    files = [("files", (Path(n).name, f"Part {n}".encode())) for n in names]
-    created = client.post("/api/projects", files=files, data={"relative_paths": names})
+def test_a_folder_is_one_book_without_the_clutter(client: TestClient, tmp_path: Path) -> None:
+    folder = tmp_path / "Emma"
+    folder.mkdir()
+    for name in ("ch10.txt", "ch2.txt", "cover.jpg", ".DS_Store"):
+        (folder / name).write_text(f"Part {name}")
+    created = client.post("/api/projects", json={"paths": [str(folder)]})
     assert created.status_code == 201, created.text
-    assert created.json()["source_files"] == ["Emma/ch10.txt", "Emma/ch2.txt"]
-    assert created.json()["passed_over"] == ["Emma/cover.jpg"]
+    assert created.json()["project"]["source_files"] == ["Emma/ch10.txt", "Emma/ch2.txt"]
+    assert created.json()["project"]["passed_over"] == ["Emma/cover.jpg"]
 
 
-def test_a_loose_chapter_in_a_strange_format_is_not_dropped(client: TestClient) -> None:
-    files = [("files", ("ch1.txt", b"One")), ("files", ("ch2.rtf", b"Two"))]
-    refused = client.post("/api/projects", files=files)
-    assert refused.status_code == 422
-    assert "“ch2.rtf” is not a book Recitara can read." in refused.json()["detail"]
+def test_the_same_files_lead_to_the_same_project_if_wanted(client: TestClient, book: dict) -> None:
+    first = client.post("/api/projects", json=book).json()
+    again = client.post("/api/projects", json={**book, "reuse": True})
+    assert (again.status_code, again.json()["known"]) == (200, True)
+    assert again.json()["project"]["id"] == first["project"]["id"]
+    another = client.post("/api/projects", json=book)
+    assert (another.status_code, another.json()["project"]["id"]) == (201, "the-house-2")
 
 
-def test_options_travel_as_json(client: TestClient) -> None:
-    data = {"options": json.dumps({"title": "Another Name"})}
-    assert client.post("/api/projects", files=UPLOAD, data=data).json()["id"] == "another-name"
-    wrong = client.post("/api/projects", files=UPLOAD, data={"options": '{"titel": "x"}'})
+def test_options_travel_along(client: TestClient, book: dict) -> None:
+    named = client.post("/api/projects", json={**book, "options": {"title": "Another Name"}})
+    assert named.json()["project"]["id"] == "another-name"
+    wrong = client.post("/api/projects", json={**book, "options": {"titel": "x"}})
     assert wrong.status_code == 422
     assert "titel" in wrong.json()["detail"]
 
@@ -100,7 +104,7 @@ def test_gutenberg(client: TestClient) -> None:
     found = client.get("/api/gutenberg/search", params={"q": "ghost"}).json()
     created = client.post("/api/projects/from-gutenberg", json={"ebook_id": found[0]["id"]})
     assert created.status_code == 201
-    assert created.json()["metadata"]["source_url"].endswith("/ebooks/14522")
+    assert created.json()["project"]["metadata"]["source_url"].endswith("/ebooks/14522")
 
 
 def test_editing_the_cast(client: TestClient, project: str) -> None:
@@ -120,15 +124,21 @@ def test_editing_the_cast(client: TestClient, project: str) -> None:
     assert [c["id"] for c in merged.json()["characters"]] == ["narrator", "alice"]
 
 
-def test_a_cast_travels_as_a_file(client: TestClient, project: str) -> None:
-    exported = client.get(f"{project}/cast/export")
-    assert 'filename="the-house.cast.zip"' in exported.headers["content-disposition"]
-    second = client.post("/api/projects", files=UPLOAD).json()["id"]
+def test_a_cast_travels_as_a_file(
+    client: TestClient, project: str, book: dict, tmp_path: Path
+) -> None:
+    file = tmp_path / "x.cast.zip"
+    exported = client.post(f"{project}/cast/export", json={"path": str(file)})
+    assert exported.json()["path"] == str(file)
+    second = client.post("/api/projects", json=book).json()["project"]["id"]
     path = f"/api/projects/{second}/cast/import"
-    report = client.post(path, files={"file": ("x.cast.zip", exported.content)}).json()
+    report = client.post(path, json={"path": str(file)}).json()
     assert {e["action"] for e in report["entries"]} == {"reused"}
-    damaged = client.post(path, files={"file": ("x.cast.zip", b"no zip")})
+    file.write_bytes(b"no zip")
+    damaged = client.post(path, json={"path": str(file)})
     assert (damaged.status_code, damaged.json()["detail"]) == (400, "This is not a cast file.")
+    assert client.post(path, json={"path": str(tmp_path / "no.zip")}).status_code == 404
+    assert client.post(path, json={"path": book["paths"][0]}).status_code == 422
 
 
 def test_editing_the_script(client: TestClient, project: str) -> None:
@@ -152,13 +162,16 @@ def test_patching_settings_keeps_the_rest(client: TestClient, project: str) -> N
     assert client.patch(project, json={"settings": {"engin": "x"}}).status_code == 422
 
 
-def test_covers(client: TestClient, project: str) -> None:
+def test_covers(client: TestClient, project: str, tmp_path: Path) -> None:
     assert client.get(f"{project}/cover").status_code == 404
-    png = b"\x89PNG\r\n\x1a\n" + b"0" * 10
-    assert client.put(f"{project}/cover", files={"file": ("c.png", png)}).status_code == 204
-    assert client.get(f"{project}/cover").content == png
-    svg = client.put(f"{project}/cover", files={"file": ("c.png", b"<svg onload=x>")})
-    assert svg.status_code == 422
+    image = tmp_path / "c.png"
+    image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 10)
+    assert client.put(f"{project}/cover", json={"path": str(image)}).status_code == 204
+    stored = Path(client.get(f"{project}/cover").json()["path"])
+    assert (stored.name, stored.read_bytes()) == ("cover.png", image.read_bytes())
+    image.write_bytes(b"<svg onload=x>")
+    assert client.put(f"{project}/cover", json={"path": str(image)}).status_code == 422
+    assert client.put(f"{project}/cover", json={"path": str(tmp_path)}).status_code == 404
 
 
 def test_pronunciations_and_chapter_labels(client: TestClient, project: str) -> None:
@@ -176,6 +189,10 @@ def test_services(client: TestClient) -> None:
     assert client.get("/api/engines/tones/voices").json()[0]["id"] == "a"
     assert client.get("/api/engines/ghost/voices").status_code == 404
     assert client.post("/api/engines/ghost/install").status_code == 202
+    assert client.delete("/api/engines/ghost/install").status_code == 404
+    assert client.delete("/api/engines/tones/install").status_code == 204
+    said = client.post("/api/engines/tones/try", json={"text": "Hello."})
+    assert said.content[:4] == b"RIFF"
     providers = {p["id"]: p for p in client.get("/api/llm/providers").json()}
     assert (providers["cloud"]["configured"], providers["home"]["configured"]) == (False, True)
     assert client.get("/api/llm/providers/home/models").json() == ["small", "smaller"]
@@ -192,14 +209,14 @@ def test_keys_can_be_written_but_not_read(client: TestClient) -> None:
     assert before["keys"] == {"beeps": "", "cloud": ""}
     before["keys"]["cloud"] = "sk-secret"
     before["llm_provider"] = "cloud"
-    stored = client.put("/api/config", json=before)
+    stored = client.patch("/api/config", json=before)
     assert stored.json()["keys"] == {"beeps": "", "cloud": "set"}
-    assert client.put("/api/config", json=stored.json()).json() == stored.json()
+    assert client.patch("/api/config", json=stored.json()).json() == stored.json()
     assert client.get("/api/llm/providers").json()[0]["configured"]
-    assert client.put("/api/config", json={"llm_model": "x"}).json()["llm_provider"] == "cloud"
+    assert client.patch("/api/config", json={"llm_model": "x"}).json()["llm_provider"] == "cloud"
     for path in ("/api/config", "/api/llm/providers", "/api/engines"):
         assert "sk-secret" not in client.get(path).text
-    unknown = client.put("/api/config", json={"llm_provider": "ghost"})
+    unknown = client.patch("/api/config", json={"llm_provider": "ghost"})
     assert "Choose from: cloud, home, none, relay" in unknown.json()["detail"]
 
 
@@ -221,10 +238,10 @@ class Gate:
         return render_chapter(chapter, *args, progress=progress, **kwargs)
 
 
-def test_cancel_and_go_on_later(make_client) -> None:
+def test_cancel_and_go_on_later(make_client, book: dict) -> None:
     gate = Gate()
     client = make_client(tools={"render_chapter": gate.render})
-    path = f"/api/projects/{client.post('/api/projects', files=UPLOAD).json()['id']}"
+    path = f"/api/projects/{client.post('/api/projects', json=book).json()['project']['id']}"
     finish(client, f"{path}/analyse")
     job = client.post(f"{path}/render").json()
     assert gate.reached.wait(5)
@@ -241,10 +258,10 @@ def test_cancel_and_go_on_later(make_client) -> None:
     assert client.get(path).status_code == 404
 
 
-def test_after_a_restart_the_job_can_be_started_again(make_client) -> None:
+def test_after_a_restart_the_job_can_be_started_again(make_client, book: dict) -> None:
     gate = Gate()
     first = make_client(tools={"render_chapter": gate.render})
-    path = f"/api/projects/{first.post('/api/projects', files=UPLOAD).json()['id']}"
+    path = f"/api/projects/{first.post('/api/projects', json=book).json()['project']['id']}"
     finish(first, f"{path}/analyse")
     job = first.post(f"{path}/render").json()
     assert gate.reached.wait(5)
@@ -259,9 +276,34 @@ def test_after_a_restart_the_job_can_be_started_again(make_client) -> None:
 def test_a_finished_job_is_not_streamed_for_ever(client: TestClient, project: str) -> None:
     job = client.get("/api/jobs").json()[0]
     assert [e["state"] for e in follow(client, job["id"])] == ["succeeded"]
-    again = client.get(f"/api/jobs/{job['id']}/events", headers={"Last-Event-ID": "succeeded"})
-    assert again.status_code == 204
     assert client.get("/api/jobs/ghost/events").status_code == 404
+
+
+def test_one_job_goes_the_whole_way(
+    client: TestClient, book: dict, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "")
+    path = f"/api/projects/{client.post('/api/projects', json=book).json()['project']['id']}"
+    out = tmp_path / "Audiobooks"
+    done = finish(client, f"{path}/make", {"folder": str(out), "chapters": [1, 2]})
+    assert (done["state"], done["step"]["number"], done["step"]["of"]) == ("succeeded", 3, 3)
+    result = done["result"]
+    assert "No language model" in result["warnings"][0]
+    assert result["rendered"]["recorded"] == [1, 2]
+    assert {Path(file).parent for file in result["exported"]["files"]} == {out}
+    again = finish(client, f"{path}/make", {"chapters": [1, 2]})
+    assert (again["result"]["analysed"], again["step"]["of"]) == (None, 2)
+    assert again["result"]["rendered"]["unchanged"] == [1, 2]
+    relative = client.post(f"{path}/make", json={"folder": "Audiobooks"})
+    assert relative.status_code == 422
+
+
+def test_making_is_refused_at_once_if_it_could_not_end_well(
+    client: TestClient, project: str, monkeypatch
+) -> None:
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "Install ffmpeg first.")
+    refused = client.post(f"{project}/make")
+    assert (refused.status_code, refused.json()["kind"]) == (409, "not_ready")
 
 
 def test_simultaneous_edits_of_different_lines_all_arrive(client: TestClient, project: str) -> None:
@@ -282,55 +324,25 @@ def test_simultaneous_edits_of_different_lines_all_arrive(client: TestClient, pr
 # --- What must not work ---------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "../project.json",
-        "..%2Fproject.json",
-        "%2e%2e/project.json",
-        "..%5Cproject.json",
-        "%2Fetc%2Fpasswd",
-        "credits.txt",
-        ".x.mp3",
-    ],
-)
-def test_downloads_stay_in_the_output_folder(client: TestClient, rendered: str, name: str) -> None:
-    finish(client, f"{rendered}/export")
-    response = client.get(f"{rendered}/output/{name}")
-    assert response.status_code == 404
-    assert "schema_version" not in response.text
-
-
 @pytest.mark.parametrize("project_id", ["..", "%2e%2e", "..%2F..", "%2Fetc", "a%00b", "A"])
 def test_project_ids_stay_in_the_projects_folder(client: TestClient, project_id: str) -> None:
     assert client.get(f"/api/projects/{project_id}/chapters").status_code == 404
 
 
-def test_uploads_cannot_escape(client: TestClient, tmp_path: Path) -> None:
-    for name in ("../../evil.txt", "/tmp/evil.txt", "C:\\evil.txt"):
-        refused = client.post("/api/projects", files=UPLOAD, data={"relative_paths": [name]})
-        assert refused.status_code == 422
-    assert not list(tmp_path.rglob("evil.txt"))
-    assert client.get("/api/projects").json() == []
-
-
 @pytest.mark.parametrize(
     ("name", "content"), [("virus.exe", b"MZ"), ("bad.txt", b"unreadable"), ("noname", b"x")]
 )
-def test_unusable_uploads_leave_no_trace(
+def test_unusable_files_leave_no_trace(
     client: TestClient, tmp_path: Path, name: str, content: bytes
 ) -> None:
-    refused = client.post("/api/projects", files={"files": (name, content)})
+    (tmp_path / name).write_bytes(content)
+    refused = client.post("/api/projects", json={"paths": [str(tmp_path / name)]})
     assert 400 <= refused.status_code < 500
     assert refused.json()["detail"].endswith((".", "?"))
-    assert [p for p in (tmp_path / "home" / "projects").iterdir() if p.is_dir()] == []
-
-
-def test_uploads_have_a_limit(make_client) -> None:
-    client = make_client(upload_limit=2 * 1024 * 1024)
-    big = client.post("/api/projects", files={"files": ("big.txt", b"x" * (3 * 1024 * 1024))})
-    assert big.status_code == 413
-    assert big.json()["detail"] == "That is too large. The limit is 2 MB."
+    home = tmp_path / "home" / "projects"
+    assert not home.exists() or [p for p in home.iterdir() if p.is_dir()] == []
+    relative = client.post("/api/projects", json={"paths": [name]})
+    assert (relative.status_code, relative.json()["kind"]) == (422, "invalid")
 
 
 @pytest.mark.parametrize(
@@ -351,48 +363,29 @@ def test_local_names_are_welcome(client: TestClient, host: str) -> None:
     [
         {"Origin": "https://evil.example"},
         {"Origin": "null"},
-        {"Origin": "http://localhost:9999"},
+        {"Origin": "http://localhost:8000"},
         {"Sec-Fetch-Site": "cross-site"},
+        {"Sec-Fetch-Site": "none"},
     ],
 )
-def test_other_websites_cannot_send_requests(client: TestClient, headers: dict) -> None:
-    refused = client.post("/api/projects", files=UPLOAD, headers=headers)
+def test_no_web_page_can_send_requests(client: TestClient, book: dict, headers: dict) -> None:
+    refused = client.post("/api/projects", json=book, headers=headers)
     assert refused.status_code == 403
     assert client.get("/api/projects").json() == []
-    own = client.get("/api/projects", headers={"Origin": "http://localhost:8000"})
-    assert own.status_code == 200
 
 
-def test_other_machines_need_the_token(make_client) -> None:
-    client = make_client(host="192.168.1.20:8000", token="letmein")
-    assert client.get("/api/projects").status_code == 401
-    assert client.get("/").status_code == 401
-    assert client.get("/", params={"token": "wrong"}).status_code == 401
-    bearer = {"Authorization": "Bearer letmein"}
-    assert client.get("/api/projects", headers=bearer).status_code == 200
-    welcome = client.get("/", params={"token": "letmein"}, follow_redirects=False)
-    assert (welcome.status_code, welcome.headers["location"]) == (303, "/")
-    assert "HttpOnly" in welcome.headers["set-cookie"]
-    assert client.get("/api/projects").status_code == 200  # The cookie is enough now.
-    astray = client.get(
-        "http://192.168.1.20:8000//evil.example?token=letmein", follow_redirects=False
-    )
-    assert astray.headers["location"] == "/evil.example"
-    stolen = client.post("/api/projects", headers={"Origin": "http://evil.example"})
-    assert stolen.status_code == 403
+@pytest.mark.parametrize("given", ["", "Bearer", "Bearer wrong", "Bearer ünsinn", "letmein2"])
+def test_nobody_gets_in_without_the_token(client: TestClient, given: str) -> None:
+    for path in ("/api/health", "/api/projects", "/api/nothing", "/openapi.json"):
+        refused = client.get(path, headers={"Authorization": given.encode()})
+        assert refused.status_code == 401
+    in_address = client.get("/api/health?token=letmein", headers={"Authorization": ""})
+    assert in_address.status_code == 401
 
 
-def test_an_empty_token_does_not_open_the_door(make_client) -> None:
-    client = make_client(host="192.168.1.20:8000", token="")
-    assert client.get("/api/projects").status_code == 400
-
-
-def test_every_answer_carries_the_protective_headers(client: TestClient) -> None:
-    for path in ("/", "/api/projects", "/api/ghost", "/api/projects/ghost"):
-        headers = client.get(path).headers
-        assert "script-src 'self'" in headers["content-security-policy"]
-        assert headers["x-content-type-options"] == "nosniff"
-        assert headers["referrer-policy"] == "no-referrer"
+def test_an_empty_token_is_not_accepted(make_studio, tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="everybody"):
+        Gatekeeper(FastAPI(), token="")
 
 
 def test_every_failure_is_a_sentence(make_client) -> None:
@@ -415,43 +408,7 @@ def test_every_failure_is_a_sentence(make_client) -> None:
         assert isinstance(response.json()["detail"], str)
 
 
-# --- The web app --------------------------------------------------------------------------------
-
-
-def test_a_page_explains_that_the_web_app_is_not_built(make_client, tmp_path: Path) -> None:
-    client = make_client(static_dir=tmp_path / "nowhere")
-    assert "npm run build" in client.get("/").text
-
-
-def test_the_web_app_finds_its_own_way(make_client, tmp_path: Path) -> None:
-    static = tmp_path / "static"
-    (static / "assets").mkdir(parents=True)
-    (static / "index.html").write_text("<title>app</title>")
-    (static / "assets" / "app-1a2b.js").write_text("let x")
-    (tmp_path / "private.txt").write_text("private")
-    client = make_client(static_dir=static)
-    assert client.get("/projects/emma/cast").text == "<title>app</title>"
-    asset = client.get("/assets/app-1a2b.js")
-    assert "immutable" in asset.headers["cache-control"]
-    assert asset.headers["content-type"].startswith("text/javascript")
-    assert client.get("/assets/old.js").status_code == 404
-    for sneaky in ("/..%2Fprivate.txt", "/%2e%2e/private.txt", "/assets/..%2F..%2Fprivate.txt"):
-        assert "private" not in client.get(sneaky).text
-
-
 # --- The description ------------------------------------------------------------------------------
-
-
-def test_the_api_description_is_fit_for_generating_types(client: TestClient) -> None:
-    document = client.get("/openapi.json").json()
-    operations = [o for path in document["paths"].values() for o in path.values()]
-    ids = [o["operationId"] for o in operations]
-    assert len(set(ids)) == len(ids)
-    schemas = document["components"]["schemas"]
-    assert set(schemas["Cast"]["required"]) == set(schemas["Cast"]["properties"])
-    assert "required" not in schemas["AnalyseRequest"]
-    vague = [name for name, schema in schemas.items() if not schema and name != "JsonValue"]
-    assert vague == []
 
 
 def test_the_documented_routes_are_the_real_ones(client: TestClient) -> None:

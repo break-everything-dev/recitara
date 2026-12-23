@@ -8,24 +8,14 @@ import re
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from pydantic import Field
-
-from recitara.domain.base import Model
+from recitara.contract.errors import InvalidChangeError, NotReadyError
+from recitara.contract.jobs import Question
 from recitara.paths import home_dir
-from recitara.project.errors import InvalidChangeError, NotReadyError
 from recitara.project.files import write_atomically
 
 RELAY = "relay"
 _PROMPT = ".prompt.md"
 _ANSWERS = (".answer.json", ".answer.md", ".answer.txt")
-
-
-class Question(Model):
-    """One question that waits for an answer."""
-
-    number: int = Field(description="Counts the questions, so that a new one is noticed")
-    text: str = Field(description="To be pasted into a chat as it is")
-    answer_file: str = Field(description="Where the answer may also be saved by hand")
 
 
 class Mailbox:

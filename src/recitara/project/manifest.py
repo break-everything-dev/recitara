@@ -4,9 +4,10 @@ from datetime import UTC, datetime
 
 from pydantic import AwareDatetime, Field
 
+from recitara.contract.projects import AnalysisRecord, Stages, TimelineEntry
 from recitara.domain.base import Model
 from recitara.domain.settings import ProductionSettings
-from recitara.render import SoundCredit, TimelineEntry
+from recitara.render import SoundCredit
 
 SCHEMA_VERSION = 1
 
@@ -14,39 +15,6 @@ SCHEMA_VERSION = 1
 def now() -> datetime:
     """Return the current time, always with a time zone."""
     return datetime.now(UTC)
-
-
-class StageState(Model):
-    """How far one step of the production is."""
-
-    done: bool = Field(default=False, description="Complete, though perhaps out of date")
-    stale: bool = Field(default=False, description="Something changed since; do it again")
-    pending: tuple[int, ...] = Field(
-        default=(), description="Indexes of the chapters this step still has to (re)do"
-    )
-    remix_only: tuple[int, ...] = Field(
-        default=(),
-        description="Those of `pending` whose voices are fine: the chapter is only put together "
-        "again, which takes seconds",
-    )
-    message: str = Field(default="", description="A sentence for the user, empty if all is well")
-
-
-class Stages(Model):
-    """Every step, in order."""
-
-    ingested: StageState = StageState()
-    analysed: StageState = StageState()
-    cast: StageState = StageState()
-    rendered: StageState = StageState()
-    exported: StageState = StageState()
-
-
-class AnalysisRecord(Model):
-    """Which model read the book, and when."""
-
-    model: str = Field(default="", description="Empty: read by rules, without a language model")
-    finished_at: AwareDatetime
 
 
 class ExportedFile(Model):

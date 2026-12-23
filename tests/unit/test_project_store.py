@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from recitara.contract.errors import BrokenProjectError, BusyError, NotFoundError
 from recitara.domain.book import Book, BookMetadata, Chapter, Paragraph, SourceRef
-from recitara.project.errors import BrokenProjectError, BusyError, NotFoundError
 from recitara.project.files import write_atomically
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest

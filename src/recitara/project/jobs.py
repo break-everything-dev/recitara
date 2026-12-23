@@ -13,56 +13,30 @@ import secrets
 import threading
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from filelock import FileLock, Timeout
 
-from recitara.paths import home_dir
-from recitara.ports import CancelledByUserError, Progress
+from recitara.contract.errors import BusyError, NotFoundError, NotReadyError, explain
+from recitara.contract.jobs import Job, JobKind, JobState, Step
+from recitara.ports import CancelledByUserError
 from recitara.project.by_hand import Mailbox
-from recitara.project.errors import BusyError, NotFoundError, NotReadyError, explain
-from recitara.project.job import (
-    Job,
-    JobKind,
-    JobState,
-    Lane,
-    interrupted,
-    read_journal,
-    write_journal,
-)
+from recitara.project.journal import interrupted, journal_file, read_journal, write_journal
 from recitara.project.manifest import now
-from recitara.project.outcome import Outcome
+from recitara.project.waiting import Entry, Lane, Turn, Work
 
 log = logging.getLogger(__name__)
 
 _REMEMBERED = 50
 _QUIET_AFTER_S = 30.0
-
-Work = Callable[[Progress], Outcome | None]
-
-
-@dataclass
-class _Entry:
-    job: Job
-    work: Work
-    request: str
-    lane: Lane
-    cancel: threading.Event = field(default_factory=threading.Event)
-    mailbox: Mailbox | None = None
-
-    def seen(self) -> Job:
-        """Return the job with the question it waits for, if any."""
-        if self.mailbox is None or self.job.state is not JobState.RUNNING:
-            return self.job
-        return self.job.model_copy(update={"question": self.mailbox.pending()})
+_BUG = "Something went wrong inside Recitara."
 
 
 class JobRunner:
     """The queues and their workers.
 
     ``on_quiet`` is called again and again while the machine has nothing to do, for
-    clearing up.
+    clearing up. ``wait_s`` is how long to wait for a predecessor that is just ending.
     """
 
     def __init__(
@@ -71,21 +45,23 @@ class JobRunner:
         *,
         on_quiet: Callable[[], None] | None = None,
         quiet_after_s: float = _QUIET_AFTER_S,
+        wait_s: float = 0,
     ) -> None:
-        self._journal = journal or home_dir() / "jobs.json"
+        self._journal = journal or journal_file()
         self._journal.parent.mkdir(parents=True, exist_ok=True)
-        # Not bound to a thread: a web server starts and stops in different ones.
+        # Not bound to a thread: the service starts and stops in different ones.
         self._only_one = FileLock(self._journal.with_name(".jobs.lock"), thread_local=False)
         try:
-            self._only_one.acquire(timeout=0)
+            self._only_one.acquire(timeout=wait_s)
         except Timeout:
             raise BusyError(
-                "Recitara is already running. Use the window that is open, or close it first."
+                "Recitara is already working in this data folder, in another process that does "
+                "not answer. End that process first."
             ) from None
         self._changed = threading.Condition()
         self._past = read_journal(self._journal)
-        self._entries: dict[str, _Entry] = {}
-        self._queues: dict[Lane, deque[_Entry]] = {lane: deque() for lane in Lane}
+        self._entries: dict[str, Entry] = {}
+        self._queues: dict[Lane, deque[Entry]] = {lane: deque() for lane in Lane}
         self._on_quiet = on_quiet or (lambda: None)
         self._quiet_after_s = quiet_after_s
         self._closing = False
@@ -110,16 +86,21 @@ class JobRunner:
     ) -> Job:
         """Add a job. Asking again for what is still waiting returns the waiting job.
 
-        ``request`` holds the parameters; only an equal request is the same request.
+        ``request`` holds the parameters; only an equal request is the same request. The job
+        runs in a copy of the caller's context.
         """
         with self._changed:
             for entry in self._queues[lane]:
-                if (entry.job.kind, entry.job.subject, entry.request) == (kind, subject, request):
+                if entry.asks_for(kind, subject, request):
                     return entry.job
             job = Job(
-                id=secrets.token_hex(6), kind=kind, subject=subject, message=self._ahead(lane)
+                id=secrets.token_hex(6),
+                kind=kind,
+                subject=subject,
+                message=self._ahead(lane),
+                created_at=now(),
             )
-            entry = _Entry(job, work, request, lane)
+            entry = Entry(job, work, request, lane)
             self._entries[entry.job.id] = entry
             self._queues[lane].append(entry)
             self._save()
@@ -150,6 +131,11 @@ class JobRunner:
         with self._changed:
             jobs = [*self._past, *(entry.seen() for entry in self._entries.values())]
         return [job for job in reversed(jobs) if subject in {"", job.subject}]
+
+    def unfinished(self) -> list[Job]:
+        """Return what is running or waiting, in the order it was asked for."""
+        with self._changed:
+            return [entry.job for entry in self._entries.values()]
 
     def answer(self, job_id: str, text: str) -> Job:
         """Hand in the answer a job waits for."""
@@ -206,13 +192,17 @@ class JobRunner:
             with self._changed:
                 self._changed.wait_for(lambda: queue or self._closing, self._quiet_after_s)
                 entry = queue.popleft() if queue else None
-                if entry is not None:
+                if entry is not None and entry.turn is None:
                     self._update(entry, state=JobState.RUNNING, started_at=now(), message="")
                     self._save()
-            if entry is not None:
+            if entry is None:
+                if lane is Lane.MACHINE and not self._closing:
+                    self._clear_up()
+            elif entry.turn is not None:
+                entry.turn.given.set()
+                entry.turn.over.wait()  # The other worker is at it.
+            else:
                 self._work(entry)
-            elif lane is Lane.MACHINE and not self._closing:
-                self._clear_up()
 
     def _clear_up(self) -> None:
         try:
@@ -220,38 +210,52 @@ class JobRunner:
         except Exception:
             log.exception("clearing up failed")  # Never worth losing the worker for.
 
-    def _work(self, entry: _Entry) -> None:
+    def _work(self, entry: Entry) -> None:
         try:
-            result = entry.work(_JobProgress(self, entry))
+            result = entry.context.run(entry.work, _JobProgress(self, entry))
         except CancelledByUserError:
             if not self._closing:  # Otherwise ``close`` writes down what happened.
                 self._finish(entry, JobState.CANCELLED, message="Cancelled.")
         except BaseException as error:
             # Everything, because a worker that dies silently would block the queue.
-            self._finish(entry, JobState.FAILED, error=self._told(entry.job, error))
+            known, job = explain(error), entry.job
+            if known is None:
+                log.error("job %s (%s) failed", job.id, job.kind.value, exc_info=error)
+                known = f"{_BUG} The log has details under “{job.id}”."
+                self._finish(entry, JobState.FAILED, error=known, bug=True)
+            else:
+                log.warning("job %s (%s) failed: %s", job.id, job.kind.value, known)
+                self._finish(entry, JobState.FAILED, error=known)
         else:
-            plain = Outcome(summary=result.summary, warnings=result.warnings) if result else None
-            message = plain.summary if plain else ""
-            self._finish(entry, JobState.SUCCEEDED, result=plain, message=message)
+            message = result.summary if result else ""
+            self._finish(entry, JobState.SUCCEEDED, result=result, message=message)
+        finally:
+            if entry.turn is not None:
+                entry.turn.over.set()
 
-    def _told(self, job: Job, error: BaseException) -> str:
-        if message := explain(error):
-            log.warning("job %s (%s) failed: %s", job.id, job.kind.value, message)
-            return message
-        log.error("job %s (%s) failed", job.id, job.kind.value, exc_info=error)
-        return f"Something went wrong inside Recitara. The log has details under “{job.id}”."
-
-    def _finish(self, entry: _Entry, state: JobState, **values: object) -> None:
+    def _finish(self, entry: Entry, state: JobState, **values: object) -> None:
         with self._changed:
             self._update(entry, state=state, finished_at=now(), **values)
             if self._entries.pop(entry.job.id, None):  # Unless ``close`` has settled it.
                 self._past = [*self._past, entry.job][-_REMEMBERED:]
             self._save()
 
-    def _update(self, entry: _Entry, **values: object) -> None:
+    def _update(self, entry: Entry, **values: object) -> None:
         with self._changed:
             entry.job = entry.job.model_copy(update=values)
             self._changed.notify_all()
+
+    def _take_turn(self, entry: Entry) -> None:
+        """Queue for the machine and return when it is free."""
+        entry.turn = turn = Turn()
+        with self._changed:
+            self._update(entry, message=self._ahead(Lane.MACHINE))
+            self._queues[Lane.MACHINE].append(entry)
+            self._changed.notify_all()
+        while not turn.given.wait(0.2):
+            if entry.cancel.is_set():
+                turn.over.set()
+                raise CancelledByUserError("Cancelled.")
 
     # --- The journal -----------------------------------------------------------------
 
@@ -265,12 +269,20 @@ class JobRunner:
 class _JobProgress:
     """What a use case reports to. Raises when the job should stop."""
 
-    def __init__(self, runner: JobRunner, entry: _Entry) -> None:
+    def __init__(self, runner: JobRunner, entry: Entry) -> None:
         self._runner = runner
         self._entry = entry
 
     def asks_through(self, mailbox: Mailbox) -> None:
         self._entry.mailbox = mailbox
+
+    def begins(self, kind: JobKind, number: int, of: int) -> None:
+        if self._entry.lane is Lane.PERSON and kind is not JobKind.ANALYSE:
+            self._entry.mailbox = None
+            if self._entry.turn is None:
+                self._runner._take_turn(self._entry)
+        step = Step(kind=kind, number=number, of=of, started_at=now())
+        self._runner._update(self._entry, step=step, stage="", done=0, total=0, message="")
 
     def now_at(self, chapter: int, line: str) -> None:
         self._runner._update(self._entry, chapter=chapter, line=line)

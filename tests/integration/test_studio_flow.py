@@ -6,13 +6,13 @@ import pytest
 import soundfile
 from studio_fakes import BOOK, ToneEngine, analyse_book, render_chapter, toolbox
 
+from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.domain.cast import Character
 from recitara.domain.delivery import Delivery, Emotion
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.settings import AudioFormat, OutputSettings, PauseSettings
 from recitara.domain.voice import EngineVoice
 from recitara.ports import EngineUnavailableError, RecitaraError
-from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.project.studio import Studio
 
 

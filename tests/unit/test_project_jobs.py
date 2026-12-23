@@ -3,16 +3,19 @@
 import errno
 import logging
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
+from recitara.contract.errors import BusyError, NotFoundError
+from recitara.contract.jobs import JobKind, JobState
+from recitara.contract.outcomes import Outcome
 from recitara.ports import Progress, RecitaraError
-from recitara.project.errors import BusyError, NotFoundError
-from recitara.project.job import JobKind, JobState
 from recitara.project.jobs import JobRunner
-from recitara.project.outcome import Outcome
+from recitara.project.progress import Stepper
+from recitara.project.waiting import Lane
 
 
 @pytest.fixture
@@ -150,7 +153,7 @@ def test_a_crash_is_noticed_from_the_journal_alone(tmp_path: Path) -> None:
 
 
 def test_a_second_server_on_the_same_data_is_refused(runner: JobRunner, tmp_path: Path) -> None:
-    with pytest.raises(BusyError, match="already running"):
+    with pytest.raises(BusyError, match="another process"):
         JobRunner(tmp_path / "jobs.json")
 
 
@@ -183,6 +186,59 @@ def test_a_waiting_job_says_for_what(runner: JobRunner) -> None:
     second = runner.submit(JobKind.EXPORT, "persuasion", lambda _: None)
     assert second.message == "Waits until recording “emma” is finished."
     first.go_on.set()
+
+
+def test_a_job_by_hand_queues_for_the_machine_once_it_needs_it(runner: JobRunner) -> None:
+    order: list[str] = []
+
+    def making(progress: _Stepping) -> Outcome:
+        progress.begins(JobKind.ANALYSE, 1, 3)
+        order.append("read")
+        progress.begins(JobKind.RENDER, 2, 3)
+        order.append("record")
+        progress.begins(JobKind.EXPORT, 3, 3)
+        return Outcome(summary="Made.")
+
+    busy = Blocker()
+    first = runner.submit(JobKind.RENDER, "emma", busy)
+    assert busy.started.wait(5)
+    made = runner.submit(JobKind.MAKE, "persuasion", making, lane=Lane.PERSON)
+    _until(lambda: "emma" in runner.get(made.id).message)
+    assert order == ["read"]
+    assert runner.get(made.id).message == "Waits until recording “emma” is finished."
+    last = runner.submit(JobKind.RENDER, "sanditon", lambda _: order.append("sanditon"))
+    busy.go_on.set()
+    assert runner.wait(last.id, 5).state is JobState.SUCCEEDED
+    assert order == ["read", "record", "sanditon"]
+    step = runner.get(made.id).step
+    assert (step.number, step.of) == (3, 3)
+    assert runner.get(first.id).state is JobState.SUCCEEDED
+
+
+def test_a_job_by_hand_can_be_stopped_while_it_queues(runner: JobRunner) -> None:
+    busy = Blocker()
+    runner.submit(JobKind.RENDER, "emma", busy)
+    assert busy.started.wait(5)
+    made = runner.submit(
+        JobKind.MAKE, "persuasion", lambda p: p.begins(JobKind.RENDER, 1, 2), lane=Lane.PERSON
+    )
+    _until(lambda: "emma" in runner.get(made.id).message)
+    runner.cancel(made.id)
+    assert runner.wait(made.id, 5).state is JobState.CANCELLED
+    busy.go_on.set()
+    last = runner.submit(JobKind.EXPORT, "emma", lambda _: None)
+    assert runner.wait(last.id, 5).state is JobState.SUCCEEDED
+
+
+class _Stepping(Progress, Stepper): ...
+
+
+def _until(happened: Callable[[], object]) -> None:
+    for _ in range(500):
+        if happened():
+            return
+        time.sleep(0.01)
+    raise AssertionError("it never happened")
 
 
 def test_unknown_jobs(runner: JobRunner) -> None:

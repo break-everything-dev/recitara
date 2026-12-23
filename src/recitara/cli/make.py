@@ -27,8 +27,8 @@ from recitara.cli.session import (
     session,
 )
 from recitara.cli.steps import require_ffmpeg, show_files
-from recitara.ingest import IngestOptions
-from recitara.project.outcome import duration_text
+from recitara.contract.projects import IngestOptions
+from recitara.project.wording import duration_text
 
 _GUTENBERG = re.compile(r"(?:gutenberg:|https?://(?:www\.)?gutenberg\.org/ebooks/)(\d+)/?")
 

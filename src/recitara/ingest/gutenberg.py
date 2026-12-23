@@ -7,10 +7,10 @@ needs many books must use a mirror.
 from pathlib import Path
 
 from recitara.fetch import DownloadError, fetch
-from recitara.ingest.catalogue import SITE, CatalogueEntry, search
+from recitara.ingest.catalogue import SITE, search
 from recitara.ports import Progress, RecitaraError
 
-__all__ = ["CatalogueEntry", "download", "search"]
+__all__ = ["download", "search"]
 
 _CHOICES = (
     ("pg{id}.txt", "pg{id}.txt"),

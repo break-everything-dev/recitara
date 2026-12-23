@@ -4,6 +4,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Book, BookMetadata, OmissionReason, SourceRef
 from recitara.ingest.assemble import build_chapter, split, split_by_unit
 from recitara.ingest.chapters import find_starts
@@ -16,7 +17,6 @@ from recitara.ingest.frontmatter import (
     remove_page_lists,
 )
 from recitara.ingest.listing import remove_listed_headings
-from recitara.ingest.options import IngestOptions
 from recitara.ingest.sources import gather, reader_for
 from recitara.ingest.titlepage import byline, remove_title_page
 from recitara.ports import NullProgress, Progress, RecitaraError

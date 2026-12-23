@@ -3,11 +3,11 @@
 from collections.abc import Iterable, Mapping
 from itertools import count
 
+from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.domain.book import Chapter
 from recitara.domain.evidence import Basis
 from recitara.domain.script import ChapterScript, Scene, SoundCue
 from recitara.project.decisions import decided_scene
-from recitara.project.errors import InvalidChangeError, NotFoundError
 from recitara.project.scripts import Change, Edited, edit_script
 from recitara.project.versions import Expected
 from recitara.project.workspace import Workspace

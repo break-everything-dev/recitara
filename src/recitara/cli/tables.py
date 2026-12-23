@@ -7,12 +7,12 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+from recitara.contract.projects import ChapterInfo, CheckCounts, ProjectDetail, ProjectSummary
 from recitara.domain.cast import Cast, Character
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.report import ChapterReport, ClipReport, Verdict, WordIssueKind
 from recitara.domain.voice import VoiceDesign
-from recitara.project.outcome import duration_text
-from recitara.project.views import ChapterInfo, ProjectDetail, ProjectSummary, count_checks
+from recitara.project.wording import duration_text
 
 _BASIS = {
     Basis.DOCUMENTED: ("documented", "green"),
@@ -131,7 +131,7 @@ def _claim(name: str, claim: Attributed[Any]) -> tuple[str | Text, ...]:
 
 def print_report(console: Console, title: str, report: ChapterReport) -> None:
     """Print the outcome for a chapter, and every line that did not simply pass."""
-    counts = count_checks(report)
+    counts = CheckCounts.of(report)
     console.print(
         Text(f"{report.chapter + 1}. {title}", style="bold").append(
             f"  {duration_text(report.duration_s)}, {counts.passed} ok, "

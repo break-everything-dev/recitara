@@ -4,17 +4,21 @@ Features depend on these protocols, never on a concrete service. That is what le
 same pipeline run with a cloud model, a local one, or a fake in a unit test.
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
-from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery
 from recitara.domain.engine import EngineInfo, EngineStatus
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
+
+if TYPE_CHECKING:  # The errors below are needed where numpy would only cost time.
+    from recitara.domain.clip import AudioClip
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 

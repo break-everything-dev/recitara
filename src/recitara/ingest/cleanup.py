@@ -4,9 +4,9 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason
 from recitara.ingest.headings import KEYWORD_LINE
-from recitara.ingest.options import IngestOptions
 
 _START = re.compile(r"^\*{3} ?START OF (THE|THIS) PROJECT GUTENBERG.*$", re.I)
 _END = re.compile(

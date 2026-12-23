@@ -5,10 +5,10 @@ from typing import Annotated
 
 import typer
 
-from recitara.casting import MergeAction, MergeReport
 from recitara.cli import tables
 from recitara.cli.options import JsonOption, ProjectArg
 from recitara.cli.session import Session, session
+from recitara.contract.casts import MergeAction, MergeReport
 from recitara.project.casts import require_character
 
 app = typer.Typer(no_args_is_help=True, help="Show the cast, or carry it to another book.")

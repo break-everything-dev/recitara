@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextvars import copy_context
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -104,7 +105,8 @@ class Performer:
                 # Only a few lines ahead, so that cancelling does not have to wait for more.
                 while len(waiting) < workers and (job := next(queue, None)) is not None:
                     index, line = job
-                    waiting[pool.submit(self._perform, line)] = index
+                    # The keys of whoever asked for this travel in the context.
+                    waiting[pool.submit(copy_context().run, self._perform, line)] = index
                 if not waiting:
                     break
                 finished, _ = wait(waiting, return_when=FIRST_COMPLETED)

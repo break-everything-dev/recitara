@@ -1,7 +1,7 @@
 """What a person says about lines the checks were unsure of."""
 
+from recitara.contract.errors import NotFoundError
 from recitara.domain.report import ChapterReport, ClipReport
-from recitara.project.errors import NotFoundError
 from recitara.project.workspace import Workspace
 
 

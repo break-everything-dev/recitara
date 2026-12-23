@@ -8,7 +8,7 @@ from pathlib import Path
 
 from filelock import FileLock, Timeout
 
-from recitara.project.errors import BusyError
+from recitara.contract.errors import BusyError
 
 # The umask can only be read by setting it, which is not safe once threads are running.
 _UMASK = os.umask(0o022)

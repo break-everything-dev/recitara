@@ -14,11 +14,12 @@ from pathlib import Path
 import pytest
 import soundfile
 
+from recitara.contract.services import Preferences
 from recitara.domain.cast import NARRATOR_ID, VoicePhase
 from recitara.domain.clip import AudioClip
 from recitara.domain.evidence import Attributed, Basis
 from recitara.ports import HeardWord, SpeechEngine, SpeechRequest
-from recitara.project.config import ConfigStore, Preferences
+from recitara.project.config import ConfigStore
 from recitara.project.store import ProjectStore
 from recitara.project.studio import Studio
 from recitara.project.toolbox import Toolbox
@@ -145,10 +146,10 @@ def test_a_book_goes_through_all_packages_and_back_again(
     assert studio.production.render(book).recorded == ()
 
     exported = studio.publishing.export(book)
-    audio = [file for file in exported.files if file.suffix == ".mp3"]
+    audio = [file for file in exported.files if file.endswith(".mp3")]
     assert len(audio) == 2
     assert soundfile.info(studio.store.open(book).audio_path(0)).duration > 5
-    assert (audio[0].parent / "credits.txt").read_text(encoding="utf-8").count(
+    assert (Path(audio[0]).parent / "credits.txt").read_text(encoding="utf-8").count(
         "Rustling leaves"
     ) == 1
 

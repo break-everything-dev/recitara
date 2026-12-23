@@ -5,13 +5,14 @@ import shutil
 import tempfile
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
+from recitara.contract.errors import BrokenProjectError, NotFoundError
 from recitara.domain.base import Model
 from recitara.paths import projects_dir
-from recitara.project.errors import BrokenProjectError, NotFoundError
 from recitara.project.files import exclusive
-from recitara.project.folder import Migration, ModelCache, Project
+from recitara.project.folder import MANIFEST, Migration, ModelCache, Project
 from recitara.project.manifest import Manifest, now
 from recitara.project.naming import first_free, is_slug, slugify
 
@@ -45,6 +46,7 @@ class ProjectStore:
         self.trash_dir = trash or self.root.parent / "trash"
         self._migrations = MIGRATIONS if migrations is None else migrations
         self._cache = ModelCache()
+        self._stamps: dict[str, tuple[tuple[int, int], datetime]] = {}
 
     def open(self, project_id: str) -> Project:
         """Return the project. Ids that are not plain names are treated as unknown."""
@@ -68,6 +70,30 @@ class ProjectStore:
             key=lambda p: p.manifest.updated_at.timestamp() if p.manifest else math.inf,
             reverse=True,
         )
+
+    def changed_at(self) -> dict[str, datetime]:
+        """Return when each project last changed, whichever process changed it.
+
+        Cheap enough to ask every second: a project is only read after it was written.
+        """
+        stamps = {}
+        for manifest in self.root.glob(f"*/{MANIFEST}"):
+            project_id = manifest.parent.name
+            if not is_slug(project_id):
+                continue
+            try:
+                info = manifest.stat()
+            except OSError:
+                continue  # It was moved away this very moment.
+            stamp = (info.st_mtime_ns, info.st_ino)
+            known = self._stamps.get(project_id)
+            if known is None or known[0] != stamp:
+                listed = self._listed(self._project(manifest.parent)).manifest
+                written = datetime.fromtimestamp(info.st_mtime, UTC)
+                known = (stamp, listed.updated_at if listed else written)
+            stamps[project_id] = known
+        self._stamps = stamps
+        return {project_id: when for project_id, (_, when) in stamps.items()}
 
     def create(self, fill: Callable[[Project], Manifest]) -> Project:
         """Create a project. ``fill`` writes its files into a folder nobody sees yet.
