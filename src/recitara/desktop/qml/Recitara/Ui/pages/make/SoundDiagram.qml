@@ -43,7 +43,7 @@ Rectangle {
 
             Words {
                 x: swell.x - implicitWidth - 5
-                text: "It was a lovely evening, and"
+                text: "One lovely evening"
                 font: swell.font
                 color: Theme.soft
                 wrapMode: Text.NoWrap

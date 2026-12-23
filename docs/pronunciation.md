@@ -68,7 +68,7 @@ type a respelling (`respelling.py`), "her-MY-uh-nee", in which every sound has o
 
 | Engine | Gets | Tried |
 |---|---|---|
-| `kokoro` | its phonemes. The rest of the line is said as if a word stood there, so "the" is right before a vowel. It cannot hold a consonant, so "Shh" becomes "shush" | yes |
+| `kokoro` | its phonemes. The rest of the line is said as if a word stood there, so "the" is right before a vowel. | yes |
 | `piper` | phonemes in double square brackets | yes |
 | `espeak` | its own phoneme names in double square brackets | yes |
 | `flite` | American phone names in an SSML tag | yes |
@@ -109,6 +109,10 @@ did not know the sounds of the made-up words.
 | noises (16) right | 31 % | 100 % | 94 % |
 | made-up words (16) right | 68 % | 88 % | 100 % |
 | two readings, of 32 | 19 | 27 | 31 |
+
+Since then "Shh" is no longer a bare "ʃ", as in the reference, but "ʃʌʃ": voices swallow a
+consonant that stands alone, and "“Shh!” said Ann" was heard as "She said Ann" from all five
+that were tried.
 
 | Flite | alone | rules | language model |
 |---|---|---|---|

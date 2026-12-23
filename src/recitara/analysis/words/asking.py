@@ -174,9 +174,15 @@ def _matched(asked: Sequence[Found], notes: Sequence[WordNote]) -> dict[str, Tol
         entry = by_word.get(note.word.lower())
         if entry is None and 1 <= note.number <= len(asked) and not note.word:
             entry = asked[note.number - 1]
-        if entry is not None and (told := checked(note)) is not None:
+        told = checked(note) if entry is not None else None
+        if entry is not None and told is not None and _has_a_voice(told.phones):
             answers.setdefault(entry.key, told)
     return answers
+
+
+def _has_a_voice(phones: Phones) -> bool:
+    """Whether there is something to say. A hush is "ʃ", but no voice can hold that alone."""
+    return not phones or any(phone.is_vowel for phone in phones)
 
 
 def checked(note: WordNote) -> Told | None:
