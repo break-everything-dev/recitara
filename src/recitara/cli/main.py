@@ -11,6 +11,7 @@ from recitara.cli.doctor import doctor
 from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
 from recitara.cli.window import open_window, show_window
+from recitara.cli.words import words
 
 app = typer.Typer(
     cls=PoliteGroup,
@@ -53,6 +54,7 @@ _COMMANDS: tuple[Callable[..., None], ...] = (
     steps.check,
     steps.export,
     steps.projects,
+    words,
     doctor,
 )
 for _command in _COMMANDS:

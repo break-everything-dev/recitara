@@ -77,8 +77,8 @@ type a respelling (`respelling.py`), "her-MY-uh-nee", in which every sound has o
 | `elevenlabs` | version 4: phonetic script between slashes; `eleven_flash_v2`: a tag; others the respelling. Version 3 takes phonemes only from a dictionary stored in the account | no, from the documentation |
 | `gemini`, `openai` | the text as it is and a note in the direction: “Pronounce … as …”. Neither documents a better way | no |
 
-Words with two readings and noises go only to engines that take phonemes. The others read whole
-sentences and usually know.
+Words with two readings go only to engines that take phonemes. The others read whole sentences and
+usually know.
 
 ## How well it works
 
@@ -114,6 +114,23 @@ did not know the sounds of the made-up words.
 | right, all | 36 % | 56 % | 94 % |
 | sounds wrong, all | 25 % | 12 % | 1 % |
 
+**What is heard.** The real recordings, transcribed by the recogniser of the checks and turned
+back into sounds. A recogniser that does not know a name writes something near it, so even a
+perfect recording gets some "sounds wrong"; what counts is the difference between the columns.
+Kokoro said all words, the others every third.
+
+| Heard from | alone: letters | wrong | rules: letters | wrong | model: letters | wrong |
+|---|---|---|---|---|---|---|
+| Kokoro, 183 words | 12 | 26 % | **0** | 20 % | **0** | 13 % |
+| Kokoro, the 61 words of the others | 3 | 23 % | 0 | 15 % | 0 | 11 % |
+| Piper, 61 | 2 | 21 % | 1 | 18 % | 0 | 15 % |
+| Flite, 61 | 5 | 36 % | 0 | 28 % | 0 | 21 % |
+| Pico, 61 | 1 | 28 % | 0 | 29 % | 0 | 26 % |
+| eSpeak NG, 61 | 3 | 40 % | 1 | 42 % | 0 | 37 % |
+
+"Letters" are transcripts with letters in place of the word. The two that remain with the rules
+were given to the voice as words: "Quantuvez" from eSpeak NG was heard as "C1-2-M", for one. Pico and eSpeak NG gain little that a recogniser can hear.
+
 So without a language model nothing is spelt out any more, but half of the difficult names are
 still only guesses. Nine words of the set are among the 33 names in `data/corrections.txt`; they
 account for up to 5 points of the 63 %.
@@ -124,6 +141,33 @@ eSpeak 53 %; that is why regular-looking names are left to the voice. On the nam
 rules for Polish, Russian, Chinese and Greek spelling got 58, 36, 48 and 56 % right where the guess
 had 37, 19, 24 and 20 %. German, French, Italian, Spanish and Welsh rules were no better than the
 guess and were thrown away.
+
+## Checked by ear
+
+After recording, every word whose sound was told is checked: by its sounds, not by its spelling.
+If letters were named or the word was garbled, the line is tried again with the respelling instead
+of phonemes, and if that does not help either, the report says which word it was. How, and what
+that finds and does not find, is in [validation.md](validation.md#names-and-unusual-words).
+
+## The list
+
+`project/words.py` makes one list of all this for people: the word, how it is said, how we know,
+whether it is doubtful (confidence below 0.6), how often it occurs, and the sentence of its first
+place. Doubtful words come first, and of those the frequent ones: mistakes there are heard most.
+What the user has decided comes last. A word is heard from the narrator, in its sentence or
+alone, also in a way that is only being tried.
+
+- `GET /api/projects/{id}/words`, `PATCH …/words`, `POST …/words/hear`; `client.words()`,
+  `change_word()`, `hear_word()`
+- `recitara words PROJECT`, see [cli.md](cli.md#names-and-unusual-words)
+
+What the user types is kept as typed in the project's `pronunciations`. Three ways are understood:
+phonetic script between slashes, syllables with the stressed one in capitals, and any spelling. The
+first two are sounds and reach the voice as such; a free spelling replaces the word in what the
+voice is given. Only chapters with the word have to be recorded again, and in them only the lines
+that have it: the key of a stored line contains the sounds in it.
+
+A project from before there was a list gets one by rule when somebody first asks for it.
 
 ## Changing things
 

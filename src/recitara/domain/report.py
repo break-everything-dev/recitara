@@ -62,6 +62,16 @@ class Rewrite(Model):
     spoken: str
 
 
+class WordCheck(Model):
+    """A name or an unusual word, checked by its sound and not by its spelling."""
+
+    word: str
+    meant: str = Field(description="In phonetic script: what the voice was asked for")
+    respelling: str = Field(default="", description="The same for people: 'shih-VAWN'")
+    heard: str = Field(default="", description="What the recogniser wrote in its place")
+    verdict: Verdict
+
+
 class ClipReport(Model):
     """Everything known about one synthesised utterance."""
 
@@ -79,6 +89,9 @@ class ClipReport(Model):
     )
     audibility: AudibilityCheck
     transcript: TranscriptCheck
+    words: tuple[WordCheck, ...] = Field(
+        default=(), description="Words whose sound the voice was told"
+    )
     rewrites: tuple[Rewrite, ...] = Field(
         default=(),
         description="Real words that were replaced, which no abbreviation or number explains",
@@ -86,9 +99,10 @@ class ClipReport(Model):
 
     @property
     def verdict(self) -> Verdict:
-        """The worse of the two checks."""
+        """The worst of all checks."""
         order = (Verdict.SKIPPED, Verdict.PASS, Verdict.WARN, Verdict.FAIL)
-        return max(self.audibility.verdict, self.transcript.verdict, key=order.index)
+        words = (word.verdict for word in self.words)
+        return max(self.audibility.verdict, self.transcript.verdict, *words, key=order.index)
 
     @property
     def needs_attention(self) -> bool:

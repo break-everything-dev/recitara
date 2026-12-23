@@ -132,7 +132,7 @@ class Performer:
         written = self._chapter.slice(utterance.start, utterance.end)
         request = self._request(line, written)
         key = take_key(request, nuance, written)
-        stored = self._usable(key, utterance, written)
+        stored = self._usable(key, request, utterance, written)
         if stored is None:
             clip, record = self._recorder.record(utterance, written, request, nuance)
             stored = self._cache.store(key, clip, record)
@@ -157,13 +157,15 @@ class Performer:
             nuance=nuance,
         )
 
-    def _usable(self, key: str, utterance: Utterance, written: str) -> StoredTake | None:
+    def _usable(
+        self, key: str, request: SpeechRequest, utterance: Utterance, written: str
+    ) -> StoredTake | None:
         """Return the stored take unless the line should be recorded again."""
         stored = self._cache.load(key)
         if stored is None:
             return None
         if stored.record.checked_with != self._recorder.check_identity:
-            again = self._recorder.judge(utterance, written, stored.clip)
+            again = self._recorder.judge(utterance, written, stored.clip, request)
             attempts = stored.record.report.attempts
             report = again.report.model_copy(update={"attempts": attempts})
             stored = replace(stored, record=again.model_copy(update={"report": report}))

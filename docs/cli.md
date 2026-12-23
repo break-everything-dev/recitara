@@ -54,6 +54,7 @@ time has the book read again; what you decided in the meantime stays.
 | `recitara cast show PROJECT` | the characters, with the source of every claim (below) |
 | `recitara cast export PROJECT [FILE]` | write the cast to a file for the next book |
 | `recitara cast import PROJECT SOURCE` | bring in a cast from a file or another project |
+| `recitara words PROJECT` | names and unusual words: how they are said, heard and changed (below) |
 | `recitara script show PROJECT --chapter N` | speakers, direction, scenes and sounds, with reasons |
 | `recitara script change-sound PROJECT SOUND` | `--to "owl hooting"`, `--level 30` (per cent) |
 | `recitara script remove-sound PROJECT SOUND` | take a sound out for good |
@@ -67,6 +68,32 @@ time has the book read again; what you decided in the meantime stays.
 
 A complete book is exported or none: if chapters are missing, `export` says so. To export a
 part on purpose, name the chapters with `--chapters`.
+
+### Names and unusual words
+
+```
+$ recitara words dracula
+Word        Said              How we know   Times  First place
+Szekelys    SAY-kayz?         inferred          4  South, and mixed with them the Wallachs, …
+Skinsky     SKIN-skee         inferred         12  This he was to give in charge to a certain …
+```
+
+The doubtful and frequent ones come first, so the first few lines are the ones worth hearing; a
+question mark means that nobody is sure. `by the voice` means that a word looks regular and the
+voice reads it by itself: what stands under *Said* is then only what we expect.
+
+| Option | Meaning |
+|---|---|
+| `--hear WORD` | write how the narrator says it, in its first sentence, to `--out FILE` (`WORD.wav`) |
+| `--hear WORD --alone` | the word without its sentence |
+| `--hear WORD --as HOW` | try something without keeping it |
+| `--set WORD=HOW` | say it like this from now on; may be given several times |
+| `--forget WORD` | drop what you had set |
+| `--all`, `--json` | every word; as data for programs |
+
+`HOW` is a word in syllables with the stressed one in capitals (`her-MY-uh-nee`), phonetic script
+between slashes (`/hərˈmaɪəni/`), or any spelling that sounds right. Afterwards
+`recitara render PROJECT` records only the lines that have the word.
 
 ### Reviewing a cast
 

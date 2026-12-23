@@ -136,7 +136,10 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 | `GET /api/projects/{id}/chapters/{n}` | `Chapter` |
 | `PATCH /api/projects/{id}/chapters/{n}` | `{title?, excluded?}` |
 | `GET /api/projects/{id}/omissions` | `Omission[]` |
-| `GET /api/projects/{id}/pronunciations`, `PUT …/pronunciations` | how names are said |
+| `GET /api/projects/{id}/pronunciations`, `PUT …/pronunciations` | what the user decided about words, as one table |
+| `GET /api/projects/{id}/words` | names and unusual words, how they are said and how we know; doubtful and frequent ones first |
+| `PATCH /api/projects/{id}/words` | `{word, said}`: say it like this; empty: forget it. Returns the list |
+| `POST /api/projects/{id}/words/hear` | `{word, said?, in_sentence?}`: the narrator says it; returns `audio/wav` |
 | `POST /api/projects/{id}/make` | `{provider?, model?, chapters?, folder?}`: read, record and export what is missing; returns a job |
 | `POST /api/projects/{id}/analyse` | `{provider?, model?, chapters?}`; returns a job |
 | `GET /api/projects/{id}/cast`, `PUT …/cast` | `Cast` |

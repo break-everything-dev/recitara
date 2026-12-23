@@ -10,6 +10,7 @@ from recitara.client.production import ProductionCalls
 from recitara.client.projects import ProjectCalls
 from recitara.client.script import ScriptCalls
 from recitara.client.services import ServiceCalls
+from recitara.client.words import WordCalls
 from recitara.contract.events import Farewell, News
 from recitara.ports import RecitaraError
 
@@ -25,7 +26,9 @@ class ServiceLost:
     """Somebody ended it. It is not started again until somebody asks for something."""
 
 
-class Client(ProjectCalls, CastCalls, ScriptCalls, ProductionCalls, ServiceCalls, JobCalls):
+class Client(
+    ProjectCalls, CastCalls, WordCalls, ScriptCalls, ProductionCalls, ServiceCalls, JobCalls
+):
     """One method for every route. Get one from ``connect``.
 
     It may be used from several threads. Every method blocks until the answer is there and

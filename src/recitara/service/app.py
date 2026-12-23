@@ -15,7 +15,16 @@ from recitara.project.jobs import JobRunner
 from recitara.project.studio import Studio
 from recitara.service.errors import add_error_handlers
 from recitara.service.life import IDLE_S, Life, Reception
-from recitara.service.routes import cast, jobs, production, projects, script, service, services
+from recitara.service.routes import (
+    cast,
+    jobs,
+    production,
+    projects,
+    script,
+    service,
+    services,
+    words,
+)
 from recitara.service.security import Gatekeeper
 
 
@@ -61,7 +70,7 @@ def create_app(
         "4XX": {"model": ErrorMessage, "description": "Something for the user to correct"}
     }
     api = APIRouter(prefix="/api", responses=failure)
-    for module in (service, services, projects, cast, script, production, jobs):
+    for module in (service, services, projects, cast, words, script, production, jobs):
         api.include_router(module.router)
     app.include_router(api)
     return app

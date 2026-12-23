@@ -43,7 +43,7 @@ class Studio:
         self.sounds = Sounds(self._workspace)
         self.checks = Checks(self._workspace)
         self.production = Production(self._workspace, self.casts, self.words)
-        self.listening = Listening(self._workspace, self.casts)
+        self.listening = Listening(self._workspace, self.casts, self.words)
         self.publishing = Publishing(self._workspace)
         self.making = Making(self._workspace, self.reading, self.production, self.publishing)
         self.services = Services(self._workspace)

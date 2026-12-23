@@ -1,7 +1,7 @@
 """Records one line: speak it, check it, try again if need be, keep the best take."""
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Lock
 
 import numpy as np
@@ -56,6 +56,8 @@ class _Attempt:
     seed: int
     texts: tuple[str, ...]
     pace: float = 1.0
+    respelt: bool = False
+    """Say the unusual words from a respelling, because the voice made a mess of the phonemes."""
 
 
 class Recorder:
@@ -86,8 +88,12 @@ class Recorder:
         best: tuple[AudioClip, TakeRecord] | None = None
         problem: RecitaraError | None = None
         made = 0
+        names_failed = respelt = False
         for attempt in self._attempts(request):
             made += 1
+            if names_failed and not respelt:
+                attempt = replace(attempt, texts=(request.text,), pace=1.0, respelt=True)
+                respelt = True
             try:
                 clip = self._speak(request, attempt, nuance)
             except (EngineUnavailableError, CancelledByUserError):
@@ -95,7 +101,8 @@ class Recorder:
             except RecitaraError as error:
                 problem = error
                 continue
-            record = self.judge(utterance, written, clip)
+            record = self.judge(utterance, written, clip, request)
+            names_failed = any(word.verdict is Verdict.FAIL for word in record.report.words)
             if best is None or _quality(record.report) > _quality(best[1].report):
                 best = clip, record
             if record.report.verdict is not Verdict.FAIL:
@@ -106,8 +113,10 @@ class Recorder:
         report = record.report.model_copy(update={"attempts": made})
         return clip, record.model_copy(update={"report": report})
 
-    def judge(self, utterance: Utterance, written: str, clip: AudioClip) -> TakeRecord:
-        """Check a take against the page."""
+    def judge(
+        self, utterance: Utterance, written: str, clip: AudioClip, request: SpeechRequest
+    ) -> TakeRecord:
+        """Check a take against the page, and its unusual words against what was asked for."""
         settings = self._settings
         if settings.validation.enabled:
             with self._listening:
@@ -122,6 +131,8 @@ class Recorder:
                     language=settings.language,
                     quiet=utterance.delivery.loudness is Loudness.WHISPER,
                     heading=utterance.kind is SegmentKind.HEADING,
+                    line=request.text,
+                    sounds=request.sounds,
                 )
         else:
             report = _unchecked(utterance, written.strip())
@@ -147,7 +158,8 @@ class Recorder:
 
         A new seed first, because most failures are bad luck; then shorter pieces, because
         the rest are engines losing their way in a long sentence. An engine that always
-        gives the same answer skips the first remedy.
+        gives the same answer skips the first remedy. (If it was the unusual words that went
+        wrong, ``record`` has them said from a respelling before anything else is tried.)
         """
         repeats = self._engine.info.capabilities.deterministic
         texts: tuple[str, ...] = (request.text,)
@@ -167,6 +179,9 @@ class Recorder:
         if attempt.pace != 1.0:
             slower = max(0.6, delivery.pace * attempt.pace)
             delivery = delivery.model_copy(update={"pace": slower})
+        sounds = request.sounds
+        if attempt.respelt:
+            sounds = tuple(replace(s, ipa="") if s.respelling else s for s in sounds)
         parts: list[AudioClip] = []
         at = 0
         for index, text in enumerate(attempt.texts):
@@ -175,7 +190,7 @@ class Recorder:
             clip = self._engine.synthesise(
                 SpeechRequest(
                     text=text.strip(),
-                    sounds=sounds_between(request.sounds, start, at),
+                    sounds=sounds_between(sounds, start, at),
                     voice=request.voice,
                     delivery=delivery,
                     language=request.language,

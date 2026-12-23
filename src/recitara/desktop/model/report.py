@@ -38,12 +38,19 @@ def describe_problem(clip: ClipReport) -> str:
     if extra:
         sentences.append(f"We heard {_quoted(extra)}, which is not in the book.")
     sentences += [
+        f"{_quoted([w.word])} should sound like “{w.respelling}”"
+        + (f" and was heard as {_quoted([w.heard])}." if w.heard else " and was not heard.")
+        for w in clip.words
+        if w.verdict in {Verdict.WARN, Verdict.FAIL}
+    ]
+    odd = {word.word.lower() for word in clip.words}
+    sentences += [
         f"The voice was asked to say {_quoted([r.spoken])} for {_quoted([r.written])}."
         for r in clip.rewrites
     ]
     sentences += [
         f"{_quoted([i.expected])} sounded like {_quoted([i.heard])}."
         for i in issues
-        if i.kind is WordIssueKind.DIFFERENT
+        if i.kind is WordIssueKind.DIFFERENT and i.expected not in odd
     ]
     return " ".join(sentences) or "The recording and the page do not quite agree."

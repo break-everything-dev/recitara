@@ -18,7 +18,14 @@ from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus,
 from recitara.domain.report import AudibilityCheck, ClipReport, TranscriptCheck, Verdict
 from recitara.domain.settings import ValidationSettings
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
-from recitara.ports import HeardWord, RecitaraError, Recogniser, SoundAsset, SpeechRequest
+from recitara.ports import (
+    HeardWord,
+    RecitaraError,
+    Recogniser,
+    SaidAs,
+    SoundAsset,
+    SpeechRequest,
+)
 
 UNIT = Path(__file__).parents[2] / "unit"
 sys.path[:0] = [str(UNIT / "audio"), str(UNIT / "render")]
@@ -134,6 +141,8 @@ def _check(
     language: str = "en",
     quiet: bool = False,
     heading: bool = False,
+    line: str = "",
+    sounds: Sequence[SaidAs] = (),
 ) -> ClipReport:
     good = float(np.abs(clip.samples).max(initial=0)) > 0.05
     if recogniser is not None:

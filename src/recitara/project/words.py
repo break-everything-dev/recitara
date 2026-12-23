@@ -1,17 +1,32 @@
-"""The names and unusual words of a book: finding them and working out how they are said."""
+"""The names and unusual words of a book: finding them, and what the user makes of them."""
 
-from recitara.domain.evidence import Basis
-from recitara.domain.pronunciation import WordList
+import re
+from itertools import pairwise
+
+from recitara.contract.errors import InvalidChangeError, NotFoundError
+from recitara.contract.words import WordInfo
+from recitara.domain.book import Book, Span
+from recitara.domain.evidence import Attributed, Basis
+from recitara.domain.pronunciation import UnusualWord, WordKind, WordList
 from recitara.ports import LanguageModel, LanguageModelError, Progress
 from recitara.project.folder import Project
+from recitara.project.lexicon import sounds_from_user
 from recitara.project.workspace import Workspace
+from recitara.pronunciation.respelling import respelling
+from recitara.pronunciation.sounds import parse
+from recitara.render.sentences import sentence_cuts, split_long
+
+_SURE = 0.6
+_LONGEST_SENTENCE = 240
 
 
 class Words:
-    """Use cases around ``words.json``."""
+    """Use cases around ``words.json`` and the user's own pronunciations."""
 
     def __init__(self, workspace: Workspace) -> None:
         self._ws = workspace
+
+    # --- Finding -------------------------------------------------------------------------
 
     def look_for(
         self, project: Project, reader: LanguageModel | None, progress: Progress | None = None
@@ -31,10 +46,11 @@ class Words:
             project.save_words(_kept(project.words(), words, asked=reader is not None))
         return warnings
 
-    def ensure(self, project: Project) -> None:
-        """Make the list if the book was read before there was one."""
+    def ensure(self, project: Project) -> WordList:
+        """Return the list; make it first if the book was read before there was one."""
         if project.words() is None:
             self.look_for(project, None)
+        return project.words() or WordList()
 
     def _listed(
         self, project: Project, reader: LanguageModel | None, progress: Progress | None
@@ -46,6 +62,68 @@ class Words:
             cache_dir=project.cache_dir / "analysis",
             progress=progress,
         )
+
+    # --- For people ----------------------------------------------------------------------
+
+    def all(self, project_id: str) -> list[WordInfo]:
+        """Return the list, what most deserves an ear first: doubtful words that occur often."""
+        project = self._ws.store.open(project_id)
+        listed = {word.written: word for word in self.ensure(project).words}
+        book, cast = project.book(), project.cast()
+        for word in cast.words if cast else ():
+            known = listed.get(word.written)
+            if known is not None:
+                listed[word.written] = known.model_copy(
+                    update={"said": word.said, "respelling": _for_people(word.said.value)}
+                )
+        chosen = project.manifest().pronunciations
+        for written, said in chosen.items():
+            listed[written] = _by_user(listed.get(written) or _counted(written, book), said)
+        return [_info(word, book) for word in sorted(listed.values(), key=_attention)]
+
+    def get(self, project_id: str, written: str) -> WordInfo:
+        """Return one word."""
+        found = next((word for word in self.all(project_id) if word.written == written), None)
+        if found is None:
+            raise NotFoundError(f"“{written}” is not on the list of names and unusual words.")
+        return found
+
+    def decide(self, project_id: str, written: str, said: str) -> WordInfo | None:
+        """Have a word said as the user wants, or, if ``said`` is empty, forget that again.
+
+        Returns the word as it is now, or ``None`` if it has left the list. Any word may be put
+        on it, but it has to occur in the book.
+        """
+        written, said = written.strip(), said.strip()
+        project = self._ws.store.open(project_id)
+        if said and not _pattern(written).search(
+            "\n".join(c.text for c in project.book().chapters)
+        ):
+            raise InvalidChangeError(f"“{written}” does not occur in this book.")
+        if said.startswith("/") and not sounds_from_user(said):
+            raise InvalidChangeError(
+                f"{said} contains a sign that is no sound. Write it in syllables, with the "
+                "stressed one in capitals: her-MY-uh-nee."
+            )
+        with project.changing() as changes:
+            entries = {k: v for k, v in changes.manifest.pronunciations.items() if k != written}
+            changes.set(pronunciations={**entries, written: said} if said else entries)
+        return next((word for word in self.all(project_id) if word.written == written), None)
+
+
+def sentence_at(book: Book, place: Span) -> str:
+    """Return the sentence that contains ``place``, or of a very long one the clauses around it."""
+    chapter = next(chapter for chapter in book.chapters if chapter.index == place.chapter)
+    paragraph = next(p for p in chapter.paragraphs if p.start <= place.start < p.end)
+    text = chapter.text[paragraph.start : paragraph.end]
+    at = place.start - paragraph.start
+    for begin, end in pairwise([0, *sentence_cuts(text), len(text)]):
+        if begin <= at < end:
+            for piece in split_long(text[begin:end], _LONGEST_SENTENCE):
+                if begin <= at < begin + len(piece):
+                    return " ".join(piece.split())
+                begin += len(piece)
+    return text[at:]
 
 
 def _kept(before: WordList | None, found: WordList, *, asked: bool) -> WordList:
@@ -66,4 +144,63 @@ def _kept(before: WordList | None, found: WordList, *, asked: bool) -> WordList:
                 for word in found.words
             )
         }
+    )
+
+
+def _attention(word: UnusualWord) -> tuple[bool, bool, float, str]:
+    """Doubtful words first, and of those the frequent ones. What the user decided comes last."""
+    said = word.said
+    weight = (1 - said.confidence) * word.count
+    return said.basis is Basis.USER, said.confidence >= _SURE, -weight, word.written.lower()
+
+
+def _by_user(word: UnusualWord, said: str) -> UnusualWord:
+    return word.model_copy(
+        update={
+            "said": Attributed(value=sounds_from_user(said), basis=Basis.USER, confidence=1),
+            "respelling": said,
+        }
+    )
+
+
+def _pattern(written: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<!\w){re.escape(written)}(?!\w)", re.IGNORECASE)
+
+
+def _counted(written: str, book: Book) -> UnusualWord:
+    """Describe a word that only the user finds unusual."""
+    places = [
+        Span(chapter=chapter.index, start=match.start(), end=match.end())
+        for chapter in book.chapters
+        for match in _pattern(written).finditer(chapter.text)
+    ]
+    return UnusualWord(
+        written=written,
+        kind=WordKind.NAME if written[:1].isupper() else WordKind.WORD,
+        said=Attributed(value=""),
+        count=len(places),
+        chapters=tuple(sorted({place.chapter for place in places})),
+        first=places[0] if places else None,
+    )
+
+
+def _for_people(ipa: str) -> str:
+    return respelling(parse(ipa)) if ipa else ""
+
+
+def _info(word: UnusualWord, book: Book) -> WordInfo:
+    letters_named = not word.said.value and word.said.basis is not Basis.USER
+    return WordInfo(
+        written=word.written,
+        kind=word.kind,
+        said="letter by letter" if letters_named else word.respelling,
+        ipa=word.said.value,
+        basis=word.said.basis,
+        sure=word.said.confidence >= _SURE,
+        reason=word.said.reason,
+        quote=word.said.evidence[0].quote if word.said.evidence else "",
+        origin=word.origin,
+        count=word.count,
+        first=word.first,
+        sentence=sentence_at(book, word.first) if word.first else "",
     )

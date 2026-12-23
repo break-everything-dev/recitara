@@ -158,6 +158,7 @@ forbidden_modules = [
   "recitara.service", "recitara.project", "recitara.render", "recitara.casting",
   "recitara.export", "recitara.ingest", "recitara.analysis", "recitara.llm", "recitara.tts",
   "recitara.soundscape", "recitara.validation", "recitara.audio", "recitara.speechtext",
+  "recitara.pronunciation",
   "recitara.fetch",
   "fastapi", "lxml", "numpy", "scipy", "soundfile", "starlette", "uvicorn",
 ]
