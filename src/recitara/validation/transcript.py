@@ -12,7 +12,7 @@ from itertools import groupby
 from recitara.domain.report import TranscriptCheck, Verdict, WordIssue, WordIssueKind
 from recitara.speechtext import to_words
 from recitara.validation.alignment import ALIKE, Fit, Step, align
-from recitara.validation.phonetics import similarity
+from recitara.validation.phonetics import similarity, tells_another_story
 
 _SHORT = 3
 """Up to this many words a recogniser has too little to go on to be trusted alone."""
@@ -127,7 +127,13 @@ def _judge_short(
     extra = [word for step in steps if step.fit is Fit.EXTRA for word in step.heard]
     repeats = sum(any(similarity(word, other) >= ALIKE for other in page) for word in extra)
     stutters = _longest_run(said) >= 3 > _longest_run(page)
-    if too_much >= 3 or stutters or repeats >= max(2, len(page)):
+    misleads = any(
+        tells_another_story(written, spoken)
+        for step in steps
+        if step.fit is Fit.DIFFERENT
+        for written, spoken in zip(step.expected, step.heard, strict=False)
+    )
+    if too_much >= 3 or stutters or misleads or repeats >= max(2, len(page)):
         return Verdict.FAIL
     return Verdict.PASS if match == 1 and too_much <= 1 else Verdict.WARN
 

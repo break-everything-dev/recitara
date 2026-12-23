@@ -69,6 +69,17 @@ def test_a_cast_of_four_is_understood(engine: SpeechEngine, ears: Any) -> None:
         assert understood(ears, clip, SENTENCE) > 0.9, taken[-1].label
 
 
+@pytest.mark.parametrize("tag", ["she said,", "his father cried,", "said Virginia,"])
+def test_a_tag_keeps_its_first_sound(engine: SpeechEngine, ears: Any, tag: str) -> None:
+    voice = engine.cast_voice(person(Gender.MALE, 40))
+    clip = engine.synthesise(
+        SpeechRequest(
+            text=tag, voice=voice, previous_text="Come here to me,", next_text="have you no place?"
+        )
+    )
+    assert understood(ears, clip, tag) == 1
+
+
 def test_text_beyond_the_limit_is_read_to_the_end(engine: SpeechEngine, ears: Any) -> None:
     assert len(LONG) > engine.info.capabilities.max_chars
     voice = engine.cast_voice(person(Gender.FEMALE, 30))
