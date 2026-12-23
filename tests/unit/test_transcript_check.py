@@ -94,6 +94,11 @@ def test_exclamations_are_judged_leniently(page: str, heard: str, expected: Verd
     assert verdict(page, heard) is expected
 
 
+def test_an_unknown_word_heard_as_several_is_no_reason_for_a_remark() -> None:
+    check = check_transcript("went the quizzerdrome.", "went the quiz or drum", min_match=0.9)
+    assert (check.verdict, check.match, check.issues) == (Verdict.PASS, 1.0, ())
+
+
 def test_a_doubtful_word_is_pointed_out_without_failing_the_line() -> None:
     page = "As she was running past the chamber she fancied she saw some one inside."
     heard = "As she was running past the chamber, she founds she saw someone inside."
