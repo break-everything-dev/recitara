@@ -66,7 +66,8 @@ class Opened:
     """A window with nothing but a chapter, and a hand to steer it."""
 
     def __init__(self, folder: Path) -> None:
-        self.appearance = Appearance(PreferenceStore(folder / "window.json"))
+        self.preferences = PreferenceStore(folder / "window.json")
+        self.appearance = Appearance(self.preferences)
         self.chapter, self.script = canterville_chapters()[0], canterville_scripts()[0]
         self.text = ProseText(self.appearance)
         self.show(self.script)
@@ -145,6 +146,21 @@ def test_nothing_is_wider_than_the_column(app):
             page = SetChapter(chapter, width)
             for piece in page.stretches(0, len(chapter.text)):
                 assert piece.right <= width + 1
+
+
+def test_larger_letters_make_a_longer_page_on_which_everything_is_found(app):
+    chapter, script = canterville_chapters()[0], canterville_scripts()[0]
+    usual, large = SetChapter(chapter, COLUMN), SetChapter(chapter, COLUMN, 1.3)
+    assert large.height > 1.5 * usual.height
+    for segment in script.segments:
+        first = next(large.stretches(segment.start, segment.end))
+        assert large.words_at(first.left + 1, first.baseline - 3) == segment.start
+
+
+def test_the_page_follows_the_size_of_letters_at_once(opened):
+    before = opened.text.height
+    opened.preferences.change(text_scale=1.3)
+    assert opened.text.height > 1.5 * before
 
 
 # ---- what is painted ----
