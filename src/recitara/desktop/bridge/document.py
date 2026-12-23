@@ -76,6 +76,15 @@ class Document(QObject, Generic[T]):
         self.value: T | None = None
 
     @property
+    def known(self) -> T | None:
+        """What the service last agreed to, without our changes that are still on their way.
+
+        A change that is sent as a whole, such as a character, is built on this when its turn
+        comes. Built earlier, it would take back what the change in front of it has led to.
+        """
+        return self._known
+
+    @property
     def wanted(self) -> bool:
         """Whether anybody has asked for it yet."""
         return self._wanted

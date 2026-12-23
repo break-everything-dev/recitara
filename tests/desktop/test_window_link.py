@@ -57,3 +57,14 @@ def test_work_of_one_lane_is_done_in_order(window) -> None:
         window.hub.link.ask(lambda _, n=number: n, done.append, lane="one")
     wait_until(lambda: len(done) == 20, "all of it")
     assert done == list(range(20))
+
+
+def test_what_comes_next_in_a_lane_finds_the_answer_before_it_taken_in(window) -> None:
+    taken_in: list[int] = []
+    seen: list[int] = []
+    for number in range(50):
+        window.hub.link.ask(
+            lambda _, n=number: seen.append(len(taken_in)) or n, taken_in.append, lane="one"
+        )
+    wait_until(lambda: len(taken_in) == 50, "all of it")
+    assert seen == list(range(50))
