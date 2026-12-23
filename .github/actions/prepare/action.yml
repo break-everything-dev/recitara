@@ -1,9 +1,12 @@
 name: Prepare
-description: Python, ffmpeg, what Qt expects of a Linux system, and everything Recitara needs.
+description: Python, what Qt expects of a Linux system, the programs we call, and our packages.
 inputs:
   python:
     description: The version of Python
     required: true
+  programs:
+    description: Whether to install ffmpeg and eSpeak NG as well
+    default: "true"
 runs:
   using: composite
   steps:
@@ -11,14 +14,33 @@ runs:
       with:
         python-version: ${{ inputs.python }}
         enable-cache: true
-    - shell: bash
-      run: |
-        case "$RUNNER_OS" in
-          Linux) sudo apt-get update -q && sudo apt-get install -yq ffmpeg espeak-ng \
-            libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0 libgssapi-krb5-2 \
-            libpulse0 libxkbcommon0 ;;
-          macOS) brew install ffmpeg espeak-ng ;;
-          Windows) choco install ffmpeg -y --no-progress ;;
-        esac
+
+    # The mirror of Ubuntu is sometimes so slow that the download takes longer than all tests.
+    - if: runner.os == 'Linux'
+      id: image
+      shell: bash
+      run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+    - if: runner.os == 'Linux'
+      uses: actions/cache@v4
+      with:
+        path: ~/packages
+        key: >-
+          packages-${{ steps.image.outputs.name }}-${{ inputs.programs }}-${{
+          hashFiles('.github/actions/prepare/*') }}
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: >-
+        .github/actions/prepare/ubuntu.sh ~/packages
+        libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0 libgssapi-krb5-2 libpulse0
+        libva-drm2 libva2 libxkbcommon0 libxrandr2
+        ${{ inputs.programs == 'true' && 'ffmpeg espeak-ng' || '' }}
+
+    - if: runner.os == 'macOS' && inputs.programs == 'true'
+      shell: bash
+      run: brew install ffmpeg espeak-ng
+    - if: runner.os == 'Windows' && inputs.programs == 'true'
+      shell: bash
+      run: choco install ffmpeg -y --no-progress
+
     - shell: bash
       run: uv sync --locked

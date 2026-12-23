@@ -3,6 +3,7 @@
 import gc
 import os
 import shutil
+import sys
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
@@ -19,6 +20,9 @@ os.environ["QT_QPA_FONTDIR"] = str(
     Path(__file__).parents[2] / "src/recitara/desktop/qml/Recitara/Ui/fonts"
 )
 os.environ.pop("XDG_CURRENT_DESKTOP", None)
+if sys.platform == "darwin":
+    # Without a screen, Qt asks for a typeface called "Sans Serif", which macOS does not have.
+    os.environ["QT_LOGGING_RULES"] = "qt.qpa.fonts.warning=false"
 
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
@@ -27,6 +31,7 @@ from sampled import SampledWindow
 from served import TOKEN, give_back, whereabouts
 
 from recitara.desktop.app import make_application
+from recitara.project import ffmpeg
 from recitara.service.app import make_routes
 
 
@@ -105,6 +110,7 @@ def _windows(home: Path, shelf: Path) -> Iterator[OpenWindow]:
 
     with pytest.MonkeyPatch.context() as surroundings:
         surroundings.setenv("RECITARA_HOME", str(home))
+        surroundings.setattr(ffmpeg, "missing", lambda: "")  # Nothing here is a real recording.
         yield make
         for window in opened:
             window.close()
