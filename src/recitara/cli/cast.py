@@ -6,11 +6,14 @@ from typing import Annotated
 import typer
 
 from recitara.cli import tables
-from recitara.cli.options import JsonOption, ProjectArg
+from recitara.cli.options import JsonOption, ProjectArg, chapter_of
 from recitara.cli.session import Session, session
-from recitara.contract.casts import MergeAction, MergeReport
+from recitara.contract.casts import MergeAction, MergeReport, VoiceKind
+from recitara.contract.requests import LineRef, NewCharacterRequest
 
-app = typer.Typer(no_args_is_help=True, help="Show the cast, or carry it to another book.")
+app = typer.Typer(
+    no_args_is_help=True, help="Show the cast, add to it, or carry it to another book."
+)
 
 _ACTIONS = {
     MergeAction.REUSED: "keeps the voice",
@@ -38,6 +41,31 @@ def show(
         run.print_json(cast)
     else:
         tables.print_cast(run.out, cast, run.studio.details.get(project).engine)
+
+
+@app.command("add")
+def add_character(
+    ctx: typer.Context,
+    project: ProjectArg,
+    name: Annotated[str, typer.Argument(help="What the book calls them.")],
+    voice: Annotated[VoiceKind, typer.Option(help="Whose voice it is.")],
+    age: Annotated[int | None, typer.Option(min=1, max=120, help="In years, roughly.")] = None,
+    line: Annotated[
+        str, typer.Option(help="A line they say, by its id in `script show --ids`.")
+    ] = "",
+    as_json: JsonOption = False,
+) -> None:
+    """Add somebody whom the reading missed. A new reading keeps them."""
+    spoken = LineRef(chapter=chapter_of(line), segment=line) if line else None
+    run = session(ctx)
+    added = run.client.add_character(
+        project, NewCharacterRequest(name=name, voice=voice, age=age, line=spoken)
+    ).value
+    if as_json:
+        run.print_json(added)
+        return
+    says = " and says this line" if line else ""
+    run.out.print(f"{added.name} is in the cast now{says}. Next: recitara cast show {project}")
 
 
 @app.command("export")

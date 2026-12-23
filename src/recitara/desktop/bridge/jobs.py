@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from recitara.contract.events import News
-from recitara.contract.jobs import Job
+from recitara.contract.jobs import Job, Question
 from recitara.desktop.bridge.link import Link
 from recitara.ports import RecitaraError
 
@@ -57,7 +57,7 @@ class Jobs(QObject):
         if before and not before.finished and job.finished:
             self.ended.emit(job)
         question = before.question if before else None
-        if job.question and (question is None or question.number != job.question.number):
+        if job.question and (question is None or _which(question) != _which(job.question)):
             self.asked.emit(job)
 
     @property
@@ -79,6 +79,11 @@ class Jobs(QObject):
         """Stop several jobs."""
         for job in jobs:
             self.cancel(job, refused)
+
+
+def _which(question: Question) -> tuple[int, int]:
+    """Tell a question from the same one after an answer that could not be used."""
+    return question.number, question.refusals
 
 
 def now() -> datetime:

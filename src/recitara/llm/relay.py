@@ -5,22 +5,26 @@ and saves what comes back next to it as ``*.answer.json``. Answers stay in the f
 an interrupted run picks up where it was.
 """
 
-import hashlib
 import json
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from recitara.files import write_atomically
-from recitara.llm.structured import ChatModel, Message
-from recitara.ports import HandQuestion, LanguageModelError
+from recitara.llm.folder import ANSWERS_TO_ONE, RelayFolder, Remark
+from recitara.llm.structured import (
+    IncompleteAnswerError,
+    parse_answer,
+    plain_schema,
+    repair_request,
+)
+from recitara.ports import HandQuestion, LanguageModelError, ModelT, UnusableAnswerError
 
-_ANSWER_SUFFIXES = (".answer.json", ".answer.md", ".answer.txt")
 _POLL_S = 1.0
+_LONGEST_REASON = 200
 
 
-class RelayModel(ChatModel):
+class RelayModel:
     """Writes prompts into a folder and reads answers from it."""
 
     def __init__(
@@ -32,52 +36,77 @@ class RelayModel(ChatModel):
         timeout_s: float,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        super().__init__(f"relay:{label or 'manual'}", context_tokens)
-        self._folder = folder
+        self._name = f"relay:{label or 'manual'}"
+        self._context_tokens = context_tokens
+        self._folder = RelayFolder(folder)
         self._timeout_s = timeout_s
         self._sleep = sleep
+        self._note = ""
         self.while_waiting: Callable[[HandQuestion], None] = lambda question: None
 
-    def _ask(
-        self,
-        system: str,
-        conversation: list[Message],
-        shape: dict[str, Any],
-        max_output_tokens: int,
-    ) -> str:
-        prompt = _as_page(system, conversation, shape)
-        stem = self._stem_for(prompt)
-        if (answer := self._read_answer(stem)) is not None:
-            return answer
-        question = HandQuestion(
-            number=int(stem.split("-")[0]),
-            text=prompt,
-            prompt_file=self._folder / f"{stem}.prompt.md",
-            answer_file=self._folder / f"{stem}{_ANSWER_SUFFIXES[0]}",
+    @property
+    def name(self) -> str:
+        """Provider and model, e.g. ``relay:manual``."""
+        return self._name
+
+    @property
+    def context_tokens(self) -> int:
+        """How much a chat window takes."""
+        return self._context_tokens
+
+    def complete(
+        self, *, system: str, prompt: str, schema: type[ModelT], max_output_tokens: int = 4096
+    ) -> ModelT:
+        """Ask, and ask the same again if the answer cannot be used, saying why.
+
+        A person is told instead of being sent a new question: they have the chat before them, and
+        may only have missed the end of the answer. If nothing helps, it raises
+        ``UnusableAnswerError`` like any model, so that less is asked at a time.
+        """
+        page = _as_page(system, prompt, plain_schema(schema))
+        stem = self._folder.stem_for(page)
+        while True:
+            answer = self._read_answer(stem)
+            if answer is None:
+                if self._folder.remark(stem).is_hopeless:
+                    self._note = _GAVE_UP
+                    raise UnusableAnswerError(f"{ANSWERS_TO_ONE} answers could not be used")
+                answer = self._wait_for_answer(stem, page)
+            try:
+                return parse_answer(answer, schema)
+            except ValueError as problem:
+                self._refuse(stem, answer, problem)
+
+    def _refuse(self, stem: str, answer: str, problem: ValueError) -> None:
+        before = self._folder.remark(stem)
+        remark = Remark(
+            refused=(*before.refused, answer),
+            why=_for_people(problem),
+            complaint=repair_request(problem),
         )
+        self._folder.say(stem, remark)
+
+    def _wait_for_answer(self, stem: str, page: str) -> str:
         try:
-            self._folder.mkdir(parents=True, exist_ok=True)
-            if question.prompt_file.exists():
-                question.prompt_file.touch()  # The newest page is the one that is waited for.
-            else:
-                # In one step: somebody may be looking for it, and would find it empty.
-                write_atomically(question.prompt_file, prompt.encode())
+            if self._note:
+                self._folder.path.mkdir(parents=True, exist_ok=True)
+                known = self._folder.remark(stem)
+                self._folder.say(stem, known.model_copy(update={"note": self._note}))
+                self._note = ""
+            self._folder.ask(stem, page)
         except OSError as error:
             raise LanguageModelError(
-                f"Cannot write to the relay folder {self._folder}: {error.strerror}."
+                f"Cannot write to the relay folder {self._folder.path}: {error.strerror}."
             ) from None
-        return self._wait_for_answer(stem, question)
-
-    def _stem_for(self, prompt: str) -> str:
-        """Same prompt, same file name; new prompts are numbered in the order they came."""
-        digest = hashlib.sha256(prompt.encode()).hexdigest()[:8]
-        known = sorted(self._folder.glob("*.prompt.md"))
-        for page in known:
-            if page.name.endswith(f"-{digest}.prompt.md"):
-                return page.name.removesuffix(".prompt.md")
-        return f"{len(known) + 1:04d}-{digest}"
-
-    def _wait_for_answer(self, stem: str, question: HandQuestion) -> str:
+        remark = self._folder.remark(stem)
+        question = HandQuestion(
+            number=int(stem.partition("-")[0]),
+            text=page,
+            prompt_file=self._folder.prompt_file(stem),
+            answer_file=self._folder.answer_file(stem),
+            refused=remark.why,
+            note=remark.note,
+        )
         waited = 0.0
         seen: str | None = None
         while True:
@@ -97,22 +126,32 @@ class RelayModel(ChatModel):
         )
 
     def _read_answer(self, stem: str) -> str | None:
-        for suffix in _ANSWER_SUFFIXES:
-            path = self._folder / f"{stem}{suffix}"
-            if path.is_file() and (text := path.read_text(encoding="utf-8-sig")).strip():
-                return text
-        return None
+        return self._folder.answer(stem)
 
 
-def _as_page(system: str, conversation: list[Message], shape: dict[str, Any]) -> str:
-    parts = [system.strip()]
-    for message in conversation:
-        if message.role == "assistant":
-            parts.append(f"## Your earlier answer\n\n{message.text.strip()}")
-        else:
-            parts.append(message.text.strip())
-    parts.append(
+_GAVE_UP = (
+    f"None of {ANSWERS_TO_ONE} answers to the question before could be used, so Recitara goes on "
+    "without them. Where it can, it asks about less text at a time."
+)
+
+
+def _for_people(problem: ValueError) -> str:
+    if isinstance(problem, IncompleteAnswerError):
+        return (
+            "It is not complete. Copy the whole answer, from the first { to the last }. If the "
+            "chat stopped in the middle, let it answer again."
+        )
+    reason = str(problem)
+    if len(reason) > _LONGEST_REASON:
+        reason = f"{reason[:_LONGEST_REASON].rstrip()} …"
+    return (
+        f"It is not in the form that the question asks for ({reason}). Let the chat answer again."
+    )
+
+
+def _as_page(system: str, prompt: str, shape: dict[str, Any]) -> str:
+    form = (
         "## Form of the answer\n\nReply with one JSON object that follows this schema, and "
         f"nothing else:\n\n```json\n{json.dumps(shape, ensure_ascii=False)}\n```"
     )
-    return "\n\n".join(parts) + "\n"
+    return "\n\n".join((system.strip(), prompt.strip(), form)) + "\n"

@@ -105,6 +105,10 @@ class HandQuestion:
     text: str
     prompt_file: Path
     answer_file: Path
+    refused: str = ""
+    """Why the answer they gave last cannot be used. The question is still the same."""
+    note: str = ""
+    """What became of the question before this one, if none of its answers could be used."""
 
 
 @runtime_checkable

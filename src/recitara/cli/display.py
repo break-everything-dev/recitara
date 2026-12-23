@@ -55,12 +55,12 @@ class _Bar:
         self._bars = bars
         self._title = ""
         self._task = bars.add_task("Starting", total=None, message="", left="")
-        self._asked = 0
+        self._asked = _NOTHING
 
     def show(self, job: Job) -> None:
-        if job.question and job.question.number != self._asked:
+        if (asked := _asked(job, self._asked)) != self._asked:
             # Too important for the end of a line that the window may cut off.
-            self._asked = job.question.number
+            self._asked = asked
             self._bars.console.print(job.message, soft_wrap=True)
         if (title := _title(job)) != self._title:
             self._title = title
@@ -80,6 +80,7 @@ class _Lines:
     def __init__(self, console: Console) -> None:
         self._console = console
         self._shown = ("", "")
+        self._asked = _NOTHING
         self._last = 0.0
 
     def show(self, job: Job) -> None:
@@ -87,12 +88,27 @@ class _Lines:
             return  # The result says more.
         title, message = _title(job), job.message
         topic = (title, message.rpartition(" · ")[0] or message)
-        now = time.monotonic()
-        if topic == self._shown or (title == self._shown[0] and now - self._last < _LINE_EVERY_S):
+        now, asked = time.monotonic(), _asked(job, self._asked)
+        waits = title == self._shown[0] and now - self._last < _LINE_EVERY_S
+        # A question does not wait: nothing happens until somebody has read it.
+        if asked == self._asked and (topic == self._shown or waits):
             return
-        self._shown, self._last = topic, now
+        self._shown, self._asked, self._last = topic, asked, now
         share = f"{job.share:4.0%}  " if job.total else ""
         self._console.print(f"{share}{title}  {message}".rstrip(), soft_wrap=True)
+
+
+_Asked = tuple[int, int, str]
+_NOTHING: _Asked = (0, 0, "")
+
+
+def _asked(job: Job, before: _Asked) -> _Asked:
+    """Tell one question from the next, and from the same one with its answer refused.
+
+    The message may arrive a moment after the question it is about, so it counts as well.
+    """
+    question = job.question
+    return (question.number, question.refusals, job.message) if question else before
 
 
 def _title(job: Job) -> str:

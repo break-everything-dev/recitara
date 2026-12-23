@@ -84,7 +84,9 @@ A book takes hours to record. So one process, the *service*, does the work, and 
 and the command line are its clients. They can come and go.
 
 - **One per data folder.** It holds the lock `.jobs.lock` while it lives, and it alone owns
-  `jobs.json`. One job runs at a time, because speech models want the whole machine.
+  `jobs.json`. One long job runs at a time, because speech models want the whole machine. Writing
+  the finished files takes a moment and goes on beside it, and so do questions that a person
+  answers by hand. Two jobs about the same book never run at once: the later one waits.
 - **Found through a file.** `service.json` in the data folder holds process, port, version and
   a secret token, and only its owner can read it. The port is any free one on `127.0.0.1`.
 - **Started by whoever comes first.** `recitara.client.connect()` reads the file, has whoever
@@ -144,6 +146,7 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 | `POST /api/projects/{id}/make` | `{provider?, model?, chapters?, folder?}`: read, record and export what is missing; returns a job |
 | `POST /api/projects/{id}/analyse` | `{provider?, model?, chapters?}`; returns a job |
 | `GET /api/projects/{id}/cast`, `PUT …/cast` | `Cast` |
+| `POST /api/projects/{id}/cast` | `{name, voice, age?, line?}`: somebody the reading missed; returns `Character` with a voice |
 | `PUT /api/projects/{id}/cast/{character}` | the same, edited; a changed description gets a new voice |
 | `POST /api/projects/{id}/cast/merge` | `{keep, absorb}`: two entries are the same person |
 | `GET /api/projects/{id}/cast/{character}` | one `Character` |

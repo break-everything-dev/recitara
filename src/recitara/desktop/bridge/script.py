@@ -10,6 +10,7 @@ from recitara.contract.requests import SegmentPatch
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.navigation import Place, offset_of
+from recitara.desktop.bridge.newcomer import NewcomerBridge
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.prose import ProseText
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
@@ -31,6 +32,7 @@ from recitara.desktop.model.script_notes import (
 )
 from recitara.desktop.model.sounds import whole_words
 from recitara.desktop.model.voice_colour import assign_colours
+from recitara.domain.script import Segment
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -69,6 +71,8 @@ class ScriptBridge(Bridge):
         self._note = ScriptNote(self)
         self._sounds = ScriptSounds(self, self._note)
         self._said = UnusualWordsBridge(hub, book, self)
+        self._newcomer = NewcomerBridge(self.edits.give_to_newcomer, self)
+        self._newcomer.joined.connect(self._welcome)
         self._note.changed.connect(self.changed)
         hub.navigation.changed.connect(self._turn)
         self._needs(book.project, book.chapters)
@@ -208,6 +212,11 @@ class ScriptBridge(Bridge):
         """Names and unusual words, and how they are said."""
         return self._said
 
+    @Property(NewcomerBridge, constant=True)
+    def newcomer(self) -> NewcomerBridge:
+        """Somebody who says a line and is not in the cast yet."""
+        return self._newcomer
+
     # ---- the current line ----
 
     @Property(str, notify=changed)
@@ -306,6 +315,26 @@ class ScriptBridge(Bridge):
         if segment:
             self.edits.change_segment(segment, SegmentPatch(speaker=segment.speaker))
             self.stepToCheck(1)
+
+    def ask_who(self, segment: Segment) -> None:
+        """Ask for somebody new who says a line."""
+        self._newcomer.begin(segment.id, self.view.words(segment.start, segment.end))
+
+    def _welcome(self, character: str) -> None:
+        cast, place = self.book.cast.value, Place("book", self.book.id, Section.CAST, character)
+        name = name_of(cast, character) if cast else "Somebody new"
+        self.hub.notices.tell(
+            f"{name} is in the cast now.",
+            "Open the voice",
+            lambda: self.hub.navigation.go(place),
+        )
+
+    @Slot()
+    def giveToNewcomer(self) -> None:  # noqa: N802
+        """Give the current line to somebody who is not in the cast yet."""
+        segment = self.view.segment(self._current)
+        if segment:
+            self.ask_who(segment)
 
     @Slot()
     def closeNote(self) -> None:  # noqa: N802

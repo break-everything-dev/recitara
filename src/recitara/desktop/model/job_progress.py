@@ -103,6 +103,8 @@ def tray_line(job: Job, title: str, now: datetime) -> str:
 
 def announcement(job: Job, title: str) -> tuple[str, str]:
     """Return the title and the text of a notification about a job that needs a look."""
+    if job.question and job.question.refused:
+        return f"Your answer about “{title}” cannot be used", job.question.refused
     if job.question:
         return (
             f"“{title}” has a question for you",

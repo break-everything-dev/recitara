@@ -1,7 +1,8 @@
 """Runs long use cases one after the other and lets anybody watch.
 
 One at a time, because a speech model wants the whole machine. Jobs that wait for a person
-have a lane of their own, so that nothing queues behind somebody's lunch break.
+have a lane of their own, so that nothing queues behind somebody's lunch break, and so have those
+that take a moment. ``Queues`` says whose turn it is.
 
 Watchers look at the latest state a few times a second instead of being sent every step: a
 fast job cannot flood them, a slow one cannot be held up by them, and whoever comes late
@@ -11,7 +12,6 @@ sees where things are.
 import logging
 import secrets
 import threading
-from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
@@ -23,7 +23,7 @@ from recitara.ports import CancelledByUserError
 from recitara.project.by_hand import Mailbox
 from recitara.project.journal import interrupted, journal_file, read_journal, write_journal
 from recitara.project.manifest import now
-from recitara.project.waiting import Entry, Lane, Turn, Work
+from recitara.project.waiting import Entry, Lane, NeedsTheMachineError, Queues, Turn, Work
 
 log = logging.getLogger(__name__)
 
@@ -60,8 +60,7 @@ class JobRunner:
             ) from None
         self._changed = threading.Condition()
         self._past = read_journal(self._journal)
-        self._entries: dict[str, Entry] = {}
-        self._queues: dict[Lane, deque[Entry]] = {lane: deque() for lane in Lane}
+        self._queues = Queues()
         self._on_quiet = on_quiet or (lambda: None)
         self._quiet_after_s = quiet_after_s
         self._closing = False
@@ -96,38 +95,29 @@ class JobRunner:
         runs in a copy of the caller's context.
         """
         with self._changed:
-            for entry in self._entries.values():
-                if entry.lane is lane and entry.answers(kind, subject, request):
+            for entry in self._queues.unfinished.values():
+                # A ``make`` changes its lane with what is left to do, but not its aim.
+                same_lane = entry.lane is lane or kind is JobKind.MAKE
+                if same_lane and entry.answers(kind, subject, request):
                     return entry.seen()
             job = Job(
                 id=secrets.token_hex(6),
                 kind=kind,
                 subject=subject,
-                message=self._ahead(lane),
                 created_at=now(),
             )
             entry = Entry(job, work, request, lane)
-            self._entries[entry.job.id] = entry
-            self._queues[lane].append(entry)
+            entry.job = job.model_copy(update={"message": self._queues.ahead(entry, lane)})
+            self._queues.add(entry)
             self._save()
             self._changed.notify_all()
             return entry.job
-
-    def _ahead(self, lane: Lane) -> str:
-        """Say what a new job has to wait for."""
-        before = [entry.job for entry in self._entries.values() if entry.lane is lane]
-        if not before:
-            return ""
-        last = before[-1]
-        if lane is Lane.PERSON:
-            return f"Waits until the questions about “{last.subject}” are answered."
-        return f"Waits until {last.kind.words} “{last.subject}” is finished."
 
     def get(self, job_id: str) -> Job:
         """Return the latest state of a job."""
         with self._changed:
             job = next((job for job in self._all() if job.id == job_id), None)
-            entry = self._entries.get(job_id)
+            entry = self._queues.unfinished.get(job_id)
         if job is None:
             raise NotFoundError("There is no such job.")
         return entry.seen() if entry else job
@@ -135,19 +125,19 @@ class JobRunner:
     def all(self, subject: str = "") -> list[Job]:
         """Return the remembered jobs, newest first, of one project or of all."""
         with self._changed:
-            jobs = [*self._past, *(entry.seen() for entry in self._entries.values())]
+            jobs = [*self._past, *(entry.seen() for entry in self._queues.unfinished.values())]
         return [job for job in reversed(jobs) if subject in {"", job.subject}]
 
     def unfinished(self) -> list[Job]:
         """Return what is running or waiting, in the order it was asked for."""
         with self._changed:
-            return [entry.job for entry in self._entries.values()]
+            return [entry.job for entry in self._queues.unfinished.values()]
 
     def answer(self, job_id: str, text: str) -> Job:
         """Hand in the answer a job waits for."""
         self.get(job_id)
         with self._changed:
-            entry = self._entries.get(job_id)
+            entry = self._queues.unfinished.get(job_id)
         if entry is None or entry.mailbox is None:
             raise NotReadyError("This job does not wait for an answer.")
         entry.mailbox.answer(text)
@@ -156,12 +146,11 @@ class JobRunner:
     def cancel(self, job_id: str) -> Job:
         """Stop a job: at once if it is waiting, at its next step if it is running."""
         with self._changed:
-            entry = self._entries.get(job_id)
+            entry = self._queues.unfinished.get(job_id)
             if entry is None or entry.job.finished:
                 return self.get(job_id)
             entry.cancel.set()
-            if entry in self._queues[entry.lane]:
-                self._queues[entry.lane].remove(entry)
+            if self._queues.withdraw(entry):
                 self._finish(entry, JobState.CANCELLED, message="Cancelled before it started.")
             else:
                 self._update(entry, message="Stopping …")
@@ -177,16 +166,15 @@ class JobRunner:
         """Stop the workers. What was running or waiting is recorded as interrupted."""
         with self._changed:
             self._closing = True
-            for queue in self._queues.values():
-                queue.clear()
-            for entry in self._entries.values():
+            self._queues.clear()
+            for entry in self._queues.unfinished.values():
                 entry.cancel.set()
             self._changed.notify_all()
         for worker in self._workers:
             worker.join(timeout_s)
         with self._changed:
             self._past = interrupted(self._all())
-            self._entries.clear()
+            self._queues.unfinished.clear()
             self._save()
             self._over = True
         self._only_one.release()
@@ -194,11 +182,12 @@ class JobRunner:
     # --- The workers -----------------------------------------------------------------
 
     def _run(self, lane: Lane) -> None:
-        queue = self._queues[lane]
         while not self._closing:
             with self._changed:
-                self._changed.wait_for(lambda: queue or self._closing, self._quiet_after_s)
-                entry = queue.popleft() if queue else None
+                self._changed.wait_for(
+                    lambda: self._queues.next(lane) or self._closing, self._quiet_after_s
+                )
+                entry = self._queues.take(lane)
                 if entry is not None and entry.turn is None:
                     self._update(entry, state=JobState.RUNNING, started_at=now(), message="")
                     self._save()
@@ -220,6 +209,8 @@ class JobRunner:
     def _work(self, entry: Entry) -> None:
         try:
             result = entry.context.run(entry.work, _JobProgress(self, entry))
+        except NeedsTheMachineError:
+            self._move_to_the_machine(entry)
         except CancelledByUserError:
             if not self._closing:  # Otherwise ``close`` writes down what happened.
                 self._finish(entry, JobState.CANCELLED, message="Cancelled.")
@@ -240,10 +231,24 @@ class JobRunner:
             if entry.turn is not None:
                 entry.turn.over.set()
 
+    def _move_to_the_machine(self, entry: Entry) -> None:
+        """Let a job begin again, in the queue in which it should have been."""
+        with self._changed:
+            if self._closing:
+                return
+            if entry.cancel.is_set():
+                self._finish(entry, JobState.CANCELLED, message="Cancelled.")
+                return
+            entry.lane = Lane.MACHINE
+            waits = {"state": JobState.QUEUED, "step": None, "started_at": None}
+            self._update(entry, **waits, message=self._queues.ahead(entry, Lane.MACHINE))
+            self._queues.line_up(entry, Lane.MACHINE)
+            self._save()
+
     def _finish(self, entry: Entry, state: JobState, **values: object) -> None:
         with self._changed:
             self._update(entry, state=state, finished_at=now(), **values)
-            if self._entries.pop(entry.job.id, None):  # Unless ``close`` has settled it.
+            if self._queues.unfinished.pop(entry.job.id, None):  # Unless ``close`` has settled it.
                 self._past = [*self._past, entry.job][-_REMEMBERED:]
             self._save()
 
@@ -256,8 +261,8 @@ class JobRunner:
         """Queue for the machine and return when it is free."""
         entry.turn = turn = Turn()
         with self._changed:
-            self._update(entry, message=self._ahead(Lane.MACHINE))
-            self._queues[Lane.MACHINE].append(entry)
+            self._update(entry, message=self._queues.ahead(entry, Lane.MACHINE))
+            self._queues.line_up(entry, Lane.MACHINE)
             self._changed.notify_all()
         while not turn.given.wait(0.2):
             if entry.cancel.is_set():
@@ -267,7 +272,7 @@ class JobRunner:
     # --- The journal -----------------------------------------------------------------
 
     def _all(self) -> list[Job]:
-        return [*self._past, *(entry.job for entry in self._entries.values())]
+        return [*self._past, *(entry.job for entry in self._queues.unfinished.values())]
 
     def _save(self) -> None:
         """Write the list down for the service after us.
@@ -295,9 +300,12 @@ class _JobProgress:
         self._entry.mailbox = mailbox
 
     def begins(self, kind: JobKind, number: int, of: int) -> None:
-        if self._entry.lane is Lane.PERSON and kind is not JobKind.ANALYSE:
+        lane = self._entry.lane
+        if lane is Lane.MOMENT and kind is not JobKind.EXPORT:
+            raise NeedsTheMachineError
+        if lane is Lane.PERSON and kind is not JobKind.ANALYSE:
             self._entry.mailbox = None
-            if self._entry.turn is None:
+            if kind is JobKind.RENDER and self._entry.turn is None:
                 self._runner._take_turn(self._entry)
         step = Step(kind=kind, number=number, of=of, started_at=now())
         self._runner._update(self._entry, step=step, stage="", done=0, total=0, message="")

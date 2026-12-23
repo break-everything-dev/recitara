@@ -40,7 +40,7 @@ def analyse_project(
             progress=progress,
         ),
         request=request.model_dump_json(),
-        lane=_lane(studio, request.provider),
+        lane=_lane(studio, request.provider, JobKind.ANALYSE),
     )
 
 
@@ -115,6 +115,7 @@ def export_project(
             progress=progress,
         ),
         request=request.model_dump_json(),
+        lane=Lane.MOMENT,
     )
 
 
@@ -126,6 +127,9 @@ def make_project(
     request = request or MakeRequest()
     folder = usable_folder(request.folder)
     studio.making.check_ready(project_id)
+    first = studio.making.begins_with(
+        project_id, provider=request.provider, model=request.model, chapters=request.chapters
+    )
     return runner.submit(
         JobKind.MAKE,
         project_id,
@@ -138,7 +142,7 @@ def make_project(
             progress=progress,
         ),
         request=request.model_dump_json(),
-        lane=_lane(studio, request.provider),
+        lane=_lane(studio, request.provider, first),
     )
 
 
@@ -148,5 +152,10 @@ def list_output(studio: StudioDep, project_id: str) -> list[OutputFile]:
     return studio.publishing.files(project_id)
 
 
-def _lane(studio: Studio, provider: str) -> Lane:
-    return Lane.PERSON if studio.reading.is_by_hand(provider) else Lane.MACHINE
+def _lane(studio: Studio, provider: str, first: JobKind) -> Lane:
+    """Say what a job needs, by the step it begins with."""
+    if first is JobKind.EXPORT:
+        return Lane.MOMENT
+    if first is JobKind.ANALYSE and studio.reading.is_by_hand(provider):
+        return Lane.PERSON
+    return Lane.MACHINE

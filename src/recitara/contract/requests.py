@@ -2,6 +2,7 @@
 
 from pydantic import Field
 
+from recitara.contract.casts import VoiceKind
 from recitara.contract.projects import IngestOptions
 from recitara.domain.base import Model
 from recitara.domain.book import BookMetadata
@@ -56,6 +57,24 @@ class AnalyseRequest(Model):
     provider: str = Field(default="", description="'none' reads by rules, without a model")
     model: str = ""
     chapters: list[int] | None = Field(default=None, description="Indexes; unset means all")
+
+
+class LineRef(Model):
+    """One line of the script."""
+
+    chapter: int = Field(ge=0, description="The chapter's `index`, counting from 0")
+    segment: str = Field(min_length=1, description="The line's `id`")
+
+
+class NewCharacterRequest(Model):
+    """Somebody whom the reading missed."""
+
+    name: str = Field(min_length=1, max_length=120)
+    voice: VoiceKind
+    age: int | None = Field(
+        default=None, ge=1, le=120, description="In years; unset: worked out from the rest"
+    )
+    line: LineRef | None = Field(default=None, description="A line they say, given to them at once")
 
 
 class MergeRequest(Model):

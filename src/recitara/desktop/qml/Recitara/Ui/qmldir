@@ -64,6 +64,7 @@ EnginePicker 1.0 parts/EnginePicker.qml
 EngineRow 1.0 parts/EngineRow.qml
 JobStatus 1.0 parts/JobStatus.qml
 ModelPicker 1.0 parts/ModelPicker.qml
+NewCharacterDialog 1.0 parts/NewCharacterDialog.qml
 OwnServer 1.0 parts/OwnServer.qml
 Banner 1.0 shell/Banner.qml
 BookFrame 1.0 shell/BookFrame.qml

@@ -1,17 +1,20 @@
 """The page about who speaks, and how they sound."""
 
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.errors import NotReadyError
+from recitara.contract.requests import NewCharacterRequest
 from recitara.desktop.bridge.audition import audition_track, track_id
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.cast_transfer import CastTransferBridge
 from recitara.desktop.bridge.character import CharacterBridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.navigation import Place
+from recitara.desktop.bridge.newcomer import NewcomerBridge
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
@@ -54,6 +57,7 @@ class CastBridge(Bridge):
         self._people = Rows(_FIELDS, key="character", parent=self)
         self._person = CharacterBridge(hub, book, self)
         self._transfer = CastTransferBridge(hub, book, self)
+        self._newcomer = NewcomerBridge(self._join, self)
         self._shown: Place | None = None
         hub.navigation.changed.connect(self._update)
         self._needs(book.project, book.chapters, book.cast)
@@ -214,6 +218,31 @@ class CastBridge(Bridge):
     def transfer(self) -> Bridge:
         """Taking voices from another book, and handing them on."""
         return self._transfer
+
+    @Property(NewcomerBridge, constant=True)
+    def newcomer(self) -> NewcomerBridge:
+        """Somebody whom the reading missed."""
+        return self._newcomer
+
+    def _join(
+        self,
+        request: NewCharacterRequest,
+        _: str,
+        joined: Callable[[Character], None],
+        refused: Callable[[str], None],
+    ) -> None:
+        def settled(character: Character) -> None:
+            if self.hub.navigation.place.section == Section.CAST:
+                self.show(character.id)
+            joined(character)
+
+        self.book.cast.change(
+            # The version it names is that of the character, and not of the cast.
+            lambda client, _: client.add_character(self.book.id, request).value,
+            settle=Cast.replace,
+            refused=refused,
+            settled=settled,
+        )
 
     @Property("QVariantList", notify=changed)
     def others(self) -> list[dict[str, str]]:

@@ -13,6 +13,7 @@ from recitara.contract.requests import (
     FileRequest,
     ImportFromRequest,
     MergeRequest,
+    NewCharacterRequest,
 )
 from recitara.domain.cast import Cast, Character
 from recitara.domain.delivery import Delivery
@@ -38,6 +39,10 @@ class CastCalls(Calls):
     ) -> Versioned[Cast]:
         """Store an edited cast."""
         return self._change("PUT", Cast, at("projects", project, "cast"), cast, based_on)
+
+    def add_character(self, project: str, request: NewCharacterRequest) -> Versioned[Character]:
+        """Add somebody whom the reading missed. They get a voice, and the line if one is named."""
+        return self._change("POST", Character, at("projects", project, "cast"), request, None)
 
     def merge_characters(self, project: str, *, keep: str, absorb: str) -> Cast:
         """Join two entries that are the same person."""

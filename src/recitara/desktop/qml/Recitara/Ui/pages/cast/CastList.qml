@@ -96,7 +96,8 @@ Scroll {
                     Flow {
                         id: head
 
-                        readonly property bool together: title.implicitWidth + actions.implicitWidth + spacing <= width
+                        readonly property real beside: adding.implicitWidth + actions.implicitWidth + 2 * spacing
+                        readonly property bool together: title.implicitWidth + beside <= width
 
                         Layout.fillWidth: true
                         Layout.topMargin: Theme.gap5
@@ -106,9 +107,19 @@ Scroll {
                         Heading {
                             id: title
 
-                            width: head.together ? head.width - actions.implicitWidth - head.spacing : head.width
+                            width: head.together ? head.width - head.beside : head.width
                             level: 1
                             text: "Cast"
+                        }
+
+                        Button {
+                            id: adding
+
+                            size: "small"
+                            look: "quiet"
+                            symbol: "plus"
+                            text: "Add a character"
+                            onClicked: list.bridge.newcomer.begin()
                         }
 
                         Row {

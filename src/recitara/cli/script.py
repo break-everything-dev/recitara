@@ -1,6 +1,5 @@
 """``recitara script``: who says what, and what is heard around it."""
 
-import re
 from typing import Annotated
 
 import typer
@@ -8,7 +7,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from recitara.cli.options import JsonOption, ProjectArg
+from recitara.cli.options import JsonOption, ProjectArg, chapter_of
 from recitara.cli.session import session
 from recitara.cli.tables import basis_text
 from recitara.domain.book import Chapter
@@ -29,6 +28,7 @@ def show(
     ctx: typer.Context,
     project: ProjectArg,
     chapter: Annotated[int, typer.Option(min=1, help="Which chapter, counted from 1.")],
+    ids: Annotated[bool, typer.Option("--ids", help="Show the id of every line, too.")] = False,
     as_json: JsonOption = False,
 ) -> None:
     """Print a chapter as a script: speakers, direction, scenes and sounds, with reasons."""
@@ -38,7 +38,7 @@ def show(
         run.print_json(script)
         return
     page = run.studio.store.open(project).chapter(chapter - 1)
-    print_script(run.out, page, script, run.studio.casts.get(project))
+    print_script(run.out, page, script, run.studio.casts.get(project), ids=ids)
 
 
 @app.command("remove-sound")
@@ -49,7 +49,7 @@ def remove_sound(
 ) -> None:
     """Take a sound out for good; a new analysis does not bring it back."""
     run = session(ctx)
-    run.studio.sounds.remove_cue(project, _chapter_of(sound), sound)
+    run.studio.sounds.remove_cue(project, chapter_of(sound), sound)
     run.out.print(f"Removed {sound}. Next: recitara render {project}")
 
 
@@ -68,7 +68,7 @@ def change_sound(
     if not changes:
         raise typer.BadParameter("Say what to change: --to or --level.")
     run = session(ctx)
-    cue = run.studio.sounds.update_cue(project, _chapter_of(sound), sound, changes).part
+    cue = run.studio.sounds.update_cue(project, chapter_of(sound), sound, changes).part
     run.out.print(f"{cue.id} is now {_sound(cue)}. Next: recitara render {project}")
 
 
@@ -92,22 +92,17 @@ def change_scene(
     if not changes:
         raise typer.BadParameter("Say what to change: --background, --silent or --room.")
     run = session(ctx)
-    changed = run.studio.sounds.update_scene(project, _chapter_of(scene), scene, changes).part
+    changed = run.studio.sounds.update_scene(project, chapter_of(scene), scene, changes).part
     run.out.print(_scene(changed))
     run.out.print(f"Next: recitara render {project}")
-
-
-def _chapter_of(part: str) -> int:
-    found = re.match(r"c(\d+)-", part)
-    if found is None:
-        raise typer.BadParameter(f"“{part}” is not an id from `recitara script show`.")
-    return int(found[1])
 
 
 # --- On paper ------------------------------------------------------------------------------
 
 
-def print_script(console: Console, page: Chapter, script: ChapterScript, cast: Cast) -> None:
+def print_script(
+    console: Console, page: Chapter, script: ChapterScript, cast: Cast, *, ids: bool = False
+) -> None:
     """Print a chapter in reading order."""
     names = {character.id: character.name for character in cast.characters}
     console.print(Text(f"{page.index + 1}. {page.title}", style="bold"))
@@ -123,7 +118,9 @@ def print_script(console: Console, page: Chapter, script: ChapterScript, cast: C
             console.print(_scene(scenes.pop(start)))
         line = " ".join(page.slice(segment.start, segment.end).split())
         speaker = Text(names.get(segment.speaker, segment.speaker), style="bold")
-        table.add_row(speaker, _direction(segment.delivery), line)
+        table.add_row(
+            speaker, _direction(segment.delivery), f"{line}  [{segment.id}]" if ids else line
+        )
         while cues and cues[0].at < segment.end:
             cue = cues.pop(0)
             sound = Text(f"~ {_sound(cue)}  [{cue.id}]  ").append(_why(cue))

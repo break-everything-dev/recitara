@@ -60,8 +60,9 @@ nobody can hear, such as a summary or a confirmed speaker, do not count.
 
 ## Jobs
 
-Analysing, recording, exporting, making and installing run one after the other (a waiting job
-says for what) and answer `202` with a `Job`.
+Analysing, recording, exporting, making and installing answer `202` with a `Job`. Long ones run one
+after the other; a waiting job says for what. An `export`, and a `make` with nothing left but the
+files, go on beside them. Jobs about the same book always run in the order they were asked for.
 
 - States are `queued`, `running`, `succeeded`, `failed`, `cancelled`.
 - `make` has several parts. `step` says which one it is at, and `done`, `total` and the time
@@ -74,9 +75,11 @@ says for what) and answer `202` with a `Job`.
 - Cancelling takes effect at the next step. Finished chapters and cached speech are kept.
 - With the provider `relay` a person carries the questions to a chat window. While the job
   waits, it has a `question`; `POST /api/jobs/{id}/answer` hands in the answer. If that cannot
-  be used, the next question says why. Such jobs have a queue of their own, because an answer
-  may take days and nothing else should wait for it. Once a `make` goes on to record, it
-  queues for the machine like any other job.
+  be used, the question comes back with the same `number`, one more in `refusals`, the reason in
+  `refused` and a message for the chat in `complaint`. After three such answers the reading goes on
+  without one, and the `note` of the next question says so. Such jobs have a queue of their own,
+  because an answer may take days and nothing else should wait for it. Once a `make` goes on to
+  record, it queues for the machine like any other job.
 - After a quiet minute the speech models are removed from memory.
 - A job that was cut off because the service stopped is `failed` with `interrupted: true`.
   Sending the same request again goes on where it stopped.

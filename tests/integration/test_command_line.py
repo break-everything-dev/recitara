@@ -214,6 +214,23 @@ def test_the_cast_shows_what_is_documented_and_where(run: Run, book_file: Path) 
     assert run("cast", "show", "the-house", "--character", "ghost").exit_code == 1
 
 
+def test_somebody_the_reading_missed_is_added(run: Run, book_file: Path) -> None:
+    run("new", book_file)
+    run("analyse", "the-house")
+    shown = ok(run("script", "show", "the-house", "--chapter", "1", "--ids"))
+    line = re.search(r"Only the wind.*\[(c0-\S+)\]", shown)
+    assert line is not None
+    said = ok(run("cast", "add", "the-house", "Agatha", "--voice", "woman", "--line", line[1]))
+    assert "Agatha is in the cast now and says this line." in said
+    spoken = ok(run("script", "show", "the-house", "--chapter", "1")).splitlines()
+    assert next(row for row in spoken if "Only the wind" in row).startswith("Agatha")
+    child = ok(run("cast", "add", "the-house", "Ben", "--voice", "child", "--age", 6, "--json"))
+    age = json.loads(child)["design"]["age"]
+    assert (age["value"], age["basis"]) == (6, "user")
+    assert run("cast", "add", "the-house", "agatha", "--voice", "woman").exit_code == 1
+    assert run("cast", "add", "the-house", "Eve", "--voice", "woman", "--line", "7").exit_code == 2
+
+
 def test_the_script_can_be_read_and_its_sounds_corrected(run: Run, book_file: Path) -> None:
     run("new", book_file)
     run("analyse", "the-house")
