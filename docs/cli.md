@@ -73,13 +73,14 @@ part on purpose, name the chapters with `--chapters`.
 
 ```
 $ recitara words dracula
-Word        Said              How we know   Times  First place
-Szekelys    SAY-kayz?         inferred          4  South, and mixed with them the Wallachs, …
-Skinsky     SKIN-skee         inferred         12  This he was to give in charge to a certain …
+Word        Said                        Times  First place
+Helsing     HEL-sing      inferred        322  I have written to my old friend and master, …
+Skinsky     SKIN-skee     inferred         12  This he was to give in charge to a certain …
+depite      dih-SPYT?     inferred          2  Arsk for the depite.
 ```
 
-The doubtful and frequent ones come first, so the first few lines are the ones worth hearing; a
-question mark means that nobody is sure. `by the voice` means that a word looks regular and the
+What would be heard wrong most often comes first: doubtful words, and frequent ones. So the first
+few lines are the ones worth hearing. A question mark means that nobody is sure. `by the voice` means that a word looks regular and the
 voice reads it by itself: what stands under *Said* is then only what we expect.
 
 | Option | Meaning |

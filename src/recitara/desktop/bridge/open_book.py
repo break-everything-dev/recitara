@@ -10,6 +10,7 @@ from PySide6.QtCore import QObject, Signal
 from recitara.contract.events import News
 from recitara.contract.jobs import Job
 from recitara.contract.projects import ChapterInfo, OutputFile, ProjectDetail, TimelineEntry
+from recitara.contract.words import WordInfo
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.jobs import Jobs
 from recitara.desktop.bridge.link import Link
@@ -49,9 +50,7 @@ class OpenBook(QObject):
         self.omissions: Document[list[Omission]] = self._document(
             "omissions", lambda c: c.omissions(book)
         )
-        self.pronunciations: Document[dict[str, str]] = self._document(
-            "pronunciations", lambda c: c.pronunciations(book)
-        )
+        self.words: Document[list[WordInfo]] = self._document("words", lambda c: c.words(book))
         self.output: Document[list[OutputFile]] = self._document("output", lambda c: c.output(book))
         jobs.changed.connect(self._job_changed)
         link.news.connect(self._hear)

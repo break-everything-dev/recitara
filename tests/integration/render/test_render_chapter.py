@@ -793,11 +793,17 @@ class Ears:
 
 
 @pytest.mark.parametrize("deterministic", [False, True])
-def test_a_name_that_is_spelt_out_is_said_again_from_its_respelling(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, deterministic: bool
+@pytest.mark.parametrize(("phonemes", "second"), [(True, [""]), (False, [])])
+def test_a_name_that_is_spelt_out_is_said_again_in_the_other_way(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    deterministic: bool,
+    phonemes: bool,
+    second: list[str],
 ) -> None:
+    """From its respelling after phonemes, and as it is written after a respelling."""
     monkeypatch.setattr(validation, "check_clip", REAL_CHECK)
-    engine = VowelEngine(phonemes=True, deterministic=deterministic)
+    engine = VowelEngine(phonemes=phonemes, deterministic=deterministic)
     done = render_chapter(
         *build(f"Then Kvasir said {LINE}."),
         Cast(),
@@ -809,7 +815,7 @@ def test_a_name_that_is_spelt_out_is_said_again_from_its_respelling(
         cache_dir=tmp_path / "cache",
         lexicon=Lexicon(sounds={"Kvasir": "ˈkvɑːsɪər"}),
     )
-    assert [[s.ipa for s in r.sounds] for r in engine.requests] == [["ˈkvɑːsɪər"], [""]]
+    assert [[s.ipa for s in r.sounds] for r in engine.requests] == [["ˈkvɑːsɪər"], second]
     (clip,) = done.report.clips
     assert (clip.verdict, clip.attempts) == (Verdict.PASS, 2)
-    assert clip.words[0].heard == "Kvaseer"
+    assert clip.words[0].heard in {"Kvaseer", "Kvasir"}

@@ -73,7 +73,8 @@ type a respelling (`respelling.py`), "her-MY-uh-nee", in which every sound has o
 | `flite` | American phone names in an SSML tag | yes |
 | `pico` | X-SAMPA in an SVOX tag | yes |
 | `pocket` | a respelling in small letters with hyphens | yes |
-| `qwen3`, `chatterbox`, `system`, `openai-compatible` | the same respelling. Their makers document no way to give phonemes | no |
+| `qwen3`, `chatterbox` | the same respelling. Their makers document no way to give phonemes | a few words only |
+| `system`, `openai-compatible` | the same respelling | no |
 | `elevenlabs` | version 4: phonetic script between slashes; `eleven_flash_v2`: a tag; others the respelling. Version 3 takes phonemes only from a dictionary stored in the account | no, from the documentation |
 | `gemini`, `openai` | the text as it is and a note in the direction: “Pronounce … as …”. Neither documents a better way | no |
 
@@ -135,6 +136,22 @@ So without a language model nothing is spelt out any more, but half of the diffi
 still only guesses. Nine words of the set are among the 33 names in `data/corrections.txt`; they
 account for up to 5 points of the 63 %.
 
+**The large local voices** take from 15 seconds to several minutes a sentence here, so only a few
+words were tried, too few for more than a hint. Chatterbox, 8 words: 26 % of the sounds wrong as
+written, 21 % respelt. The respelling helped with words it did not know ("Pfft", "Tadhg")
+and did harm to names it knew ("Siobhán", "Oaxaca"). Qwen3, 3 words: 47 % and 8 %, and
+"Pfft" was named as a letter until it was respelt. So with a voice that takes no phonemes, a word
+that fails the check by ear is tried again as it is written.
+
+**A real chapter.** Chapter I of *Dracula* (5,700 words) from analysis to audio, with Kokoro and the
+answers of the language model. The list has 55 words of this chapter; 35 of them, and 9 words with
+two readings, were told to the voice. By itself it would have meant to say 16 of the 35 differently:
+"BYOO-kuh-vin-uh" for Bukovina, "SHEEK-leez" for Szekelys, and "vlkoslak" with its first two
+letters named. The recording has 244 lines in 34 minutes. All 92 places with a told word passed the
+check by ear, "Volkyslak" and "Kalesh" for calèche among them. Seven lines have a remark, none about
+such a word, and none failed. Then we had "Bistritz" said another way: 5 lines were recorded again,
+the ones that have it, in two minutes instead of an hour.
+
 **Guessing.** Of dictionary words kept from it, the letter model gets 71 % completely right and
 93 % of the sounds. Of 2,500 names that Wiktionary has and the dictionary does not, it gets 50 %,
 eSpeak 53 %; that is why regular-looking names are left to the voice. On the names they claim, the
@@ -153,13 +170,16 @@ that finds and does not find, is in [validation.md](validation.md#names-and-unus
 
 `project/words.py` makes one list of all this for people: the word, how it is said, how we know,
 whether it is doubtful (confidence below 0.6), how often it occurs, and the sentence of its first
-place. Doubtful words come first, and of those the frequent ones: mistakes there are heard most.
+place. First comes what is likely to be heard wrong most often: how doubtful a word is, times how
+often the book has it. So a main character's name stands above a word of dialect that occurs once.
 What the user has decided comes last. A word is heard from the narrator, in its sentence or
 alone, also in a way that is only being tried.
 
 - `GET /api/projects/{id}/words`, `PATCH …/words`, `POST …/words/hear`; `client.words()`,
   `change_word()`, `hear_word()`
 - `recitara words PROJECT`, see [cli.md](cli.md#names-and-unusual-words)
+- in the window, "Pronunciation" above the script. While the list is open nothing changes its place,
+  so a word that was just corrected does not run away
 
 What the user types is kept as typed in the project's `pronunciations`. Three ways are understood:
 phonetic script between slashes, syllables with the stressed one in capitals, and any spelling. The

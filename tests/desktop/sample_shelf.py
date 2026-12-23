@@ -37,6 +37,7 @@ from window_builders import (
 from recitara import casting, ingest, llm
 from recitara.analysis import Analysis
 from recitara.analysis.waiting import RepeatedProgress
+from recitara.analysis.words import list_words
 from recitara.contract.projects import AnalysisRecord, TimelineEntry
 from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import (
@@ -400,6 +401,8 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
         search_gutenberg=lambda _: found,
         create_language_model=create_model,
         analyse_book=read,
+        # Found by rule: nobody here could answer questions about them.
+        list_words=lambda book, _, **options: list_words(book, None, **options),
         export_cast=casting.export_cast,
         import_cast=casting.import_cast,
         merge_cast=casting.merge_cast,

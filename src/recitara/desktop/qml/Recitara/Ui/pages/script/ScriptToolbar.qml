@@ -126,10 +126,10 @@ Rectangle {
         }
     }
 
-    Pronunciations {
+    UnusualWords {
         id: said
 
-        bridge: toolbar.bridge.pronunciations
+        bridge: toolbar.bridge.words
     }
 
     ScriptKeys {

@@ -11,7 +11,6 @@ from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.navigation import Place, offset_of
 from recitara.desktop.bridge.open_book import OpenBook
-from recitara.desktop.bridge.pronunciations import PronunciationsBridge
 from recitara.desktop.bridge.prose import ProseText
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.script_contents import ScriptContents
@@ -21,6 +20,7 @@ from recitara.desktop.bridge.script_note import ScriptNote
 from recitara.desktop.bridge.script_sounds import ScriptSounds
 from recitara.desktop.bridge.script_view import ScriptInView
 from recitara.desktop.bridge.tracks import line_track
+from recitara.desktop.bridge.unusual_words import UnusualWordsBridge
 from recitara.desktop.model.attribution import needs_check, neighbour_to_check
 from recitara.desktop.model.next_step import Section
 from recitara.desktop.model.script_notes import (
@@ -68,7 +68,7 @@ class ScriptBridge(Bridge):
         self._contents = ScriptContents(self)
         self._note = ScriptNote(self)
         self._sounds = ScriptSounds(self, self._note)
-        self._said = PronunciationsBridge(hub, book, self)
+        self._said = UnusualWordsBridge(hub, book, self)
         self._note.changed.connect(self.changed)
         hub.navigation.changed.connect(self._turn)
         self._needs(book.project, book.chapters)
@@ -203,9 +203,9 @@ class ScriptBridge(Bridge):
         """The sounds in that note."""
         return self._sounds
 
-    @Property(PronunciationsBridge, constant=True)
-    def pronunciations(self) -> PronunciationsBridge:
-        """How words of this book are said."""
+    @Property(UnusualWordsBridge, constant=True)
+    def words(self) -> UnusualWordsBridge:
+        """Names and unusual words, and how they are said."""
         return self._said
 
     # ---- the current line ----

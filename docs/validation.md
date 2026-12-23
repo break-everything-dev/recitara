@@ -47,7 +47,7 @@ than 45 % is a `WARN`. Then the word counts as said for the transcript check abo
 spelling. `ClipReport.words` keeps what was meant and what was heard.
 
 After a `FAIL` the next attempt goes the other way: the respelling in the text instead of
-phonemes. If no attempt passes, the best one is kept and the line is shown to the user with the
+phonemes, or, with a voice that takes no phonemes, the word as it is written. If no attempt passes, the best one is kept and the line is shown to the user with the
 word, how it should sound and what was heard.
 
 The limits are wide because the recogniser is no phonetician. Judged on the words of the
