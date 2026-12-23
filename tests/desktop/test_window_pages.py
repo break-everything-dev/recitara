@@ -26,6 +26,7 @@ def nameless(sample: SampledWindow) -> list[str]:
 
 def sticking_out(sample: SampledWindow) -> list[str]:
     """Things that begin inside of the window and end to the right of it."""
+    sample.window.grabWindow()  # Now everything has found its place.
     width = sample.window.width()
     return [
         f"{item.metaObject().className()} {item.property('text') or ''}"

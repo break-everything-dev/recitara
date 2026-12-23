@@ -19,9 +19,10 @@ _LONGEST = 100_000
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 _TEXT = re.compile(r"(licen[cs]e|copying|notice)[^/]*$", re.IGNORECASE)
 _GNU = {
-    "LGPL-3.0": "https://www.gnu.org/licenses/lgpl-3.0.txt",
-    "GPL-3.0": "https://www.gnu.org/licenses/gpl-3.0.txt",
+    "LGPL-3.0": ("GNU LESSER GENERAL PUBLIC", "https://www.gnu.org/licenses/lgpl-3.0.txt"),
+    "GPL-3.0": ("GNU GENERAL PUBLIC", "https://www.gnu.org/licenses/gpl-3.0.txt"),
 }
+"""How their texts begin, and where they are. Not everybody encloses the one they name."""
 _NOTES = {
     "pyside6-essentials": "Qt for Python and Qt itself, with which this window is drawn. Recitara "
     "uses only the parts that are under the LGPL. Qt contains the work of many others: "
@@ -51,7 +52,12 @@ class Component:
                 f"This part comes without the text of its licence. Its authors name it as: "
                 f"{self.licence or 'not stated'}."
             ]
-            found += [f"{name}: {url}" for name, url in _GNU.items() if name in self.licence]
+        enclosed = "".join(found).upper()
+        found += [
+            f"{name}: {address}"
+            for name, (title, address) in _GNU.items()
+            if name in self.licence and title not in enclosed
+        ]
         return "\n\n\n".join(part for part in (self.note, *found) if part)
 
 

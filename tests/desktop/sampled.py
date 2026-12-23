@@ -176,6 +176,8 @@ class SampledWindow:
 
     def click(self, item: QQuickItem, button: Qt.MouseButton = Qt.MouseButton.LeftButton) -> None:
         """Click on something, after scrolling to it as a person would."""
+        # On a slow computer things may not have found their place yet. Drawing sees to that.
+        self.window.grabWindow()
         around = item.parentItem()
         while around and not scrolls(around):
             around = around.parentItem()
