@@ -53,8 +53,10 @@ def _print(run: Session) -> None:
     for entry in run.studio.services.engines():
         info, status = entry.info, entry.status
         ready = Text("yes", style="green") if status.available else Text("no", style="yellow")
+        if status.fetched_when_needed:
+            ready = Text("on first use", style="green")
         table.add_row(info.id, info.tier.value, ready, info.summary)
-        if not status.available:
+        if not status.is_at_hand:
             needed.append(f"{info.id}: {status.reason} {status.fix}".strip())
     run.out.print(table)
     if needed:

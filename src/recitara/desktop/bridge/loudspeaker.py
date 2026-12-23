@@ -15,7 +15,7 @@ from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.player import Player
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.preferences import PreferenceStore
-from recitara.ports import RecitaraError
+from recitara.ports import EngineUnavailableError, RecitaraError
 
 if TYPE_CHECKING:
     from recitara.client import Client
@@ -58,6 +58,8 @@ class Loudspeaker(QObject):
     changed = Signal()
     moved = Signal()
     failed = Signal(str)
+    voiceless = Signal(str)
+    """There is no engine to say it with, or its voices are not here yet; with the reason."""
 
     def __init__(
         self, link: Link, preferences: PreferenceStore, parent: QObject | None = None
@@ -173,7 +175,8 @@ class Loudspeaker(QObject):
         def refused(error: RecitaraError) -> None:
             if self._track is track:
                 self.stop()
-                self.failed.emit(str(error))
+                missing = isinstance(error, EngineUnavailableError)
+                (self.voiceless if missing else self.failed).emit(str(error))
 
         self._link.ask(track.make, ready, refused)
 

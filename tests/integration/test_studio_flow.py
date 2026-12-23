@@ -1,6 +1,7 @@
 """From a text file to finished files, with everything the user may do in between."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import soundfile
@@ -235,6 +236,30 @@ def test_an_engine_can_be_chosen_before_it_is_installed(make_studio, book_file: 
     later.available = True
     studio.production.render(project_id)
     assert studio.details.get(project_id).stages.cast.done
+
+
+def test_the_first_recording_downloads_voices_that_only_lack_their_files(
+    make_studio, book_file: Path
+) -> None:
+    good, robot = ToneEngine("good"), ToneEngine("robot")
+    good.available, good.is_only_a_download_away = False, True
+    studio = make_studio(good, robot)
+    project_id = studio.intake.from_paths([book_file]).id
+    studio.reading.analyse(project_id)
+    assert studio.details.get(project_id).stages.cast.done, "nobody has to speak for that"
+    speaker = studio.casts.get(project_id).characters[0].id
+    with pytest.raises(EngineUnavailableError, match="The voices of Good are not on this"):
+        studio.listening.audition(project_id, speaker)
+    studio.production.check_ready(project_id)
+    assert not good.available, "only a recording takes that long"
+
+    heard: list[str] = []
+    progress = SimpleNamespace(update=lambda stage, *_: heard.append(stage))
+    studio.production.render(project_id, progress=progress)
+
+    assert heard[0] == "download"
+    assert studio.details.get(project_id).engine == "good"
+    assert not robot.said
 
 
 def test_auto_stays_with_the_engine_the_book_was_begun_with(make_studio, book_file) -> None:

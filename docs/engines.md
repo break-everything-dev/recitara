@@ -17,7 +17,10 @@ lists them, `recitara engines install <id>` sets one up.
 
 `auto` takes the first available of `kokoro`, `piper`, `pocket`, `system`, `flite` and
 `espeak` that reads the language of the book. It never chooses an engine that costs money or
-crawls without a graphics card.
+crawls without a graphics card. Kokoro and Piper count as available as soon as their package is
+installed: the first recording downloads their voices (354 MB for Kokoro). Before that they cannot
+be heard, and the window offers to fetch them. To record at once without them, choose another
+engine by its name.
 
 **Other languages than English:** the free choices are `qwen3` (German, French, Spanish,
 Italian, Portuguese, Russian, Japanese, Korean, Chinese) and `espeak` (34 languages, all of

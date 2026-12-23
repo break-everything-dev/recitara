@@ -9,6 +9,7 @@ from recitara.llm import LanguageModelConfig
 from recitara.ports import (
     EngineUnavailableError,
     LanguageModel,
+    Progress,
     Recogniser,
     SoundLibrary,
     SpeechEngine,
@@ -57,13 +58,28 @@ class Workspace:
             yield engine
 
     @contextmanager
-    def engine_for(self, project: Project) -> Iterator[SharedEngine]:
-        """Borrow the project's speech engine, ready for use, and remember what 'auto' meant."""
+    def engine_for(
+        self, project: Project, *, speaks: bool = True, progress: Progress | None = None
+    ) -> Iterator[SharedEngine]:
+        """Borrow the project's speech engine, ready for use, and remember what 'auto' meant.
+
+        With ``progress``, voices that only have to be downloaded are. That takes minutes, so
+        nobody else gets it by surprise. Casting needs an engine that never ``speaks``, and can
+        be done without them.
+        """
         manifest = project.manifest()
         fitting = self.get_engine(self._engine_id(manifest), language=manifest.settings.language)
         with self.engines.use(fitting.info.id) as engine:
             status = engine.status()
-            if not status.available:
+            if status.fetched_when_needed and progress is not None:
+                self.tools.install_engine(engine.info.id, progress=progress)
+                status = engine.status()
+            if status.fetched_when_needed and speaks:
+                raise EngineUnavailableError(
+                    f"The voices of {engine.info.name} are not on this computer yet. The first "
+                    f"recording downloads them ({engine.info.download_mb} MB)."
+                )
+            if not status.is_at_hand:
                 advice = f" {status.fix}" if status.fix else ""
                 raise EngineUnavailableError(
                     f"{engine.info.name} cannot be used: {status.reason}{advice}"
@@ -83,7 +99,7 @@ class Workspace:
             return False
         try:
             with self.engines.use(engine_id) as engine:
-                return engine.status().available
+                return engine.status().is_at_hand
         except EngineUnavailableError:
             return False
 

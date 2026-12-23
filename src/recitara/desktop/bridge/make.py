@@ -25,6 +25,7 @@ from recitara.desktop.model.making import (
     Plan,
     button,
     chapter_state,
+    chosen_engine,
     doubts,
     plan_of,
     single_steps,
@@ -148,7 +149,11 @@ class MakeBridge(Bridge):
     def way(self) -> str:
         """Which steps it takes."""
         plan = self._plan
-        return way(plan, self._settings.output.formats) if plan else ""
+        if plan is None:
+            return ""
+        engines = self.hub.services.engines.value or []
+        engine = chosen_engine(self._settings, engines, self._language())
+        return way(plan, self._settings.output.formats, engine)
 
     @Property(str, notify=changed)
     def button(self) -> str:

@@ -111,7 +111,9 @@ def _best_available(language: str) -> Engine:
     ]
     if not able:
         raise EngineUnavailableError(_who_reads(language))
-    ready = next((engine for engine in able if engine.status().available), None)
+    # A better engine that only lacks its files comes before a worse one that has them, or
+    # everybody's first audiobook would be read by the robot that came with their system.
+    ready = next((engine for engine in able if engine.status().is_at_hand), None)
     if ready is None:
         fix = able[0].status().fix
         raise EngineUnavailableError(f"No suitable speech engine is installed yet. Run: {fix}")

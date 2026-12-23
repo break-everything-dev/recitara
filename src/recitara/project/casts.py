@@ -106,7 +106,7 @@ class Casts:
     def voice_everyone(self, project_id: str) -> Cast:
         """Give a voice to everyone who has none on the project's engine."""
         project = self._ws.store.open(project_id)
-        with self._ws.engine_for(project) as engine:
+        with self._ws.engine_for(project, speaks=False) as engine:
             return self.complete(project, engine)
 
     def complete(self, project: Project, engine: SpeechEngine) -> Cast:
@@ -122,7 +122,7 @@ class Casts:
     def recast(self, project_id: str, character_id: str) -> Character:
         """Give a character another voice that fits the same description."""
         project = self._ws.store.open(project_id)
-        with self._ws.engine_for(project) as engine:
+        with self._ws.engine_for(project, speaks=False) as engine:
             self.complete(project, engine)  # The others' voices are what to differ from.
             with project.changing() as changes:
                 cast = require_cast(project)

@@ -43,11 +43,19 @@ def test_the_default_recommendation_comes_first_and_the_robot_last() -> None:
     assert ids[-1] == "espeak"
 
 
+@pytest.fixture
+def no_packages(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the packages of the engines that only need files besides."""
+    monkeypatch.setattr("recitara.tts.downloads.find_spec", lambda _: None)
+
+
+@pytest.mark.usefixtures("no_packages")
 def test_auto_explains_what_to_run_when_nothing_is_installed() -> None:
     with pytest.raises(EngineUnavailableError, match="recitara engines install kokoro"):
         registry.get_engine("auto")
 
 
+@pytest.mark.usefixtures("no_packages")
 def test_auto_never_spends_money() -> None:
     set_credentials("elevenlabs", {"api_key": "k"})
     try:
@@ -60,11 +68,27 @@ def test_auto_never_spends_money() -> None:
     assert not any(info.automatic for info in remote)
 
 
-def test_auto_takes_the_best_of_what_is_there(tmp_path: Path) -> None:
+@pytest.fixture
+def robots(tmp_path: Path) -> None:
+    """The voices that come with many systems."""
     for program in ("espeak-ng", "flite"):
         (tmp_path / program).write_text("#!/bin/sh\n")
         (tmp_path / program).chmod(0o755)
+
+
+@pytest.mark.usefixtures("no_packages", "robots")
+def test_auto_takes_the_best_of_what_is_there() -> None:
     assert registry.get_engine("auto").info.id == "flite"
+
+
+@pytest.mark.usefixtures("robots")
+def test_auto_prefers_voices_that_only_have_to_be_downloaded_to_a_robot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("recitara.tts.downloads.find_spec", lambda _: object())
+    kokoro = registry.get_engine("auto")
+    assert kokoro.info.id == "kokoro"
+    assert (kokoro.status().available, kokoro.status().fetched_when_needed) == (False, True)
 
 
 def test_an_engine_that_cannot_read_the_book_says_so_and_names_one_that_can(
