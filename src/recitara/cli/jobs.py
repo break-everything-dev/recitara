@@ -135,8 +135,8 @@ def _state(job: Job) -> Text:
         case JobState.RUNNING if job.question:
             return Text("needs an answer from you", style="yellow")
         case JobState.RUNNING:
-            step = job.step
-            part = f"{step.kind.words} ({step.number} of {step.of}), " if step else ""
+            # Without the number of the step: in 80 columns, the time left matters more.
+            part = f"{job.step.kind.words}, " if job.step else ""
             return Text(f"{part}{job.share:.0%}", style="green")
         case JobState.SUCCEEDED:
             return Text("done")
