@@ -241,3 +241,43 @@ def test_a_book_without_a_recording_says_where_to_get_one(window) -> None:
     assert "Nothing to hear yet" in window.words()
     window.click(window.item("Button", text="Go to the recording"))
     assert window.hub.navigation.place.section == "make"
+
+
+def test_the_right_mouse_button_offers_what_can_be_done_with_a_line(listen) -> None:
+    prose = listen.item("Prose")
+    place = page_of(listen).following.text.placeOf(200)
+    spot = prose.mapToScene(QPointF(place.x() + 3, place.center().y())).toPoint()
+    QTest.mouseClick(
+        listen.window, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, spot
+    )
+    listen.settle()
+    assert listen.items("MenuItem", text="Play from here")
+    listen.click(listen.item("MenuItem", text="Change how it is said"))
+    place = listen.hub.navigation.place
+    assert (place.section, place.part, place.detail) == ("script", "0", "c0-p1-s0")
+
+
+@needs_sound
+def test_a_chapter_can_be_played_from_its_menu(listen) -> None:
+    listen.window.resize(1440, 900)
+    listen.settle()
+    second = listen.items("ListRow")[1]
+    listen.click(second, Qt.MouseButton.RightButton)
+    listen.click(listen.item("MenuItem", text="Play it"))
+    wait_until(lambda: speaker_of(listen).title == "Chapter II", "the chapter")
+    assert page_of(listen).chapter == 1
+
+
+@needs_sound
+def test_what_plays_stays_within_reach_on_every_page(listen) -> None:
+    page_of(listen).play_from(100.0)
+    wait_until(lambda: speaker_of(listen).state == "playing", "the sound")
+    listen.show("cast", "middlemarch")
+    assert listen.items("Link", text="Chapter I, The Canterville Ghost")
+    listen.show("library")
+    listen.click(listen.item("IconButton", label="Pause"))
+    wait_until(lambda: speaker_of(listen).state == "paused", "the silence")
+    listen.click(listen.item("Link", text="Chapter I, The Canterville Ghost"))
+    place = listen.hub.navigation.place
+    assert (place.book, place.section) == (GHOST, "listen")
+    assert page_of(listen).position == pytest.approx(100, abs=5)

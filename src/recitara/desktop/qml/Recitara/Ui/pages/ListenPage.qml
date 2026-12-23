@@ -84,6 +84,9 @@ FocusScope {
         id: player
 
         FocusScope {
+            // Space plays and pauses from the start, without a click into the page first.
+            Component.onCompleted: transport.playButton.forceActiveFocus(Qt.OtherFocusReason)
+
             Scroll {
                 id: scroll
 
@@ -103,7 +106,6 @@ FocusScope {
 
                 width: parent.width
                 height: parent.height - transport.height
-                focus: true
                 onTouched: touchedAt = Date.now()
 
                 Connections {
@@ -169,6 +171,7 @@ FocusScope {
                             ListenChapters {
                                 width: chapters.width
                                 bridge: page.bridge
+                                navigation: page.navigation
                             }
                         }
                     }
@@ -206,6 +209,36 @@ FocusScope {
                                 }
                                 onActed: line => page.bridge.following.playFrom(text.startOf(line))
                                 onNudged: by => scroll.contentY += by
+                                onMenuWanted: (line, x, y) => {
+                                    if (line === "")
+                                        return;
+                                    lineMenu.line = line;
+                                    lineMenu.popup(this, x, y);
+                                }
+
+                                Menu {
+                                    id: lineMenu
+
+                                    property string line: ""
+
+                                    MenuItem {
+                                        enabled: page.bridge.following.playable
+                                        symbol: "play"
+                                        text: "Play from here"
+                                        onTriggered: page.bridge.following.playFrom(page.bridge.following.text.startOf(lineMenu.line))
+                                    }
+                                    MenuItem {
+                                        symbol: "pencil"
+                                        text: "Change how it is said"
+                                        onTriggered: page.bridge.checks.openLine(lineMenu.line)
+                                    }
+                                    MenuItem {
+                                        enabled: page.bridge.checks.canRecord
+                                        symbol: "mic"
+                                        text: "Record this line again"
+                                        onTriggered: page.bridge.checks.recordLine(lineMenu.line)
+                                    }
+                                }
                             }
                         }
                     }

@@ -44,6 +44,8 @@ class Track:
     """What to do when the sound has been heard to its end."""
     book: str = ""
     """Id of the book this is a chapter of."""
+    of: str = ""
+    """Title of that book."""
     version: str = ""
     """Another one means that there is a newer recording behind the same id."""
 
@@ -97,6 +99,11 @@ class Loudspeaker(QObject):
     def book(self) -> str:
         """Id of the book it is a chapter of, if it is one."""
         return self._track.book if self._track else ""
+
+    @Property(str, notify=changed)
+    def of(self) -> str:
+        """Title of that book."""
+        return self._track.of if self._track else ""
 
     @property
     def version(self) -> str:

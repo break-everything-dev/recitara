@@ -9,6 +9,7 @@ Column {
     id: list
 
     required property ListenBridge bridge
+    required property Navigation navigation
 
     Accessible.role: Accessible.List
     Accessible.name: "Chapters"
@@ -44,6 +45,15 @@ Column {
             label: name + ", " + note + (playing ? ", playing" : "")
             onClicked: list.bridge.open(chapter)
 
+            ContextMenu {
+                menu: choices
+                keysOf: row
+                onOpening: {
+                    choices.chapter = row.chapter;
+                    choices.playing = row.playing;
+                }
+            }
+
             RowLayout {
                 width: parent.width
                 spacing: Theme.gap2
@@ -75,6 +85,25 @@ Column {
                     color: Theme.go
                 }
             }
+        }
+    }
+
+    Menu {
+        id: choices
+
+        property int chapter: -1
+        property bool playing: false
+
+        MenuItem {
+            visible: !choices.playing
+            symbol: "play"
+            text: "Play it"
+            onTriggered: list.bridge.hear(choices.chapter)
+        }
+        MenuItem {
+            symbol: "file-text"
+            text: "Open the script"
+            onTriggered: list.navigation.openPart("script", String(choices.chapter))
         }
     }
 }

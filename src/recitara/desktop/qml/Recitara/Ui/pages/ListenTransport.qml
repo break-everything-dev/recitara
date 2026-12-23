@@ -11,6 +11,7 @@ Rectangle {
     required property Loudspeaker loudspeaker
 
     readonly property bool narrow: width < 860
+    property alias playButton: play
     readonly property bool on: bridge.state !== "idle"
 
     implicitHeight: 84
@@ -37,6 +38,7 @@ Rectangle {
                 visible: transport.bridge.hasPrevious || transport.bridge.hasNext
                 enabled: transport.bridge.hasPrevious
                 label: "The chapter before"
+                keys: "P"
                 symbol: "skip-back"
                 onClicked: transport.bridge.go(-1)
             }
@@ -44,11 +46,14 @@ Rectangle {
             IconButton {
                 enabled: transport.on
                 label: "Back 10 seconds"
+                keys: "←"
                 symbol: "rotate-ccw"
                 onClicked: transport.bridge.skip(-1)
             }
 
             PlayButton {
+                id: play
+
                 size: "large"
                 what: transport.bridge.name
                 sound: transport.bridge.state
@@ -58,6 +63,7 @@ Rectangle {
             IconButton {
                 enabled: transport.on
                 label: "Forward 10 seconds"
+                keys: "→"
                 symbol: "rotate-cw"
                 onClicked: transport.bridge.skip(1)
             }
@@ -66,6 +72,7 @@ Rectangle {
                 visible: transport.bridge.hasPrevious || transport.bridge.hasNext
                 enabled: transport.bridge.hasNext
                 label: "The next chapter"
+                keys: "N"
                 symbol: "skip-forward"
                 onClicked: transport.bridge.go(1)
             }
@@ -110,6 +117,7 @@ Rectangle {
 
             IconButton {
                 label: transport.loudspeaker.muted ? "Sound on" : "Sound off"
+                keys: "M"
                 symbol: transport.loudspeaker.muted || transport.loudspeaker.volume === 0 ? "volume-x" : "volume-2"
                 color: transport.loudspeaker.warning !== "" ? Theme.wait : Theme.ink
                 onClicked: transport.loudspeaker.toggleMuted()

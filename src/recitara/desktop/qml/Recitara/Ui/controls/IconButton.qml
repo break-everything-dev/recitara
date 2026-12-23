@@ -9,6 +9,8 @@ T.Button {
 
     required property string label
     required property string symbol
+    // The key that does the same, for the tip.
+    property string keys: ""
     property bool filled: false
     property color color: Theme.ink
     property real iconSize: small ? 16 : 20
@@ -50,7 +52,7 @@ T.Button {
         active: control.hovered || control.visualFocus
         sourceComponent: Tip {
             parent: control
-            text: control.label
+            text: control.keys === "" ? control.label : control.label + " (" + control.keys + ")"
             visible: (control.hovered || control.visualFocus) && !control.down
         }
     }

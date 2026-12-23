@@ -164,6 +164,12 @@ class ListenBridge(Bridge):
         if playing and chapter != self._playing:
             self.play()
 
+    @Slot(int)
+    def hear(self, chapter: int) -> None:
+        """Turn to a chapter and play it."""
+        self.hub.navigation.openPart(Section.LISTEN, str(chapter))
+        self.play()
+
     @Property(bool, notify=changed)
     def hasPrevious(self) -> bool:  # noqa: N802
         """Whether there is a chapter before this one."""

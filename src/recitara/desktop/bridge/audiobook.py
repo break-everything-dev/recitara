@@ -119,6 +119,7 @@ class Audiobook(QObject):
             title=chapter_name(chapter.title, index),
             on_end=lambda: self._go_on(recording, index),
             book=book,
+            of=recording.title,
             version=str(chapter.duration_s),
         )
         self._speaker.play(track, start)
