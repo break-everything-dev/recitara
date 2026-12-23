@@ -12,7 +12,8 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 log = logging.getLogger(__name__)
 
-_PATIENCE_MS = 1500
+_PATIENCE_MS = 1000
+_ANSWER = b"coming\n"
 ACTIVATION_VARIABLES = ("XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID")
 """With these a desktop says that a user asked for this start, so that it may come forward."""
 
@@ -36,9 +37,17 @@ def knock(home: Path, book: str) -> bool:
     line.write(json.dumps({"book": book, "tokens": tokens}).encode() + b"\n")
     line.waitForBytesWritten(_PATIENCE_MS)
     # The other window answers, so that we do not leave before it has read everything.
-    answered = line.waitForReadyRead(_PATIENCE_MS)
+    answered = _line_from(line) == _ANSWER
     line.disconnectFromServer()
     return answered
+
+
+def _line_from(line: QLocalSocket) -> bytes:
+    """Wait for a line. Both ends are on this computer and say what they have to say at once."""
+    while not line.canReadLine():
+        if not line.waitForReadyRead(_PATIENCE_MS):
+            return b""
+    return bytes(line.readLine().data())
 
 
 class Doorbell(QObject):
@@ -63,22 +72,20 @@ class Doorbell(QObject):
 
     def _open(self) -> None:
         while line := self._server.nextPendingConnection():
-            line.readyRead.connect(lambda line=line: self._read(line))
-            line.disconnected.connect(line.deleteLater)
-            if line.canReadLine():
-                self._read(line)
+            said = _line_from(line)
+            line.write(_ANSWER)
+            line.waitForBytesWritten(_PATIENCE_MS)
+            line.disconnectFromServer()
+            line.deleteLater()
+            self._heard(said)
 
-    def _read(self, line: QLocalSocket) -> None:
-        if not line.canReadLine():
-            return
+    def _heard(self, said: bytes) -> None:
         try:
-            message = json.loads(bytes(line.readLine().data()))
+            message = json.loads(said)
             book, tokens = str(message["book"]), dict(message["tokens"])
         except (ValueError, KeyError, TypeError):
             log.warning("somebody knocked and said something we do not understand")
             return
-        line.write(b"ok\n")
-        line.flush()
         for name in ACTIVATION_VARIABLES:
             if name in tokens:
                 os.environ[name] = str(tokens[name])  # Qt looks here when it comes forward.

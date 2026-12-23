@@ -11,7 +11,7 @@ _SOURCE = Path(__file__).parents[2]
 
 
 def install_command(extra: str) -> str:
-    """Return the command that adds an optional extra: ``kokoro``, ``piper`` or ``asr``."""
+    """Return the command that adds an optional extra: ``kokoro``, ``piper``, ``desktop``…"""
     if not _from_source():
         return f'pip install "recitara[{extra}]"'
     # uv removes what it is not told about, so the extras already in use are named as well.

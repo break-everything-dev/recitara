@@ -7,8 +7,9 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).parents[1] / "integration"))
 
-from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem, QQuickWindow
+from PySide6.QtTest import QTest
 from sample_shelf import build_shelf, sample_tools
 from served import Served
 
@@ -53,7 +54,7 @@ class SampledWindow:
         self.has_tray = has_tray
         self.app = make_application(["recitara-window"])
         if state != "empty" and not (home / "projects").exists():
-            build_shelf(home, damaged=state == "damaged")
+            build_shelf(home, damaged=state == "damaged", true_sizes=True)
         slow = state in {"recording", "reading"}
         self.served = self._serve(0.5 if slow else pace_s)
         self.preferences = PreferenceStore(home / "window.json")
@@ -104,6 +105,7 @@ class SampledWindow:
             self._work(book or "the-canterville-ghost")
         if self.state == "lost":
             self.hub.link._set(LinkState.LOST, "It stopped.")
+        self.settle()
 
     def _work(self, book: str) -> None:
         kind = JobKind.RENDER if self.state == "recording" else JobKind.ANALYSE
@@ -141,6 +143,34 @@ class SampledWindow:
         found = wait_until(lambda: self.items(kind, **properties), f"{kind} {properties}")
         assert len(found) == 1, f"{len(found)} of {kind} {properties}"
         return found[0]
+
+    # ---- a hand on the mouse and the keyboard ----
+
+    def click(self, item: QQuickItem, button: Qt.MouseButton = Qt.MouseButton.LeftButton) -> None:
+        """Click on something, after scrolling to it as a person would."""
+        around = item.parentItem()
+        while around and not around.metaObject().className().startswith("Scroll_QML"):
+            around = around.parentItem()
+        if around:
+            QMetaObject.invokeMethod(around, "reveal", Q_ARG("QQuickItem*", item))
+            self.settle()
+        middle = item.mapToScene(QPointF(item.width() / 2, item.height() / 2)).toPoint()
+        QTest.mouseClick(self.window, button, Qt.KeyboardModifier.NoModifier, middle)
+        self.settle()
+
+    def press(self, key: Qt.Key, modifier=Qt.KeyboardModifier.NoModifier) -> None:
+        QTest.keyClick(self.window, key, modifier)
+        self.settle()
+
+    def type(self, text: str) -> None:
+        for letter in text:
+            QTest.keyClick(self.window, letter)
+        self.settle()
+
+    def words(self) -> str:
+        """Everything that can be read on the page."""
+        texts = (item.property("text") for item in self.items())
+        return "\n".join(text for text in texts if isinstance(text, str) and text)
 
     def scroll(self, distance: float) -> None:
         for flickable in self.items():

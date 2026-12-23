@@ -9,7 +9,13 @@ HEAVY = {"numpy", "scipy", "lxml", "soundfile", "fastapi", "starlette", "uvicorn
 
 
 @pytest.mark.parametrize(
-    "module", ["recitara.contract.requests", "recitara.client", "recitara.cli.main"]
+    "module",
+    [
+        "recitara.contract.requests",
+        "recitara.client",
+        "recitara.cli.main",
+        "recitara.desktop.app",
+    ],
 )
 def test_importing_the_client_side_loads_nothing_heavy(module: str) -> None:
     script = f"import sys, {module}; print(*sys.modules)"

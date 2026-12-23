@@ -27,7 +27,7 @@ def main() -> None:
     from recitara.service import run
 
     if not options.empty and not (options.home / "projects").exists():
-        build_shelf(options.home, damaged=options.damaged)
+        build_shelf(options.home, damaged=options.damaged, true_sizes=True)
     tools = sample_tools(options.pace)
     run.Studio = lambda: studio.Studio(tools=tools)
     run.serve(idle_s=1e9)

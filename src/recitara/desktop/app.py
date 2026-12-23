@@ -15,6 +15,7 @@ from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.link import Connect, Link
 from recitara.desktop.bridge.navigation import Place
 from recitara.desktop.bridge.window import WindowBridge
+from recitara.desktop.collecting import Collector
 from recitara.desktop.engine import UI_FOLDER, load, load_fonts, make_engine, prepare_rendering
 from recitara.desktop.icons import app_icon
 from recitara.desktop.menu_entry import APP_ID
@@ -55,6 +56,7 @@ class RecitaraWindow(QObject):
         has_tray: Callable[[], bool] = tray_available,
     ) -> None:
         super().__init__()
+        self._collector = Collector(self)
         self.hub = Hub(Link(connector), preferences, Appearance(preferences))
         self.bridge = WindowBridge(self.hub, self)
         self.engine: QQmlEngine = make_engine()
@@ -116,3 +118,4 @@ class RecitaraWindow(QObject):
         # At once, not "later": there is no later, because nothing runs any more that would do it.
         delete(self.window)
         delete(self.engine)
+        self._collector.close()

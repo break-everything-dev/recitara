@@ -9,6 +9,7 @@ run() {
   uv run "$@" ruff check .
   uv run "$@" mypy
   uv run "$@" lint-imports
+  uv run "$@" python scripts/qml.py
   uv run "$@" pytest -q -m "not models and not network"
 }
 

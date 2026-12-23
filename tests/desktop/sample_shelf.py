@@ -63,8 +63,12 @@ HOLMES = (
 )
 
 
-def build_shelf(home: Path, *, damaged: bool = False) -> None:
-    """Fill the library of a data folder. The last book is the one touched last."""
+def build_shelf(home: Path, *, damaged: bool = False, true_sizes: bool = False) -> None:
+    """Fill the library of a data folder. The last book is the one touched last.
+
+    ``true_sizes`` makes finished files look as large as real ones. They take no room on most
+    disks, but whoever copies them gets 400 MB of zeros, so tests do without.
+    """
     store = ProjectStore(home / "projects")
     unread = (
         ("The Yellow Wallpaper", "Charlotte Perkins Gilman", ["The Yellow Wallpaper"], 6000, ()),
@@ -99,7 +103,8 @@ def build_shelf(home: Path, *, damaged: bool = False) -> None:
         (broken / "project.json").write_text("{", encoding="utf-8")
     for title, author, chapters, words, warnings in unread:
         _add(store, _book(title, author, chapters, words, warnings))
-    _recorded(store, _book("The Adventures of Sherlock Holmes", "Arthur Conan Doyle", HOLMES, 8500))
+    holmes = _book("The Adventures of Sherlock Holmes", "Arthur Conan Doyle", HOLMES, 8500)
+    _recorded(store, holmes, file_size=52_000_000 if true_sizes else 5_200)
     middlemarch = _book("Middlemarch", "George Eliot", _numbered(86), 3700)
     _add(store, middlemarch, cast=long_cast(), scripts=[_plain(c) for c in middlemarch.chapters])
     _half_recorded(store)
@@ -193,7 +198,7 @@ def _record(project: Project, chapter: int, report: ChapterReport, timeline=()) 
     project.save_render(record, report)
 
 
-def _recorded(store: ProjectStore, book: Book) -> None:
+def _recorded(store: ProjectStore, book: Book, file_size: int) -> None:
     cast = canterville_cast().model_copy(update={"title": book.metadata.title})
     project = _add(store, book, cast=cast, scripts=[_plain(c) for c in book.chapters])
     for n, _ in enumerate(book.chapters):
@@ -204,7 +209,7 @@ def _recorded(store: ProjectStore, book: Book) -> None:
     for n, chapter in enumerate(book.chapters):
         name = f"{n + 1:02} {chapter.title}.mp3"
         with (project.output_dir / name).open("wb") as file:
-            file.truncate(52_000_000 + n * 1_300_000)  # As large as a real one, but empty.
+            file.truncate(file_size + n * file_size // 40)
         files.append(ExportedFile(name=name, chapter=n))
     chapters = tuple(range(len(book.chapters)))
     record = ExportRecord(

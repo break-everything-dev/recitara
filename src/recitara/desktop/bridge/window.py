@@ -36,6 +36,7 @@ class WindowBridge(QObject):
     """The root of everything QML can reach."""
 
     changed = Signal()
+    work_changed = Signal()
     ask_quit = Signal()
     """Asks whether to stop the work, to go on in the background, or to stay."""
 
@@ -53,6 +54,7 @@ class WindowBridge(QObject):
         self._frame: FrameBridge | None = None
         hub.link.state_changed.connect(self.changed)
         hub.navigation.changed.connect(self._turn)
+        hub.jobs.changed.connect(self.work_changed)
 
     def _turn(self) -> None:
         """Open or close a book when the place in the window changes."""
@@ -162,7 +164,7 @@ class WindowBridge(QObject):
         """Stop the work, and quit."""
         self.stop_and_quit_wanted.emit()
 
-    @Property("QStringList", notify=changed)
+    @Property("QStringList", notify=work_changed)
     def workInHand(self) -> list[str]:  # noqa: N802
         """What would be stopped by quitting, a line for each."""
         jobs = self.hub.jobs.active

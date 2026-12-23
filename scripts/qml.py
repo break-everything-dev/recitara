@@ -19,6 +19,7 @@ ROOT = Path(__file__).parents[1]
 DESKTOP = ROOT / "src/recitara/desktop"
 QML = DESKTOP / "qml"
 UI = QML / "Recitara/Ui"
+TESTS = ROOT / "tests/desktop/qml"
 FOLDERS = ("controls", "shell", "pages")
 
 
@@ -35,9 +36,15 @@ def run(*command: str) -> subprocess.CompletedProcess[str]:
 def main() -> int:
     """Run the script and return its exit code."""
     fix = "--fix" in sys.argv[1:]
-    files = sorted(UI.rglob("*.qml"))
-    problems = [*check_listing(fix=fix), *check_format(files, fix=fix), *lint(files)]
-    print("\n".join(problems) or f"{len(files)} QML files are fine.")
+    files, tests = sorted(UI.rglob("*.qml")), sorted(TESTS.glob("*.qml"))
+    problems = [
+        *check_listing(fix=fix),
+        *check_format([*files, *tests], fix=fix),
+        *lint(files),
+        # Tests make things of any type by one function, whose type says little.
+        *lint(tests, "--missing-property", "disable"),
+    ]
+    print("\n".join(problems) or f"{len(files) + len(tests)} QML files are fine.")
     return 1 if problems else 0
 
 
@@ -73,17 +80,20 @@ def check_format(files: list[Path], *, fix: bool) -> list[str]:
     return wrong
 
 
-def lint(files: list[Path]) -> list[str]:
+def lint(files: list[Path], *options: str) -> list[str]:
     """Run ``qmllint`` with the types from Python."""
     with tempfile.TemporaryDirectory() as folder:
         describe_bridge(Path(folder))
         answer = run(
-            *(tool("qmllint"), "--max-warnings", "0", "--compiler", "disable"),
+            *(tool("qmllint"), "--max-warnings", "0", "--compiler", "disable", *options),
             *("-I", folder, "-I", str(QML)),
             *(str(file) for file in files),
         )
-    said = (answer.stdout + answer.stderr).replace(str(ROOT) + "/", "").strip()
-    return [said or "qmllint failed"] if answer.returncode else []
+    said = (answer.stdout + answer.stderr).replace(str(ROOT) + "/", "")
+    # The last line repeats the command with the name of every file.
+    lines = [line for line in said.splitlines() if line and "pyside6-qmllint" not in line]
+    lines = [line for line in lines if not re.match(r"'.*qmllint .* returned \d+", line)]
+    return ["\n".join(lines) or "qmllint failed"] if answer.returncode else []
 
 
 def describe_bridge(target: Path) -> None:
