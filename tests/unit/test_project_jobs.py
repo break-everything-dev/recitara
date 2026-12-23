@@ -300,7 +300,7 @@ def test_a_question_nobody_answered_last_time_is_not_asked_for_another_book(
         progress.asks_through(Mailbox(str(tmp_path)))
         watching.set()
         asked.wait(60)
-        page.write_text("Who speaks in Emma?")  # As a model does that asks the same again.
+        page.touch()  # As a model does that asks the same again.
         go_on.wait(60)
 
     job = runner.submit(JobKind.ANALYSE, "persuasion", ask, lane=Lane.PERSON)
