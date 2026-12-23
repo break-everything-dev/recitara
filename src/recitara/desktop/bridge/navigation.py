@@ -21,9 +21,24 @@ class Place(NamedTuple):
     book: str = ""
     section: str = ""
     part: str = ""
-    """A chapter by its index, or a character by its id."""
+    """A chapter by its index, a character by its id, or a group of the settings."""
     detail: str = ""
-    """Something on the page, such as a line of the script by its id."""
+    """Something on the page: a line of the script by its id or, as ``place_in_text`` writes it,
+    by a place in the text; or an attribute of a voice."""
+
+
+_AT = "at-"
+
+
+def place_in_text(start: int) -> str:
+    """Name a place in a chapter by its offset, for ``Place.detail``."""
+    return f"{_AT}{start}"
+
+
+def offset_of(detail: str) -> int | None:
+    """Return the offset ``place_in_text`` was given, or ``None`` for any other detail."""
+    start = detail.removeprefix(_AT)
+    return int(start) if start != detail and start.isdecimal() else None
 
 
 @QmlElement
@@ -88,9 +103,10 @@ class Navigation(QObject):
         self.go(Place("new"))
 
     @Slot()
-    def openSettings(self) -> None:  # noqa: N802
-        """Show the settings."""
-        self.go(Place("settings"))
+    @Slot(str)
+    def openSettings(self, group: str = "") -> None:  # noqa: N802
+        """Show the settings, for instance the group ``keys``."""
+        self.go(Place("settings", part=group))
 
     @Slot(str)
     @Slot(str, str)
@@ -108,6 +124,11 @@ class Navigation(QObject):
     def openPart(self, section: str, part: str, detail: str = "") -> None:  # noqa: N802
         """Turn to a chapter or a character of the open book, and there to a detail."""
         self.go(Place("book", self.place.book, section, part, detail))
+
+    @Slot(int, int)
+    def openTextAt(self, chapter: int, start: int) -> None:  # noqa: N802
+        """Turn to the script where a quotation stands."""
+        self.openPart(Section.SCRIPT, str(chapter), place_in_text(start))
 
     @Slot()
     def back(self) -> None:

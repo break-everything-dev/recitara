@@ -60,6 +60,7 @@ class WindowPreferences(Model):
 
     theme: ThemeChoice = ThemeChoice.SYSTEM
     motion: Motion = Motion.SYSTEM
+    text_scale: float = Field(default=1.0, ge=0.8, le=1.5, description="1 is the usual size")
     on_close: OnClose = OnClose.KEEP_WHILE_WORKING
     always_in_tray: bool = Field(
         default=False, description="Show the tray icon while the window is open, too"

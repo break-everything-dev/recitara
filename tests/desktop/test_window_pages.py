@@ -6,6 +6,8 @@ from PySide6.QtGui import QAccessible, QImage, QPalette
 from PySide6.QtWidgets import QApplication
 from sampled import SampledWindow, wait_until
 
+from recitara.desktop.model.settings import Group
+
 PAGES = ("library", "new", "settings", "text", "cast", "script", "make", "listen", "gallery")
 SMALL = (900, 600)
 
@@ -24,6 +26,7 @@ def nameless(sample: SampledWindow) -> list[str]:
 
 def sticking_out(sample: SampledWindow) -> list[str]:
     """Things that begin inside of the window and end to the right of it."""
+    sample.window.grabWindow()  # Now everything has found its place.
     width = sample.window.width()
     return [
         f"{item.metaObject().className()} {item.property('text') or ''}"
@@ -34,11 +37,26 @@ def sticking_out(sample: SampledWindow) -> list[str]:
     ]
 
 
+@pytest.mark.parametrize("size", [1.0, 1.3])
 @pytest.mark.parametrize("page", PAGES)
-def test_a_page_works_in_a_small_window_and_for_everybody(open_window, page: str) -> None:
-    sample = open_window(theme="dark")
+def test_a_page_works_in_a_small_window_and_for_everybody(
+    open_window, page: str, size: float
+) -> None:
+    sample = open_window(theme="dark", text_scale=size)
     sample.window.resize(*SMALL)
     sample.show(page, "the-canterville-ghost")
+    assert not nameless(sample)
+    assert not sticking_out(sample)
+
+
+@pytest.mark.parametrize("size", [1.0, 1.3])
+@pytest.mark.parametrize("group", list(Group))
+def test_so_does_every_group_of_the_settings_with_letters_of_any_size(
+    open_window, group: Group, size: float
+) -> None:
+    sample = open_window(text_scale=size)
+    sample.window.resize(*SMALL)
+    sample.show("settings", part=group)
     assert not nameless(sample)
     assert not sticking_out(sample)
 

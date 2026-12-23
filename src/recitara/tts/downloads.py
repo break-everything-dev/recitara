@@ -48,8 +48,9 @@ class DownloadedEngine(Engine):
                 reason=f"The {self.info.name} voices have not been downloaded "
                 f"({self.info.download_mb} MB).",
                 fix=self._download_command,
+                can_install=True,
             )
-        return EngineStatus(available=True)
+        return EngineStatus(available=True, can_remove=True)
 
     def install(self, progress: Progress) -> None:
         """Download the model files. The package itself is the user's to install."""

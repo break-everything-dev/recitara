@@ -52,15 +52,23 @@ QtObject {
     readonly property color clothWords: Appearance.colours.clothWords
     readonly property color clothSoft: Appearance.colours.clothSoft
 
-    // The highlighter pen of a voice. The narrator has none: hue < 0.
+    // The highlighter pen of a voice. The narrator has none: hue < 0. All pens are kept here,
+    // because fetching them from Python for every line of a script would take too long.
+    readonly property var pens: Appearance.voices
     function voiceTint(hue: int): color {
-        return hue < 0 ? "transparent" : Appearance.voices[hue].tint;
+        return hue < 0 ? "transparent" : pens[hue].tint;
     }
     function voiceInk(hue: int): color {
-        return hue < 0 ? ink : Appearance.voices[hue].ink;
+        return hue < 0 ? ink : pens[hue].ink;
     }
     function voiceEdge(hue: int): color {
-        return hue < 0 ? edge : Appearance.voices[hue].edge;
+        return hue < 0 ? edge : pens[hue].edge;
+    }
+
+    // A colour between two others; `share` is how much of the second there is in it.
+    function mix(one: color, other: color, share: real): color {
+        const part = (a, b) => a + (b - a) * share;
+        return Qt.rgba(part(one.r, other.r), part(one.g, other.g), part(one.b, other.b), 1);
     }
 
     // ---- type ----
@@ -69,12 +77,18 @@ QtObject {
     readonly property string uiFamily: "Recitara Sans"
     readonly property string bookFamily: "Recitara Book"
 
-    readonly property int textS: 14
-    readonly property int textM: 16
-    readonly property int textL: 19
-    readonly property int textXl: 23
-    readonly property int text2xl: 30
-    readonly property int text3xl: 42
+    // Letters, and what is as high as they are, follow the size the user has chosen. For the few
+    // sizes that are not in this list, use this as well.
+    function sized(pixels: real): int {
+        return Math.round(pixels * Appearance.textScale);
+    }
+
+    readonly property int textS: sized(14)
+    readonly property int textM: sized(16)
+    readonly property int textL: sized(19)
+    readonly property int textXl: sized(23)
+    readonly property int text2xl: sized(30)
+    readonly property int text3xl: sized(42)
 
     readonly property font small: Qt.font({
         family: uiFamily,
@@ -148,11 +162,11 @@ QtObject {
 
     // ---- shape and size ----
     readonly property int round: 6          // things you press; paper has square corners
-    readonly property int control: 40       // height of buttons and fields
-    readonly property int controlSmall: 32
-    readonly property int controlLarge: 48
+    readonly property int control: sized(40)       // height of buttons and fields
+    readonly property int controlSmall: sized(32)
+    readonly property int controlLarge: sized(48)
     readonly property int line: 1           // around things you can use
-    readonly property int icon: 18
+    readonly property int icon: sized(18)
     readonly property int pageWidth: 1312   // the widest a page gets that is not about a book
 
     // ---- motion ----

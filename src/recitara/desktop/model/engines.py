@@ -1,10 +1,18 @@
 """How speech engines are presented."""
 
+import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
 from recitara.contract.services import EngineEntry
+from recitara.desktop.model.format import join, size
 from recitara.domain.engine import EngineInfo, EngineTier
+
+AUTOMATIC = "auto"
+"""Stands for whichever engine is best among those that are ready."""
+
+OWN_SERVER = "openai-compatible"
+"""The engine that is a server of the user's own. It needs an address and not a key."""
 
 
 class Family(NamedTuple):
@@ -33,9 +41,6 @@ FAMILIES = (
     ),
 )
 
-_INSTALL = "recitara engines install"
-"""The service names this command when it can install an engine by itself."""
-
 
 def speed_of(info: EngineInfo) -> str:
     """Say how long recording takes, on a computer without a graphics card."""
@@ -58,13 +63,58 @@ def engines_of(engines: Sequence[EngineEntry], tier: EngineTier) -> list[EngineE
     return sorted(family, key=lambda e: not e.status.available)
 
 
-def automatic_engine(engines: Sequence[EngineEntry]) -> EngineEntry | None:
-    """Return the engine "auto" stands for: the first one that is ready."""
-    return next((e for e in engines if e.status.available), None)
+def automatic_engine(engines: Sequence[EngineEntry], language: str = "") -> EngineEntry | None:
+    """Return the engine "auto" stands for: the first that is ready and reads the language."""
+    able = (e for e in engines if e.info.automatic and reads(e.info, language))
+    return next((e for e in able if e.status.available), None)
 
 
-def can_install(engine: EngineEntry) -> bool:
-    """Whether a button can install it, without a terminal."""
-    return not engine.status.available and engine.status.fix.removeprefix("Run: ").startswith(
-        _INSTALL
-    )
+def reads(info: EngineInfo, language: str) -> bool:
+    """Whether an engine can read a book in a language; without one, whether it can read."""
+    return not language or info.capabilities.speaks(language)
+
+
+def badges_of(info: EngineInfo) -> list[str]:
+    """Return what to know at a glance."""
+    speed = "Needs a graphics card" if info.needs_gpu else speed_of(info)
+    return [badge for badge in ("Tested" if info.tested else "", speed) if badge]
+
+
+def needs_of(info: EngineInfo) -> str:
+    """Say what an engine needs, for a line that begins with "Needs"."""
+    if info.id == OWN_SERVER:
+        return "the address of a server, on this computer or elsewhere"
+    if info.tier is EngineTier.REMOTE:
+        return "a key of the service, and the internet while recording"
+    space = f"{size(info.download_mb * 1_000_000)} on the disk" if info.download_mb else ""
+    card = "a graphics card to be quick enough" if info.needs_gpu else ""
+    return join([need for need in (space, card) if need]) or "nothing more"
+
+
+def install_label(info: EngineInfo) -> str:
+    """Return "Install Kokoro, 354 MB"."""
+    amount = f", {size(info.download_mb * 1_000_000)}" if info.download_mb else ""
+    return f"Install {info.name}{amount}"
+
+
+def obstacle(engine: EngineEntry, language: str = "") -> str:
+    """Say why an engine cannot be used now and what to do, or nothing if it can.
+
+    Installing and keys have buttons of their own, so those are not explained here.
+    """
+    info, status = engine.info, engine.status
+    if not reads(info, language):
+        return "It cannot read the language of this book."
+    if status.available:
+        return ""
+    if status.can_install or info.tier is EngineTier.REMOTE:
+        return status.reason
+    return f"{status.reason} {status.fix}".strip()
+
+
+def key_page(engine: EngineEntry) -> str:
+    """Return the address where a key can be had, or nothing."""
+    if engine.info.tier is not EngineTier.REMOTE or engine.info.id == OWN_SERVER:
+        return ""
+    found = re.search(r"https?://[^\s,]+", engine.status.fix)
+    return found[0] if found else ""

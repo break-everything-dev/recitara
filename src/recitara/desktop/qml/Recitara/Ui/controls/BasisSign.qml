@@ -11,8 +11,8 @@ Item {
 
     readonly property bool quoted: basis === "documented"
 
-    implicitWidth: quoted ? quote.implicitWidth : 12
-    implicitHeight: 12
+    implicitWidth: quoted ? quote.implicitWidth : Theme.sized(12)
+    implicitHeight: Theme.sized(12)
     Accessible.ignored: true
 
     Text {
@@ -25,7 +25,7 @@ Item {
         color: sign.color
         font.family: Theme.titleFamily
         font.weight: Font.Black
-        font.pixelSize: 20
+        font.pixelSize: Theme.sized(20)
         textFormat: Text.PlainText
         Accessible.ignored: true
     }
@@ -37,7 +37,7 @@ Item {
                 user: "pencil-line",
                 default: "minus"
             })[sign.basis] ?? ""
-        size: 12
+        size: Theme.sized(12)
         thickness: 2.5
         color: sign.color
     }

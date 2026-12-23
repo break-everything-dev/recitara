@@ -15,7 +15,7 @@ T.MenuItem {
     readonly property color wordColour: grave ? Theme.stop : Theme.ink
 
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
-    implicitHeight: visible ? 36 : 0
+    implicitHeight: visible ? Theme.sized(36) : 0
     height: implicitHeight
     horizontalPadding: Theme.gap3
     hoverEnabled: true

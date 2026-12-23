@@ -8,9 +8,18 @@ from window_builders import START, book, chapter, clip, engine, job, stages
 
 from recitara.contract.jobs import JobKind, JobState, Question, Step
 from recitara.contract.projects import CheckCounts
+from recitara.contract.services import ProviderEntry
 from recitara.desktop.model.chapter_pattern import preview_pattern
 from recitara.desktop.model.cover import binding_for, split_title, title_size
-from recitara.desktop.model.engines import automatic_engine, can_install, engines_of
+from recitara.desktop.model.engines import (
+    automatic_engine,
+    badges_of,
+    engines_of,
+    install_label,
+    key_page,
+    needs_of,
+    obstacle,
+)
 from recitara.desktop.model.files import select
 from recitara.desktop.model.format import chapter_name, clock, count, join, length, size
 from recitara.desktop.model.job_progress import (
@@ -21,7 +30,9 @@ from recitara.desktop.model.job_progress import (
     tray_line,
 )
 from recitara.desktop.model.next_step import Section, next_step, section_status
+from recitara.desktop.model.providers import model_names, readers, without_key
 from recitara.desktop.model.report import describe_problem, lines_to_hear
+from recitara.desktop.model.settings import describe_keys
 from recitara.domain.engine import EngineTier
 from recitara.domain.report import ChapterReport, Rewrite, WordIssue, WordIssueKind
 
@@ -151,14 +162,69 @@ def test_the_spine_says_what_waits_in_every_part():
 
 def test_engines_that_are_ready_come_first_in_their_family():
     listed = [
-        engine("chatterbox", available=False, fix="recitara engines install chatterbox"),
-        engine("piper"),
-        engine("kokoro", available=False),
+        engine("chatterbox", available=False),
+        engine("pico"),
+        engine("piper", automatic=True),
+        engine("kokoro", available=False, automatic=True),
     ]
     family = [e.info.id for e in engines_of(listed, EngineTier.LOCAL)]
-    assert family == ["piper", "chatterbox", "kokoro"]
-    assert automatic_engine(listed).info.id == "piper"
-    assert [can_install(e) for e in listed] == [True, False, False]
+    assert family == ["pico", "piper", "chatterbox", "kokoro"]
+
+
+def test_choose_for_me_never_means_an_engine_the_service_would_not_take():
+    paid = engine("elevenlabs", tier=EngineTier.REMOTE)
+    english = engine("piper", automatic=True)
+    assert automatic_engine([paid]) is None
+    assert automatic_engine([paid, english]) is english
+    assert automatic_engine([paid, english], "de") is None
+
+
+def test_an_engine_says_what_it_needs_and_what_is_in_the_way():
+    big = engine("qwen3", available=False, needs_gpu=True, download_mb=7400, can_install=True)
+    assert needs_of(big.info) == "7.4 GB on the disk and a graphics card to be quick enough"
+    assert badges_of(big.info) == ["Needs a graphics card"]
+    assert install_label(big.info) == "Install Qwen3, 7.4 GB"
+    assert obstacle(big) == "It is not there."
+    program = engine("flite", tier=EngineTier.CLASSIC, available=False, fix="Run: get flite")
+    assert obstacle(program) == "It is not there. Run: get flite"
+    assert obstacle(engine("piper"), "de") == "It cannot read the language of this book."
+    assert obstacle(engine("piper"), "en-GB") == ""
+
+
+def test_the_way_to_a_key_is_taken_from_what_the_service_says():
+    fix = "Get a key at https://example.org/keys, and enter it in the settings."
+    paid = engine("openai", tier=EngineTier.REMOTE, available=False, fix=fix)
+    assert key_page(paid) == "https://example.org/keys"
+    assert key_page(engine("piper", available=False, fix=fix)) == ""
+
+
+def provider(name, *, configured=True, **changes):
+    values = {"id": name.lower(), "name": name, "models": ("good",), "default_model": "good"}
+    values |= {"configured": configured, "needs_key": not configured, "base_url": ""}
+    return ProviderEntry(**{**values, **changes})
+
+
+def test_only_those_who_can_read_now_are_offered_and_the_rest_is_mentioned():
+    known = [
+        provider("Cloud", configured=False),
+        provider("Home"),
+        provider("Sky", configured=False),
+    ]
+    assert [r.id for r in readers(known, "none")] == ["home", "none"]
+    assert [r.id for r in readers(known, "cloud")] == ["cloud", "home", "none"]
+    assert without_key(known) == "Cloud and Sky can be used after you add a key."
+    assert model_names(known[1], ["small", "good"]) == ["good", "small"]
+
+
+def test_a_key_says_what_it_is_for():
+    engines = [engine("openai", tier=EngineTier.REMOTE), engine("azure", tier=EngineTier.REMOTE)]
+    keys = {"openai": "set", "azure.region": "", "new_thing": ""}
+    described = describe_keys(keys, engines, [provider("OpenAI")])
+    assert [(k.name, k.saved, k.use) for k in described] == [
+        ("Openai", True, "For the first reading and voices."),
+        ("Azure, region", False, "For voices."),
+        ("New_thing", False, ""),
+    ]
 
 
 def issue(kind, expected="", heard="", at=0):

@@ -84,7 +84,7 @@ class ProseText(QObject):
             key="line",
             parent=self,
         )
-        appearance.changed.connect(self._dress)
+        appearance.changed.connect(self._look_again)
 
     # ---- for the bridge of a page ----
 
@@ -102,7 +102,7 @@ class ProseText(QObject):
         another = self._printed is None or self._printed.chapter != chapter
         if self._printed is None or another:
             self._printed, self._anchor = PrintedPage(chapter), None
-            self._printed.fit(self._width, self._ratio)
+            self._printed.fit(self._width, self._ratio, self._appearance.textScale)
         self._pens = pens
         self._printed.write(script, describe)
         self._printed.mark(current=self._frame_place())
@@ -178,11 +178,18 @@ class ProseText(QObject):
     def fit(self, width: int, ratio: float) -> None:
         """Set the text in a column of this width, for a screen with ``ratio`` dots to a pixel."""
         moved, self._width, self._ratio = width != self._width, width, ratio
-        if self._printed and self._printed.fit(width, ratio):
+        if self._printed and self._printed.fit(width, ratio, self._appearance.textScale):
             self._refresh()
             self.changed.emit()
             if moved:
                 self.laid.emit()
+
+    def _look_again(self) -> None:
+        """Follow the colours and the size of letters that the user has chosen."""
+        if self._printed and self._printed.scale != self._appearance.textScale:
+            self.fit(self._width, self._ratio)
+            self.laid.emit()
+        self._dress()
 
     def _dress(self) -> None:
         """Work out how everything looks: after a change of the script, or of the colours."""

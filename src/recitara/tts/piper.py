@@ -57,6 +57,7 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         download_mb=156,
         realtime_factor=0.065,
         tested=True,
+        automatic=True,
         recommended_for="Old or weak computers, and quick drafts of a whole book.",
     )
     package = "piper_tts"

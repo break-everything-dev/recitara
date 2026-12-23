@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parents[1] / "integration"))
 
 from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, QPointF, Qt
+from PySide6.QtGui import QAccessible
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from sample_shelf import build_shelf, sample_tools
@@ -40,6 +41,16 @@ def wait_until(happened: Callable[[], object], what: str = "it", patience: float
 def is_kind(item: QQuickItem, kind: str) -> bool:
     """Whether something on the page is made by a certain QML file."""
     return item.metaObject().className().split("_QML")[0] == kind
+
+
+def scrolls(item: QQuickItem) -> bool:
+    """Whether something is a ``Scroll``, or made from one as the list of the cast is."""
+    known = item.metaObject()
+    while known:
+        if known.className().split("_QML")[0] == "Scroll":
+            return True
+        known = known.superClass()
+    return False
 
 
 class SampledWindow:
@@ -92,9 +103,16 @@ class SampledWindow:
     def show(self, page: str, book: str = "", part: str = "", detail: str = "") -> None:
         """Open a page and wait until everything on it is there."""
         library = self.recitara.bridge.library_bridge
-        wait_until(lambda: library.ready, "the shelf")
+        try:
+            wait_until(lambda: library.ready, "the shelf")
+        except AssertionError as error:
+            # It has happened once, on a busy machine, and nobody knows why. This would tell.
+            link = self.hub.link
+            asked = f"{len(link._waiting)} waiting, {link._flying} on their way"
+            said = f"{link.state} {link.problem!r}, {asked}, {library.problem!r}"
+            raise AssertionError(f"{error}: {said}") from None
         if page in {"library", "new", "settings"}:
-            self.hub.navigation.go(Place(page))
+            self.hub.navigation.go(Place(page, part=part))
         elif page == "gallery":
             from recitara.desktop.gallery import show_in
 
@@ -127,7 +145,9 @@ class SampledWindow:
             QCoreApplication.processEvents()
             time.sleep(0.002)
 
-    def items(self, kind: str = "", **properties: object) -> list[QQuickItem]:
+    def items(
+        self, kind: str = "", *, inside: QQuickItem | None = None, **properties: object
+    ) -> list[QQuickItem]:
         """Find what is on the page: by the name of its QML type, and by its properties."""
 
         def walk(item: QQuickItem):
@@ -141,7 +161,7 @@ class SampledWindow:
                 item.property(key) == value for key, value in properties.items()
             )
 
-        return [item for item in walk(self.window.contentItem()) if fits(item)]
+        return [item for item in walk(inside or self.window.contentItem()) if fits(item)]
 
     def item(self, kind: str = "", **properties: object) -> QQuickItem:
         """Wait for exactly one thing on the page."""
@@ -149,12 +169,24 @@ class SampledWindow:
         assert len(found) == 1, f"{len(found)} of {kind} {properties}"
         return found[0]
 
+    def option(self, words: str) -> QQuickItem:
+        """One of the possibilities of a ``Choice``."""
+
+        def named(item: QQuickItem) -> bool:
+            spoken = QAccessible.queryAccessibleInterface(item)
+            return spoken is not None and spoken.text(QAccessible.Text.Name) == words
+
+        (found,) = (item for item in self.items("Option") if named(item))
+        return found
+
     # ---- a hand on the mouse and the keyboard ----
 
     def click(self, item: QQuickItem, button: Qt.MouseButton = Qt.MouseButton.LeftButton) -> None:
         """Click on something, after scrolling to it as a person would."""
+        # On a slow computer things may not have found their place yet. Drawing sees to that.
+        self.window.grabWindow()
         around = item.parentItem()
-        while around and not around.metaObject().className().startswith("Scroll_QML"):
+        while around and not scrolls(around):
             around = around.parentItem()
         if around:
             QMetaObject.invokeMethod(around, "reveal", Q_ARG("QQuickItem*", item))
@@ -180,7 +212,7 @@ class SampledWindow:
 
     def scroll(self, distance: float) -> None:
         for flickable in self.items():
-            if flickable.metaObject().className().startswith("Scroll_QML"):
+            if scrolls(flickable):
                 most = flickable.property("contentHeight") - flickable.height()
                 if most > 0:
                     flickable.setProperty("contentY", min(distance, most))

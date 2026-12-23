@@ -25,7 +25,7 @@ from window_builders import (
     long_cast,
 )
 
-from recitara import ingest, llm
+from recitara import casting, ingest, llm
 from recitara.analysis import Analysis
 from recitara.contract.projects import AnalysisRecord, TimelineEntry
 from recitara.contract.services import CatalogueEntry
@@ -39,9 +39,10 @@ from recitara.domain.book import (
     SourceRef,
 )
 from recitara.domain.cast import Cast
-from recitara.domain.engine import EngineStatus
+from recitara.domain.engine import EngineInfo, EngineStatus, EngineTier
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript, Segment, SegmentKind
+from recitara.ports import EngineUnavailableError
 from recitara.project.folder import Project
 from recitara.project.manifest import ExportedFile, ExportRecord, Manifest, RenderRecord
 from recitara.project.stages import export_fingerprint, render_fingerprint, speech_fingerprint
@@ -257,37 +258,76 @@ class SampleEngine(ToneEngine):
     def __init__(self, info, status: EngineStatus) -> None:
         super().__init__(info.id)
         self._info = info
+        self.become(status)
+
+    def become(self, status: EngineStatus) -> None:
+        """Be installed, or removed."""
         self._status = status
         self.available = status.available
 
     def status(self) -> EngineStatus:
         return self._status
 
+    def cast_voice(self, design, *, taken=(), seed=0):
+        # The cast of the sample was made for real voices.
+        ours = [voice for voice in taken if "hz" in voice.params]
+        return super().cast_voice(design, taken=ours, seed=seed)
+
     def synthesise(self, request):
         voice = request.voice
-        if "hz" not in voice.params:  # The cast of the sample was made for real voices.
+        if "hz" not in voice.params:
             pitch = 100 + sum(voice.label.encode()) % 200
             voice = voice.model_copy(update={"params": {"hz": pitch}})
         return super().synthesise(replace(request, voice=voice))
 
 
-_FIXES = {
-    "chatterbox": ("It is not installed yet.", "recitara engines install chatterbox"),
-    "elevenlabs": ("Needs a key.", "Add your ElevenLabs key in the settings."),
-    "openai": ("Needs a key.", "Add your OpenAI key in the settings."),
-}
+_READY = {ENGINE, "piper", "espeak"}
+
+
+def _status(info: EngineInfo, *, ready: bool) -> EngineStatus:
+    """What the real engines say about themselves."""
+    local = info.tier is EngineTier.LOCAL
+    if ready:
+        return EngineStatus(available=True, can_remove=local)
+    if local:
+        command = f"uv run recitara engines install {info.id}"
+        return EngineStatus(
+            available=False, reason="It is not installed yet.", fix=command, can_install=True
+        )
+    if info.tier is EngineTier.CLASSIC:
+        reason = f"The program {info.id} was not found."
+        return EngineStatus(available=False, reason=reason, fix=f"sudo apt install {info.id}")
+    if info.id == "openai-compatible":
+        reason, fix = "No server address has been set.", "Enter the address in the settings."
+    else:
+        reason = f"No {info.name} key has been set."
+        fix = f"Get a key at https://example.org/{info.id} and enter it in the settings."
+    return EngineStatus(available=False, reason=reason, fix=fix)
 
 
 def sample_tools(pace_s: float = 0.0) -> Toolbox:
     """Fakes that behave like the real thing; every line takes ``pace_s`` seconds."""
-    engines = []
-    for info in registry.list_engines():
-        reason, fix = _FIXES.get(info.id, ("It is not installed.", f"Install {info.name} first."))
-        ready = info.id in {ENGINE, "piper", "espeak"}
-        status = EngineStatus(
-            available=ready, reason="" if ready else reason, fix="" if ready else fix
-        )
-        engines.append(SampleEngine(info, status))
+    engines = {
+        info.id: SampleEngine(info, _status(info, ready=info.id in _READY))
+        for info in registry.list_engines()
+    }
+
+    def set_up(engine: str, *, ready: bool) -> None:
+        engines[engine].become(_status(engines[engine].info, ready=ready))
+
+    def install(engine: str, progress=None) -> None:
+        for done in range(0, 101, 5):
+            if progress:
+                progress.update("download", done, 100, f"{done} of about 100 MB")
+            time.sleep(pace_s)
+        if engine == "qwen3":
+            raise EngineUnavailableError("The disk is full. Free some space and start again.")
+        set_up(engine, ready=True)
+
+    def set_keys(engine: str, keys) -> None:
+        if engine in engines and engines[engine].info.tier is EngineTier.REMOTE:
+            needed = "base_url" if engine == "openai-compatible" else "api_key"
+            set_up(engine, ready=bool(keys.get(needed)))
 
     def read(book, model, *, progress=None, **options) -> Analysis:
         texts = [c.text for c in canterville_chapters()]
@@ -324,12 +364,18 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
         )
     ]
     return toolbox(
-        *engines,
+        *engines.values(),
+        install_engine=install,
+        remove_engine=lambda engine: set_up(engine, ready=False),
+        set_speech_keys=set_keys,
         load_book=ingest.load_book,
         extract_cover=ingest.extract_cover,
         list_providers=llm.list_providers,
         search_gutenberg=lambda _: found,
         analyse_book=read,
+        export_cast=casting.export_cast,
+        import_cast=casting.import_cast,
+        merge_cast=casting.merge_cast,
         render_chapter=record,
         create_sound_library=lambda _: Sounds(),
     )

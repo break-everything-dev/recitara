@@ -55,8 +55,9 @@ def test_auto_never_spends_money() -> None:
             registry.get_engine("auto")
     finally:
         set_credentials("elevenlabs", {})
-    remote = {info.id for info in registry.list_engines() if info.tier is EngineTier.REMOTE}
-    assert not remote & set(registry._AUTOMATIC)
+    remote = [info for info in registry.list_engines() if info.tier is EngineTier.REMOTE]
+    assert remote
+    assert not any(info.automatic for info in remote)
 
 
 def test_auto_takes_the_best_of_what_is_there(tmp_path: Path) -> None:

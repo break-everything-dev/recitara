@@ -212,18 +212,24 @@ class Link(QObject):
         if self._closed:
             return
         self._flying -= 1
-        if job.lane:
-            queue = self._lanes[job.lane]
-            queue.popleft()
-            if queue:
-                self._send(queue[0])
-            else:
-                del self._lanes[job.lane]
-        if job.error is None:
-            if job.then:
-                job.then(job.answer)
-        elif job.refused:
-            job.refused(job.error)
+        try:
+            if job.error is None:
+                if job.then:
+                    job.then(job.answer)
+            elif job.refused:
+                job.refused(job.error)
+        finally:
+            # Not earlier: the next in the lane may build on what this answer has just changed.
+            if job.lane:
+                self._advance(job.lane)
+
+    def _advance(self, lane: str) -> None:
+        queue = self._lanes[lane]
+        queue.popleft()
+        if queue:
+            self._send(queue[0])
+        else:
+            del self._lanes[lane]
 
     def _emit(self, signal: Any, value: object) -> None:
         """Send something to the window's thread, unless the window is gone by now."""

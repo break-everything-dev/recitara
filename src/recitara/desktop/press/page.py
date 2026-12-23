@@ -33,7 +33,7 @@ class PrintedPage:
         self.set: SetChapter | None = None
         """Where every letter stands; unknown until the width of the column is known."""
         self.look = Look(colours={})
-        self.width, self.ratio = 0, 1.0
+        self.width, self.ratio, self.scale = 0, 1.0, 1.0
         self._script = ChapterScript(chapter=chapter.index, segments=())
         self._segments: dict[str, Segment] = {}
         self._describe: Callable[[Segment], str] = lambda _: ""
@@ -58,14 +58,14 @@ class PrintedPage:
         self.look = replace(self.look, colours=colours, lines=lines, sounds=sounds)
         self._edition += 1
 
-    def fit(self, width: int, ratio: float) -> bool:
+    def fit(self, width: int, ratio: float, scale: float = 1.0) -> bool:
         """Fit the text into a column; return whether anything has changed."""
-        if width <= 0 or (width, ratio) == (self.width, self.ratio):
+        if width <= 0 or (width, ratio, scale) == (self.width, self.ratio, self.scale):
             return False
-        if width != self.width:
-            self.set = SetChapter(self.chapter, width)
+        if (width, scale) != (self.width, self.scale):
+            self.set = SetChapter(self.chapter, width, scale)
             self._rows.clear()
-        self.width, self.ratio = width, ratio
+        self.width, self.ratio, self.scale = width, ratio, scale
         self._edition += 1
         return True
 

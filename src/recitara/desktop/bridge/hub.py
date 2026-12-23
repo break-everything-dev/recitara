@@ -9,6 +9,7 @@ from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.loudspeaker import Loudspeaker
 from recitara.desktop.bridge.navigation import Navigation
 from recitara.desktop.bridge.notices import Notices
+from recitara.desktop.bridge.services import Services
 from recitara.desktop.places import PlaceStore
 from recitara.desktop.preferences import PreferenceStore
 
@@ -21,6 +22,7 @@ class Hub:
     preferences: PreferenceStore
     appearance: Appearance
     jobs: Jobs = field(init=False)
+    services: Services = field(init=False)
     notices: Notices = field(init=False)
     navigation: Navigation = field(init=False)
     loudspeaker: Loudspeaker = field(init=False)
@@ -30,8 +32,10 @@ class Hub:
         """Make what belongs to the link."""
         loudspeaker = Loudspeaker(self.link, self.preferences)
         places = PlaceStore(self.preferences.folder)
+        jobs = Jobs(self.link)
         made = {
-            "jobs": Jobs(self.link),
+            "jobs": jobs,
+            "services": Services(self.link, jobs),
             "notices": Notices(),
             "navigation": Navigation(),
             "loudspeaker": loudspeaker,

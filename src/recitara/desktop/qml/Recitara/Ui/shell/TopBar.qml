@@ -31,7 +31,7 @@ RowLayout {
             text: "Recitara"
             font.family: Theme.titleFamily
             font.weight: Font.Bold
-            font.pixelSize: 26
+            font.pixelSize: Theme.sized(26)
             font.letterSpacing: -0.26
             Accessible.ignored: true
         }

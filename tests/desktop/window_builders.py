@@ -122,7 +122,9 @@ def book(*, analysed: bool = False, pending: tuple[int, ...] = (0, 1, 2), **chan
     return ProjectSummary(**{**values, **changes})
 
 
-def engine(engine_id: str, *, tier=EngineTier.LOCAL, available=True, fix="") -> EngineEntry:
+def engine(
+    engine_id: str, *, tier=EngineTier.LOCAL, available=True, fix="", can_install=False, **changes
+) -> EngineEntry:
     info = EngineInfo(
         id=engine_id,
         name=engine_id.title(),
@@ -130,8 +132,11 @@ def engine(engine_id: str, *, tier=EngineTier.LOCAL, available=True, fix="") -> 
         summary="",
         licence="MIT",
         capabilities=EngineCapabilities(),
+        **changes,
     )
-    return EngineEntry(info=info, status=EngineStatus(available=available, fix=fix))
+    reason = "" if available else "It is not there."
+    status = EngineStatus(available=available, reason=reason, fix=fix, can_install=can_install)
+    return EngineEntry(info=info, status=status)
 
 
 def clip(*issues: WordIssue, problems: tuple[str, ...] = (), **changes) -> ClipReport:

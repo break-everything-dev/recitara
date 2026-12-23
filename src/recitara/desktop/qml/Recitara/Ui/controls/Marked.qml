@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import Recitara.Bridge
@@ -18,7 +19,7 @@ Item {
     readonly property bool signed: basis === "documented" || basis === "user"
     readonly property real under: Math.round(words.baselineOffset + font.pixelSize * 0.28) + 1
 
-    implicitWidth: words.implicitWidth + (signed ? sign.implicitWidth + 3 : 0) + tail.implicitWidth
+    implicitWidth: words.implicitWidth + (signed ? sign.width + 3 : 0) + tail.implicitWidth
     implicitHeight: Math.max(words.implicitHeight, under + 5)
     baselineOffset: words.baselineOffset
     Accessible.role: Accessible.StaticText
@@ -34,13 +35,15 @@ Item {
         Accessible.ignored: true
     }
 
-    BasisSign {
+    Loader {
         id: sign
 
-        visible: marked.signed
+        active: marked.signed
         x: words.implicitWidth + 2
         y: Math.round(words.baselineOffset - marked.font.pixelSize * 0.72)
-        basis: marked.basis
+        sourceComponent: BasisSign {
+            basis: marked.basis
+        }
     }
 
     Words {
@@ -69,26 +72,34 @@ Item {
         color: Theme.mark
     }
 
-    Shape {
-        visible: marked.basis === "inferred"
+    Loader {
+        active: marked.basis === "inferred"
         y: marked.under
-        width: words.implicitWidth
-        height: 2
-        preferredRendererType: Shape.CurveRenderer
+        sourceComponent: dots
+    }
 
-        ShapePath {
-            strokeColor: Theme.mark
-            strokeWidth: 2
-            fillColor: "transparent"
-            strokeStyle: ShapePath.DashLine
-            dashPattern: [1, 1]
-            capStyle: ShapePath.FlatCap
-            startX: 0
-            startY: 1
+    Component {
+        id: dots
 
-            PathLine {
-                x: words.implicitWidth
-                y: 1
+        Shape {
+            width: words.implicitWidth
+            height: 2
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: Theme.mark
+                strokeWidth: 2
+                fillColor: "transparent"
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [1, 1]
+                capStyle: ShapePath.FlatCap
+                startX: 0
+                startY: 1
+
+                PathLine {
+                    x: words.implicitWidth
+                    y: 1
+                }
             }
         }
     }

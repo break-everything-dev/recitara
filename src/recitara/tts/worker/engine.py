@@ -45,12 +45,13 @@ class IsolatedEngine(Engine):
     def status(self) -> EngineStatus:
         """Available once the environment is complete and the weights have arrived."""
         if self.environment.ready and self._downloaded.exists():
-            return EngineStatus(available=True)
+            return EngineStatus(available=True, can_remove=True)
         return EngineStatus(
             available=False,
             reason=f"{self.info.name} is not installed. It needs about "
             f"{self.info.download_mb / 1000:.0f} GB of disk space.",
             fix=recitara_command(f"engines install {self.info.id}"),
+            can_install=True,
         )
 
     def install(self, progress: Progress) -> None:

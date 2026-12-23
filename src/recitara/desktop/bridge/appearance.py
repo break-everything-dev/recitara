@@ -140,3 +140,8 @@ class Appearance(QObject):
         if choice is Motion.SYSTEM:
             return self._wants("motionPreference", "ReducedMotion")
         return choice is Motion.REDUCED
+
+    @Property(float, notify=changed)
+    def textScale(self) -> float:  # noqa: N802
+        """How large letters are, 1 being the usual size."""
+        return self._preferences.value.text_scale

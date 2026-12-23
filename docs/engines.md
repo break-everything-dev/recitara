@@ -118,7 +118,8 @@ and slow.
 
 ## Adding an engine
 
-Write `src/recitara/tts/acme.py`, add the class to `_ENGINES` in `tts/registry.py`, done.
+Write `src/recitara/tts/acme.py`, add the class to `_ENGINES` in `tts/registry.py`, done. Set
+`automatic=True` in its `EngineInfo` only if `auto` may choose it.
 An engine with ready-made voices needs this much:
 
 ```python

@@ -74,6 +74,11 @@ class EngineInfo(Model):
         "empty if it was not measured",
     )
     tested: bool = Field(default=False, description="True only if we rendered and reviewed it")
+    automatic: bool = Field(
+        default=False,
+        description="Whether 'auto' may choose it. Never true for one that costs money, needs a "
+        "graphics card to be bearable, or has a single voice",
+    )
     recommended_for: str = ""
 
 
@@ -83,3 +88,7 @@ class EngineStatus(Model):
     available: bool
     reason: str = ""
     fix: str = Field(default="", description="A command or an instruction for the user")
+    can_install: bool = Field(default=False, description="Recitara can do that by itself")
+    can_remove: bool = Field(
+        default=False, description="Recitara installed it, and can free the space again"
+    )

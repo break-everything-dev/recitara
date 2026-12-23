@@ -6,7 +6,7 @@ real dashes is known here and nowhere else.
 
 from bisect import bisect_right
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple, cast
 
 from PySide6.QtCore import QPointF
@@ -40,6 +40,13 @@ class Style:
     indent: int = 0
     above: int = 0
     below: int = 0
+
+    def sized(self, scale: float) -> "Style":
+        """Return the same style with larger or smaller letters, and everything in proportion."""
+        if scale == 1:
+            return self
+        lengths = ("step", "letters", "left", "right", "indent", "above", "below")
+        return replace(self, **{name: round(getattr(self, name) * scale) for name in lengths})
 
     def font(self) -> QFont:
         """Return the typeface, with the old-style figures that suit running text."""
@@ -100,10 +107,17 @@ class SetParagraph:
     """A paragraph in its place."""
 
     def __init__(
-        self, paragraph: Paragraph, chapter: Chapter, top: int, width: int, *, flush: bool
+        self,
+        paragraph: Paragraph,
+        chapter: Chapter,
+        top: int,
+        width: int,
+        *,
+        style: Style,
+        flush: bool,
     ):
         self.paragraph = paragraph
-        self.style = style = STYLES[paragraph.kind]
+        self.style = style
         self.top = top
         self.left = style.left
         self.rows: list[Row] = []
@@ -219,21 +233,22 @@ def _x(line: QTextLine, position: int) -> float:
 
 
 class SetChapter:
-    """A chapter, set in a column of a certain width."""
+    """A chapter, set in a column of a certain width. ``scale`` makes the letters larger."""
 
-    def __init__(self, chapter: Chapter, width: int) -> None:
+    def __init__(self, chapter: Chapter, width: int, scale: float = 1.0) -> None:
         self.chapter = chapter
         self.width = width
         self.paragraphs: list[SetParagraph] = []
+        styles = {kind: style.sized(scale) for kind, style in STYLES.items()}
         top, gap, before = 0, 0, None
         for paragraph in chapter.paragraphs:
-            style = STYLES[paragraph.kind]
+            style = styles[paragraph.kind]
             if self.paragraphs:
                 # As in print, the larger of two gaps counts, not both.
                 top += max(gap, style.above)
             # The first paragraph after a heading or a break starts flush, as printers do.
             flush = before in {None, ParagraphKind.HEADING, ParagraphKind.BREAK}
-            made = SetParagraph(paragraph, chapter, top, width, flush=flush)
+            made = SetParagraph(paragraph, chapter, top, width, style=style, flush=flush)
             self.paragraphs.append(made)
             top, gap, before = made.bottom, style.below, paragraph.kind
         self.height = top
