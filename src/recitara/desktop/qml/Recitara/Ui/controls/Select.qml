@@ -51,7 +51,7 @@ FocusScope {
             currentIndex: field.index
             displayText: field.options[field.index]?.text ?? field.placeholder
             leftPadding: Theme.gap3
-            rightPadding: Theme.gap3 + Theme.icon + Theme.gap1
+            rightPadding: Theme.gap3 + Theme.icon
             hoverEnabled: true
             wheelEnabled: false
             opacity: enabled ? 1 : 0.5

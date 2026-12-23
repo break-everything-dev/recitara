@@ -5,6 +5,9 @@ in the file.
 """
 
 import re
+from bisect import bisect_left
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 _OPENS_AFTER = re.compile(r"[\s(\[{—–\-“‘\"']")
 
@@ -28,14 +31,36 @@ def typeset(text: str, before: str = "") -> str:
     return "".join(result)
 
 
-def plain_offset(text: str, shown: int) -> int:
-    """Turn a position in typeset text back into one in the plain text it was made from.
+@dataclass(frozen=True)
+class Dressed:
+    """Typeset text that remembers where in the plain text each of its characters stands."""
+
+    text: str
+    places: Sequence[int]
+    """For every position in the shown text the one in the plain text, and the end of both.
+
+    Positions are counted as Qt does, where a character outside of the basic plane counts twice.
+    """
+
+    def plain(self, shown: int) -> int:
+        """Turn a position in the shown text into one in the plain text."""
+        return self.places[max(0, min(shown, len(self.places) - 1))]
+
+    def shown(self, plain: int) -> int:
+        """Turn a position in the plain text into one in the shown text."""
+        return min(bisect_left(self.places, plain), len(self.places) - 1)
+
+
+def dress(text: str) -> Dressed:
+    """Typeset a paragraph, and keep the way back into the file's text.
 
     Only dashes change their length: two characters become one.
     """
-    offset = 0
-    for _ in range(shown):
-        if offset >= len(text):
-            break
+    shown = typeset(text)
+    if len(shown) == len(text) and max(shown, default="") <= "\uffff":
+        return Dressed(shown, range(len(text) + 1))
+    places, offset = [], 0
+    for letter in shown:
+        places += [offset] * (2 if letter > "\uffff" else 1)
         offset += 2 if text.startswith("--", offset) else 1
-    return offset
+    return Dressed(shown, [*places, len(text)])

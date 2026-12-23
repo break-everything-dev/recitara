@@ -35,6 +35,7 @@ Phrases 1.0 controls/Phrases.qml
 PlayButton 1.0 controls/PlayButton.qml
 Problem 1.0 controls/Problem.qml
 Progress 1.0 controls/Progress.qml
+Prose 1.0 controls/Prose.qml
 Scroll 1.0 controls/Scroll.qml
 ScrollBar 1.0 controls/ScrollBar.qml
 SearchField 1.0 controls/SearchField.qml

@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickWindow
 
 from recitara.desktop.bridge import known  # noqa: F401 -- gives QML the words it knows
+from recitara.desktop.bridge.prose import Pictures
 
 QML_FOLDER = Path(__file__).parent / "qml"
 UI_FOLDER = QML_FOLDER / "Recitara" / "Ui"
@@ -45,6 +46,7 @@ def make_engine() -> QQmlEngine:
     """Return an engine that knows ``Recitara.Ui`` and ``Recitara.Bridge``."""
     engine = QQmlEngine()
     engine.addImportPath(str(QML_FOLDER))
+    engine.addImageProvider("prose", Pictures())
     return engine
 
 

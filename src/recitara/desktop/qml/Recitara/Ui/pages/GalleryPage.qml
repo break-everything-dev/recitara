@@ -479,6 +479,19 @@ Rectangle {
             }
 
             Sheet {
+                title: "A page of the book"
+
+                Prose {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: 560
+                    text: gallery.bridge.prose
+                    viewHeight: 900
+                    onPressed: line => text.mark(line)
+                    onReached: line => text.mark(line)
+                }
+            }
+
+            Sheet {
                 title: "Rows and voices"
 
                 ColumnLayout {

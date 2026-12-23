@@ -16,6 +16,7 @@ uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 |---|---|---|
 | `model/` | every rule and every wording, as plain functions | `domain`, `contract` |
 | `bridge/` | one `QObject` for each page, and what they share | `model`, `client` |
+| `press/` | sets a chapter as the page of a book, and paints it | `model` |
 | `qml/Recitara/Ui/controls` | buttons, fields, dialogs, covers | `Theme`, `Icons` |
 | `qml/Recitara/Ui/pages`, `shell` | the pages, and what surrounds them | controls, one bridge each |
 | `app.py`, `main.py` | puts it together, starts it | everything |
@@ -139,6 +140,42 @@ FocusScope {
 - Name each key once in a `Shortcut`. `StandardKey.Close` next to `"Ctrl+W"` is the same key
   twice on some desktops, and Qt then does nothing.
 - Pages about a book have the spine to their left: 248 pixels wide, 204 below a width of 1100.
+
+### The text of a chapter
+
+`Prose` shows a chapter with its voices, sounds and marks; decision
+[5](decisions/0005-printed-pages.md) says how. The bridge of the page makes a `ProseText`:
+
+```python
+self._text = ProseText(hub.appearance, self)
+self._text.show(chapter, script, assign_colours(cast.characters), describe)  # after any change
+self._text.hear(TextRange(120, 180))  # these words are being spoken; None for silence
+```
+
+```qml
+Scroll {
+    id: scroll
+
+    Prose {
+        id: prose
+        width: 560
+        text: page.bridge.text
+        viewTop: scroll.contentY - y          // measured from the top of the text
+        viewHeight: scroll.height
+        onPressed: (line, offset) => …        // the mouse, or a screen reader
+        onReached: line => text.mark(line)    // the arrows; bring it into view, too
+        onActed: line => …                    // Enter
+        onNudged: by => scroll.contentY += by // words are being marked beyond the edge
+    }
+}
+```
+
+- Offsets are always places in `Chapter.text`. `text.placeOf(offset)` has the `y` and `height` of
+  the line of print there, measured from the top of the text; `scroll.goTo()` glides to a place.
+- `mark(line)` makes a line the current one: it gets a frame and the keyboard. With `keepsFrame:
+  false` the frame shows only while the keyboard is in the text.
+- Marking words with the mouse, Ctrl+C and Esc work by themselves. Copies have the words as they
+  are in the file.
 
 ### Tests
 
