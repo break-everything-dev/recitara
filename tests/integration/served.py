@@ -1,11 +1,13 @@
 """A real web server around a studio of fakes, in a thread of the test."""
 
 import asyncio
+import os
 import sys
 import threading
 import time
 import traceback
 from collections import deque
+from collections.abc import Mapping
 from itertools import islice
 from pathlib import Path
 
@@ -14,7 +16,10 @@ import uvicorn
 from fastapi import FastAPI
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from recitara import __version__
 from recitara.client import Client
+from recitara.client.line import open_line
+from recitara.contract.address import Address
 from recitara.project.jobs import JobRunner
 from recitara.project.studio import Studio
 from recitara.service import news
@@ -110,13 +115,11 @@ class Served:
         self.port = self._server.servers[0].sockets[0].getsockname()[1]
         self.client = Client(self.line())
 
-    def line(self, **headers: str) -> httpx.Client:
-        return httpx.Client(
-            base_url=f"http://127.0.0.1:{self.port}",
-            headers={"Authorization": f"Bearer {TOKEN}", **headers},
-            timeout=PATIENCE_S,  # The real client is as patient; see ``client.starting``.
-            trust_env=False,
-        )
+    def line(self, keys: Mapping[str, str] | None = None) -> httpx.Client:
+        address = Address(pid=os.getpid(), port=self.port, token=TOKEN, version=__version__)
+        line = open_line(address, keys)
+        line.timeout = httpx.Timeout(PATIENCE_S)
+        return line
 
     def doing(self) -> str:
         """Say what was asked lately, which jobs there are, and where every thread is."""

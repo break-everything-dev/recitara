@@ -1,8 +1,6 @@
 """Finds the background service of the data folder, or starts it."""
 
-import hmac
 import os
-import secrets
 import subprocess
 import sys
 import threading
@@ -16,17 +14,16 @@ from pydantic import ValidationError
 from recitara import __version__
 from recitara.client.calls import ServiceGoneError
 from recitara.client.client import Client
-from recitara.contract.address import CHALLENGE_HEADER, PROOF_HEADER, Address, proof
+from recitara.client.line import open_line
+from recitara.contract.address import Address
 from recitara.contract.errors import BusyError
-from recitara.contract.keys import KEY_VARIABLES, KEYS_HEADER, keys_in, to_header
+from recitara.contract.keys import KEY_VARIABLES, keys_in
 from recitara.paths import address_file, home_dir, logs_dir
 
 _START_S = 90.0
 """How long a start may take. Usually three seconds, but a cold disk is slow."""
 _STOP_S = 20.0
 _ANSWER_S = 10.0
-_LONGEST_WORK_S = 600.0
-"""How long one answer may take. Reading a thick PDF or loading a model is not a job."""
 _LOG_LIMIT = 1_000_000
 
 
@@ -72,43 +69,24 @@ def _reach(start: bool, *, replace: bool) -> httpx.Client:
 
 def _line(address: Address) -> httpx.Client:
     """Open a connection. The keys around us go along; see ``recitara.contract.keys``."""
-    headers = {"Authorization": f"Bearer {address.token}"}
-    if keys := keys_in(os.environ):
-        headers[KEYS_HEADER] = to_header(keys)
-    return httpx.Client(
-        base_url=address.url,
-        headers=headers,
-        timeout=httpx.Timeout(_LONGEST_WORK_S, connect=_ANSWER_S),
-        trust_env=False,  # A proxy has no business between us and ourselves.
-    )
+    return open_line(address, keys_in(os.environ))
 
 
 def _running() -> Address | None:
-    """Return the address of the service if it answers.
-
-    An old file is no proof, nor is an answer: it may come from another program that got the port
-    of a service long gone. Until we know, it hears neither the token nor a key.
-    """
+    """Return the address of the service if it answers. An old file is no proof."""
     try:
         address = Address.model_validate_json(address_file().read_bytes())
     except (OSError, ValidationError):
         return None
-    challenge = secrets.token_urlsafe()
     for _ in range(3):
         try:
-            answer = httpx.get(
-                f"{address.url}/api/health",
-                headers={CHALLENGE_HEADER: challenge},
-                timeout=_ANSWER_S,
-                trust_env=False,
-            )
+            with open_line(address) as line:
+                line.get("/api/health", timeout=_ANSWER_S)
         except httpx.TimeoutException:
             continue
-        except httpx.TransportError:
+        except httpx.TransportError:  # Nobody, or somebody else.
             return None
-        said = answer.headers.get(PROOF_HEADER, "")
-        ours = hmac.compare_digest(said.encode(), proof(address.token, challenge).encode())
-        return address if ours else None
+        return address
     raise ServiceGoneError(
         f"The background service (process {address.pid}) is there but does not answer. "
         "If this goes on, end that process."
