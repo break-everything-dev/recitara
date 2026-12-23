@@ -25,6 +25,11 @@ ColumnLayout {
     readonly property string words: input.text.trim()
     readonly property string found: sounds.found[words] ?? ""
 
+    // Whoever adds a sound types next; typed over the text, letters are shortcuts.
+    function take() {
+        input.forceActiveFocus(Qt.OtherFocusReason);
+    }
+
     function _use() {
         if (words.length > 1 && words !== value && !busy)
             used(words);

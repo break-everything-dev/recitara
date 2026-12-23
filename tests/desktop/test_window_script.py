@@ -229,6 +229,13 @@ def test_a_whole_chapter_is_corrected_without_the_mouse(ghost):
     assert line(ghost, UNSURE).speaker_basis == "user"
 
 
+def test_a_click_leads_to_the_line_and_a_key_says_yes(ghost):
+    ghost.click(ghost.item("IconButton", label="Next line to check"))
+    assert page(ghost).current == UNSURE
+    ghost.press(Qt.Key.Key_Y)
+    assert line(ghost, UNSURE).speaker_basis == "user"
+
+
 def test_s_adds_a_sound_to_the_line(ghost):
     page(ghost).visit(MRS_UMNEY)
     ghost.item("Prose").forceActiveFocus(Qt.FocusReason.TabFocusReason)
@@ -287,8 +294,7 @@ def test_a_sound_is_added_at_marked_words(ghost):
     ghost.settle()
     ghost.click(ghost.item("Button", text="Add a sound here"))
     assert "“low curtsey”" in ghost.words(), "whole words, although parts were marked"
-    ghost.click(ghost.item("TextField", label="What can be heard"))
-    ghost.type("silk rustling")
+    ghost.type("silk rustling")  # without a click: over the text, letters are shortcuts
     ghost.click(ghost.item("Button", text="Add this sound"))
     wait_until(lambda: not page(ghost).note.kind, "the note to close")
     added = next(cue for cue in script(ghost).cues if cue.sound == "silk rustling")
