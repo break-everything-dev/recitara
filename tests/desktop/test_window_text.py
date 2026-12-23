@@ -149,11 +149,9 @@ def test_a_book_is_read_from_the_button_to_the_cast(unread):
     unread.click(unread.item("Button", text="Read the book"))
     wait_until(lambda: unread.items("JobStatus"), "the progress")
     assert "You can close the window." in unread.words()
-    wait_until(lambda: page(unread).reading.done, "the end of the reading")
-    unread.settle()
-    said = unread.words()
-    assert "The book has been read" in said
-    assert "It was read by rules, without AI." in said
+    # The scripts are there first; then it looks for unusual words.
+    wait_until(lambda: "The book has been read" in unread.words(), "the end of the reading")
+    assert "It was read by rules, without AI." in unread.words()
     unread.click(unread.item("Button", text="Meet the cast"))
     assert unread.hub.navigation.place.section == "cast"
 
