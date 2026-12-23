@@ -39,6 +39,9 @@ def speakers(*chapters: str) -> list[str]:
         (" said Mr. Hiram B. Otis, rather angrily.", "Mr. Hiram B. Otis"),
         (" suddenly exclaimed one of the twins, who had been", "one of the twins"),
         (" gasped out the boy,", "the boy"),
+        (" said Scrooge's nephew. ", "Scrooge's nephew"),
+        (" cried Mr. Otis’s eldest son, who", "Mr. Otis’s eldest son"),
+        (" said Scrooge's voice.", "Scrooge's"),
         (" the Duke of Cheshire answered.", "the Duke of Cheshire"),
         (" he turned to the window and said", "he"),
     ],
@@ -108,6 +111,33 @@ def test_his_wife_is_mrs_bennet() -> None:
         "Mrs. Bennet left the room."
     )
     assert speakers(text) == ["mr-bennet", "mrs-bennet"]
+
+
+def test_a_relation_told_by_a_name_is_somebody_else() -> None:
+    assert speakers(
+        "“A merry Christmas!” cried Scrooge’s nephew.\n\n“Bah!” said Scrooge.\n\n"
+        "“Keep it!” said the nephew.\n\n“Good afternoon,” returned the uncle."
+    ) == ["scrooges-nephew", "scrooge", "scrooges-nephew", "scrooge"]
+
+
+def test_mr_bennets_wife_is_mrs_bennet() -> None:
+    assert speakers(
+        "“You must go,” said Mrs. Bennet.\n\n“Must I?” said Mr. Bennet.\n\n"
+        "“Of course,” cried Mr. Bennet’s wife."
+    ) == ["mrs-bennet", "mr-bennet", "mrs-bennet"]
+
+
+def test_a_boy_who_came_in_without_a_name_speaks_for_himself() -> None:
+    first = (
+        "“What’s to-day?” cried Scrooge, calling to a boy in Sunday clothes.\n\n"
+        "“Eh?” returned the boy.\n\n“An intelligent boy!” said Scrooge.\n\n"
+        "“It’s there now,” replied the lad."
+    )
+    assert speakers(first) == ["scrooge", "the-boy", "scrooge", "the-boy"]
+    # Whoever is called the boy in the next chapter is the one who is known there.
+    second = "Tom was a boy of ten. He ran home.\n\n“Supper!” said the boy."
+    named = "“Come in,” said Tom."
+    assert speakers(first, f"{second}\n\n{named}")[-2:] == ["tom", "tom"]
 
 
 def test_the_one_who_acts_is_the_one_who_speaks() -> None:

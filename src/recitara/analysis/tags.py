@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from recitara.analysis.lexicon import FOREIGN_SPEECH_VERBS, SPEECH_PARTICIPLES, SPEECH_VERB
+from recitara.analysis.names import PERSON_NOUNS
 
 ANY_SPEECH_VERB = re.compile(
     rf"{SPEECH_VERB.pattern}|\b(?:{FOREIGN_SPEECH_VERBS})\b", re.IGNORECASE
@@ -75,7 +76,15 @@ _DESCRIBED = (
     rf"(?=\s*(?:[^\w\s'’-]|$|\s(?:{_NOT_IN_A_PERSON}|{_VERBISH}|{SPEECH_VERB.pattern}|of\b)))"
     rf"(?:\s+of(?:\s+the)?\s+{_CAPITALISED})?"
 )
-_SUBJECT = rf"(?:{_PRONOUN}|{_DESCRIBED}|{_PROPER})"
+_OWNED = (
+    rf"{_PROPER}(?:(?<=['’]s)|(?<=s['’]))\s+(?:{_PHRASE_WORD}\s+){{0,2}}?"
+    rf"(?:{'|'.join(sorted(PERSON_NOUNS))}|\w+(?:man|woman|maid))\b(?!['’-])"
+)
+"""Somebody told by whose they are: "Scrooge's nephew", who is not Scrooge.
+
+Only with nouns that are people, as "Elizabeth's spirits rose" is about Elizabeth.
+"""
+_SUBJECT = rf"(?:{_PRONOUN}|{_DESCRIBED}|{_OWNED}|{_PROPER})"
 _FILLER = r"(?:\s+(?:\w+ly|then|had|again|out|back|at\s+(?:last|once|length)|also|only|now))*"
 _LEAD_IN = r"\W*(?:(?:and|but|then|so|here|\w+ly)\s+)*"
 _VERB = rf"(?P<verb>(?i:{SPEECH_VERB.pattern}))"

@@ -41,6 +41,22 @@ _GENERIC_NOUNS = {
 }
 _NOBODY_NOUNS = {"other", "one", "person", "creature", "voice", "speaker", "latter", "former"}
 """Generic nouns that only point at somebody and never introduce anybody."""
+_OCCUPATIONS = {
+    *("clerk", "servant", "cook", "valet", "gardener", "secretary", "assistant", "partner"),
+    *("cousin", "neighbour", "neighbor", "colleague", "guardian", "tutor", "governor", "agent"),
+    *("mistress", "grandchild", "twin", "apprentice", "pupil", "teacher", "lawyer", "driver"),
+}
+PERSON_NOUNS = {
+    noun
+    for noun in _FEMALE_NOUNS | _MALE_NOUNS | _NEUTRAL_TITLES | _GENERIC_NOUNS | _OCCUPATIONS
+    if len(noun) > 2 and noun not in _NOBODY_NOUNS | {"her", "his", "she", "count", "saint"}
+}
+"""Nouns that are people whatever stands in front of them."""
+SPOUSE_TITLE = {
+    **dict.fromkeys(["wife", "lady", "mother", "mamma", "mama"], "Mrs."),
+    **dict.fromkeys(["husband", "father", "papa"], "Mr."),
+}
+"""What the other half of a couple is called when the first half has a surname."""
 _SAME_TITLE = {"doctor": "dr", "professor": "prof", "reverend": "rev", "capt": "captain"}
 _LINKS = {"de", "of", "von", "van", "du", "la", "le", "der", "den", "di", "da", "the", "and", "y"}
 _ARTICLES = {"the", "a", "an", "his", "her", "their", "my", "our", "your", "that", "this"}
@@ -63,6 +79,9 @@ _SHORT_FORMS = {
     **dict.fromkeys(["sally", "sadie"], "sarah"),
 }
 _WORD = re.compile(r"[^\W\d_][\w'’-]*")
+_OWNED = re.compile(
+    r"(?P<owner>(?:.*\s)?[^\W\d_a-z][\w'’-]*?)(?:['’]s|(?<=s)['’])\s+(?P<what>[^\W\d_A-Z][\w'’ -]*)"
+)
 _INITIAL = re.compile(r"[A-Z]\.?")
 
 
@@ -74,6 +93,8 @@ class PersonName:
     words: tuple[str, ...]
     is_proper: bool
     """False for descriptions such as "the old housekeeper"."""
+    owner: str = ""
+    """As written, whose nephew "Scrooge's nephew" is: "Scrooge"."""
 
     @property
     def noun(self) -> str:
@@ -89,6 +110,10 @@ def parse_name(name: str) -> PersonName:
     has_article = bool(lowered) and lowered[0] in _ARTICLES
     is_rank = len(lowered) > 1 and lowered[0] in titles and lowered[1] == "of"
     has_capital = any(w[:1].isupper() for w in words)
+    if owned := _OWNED.fullmatch(name.strip()):
+        # Not a name, although it has a capital: "Scrooge's nephew" is not Scrooge.
+        what = tuple(_fold(w) for w in _WORD.findall(owned["what"]))
+        return PersonName("", what, is_proper=False, owner=owned["owner"])
     if has_article or is_rank or not has_capital:
         # "the Duke of Cheshire" and "the little Duke" share what matters: "duke".
         described = [w for w in lowered if w not in _ARTICLES]
@@ -125,9 +150,12 @@ def gender_of_name(name: str) -> Gender | None:
 
 
 def is_generic(name: str) -> bool:
-    """Whether a description points at somebody known from context, as "the girl" does."""
+    """Whether a description points at somebody known from context, as "the girl" does.
+
+    "Alice's sister" does not: there is no need to know who was talked about.
+    """
     parsed = parse_name(name)
-    return not parsed.is_proper and parsed.noun in _GENERIC_NOUNS
+    return not parsed.is_proper and not parsed.owner and parsed.noun in _GENERIC_NOUNS
 
 
 def introduces_somebody(name: str, *, speaks: bool) -> bool:
@@ -167,7 +195,8 @@ def same_name(one: str, other: str) -> bool:
     if _titles_clash(a.title, b.title):
         return False
     if not a.is_proper:
-        return a.noun == b.noun and not is_generic(one)
+        others = a.owner and b.owner and not same_name(a.owner, b.owner) and a.owner != b.owner
+        return a.noun == b.noun and not others and not is_generic(one)
     if a.words == b.words:
         return True
     short, long = sorted((a, b), key=lambda n: len(n.words))

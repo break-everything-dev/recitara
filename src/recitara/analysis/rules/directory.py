@@ -27,6 +27,8 @@ class Person:
     gender: Gender | None = None
     is_group: bool = False
     words: Counter[str] = field(default_factory=Counter)
+    is_away: bool = False
+    """Somebody without a name who is not in this chapter, so "the boy" is another one."""
 
     @property
     def name(self) -> str:
@@ -70,6 +72,16 @@ class Directory:
         self._refresh()
         return person
 
+    def send_away(self, person: Person) -> None:
+        """Let nothing mean this person until they are brought back."""
+        person.is_away = True
+        self._refresh()
+
+    def bring_back(self, person: Person) -> None:
+        """Undo ``send_away``."""
+        person.is_away = False
+        self._refresh()
+
     def get(self, person_id: str) -> Person | None:
         """Look somebody up by id."""
         return next((p for p in self.people if p.id == person_id), None)
@@ -79,12 +91,13 @@ class Directory:
         if name.lower().startswith("one of "):  # one of the twins speaks with their voice
             name = re.sub(r"(?i)^one of\s+", "", name)
         wanted = _plain(name)
-        exact = [p for p in self.people if any(_plain(n) == wanted for n in p.names)]
+        here = [p for p in self.people if not p.is_away]
+        exact = [p for p in here if any(_plain(n) == wanted for n in p.names)]
         if len(exact) == 1:
             return exact[0]
         if exact or is_generic(name):
             return None
-        fitting = [p for p in self.people if any(same_name(name, n) for n in p.names)]
+        fitting = [p for p in here if any(same_name(name, n) for n in p.names)]
         if fitting:
             return fitting[0] if len(fitting) == 1 else None
         words = name.split()
@@ -119,7 +132,7 @@ class Directory:
                 known = any(_plain(first) == _plain(n) for n in person.names)
                 if len(first) > 2 and first_names[first] == 1 and not known:
                     person.names.append(first)
-        patterns = {_pattern_for(name) for p in self.people for name in p.names}
+        patterns = {_pattern_for(n) for p in self.people if not p.is_away for n in p.names}
         if patterns:
             longest_first = sorted(patterns, key=len, reverse=True)
             self._pattern = re.compile("|".join(longest_first))
@@ -145,4 +158,7 @@ def _pattern_for(name: str) -> str:
         body = r"\s+".join(re.escape(word) for word in name.split())
         return rf"\b{body}(?!\w)"
     noun = re.escape(parsed.noun)
-    return rf"\b(?i:the|that|his|her|our|poor|old)\s+(?:[\w'’-]+\s+){{0,3}}?(?i:{noun})\b"
+    whose = "the|that|his|her|our|poor|old"
+    if parsed.owner:
+        whose += "|" + r"\s+".join(map(re.escape, parsed.owner.split())) + "['’]s?"
+    return rf"\b(?i:{whose})\s+(?:[\w'’-]+\s+){{0,3}}?(?i:{noun})\b"

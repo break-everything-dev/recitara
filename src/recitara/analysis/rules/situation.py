@@ -7,7 +7,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from recitara.analysis.names import parse_name, with_surname_of
+from recitara.analysis.names import SPOUSE_TITLE, parse_name, with_surname_of
 from recitara.analysis.rules.directory import Directory, Person
 from recitara.analysis.segmentation import Piece, narration_only
 from recitara.analysis.tags import sentences
@@ -22,11 +22,14 @@ _REACH = 6
 """Paragraphs to search backwards for the person behind "he"."""
 _LONGEST_TAG = 8
 """Words of narration after a line that still belong to it; more is a story of its own."""
-GENDER_OF = {"he": Gender.MALE, "she": Gender.FEMALE}
-_SPOUSE_TITLE = {
-    **dict.fromkeys(["wife", "lady", "mother", "mamma", "mama"], "Mrs."),
-    **dict.fromkeys(["husband", "father", "papa"], "Mr."),
+_ENTRANCE_REACH = 2500
+"""Characters within which "the boy" can still be the one who came in as "a boy"."""
+_NO_ENTRANCE = {
+    *("was", "is", "were", "be", "been", "being", "became", "become", "like", "as", "such", "than"),
+    *("only", "but", "not", "quite", "still", "just", "half", "for", "of", "seemed", "looked"),
 }
+"""Words before "a boy" that say what somebody is like and bring in nobody."""
+GENDER_OF = {"he": Gender.MALE, "she": Gender.FEMALE}
 _BEFORE_ADDRESS = re.compile(
     r"(?:^|[,.!?;“\"‘'—-])\s*(?:(?:my|dear|dearest|poor|oh|little|ah|well|good)\s+)*$",
     re.IGNORECASE,
@@ -115,7 +118,7 @@ class Situation:
     def relative(self, subject: str, offset: int, paragraph: int, speech: str) -> Person | None:
         """Read "his wife" as Mrs. Bennet when Mr. Bennet, or their daughter, is around."""
         determiner, *_ = subject.lower().split()
-        title = _SPOUSE_TITLE.get(parse_name(subject).noun)
+        title = SPOUSE_TITLE.get(parse_name(subject).noun)
         if title is None or determiner not in ("his", "her", "their", "my"):
             return None
         addressed = (self._directory.get(person_id) for person_id in self.addressed(speech))
@@ -130,6 +133,21 @@ class Situation:
                 if spouse is not None and spouse is not person:
                     return spouse
         return None
+
+    def is_newcomer(self, noun: str, offset: int) -> bool:
+        """Whether "the boy" at ``offset`` is one who came in as "a boy" not long ago.
+
+        "There was a boy" enters somebody; "Tom was a boy" and "like a boy" do not.
+        """
+        entrance = re.compile(
+            rf"(?P<before>[\w'’-]*,?)\s+(?i:an?|another)\s+(?:[\w'’-]+\s+){{0,3}}?{re.escape(noun)}\b"
+            r"(?!['’]|\s+(?:named|called)\b)"
+        )
+        told = self._narration[max(0, offset - _ENTRANCE_REACH) : offset]
+        return any(
+            m["before"].lower() not in _NO_ENTRANCE and not m["before"].endswith(",")
+            for m in entrance.finditer(told)
+        )
 
     def _named_before(self, offset: int, paragraph: int, *, reach: int = _REACH) -> list[Person]:
         """People the narrator named before ``offset``, as in ``_named_in``."""
