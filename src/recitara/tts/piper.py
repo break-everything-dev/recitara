@@ -15,9 +15,12 @@ from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineTier
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.pronunciation.notations import espeak_ipa
+from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
+from recitara.tts.marked import MarkedText
 from recitara.tts.matching import Candidate
 from recitara.tts.memory import give_back, open_model
 from recitara.tts.residual import shaping_for
@@ -50,7 +53,7 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         "The LibriTTS voice started from one trained on a research-only corpus: check "
         "before selling audio made with it.",
         homepage="https://github.com/OHF-Voice/piper1-gpl",
-        capabilities=EngineCapabilities(pace=True, max_chars=400),
+        capabilities=EngineCapabilities(pace=True, phonemes=True, max_chars=400),
         download_mb=156,
         realtime_factor=0.065,
         tested=True,
@@ -104,6 +107,11 @@ class PiperEngine(CastFromCards, DownloadedEngine):
             shaping=shaping_for(design, match.card),
             label=match.card.name,
         )
+
+    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+        british = str(request.voice.params.get("voice")) == _BRITISH
+        plain = line.between(lambda text: text.replace("[[", "[ ["))
+        return plain.written(lambda said: f"[[ {espeak_ipa(parse(said.ipa), british=british)} ]]")
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         from piper_tts import SynthesisConfig
