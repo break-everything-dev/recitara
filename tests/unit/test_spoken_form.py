@@ -21,6 +21,12 @@ from recitara.speechtext import Expansion, Lexicon, to_spoken
         ("a score of 5-3, pages 12–15", "a score of five three, pages twelve to fifteen"),
         ("50% at 98.6°F", "fifty per cent at ninety-eight point six degrees Fahrenheit"),
         ("221B Baker Street", "two twenty-one B Baker Street"),
+        # Stammering, which is not a row of initials
+        ("“W-w-what?” B-but n-no", "“Wuh-wuh-what?” Buh-but nuh-no"),
+        ("Th-that is th-thin, sh-she s-said", "The-that is thuh-thin, shuh-she suh-said"),
+        ("C-c-come to the c-city, y-you!", "Kuh-kuh-come to the suh-city, yuh-you!"),
+        ("Kr-r-rang! went the b-bell", "Kruh-ruh-rang! went the buh-bell"),
+        ("D-Day, S-shaped, a T-shirt, I-I am", "D-Day, S-shaped, a T-shirt, I-I am"),
         # Years
         ("in 1865, 1900 and 1905", "in eighteen sixty-five, nineteen hundred and nineteen oh five"),
         ("in 1066 and 2004", "in ten sixty-six and two thousand and four"),

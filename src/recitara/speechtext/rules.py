@@ -36,6 +36,8 @@ class Language:
     """Applied first, and only when the text is known to be a heading."""
     comparable: Callable[[str], list[str]] = lambda word: [word]
     """Maps one lower-case word to its standard spelling, possibly as several words."""
+    fluent: Callable[[str], str] = lambda text: text
+    """Takes out what is said but not compared: "w-w-what" is "what"."""
 
 
 def vocabulary(words: str) -> frozenset[str]:

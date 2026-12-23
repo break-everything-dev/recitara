@@ -94,6 +94,11 @@ def test_exclamations_are_judged_leniently(page: str, heard: str, expected: Verd
     assert verdict(page, heard) is expected
 
 
+@pytest.mark.parametrize("start", ["What", "Wh-wh-what", "Woah, woah, what"])
+def test_stammering_is_not_held_against_the_page(start: str) -> None:
+    assert verdict("W-w-what is this thing?", f"{start} is this thing?") is Verdict.PASS
+
+
 def test_an_unknown_word_heard_as_several_is_no_reason_for_a_remark() -> None:
     check = check_transcript("went the quizzerdrome.", "went the quiz or drum", min_match=0.9)
     assert (check.verdict, check.match, check.issues) == (Verdict.PASS, 1.0, ())
