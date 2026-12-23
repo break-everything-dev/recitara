@@ -22,7 +22,7 @@ from recitara.tts.flite import FliteEngine
 from recitara.tts.gemini import GeminiEngine
 from recitara.tts.kokoro import KokoroEngine
 from recitara.tts.kokoro_model import phonemes_around
-from recitara.tts.marked import MarkedText, fenced
+from recitara.tts.marked import MarkedText, fenced, without_hyphens_at_fences
 from recitara.tts.openai import OpenAIEngine
 from recitara.tts.openai_compatible import OpenAICompatibleEngine
 from recitara.tts.pico import PicoEngine
@@ -200,3 +200,11 @@ def _wav() -> bytes:
     buffer = io.BytesIO()
     soundfile.write(buffer, 0.4 * np.sin(np.arange(12000) / 10), 24000, format="WAV")
     return buffer.getvalue()
+
+
+def test_no_hyphen_is_left_next_to_markup() -> None:
+    """Pico would say "hyphen": "nuh-nuh, hyphen, no"."""
+    text = f"{fenced('n@n@')}-no, an un-{fenced('SIv')}-like well-known man"
+    assert without_hyphens_at_fences(text) == (
+        f"{fenced('n@n@')} no, an un {fenced('SIv')} like well-known man"
+    )

@@ -152,6 +152,7 @@ def test_letters_and_stammering_are_right_however_they_are_written_down(
         ("“Mind your Ps and Qs,”", "Mind your PS and QS.", ["Ps", "Qs"]),
         ("“S-i-o-b-h-á-n,”", "Siobhan.", ["S, i, o, b, h, á, n"]),
         ("“C-A-T spells cat,”", "Cat spells cat.", ["C, A, T"]),
+        ("Spell it with two Ls and two Os.", "Spell it with 2LS and 2OS.", ["Ls", "Os"]),
         ("“N-n-no,”", "None on ill.", ["N-n-no"]),
         ("She sang in the YMCA choir.", "She sang in the Imca choir.", ["YMCA"]),
     ],

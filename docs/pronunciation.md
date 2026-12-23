@@ -190,7 +190,17 @@ word itself is left as it is. If that does not come out well, the second attempt
 `scripts/measure_letters.py` says the 63 sentences of `letters.tsv` twice, as they stand on the page
 and with what a production adds, and counts those in which everything was heard as it should be:
 
-LETTERSTABLE
+| Heard from | letters, alone | letters, told | words that look like letters | stammering, told | after a second attempt |
+|---|---|---|---|---|---|
+| Kokoro | 34 of 42 | 41 of 42 | 11 of 11 | 6 of 10 | 10 of 10 |
+| Piper | 28 of 42 | 37 of 42 | 11 of 11 | 7 of 10 | 10 of 10 |
+| Pico | 31 of 42 | 35 of 42 | 11 of 11 | 8 of 10 | 10 of 10 |
+| Flite | 26 of 42 | 33 of 42 | 11 of 11 | 6 of 10 | 10 of 10 |
+| eSpeak NG | 22 of 42 | 33 of 42 | 7 of 11 | 9 of 10 | 10 of 10 |
+
+No voice named the letters of a word. What is missing from the older voices are mostly letters that
+the recogniser misunderstood ("free hours" for "three Rs"). An attempt such as "wuh" is often heard
+as "will" or "well". Then the second attempt says the word without it, so some stammers get lost.
 
 ## Checked by ear
 

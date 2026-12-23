@@ -11,7 +11,7 @@ from recitara.pronunciation.lettering import Letters, letters_in
 from recitara.pronunciation.suggesting import plain_letters
 from recitara.speechtext import stammers, to_spoken
 
-_NUMBER = re.compile(r"\b\d{1,2}(?=[A-Z]\W?s\b)")
+_NUMBER = re.compile(r"\b\d{1,2}(?=[A-Z])")
 _BETWEEN = r"[\s.,\-–—'’]*"
 
 
