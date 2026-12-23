@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -13,6 +14,9 @@ from recitara.contract.errors import BusyError
 # The umask can only be read by setting it, which is not safe once threads are running.
 _UMASK = os.umask(0o022)
 os.umask(_UMASK)
+
+_PATIENCE_S = 3.0 if os.name == "nt" else 0.0
+"""How long to wait until nobody reads an old file any more. Only Windows minds."""
 
 
 def write_atomically(target: Path, data: bytes, *, private: bool = False) -> None:
@@ -31,10 +35,28 @@ def write_atomically(target: Path, data: bytes, *, private: bool = False) -> Non
             os.fsync(file.fileno())
         if not private:
             temporary.chmod(0o666 & ~_UMASK)
-        temporary.replace(target)
+        _replace(target, temporary)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def _replace(target: Path, temporary: Path) -> None:
+    """Put the new file in the place of the old one.
+
+    Windows refuses while anybody has the old one open, if only to read it. The window reads what
+    a job has just written, so that happens, and it is over in a moment.
+    """
+    deadline = time.monotonic() + _PATIENCE_S
+    while True:
+        try:
+            temporary.replace(target)
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+        else:
+            return
 
 
 @contextmanager

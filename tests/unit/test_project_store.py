@@ -172,6 +172,25 @@ def test_an_interrupted_write_keeps_the_old_file(tmp_path: Path, monkeypatch) ->
     assert list(tmp_path.iterdir()) == [file]
 
 
+def test_a_file_that_somebody_is_reading_is_replaced_as_soon_as_they_are_done(
+    tmp_path: Path, monkeypatch
+) -> None:
+    file = tmp_path / "a.json"
+    write_atomically(file, b"old")
+    refusals = iter([PermissionError("in use"), PermissionError("in use")])
+    replace = Path.replace
+
+    def refuse_twice(self: Path, target: Path) -> Path:
+        for refusal in refusals:
+            raise refusal
+        return replace(self, target)
+
+    monkeypatch.setattr("recitara.project.files._PATIENCE_S", 5.0)
+    monkeypatch.setattr(Path, "replace", refuse_twice)
+    write_atomically(file, b"new")
+    assert file.read_bytes() == b"new"
+
+
 def test_edits_from_many_threads_all_arrive(store: ProjectStore) -> None:
     project = add(store)
 
