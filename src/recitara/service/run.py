@@ -90,7 +90,9 @@ class _Server(uvicorn.Server):
 
 
 def _listen() -> socket.socket:
-    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # With TCP named, because asyncio only then sends every piece of an answer at once. Otherwise
+    # the second one waits for the client to confirm the first, for 40 milliseconds each time.
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP)
     listener.bind(("127.0.0.1", 0))
     listener.listen()
     return listener
