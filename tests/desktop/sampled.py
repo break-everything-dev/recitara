@@ -41,6 +41,14 @@ def wait_until(happened: Callable[[], object], what: str = "it", patience: float
 def is_kind(item: QQuickItem, kind: str) -> bool:
     """Whether something on the page is made by a certain QML file."""
     return item.metaObject().className().split("_QML")[0] == kind
+def _is_a(kind: str, item: QQuickItem) -> bool:
+    """Whether something is of a QML type, or of one that is based on it."""
+    known = item.metaObject()
+    while known:
+        if known.className().split("_QML")[0] == kind:
+            return True
+        known = known.superClass()
+    return False
 
 
 class SampledWindow:
@@ -167,7 +175,7 @@ class SampledWindow:
     def click(self, item: QQuickItem, button: Qt.MouseButton = Qt.MouseButton.LeftButton) -> None:
         """Click on something, after scrolling to it as a person would."""
         around = item.parentItem()
-        while around and not around.metaObject().className().startswith("Scroll_QML"):
+        while around and not _is_a("Scroll", around):
             around = around.parentItem()
         if around:
             QMetaObject.invokeMethod(around, "reveal", Q_ARG("QQuickItem*", item))
@@ -193,7 +201,7 @@ class SampledWindow:
 
     def scroll(self, distance: float) -> None:
         for flickable in self.items():
-            if flickable.metaObject().className().startswith("Scroll_QML"):
+            if _is_a("Scroll", flickable):
                 most = flickable.property("contentHeight") - flickable.height()
                 if most > 0:
                     flickable.setProperty("contentY", min(distance, most))

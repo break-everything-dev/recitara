@@ -63,6 +63,7 @@ FocusScope {
                 sourceComponent: CastPage {
                     bridge: frame.book.cast
                     navigation: frame.navigation
+                    loudspeaker: frame.loudspeaker
                 }
             }
 

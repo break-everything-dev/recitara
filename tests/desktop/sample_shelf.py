@@ -25,7 +25,7 @@ from window_builders import (
     long_cast,
 )
 
-from recitara import ingest, llm
+from recitara import casting, ingest, llm
 from recitara.analysis import Analysis
 from recitara.contract.projects import AnalysisRecord, TimelineEntry
 from recitara.contract.services import CatalogueEntry
@@ -268,9 +268,14 @@ class SampleEngine(ToneEngine):
     def status(self) -> EngineStatus:
         return self._status
 
+    def cast_voice(self, design, *, taken=(), seed=0):
+        # The cast of the sample was made for real voices.
+        ours = [voice for voice in taken if "hz" in voice.params]
+        return super().cast_voice(design, taken=ours, seed=seed)
+
     def synthesise(self, request):
         voice = request.voice
-        if "hz" not in voice.params:  # The cast of the sample was made for real voices.
+        if "hz" not in voice.params:
             pitch = 100 + sum(voice.label.encode()) % 200
             voice = voice.model_copy(update={"params": {"hz": pitch}})
         return super().synthesise(replace(request, voice=voice))
@@ -368,6 +373,9 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
         list_providers=llm.list_providers,
         search_gutenberg=lambda _: found,
         analyse_book=read,
+        export_cast=casting.export_cast,
+        import_cast=casting.import_cast,
+        merge_cast=casting.merge_cast,
         render_chapter=record,
         create_sound_library=lambda _: Sounds(),
     )

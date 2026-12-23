@@ -19,7 +19,7 @@ uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 | `press/` | sets a chapter as the page of a book, and paints it | `model` |
 | `qml/Recitara/Ui/controls` | buttons, fields, dialogs, covers | `Theme`, `Icons` |
 | `qml/Recitara/Ui/parts` | what several pages show: engines, language models, work going on | controls, a bridge handed to them |
-| `qml/Recitara/Ui/pages`, `shell` | the pages, and what surrounds them | controls, one bridge each |
+| `qml/Recitara/Ui/pages`, `shell` | the pages, what they are made of in a folder each, and what surrounds them | controls, parts, one bridge each |
 | `app.py`, `main.py` | puts it together, starts it | everything |
 | `portal.py`, `media_panel.py` | file dialogs, media keys and media panel of the desktop | `bridge` |
 | `window.py`, `tray.py`, `notifications.py`, `single.py`, `session.py` | closing, tray, coming back, logging out | `model`, `bridge` |
@@ -38,6 +38,9 @@ uv run python scripts/shots.py script --size 960x640 --scale 1.5 --state recordi
 uv run python tests/desktop/sample_service.py /tmp/shelf  # the real service with a sample shelf
 RECITARA_HOME=/tmp/shelf uv run recitara-window           # … and the window on it
 ```
+
+Where Qt draws the pictures itself, symbols that are scrolled out of sight stay visible beyond the
+edge. That is a weakness of its software renderer; `--driver` shows them cut off as they should be.
 
 A page that nobody has looked at is not done: 1440×900 and 960×640, light and dark, 100 % and
 150 %. Qt draws the pictures itself when there is no screen. `--driver` under `xvfb-run` shows
@@ -236,6 +239,20 @@ defaults are is in `hub.services`, a `Document` for each.
 
 A change that is sent as a whole, such as a character, must be built when its turn comes, on
 `document.known`: what the change in front of it has led to would otherwise be taken back.
+
+### The cast as an example of a page with parts
+
+`CastBridge` has the list and one bridge each for what can be opened: `person` with its
+`audition`, `timeline` and `voice`, and `transfer` for the dialog that brings voices from another
+book. What a user can do to a character is in `model/character_changes.py`, each a function from
+the character before to the one after, so that it can be worked out for the screen and again when
+it is sent.
+
+From a width of 920 on, the list and the panel stand next to each other. Below that the list has
+the page to itself until somebody is opened. It then folds into a column of names, and Esc or *The
+whole cast* unfolds it. Arrow keys go from one to the next and the panel follows; Space plays the
+voice, Enter goes into the panel, Esc comes back, Ctrl+F searches. Tab stops only once in the list:
+its rows are `reachable: …` one at a time.
 
 ### Tests
 

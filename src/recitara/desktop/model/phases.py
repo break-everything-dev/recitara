@@ -2,10 +2,11 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from enum import StrEnum
 
 from recitara.contract.projects import ChapterInfo
 from recitara.domain.cast import Character, VoicePhase
-from recitara.domain.voice import VoiceDesign
+from recitara.domain.voice import EngineVoice, VoiceDesign
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,32 @@ def voice_stretches(character: Character, chapters: Sequence[ChapterInfo]) -> li
     return [replace(stretch, end=end) for stretch, end in zip(stretches, ends, strict=True)]
 
 
+def first_heard(stretches: Sequence[VoiceStretch], chapters: Sequence[ChapterInfo]) -> int:
+    """Return the position of the stretch to begin with when somebody asks for a voice.
+
+    A stage of life often begins a few paragraphs into the first chapter, where the character
+    appears. The voice "At first" is then not heard at all, and changing it would lead nowhere.
+    """
+    if len(chapters) < 2:
+        return 0
+    return next((n for n, stretch in enumerate(stretches) if stretch.end > stretch.start), 0)
+
+
+_NARROWEST = 0.06
+
+
+def as_drawn(stretches: Sequence[VoiceStretch]) -> list[tuple[float, float]]:
+    """Return the beginning and width of every stretch on the screen.
+
+    A voice that changes after a few paragraphs has a stretch of hardly any length before that.
+    It still has to be wide enough to be seen and clicked.
+    """
+    widths = [max(_NARROWEST, stretch.end - stretch.start) for stretch in stretches]
+    total = sum(widths)
+    shares = [width / total for width in widths]
+    return [(sum(shares[:n]), share) for n, share in enumerate(shares)]
+
+
 def with_phase(
     phases: Sequence[VoicePhase], phase: VoicePhase, index: int | None = None
 ) -> tuple[VoicePhase, ...]:
@@ -80,9 +107,32 @@ def later_phase(character: Character, chapters: Sequence[ChapterInfo]) -> VoiceP
     )
 
 
-def voice_label(character: Character, phase: int | None, engine: str) -> str:
-    """Return what a voice is made of on an engine, e.g. "George 70 % + Lewis 30 %"."""
+def voice_of(character: Character, phase: int | None, engine: str) -> EngineVoice | None:
+    """Return the voice somebody has on an engine in one stretch of the book."""
     phases = character.phases
     own = phases[phase].voices.get(engine) if phase is not None and phase < len(phases) else None
-    voice = own or character.voices.get(engine)
+    return own or character.voices.get(engine)
+
+
+def voice_label(character: Character, phase: int | None, engine: str) -> str:
+    """Return what a voice is made of on an engine, e.g. "George 70 % + Lewis 30 %"."""
+    voice = voice_of(character, phase, engine)
     return voice.label if voice else ""
+
+
+class Outcome(StrEnum):
+    """What a changed description has done to a voice."""
+
+    NONE = ""
+    NEW = "A new voice was chosen to fit the description."
+    ADJUSTED = "The voice was adjusted to the description."
+    SAME = "The same voice still fits best. You can ask for another."
+
+
+def outcome(before: EngineVoice | None, after: EngineVoice | None) -> Outcome:
+    """Compare a voice with the one before."""
+    if before is None or after is None:
+        return Outcome.NONE
+    if before == after:
+        return Outcome.SAME
+    return Outcome.ADJUSTED if before.label == after.label else Outcome.NEW
