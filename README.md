@@ -75,7 +75,7 @@ anywhere else.
 
 | You have | Use | |
 |---|---|---|
-| An ordinary computer | **Kokoro** | the default; about as fast as listening, or faster |
+| An ordinary computer | **Kokoro** | the default; an hour of audio takes one to two hours |
 | An old computer, or no patience | **Piper** | 15 times faster than listening, hundreds of speakers, plainer |
 | A recent graphics card | **Qwen3-TTS** | makes a new voice for each character from its description |
 | A budget | **ElevenLabs**, OpenAI, Gemini | text goes to the service; you need a key |
@@ -107,7 +107,7 @@ More in [docs/language-models.md](docs/language-models.md).
   pace, pauses and signal processing. The larger engines go further.
 - **English first.** Other languages can be read by engines that speak them, but speaker rules,
   number reading and the checker are tuned for English.
-- **Time.** On a computer without a graphics card, count on roughly the length of the audiobook.
+- **Time.** Without a graphics card, count on one to two hours for an hour of audio, checks included.
   You can stop at any time and go on later.
 - **Rights.** Make audiobooks of books you may copy. Gutenberg's books are free of copyright in
   the United States; check your own country. If you publish the result, read
