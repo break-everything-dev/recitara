@@ -55,6 +55,7 @@ class SystemEngine(CastFromCards):
         summary="Whatever your Mac or Windows PC speaks with. Quality varies by system.",
         licence="Part of the operating system; its terms decide about selling audio.",
         capabilities=EngineCapabilities(pace=True, max_chars=1500),
+        automatic=True,
         recommended_for="A first listen on macOS or Windows without installing anything.",
     )
 

@@ -54,6 +54,7 @@ class FliteEngine(CastFromCards):
         download_mb=15,
         realtime_factor=0.02,
         tested=True,
+        automatic=True,
         recommended_for="Very small casts on computers without room for Piper.",
     )
 

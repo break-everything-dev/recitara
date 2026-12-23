@@ -92,6 +92,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
         download_mb=354,
         realtime_factor=0.6,
         tested=True,
+        automatic=True,
         recommended_for="Most books on most computers.",
     )
     package = "kokoro_onnx"

@@ -104,6 +104,7 @@ class EspeakEngine(CastFromCards):
         download_mb=5,
         realtime_factor=0.005,
         tested=True,
+        automatic=True,
         recommended_for="Checking a script by ear in seconds, on any computer at all.",
     )
 

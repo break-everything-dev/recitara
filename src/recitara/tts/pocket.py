@@ -33,6 +33,7 @@ class PocketEngine(CastFromCards, IsolatedEngine):
         download_mb=1250,
         realtime_factor=0.5,
         tested=True,
+        automatic=True,
         recommended_for="A lighter, more conversational sound than Kokoro on a good processor.",
     )
     # Version 4.0.1 allows tokenizers 1.0 but does not work with it.
