@@ -14,6 +14,8 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from recitara.contract.address import CHALLENGE_HEADER, PROOF_HEADER, proof
+
 LOCAL_NAMES = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
@@ -24,7 +26,7 @@ class Gatekeeper:
         if not token:
             raise ValueError("an empty token would let everybody in")
         self._app = app
-        self._token = token.encode()
+        self._token = token
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Let the request pass, or answer it here."""
@@ -39,8 +41,12 @@ class Gatekeeper:
         if "origin" in headers or "sec-fetch-site" in headers:
             return _refused(403, "Requests from web pages are not accepted.")
         offered = headers.get("authorization", "").removeprefix("Bearer ")
-        if not hmac.compare_digest(offered.encode(), self._token):
-            return _refused(401, "The token is missing or wrong.")
+        if not hmac.compare_digest(offered.encode(), self._token.encode()):
+            refusal = _refused(401, "The token is missing or wrong.")
+            if challenge := headers.get(CHALLENGE_HEADER):
+                # A client that wants to know whether it is us before it says any more.
+                refusal.headers[PROOF_HEADER] = proof(self._token, challenge)
+            return refusal
         return None
 
 

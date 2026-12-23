@@ -1,6 +1,8 @@
 """Finds the background service of the data folder, or starts it."""
 
+import hmac
 import os
+import secrets
 import subprocess
 import sys
 import threading
@@ -14,7 +16,7 @@ from pydantic import ValidationError
 from recitara import __version__
 from recitara.client.calls import ServiceGoneError
 from recitara.client.client import Client
-from recitara.contract.address import Address
+from recitara.contract.address import CHALLENGE_HEADER, PROOF_HEADER, Address, proof
 from recitara.contract.errors import BusyError
 from recitara.contract.keys import KEY_VARIABLES, KEYS_HEADER, keys_in, to_header
 from recitara.paths import address_file, home_dir, logs_dir
@@ -75,21 +77,31 @@ def _line(address: Address) -> httpx.Client:
 
 
 def _running() -> Address | None:
-    """Return the address of the service if it answers. An old file is no proof."""
+    """Return the address of the service if it answers.
+
+    An old file is no proof, nor is an answer: it may come from another program that got the port
+    of a service long gone. Until we know, it hears neither the token nor a key.
+    """
     try:
         address = Address.model_validate_json(address_file().read_bytes())
     except (OSError, ValidationError):
         return None
+    challenge = secrets.token_urlsafe()
     for _ in range(3):
         try:
-            with _line(address) as line:
-                answer = line.get("/api/health", timeout=_ANSWER_S)
+            answer = httpx.get(
+                f"{address.url}/api/health",
+                headers={CHALLENGE_HEADER: challenge},
+                timeout=_ANSWER_S,
+                trust_env=False,
+            )
         except httpx.TimeoutException:
             continue
         except httpx.TransportError:
             return None
-        # Anything else is another program that got the port of a service long gone.
-        return address if answer.is_success else None
+        said = answer.headers.get(PROOF_HEADER, "")
+        ours = hmac.compare_digest(said.encode(), proof(address.token, challenge).encode())
+        return address if ours else None
     raise ServiceGoneError(
         f"The background service (process {address.pid}) is there but does not answer. "
         "If this goes on, end that process."
