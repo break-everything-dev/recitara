@@ -16,6 +16,7 @@ from recitara.desktop.bridge.window import WindowBridge
 from recitara.desktop.collecting import Collector
 from recitara.desktop.engine import UI_FOLDER, load, load_fonts, make_engine, prepare_rendering
 from recitara.desktop.icons import app_icon
+from recitara.desktop.media_panel import MediaPanel
 from recitara.desktop.menu_entry import APP_ID
 from recitara.desktop.portal import desktop_dialogs
 from recitara.desktop.preferences import PreferenceStore
@@ -66,6 +67,9 @@ class RecitaraWindow(QObject):
         self.keeper = WindowKeeper(
             made, self.hub, session, self.bridge.title_of, has_tray=has_tray, parent=self
         )
+        self.media_panel = MediaPanel(self.hub, self)
+        self.media_panel.raise_wanted.connect(self.keeper.show)
+        self.media_panel.quit_wanted.connect(self.keeper.quit)
         self._wanted = ""
         self.bridge.library_bridge.changed.connect(self._open_wanted)
         self.keeper.ask.connect(self.bridge.ask_quit)
@@ -114,6 +118,7 @@ class RecitaraWindow(QObject):
     def close(self) -> None:
         """Take everything apart, QML first: it looks at the bridges to the very end."""
         self.hub.close()
+        self.media_panel.close()
         self.keeper.let_go()
         for part in (self.window, self.engine):
             # By Qt and not by ``shiboken6.delete``: Qt for Python would not notice that the
