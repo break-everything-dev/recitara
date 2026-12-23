@@ -13,6 +13,9 @@ from recitara.desktop.preferences import Motion, PreferenceStore, ThemeChoice
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
 
+_NEEDS = ("motionPreferenceChanged", "contrastPreferenceChanged")
+"""How Qt says that what people need has changed on the desktop."""
+
 
 def _qcolor(value: Colour) -> QColor:
     return QColor.fromRgbF(*value)
@@ -42,7 +45,7 @@ class Appearance(QObject):
         app.installEventFilter(self)
         self._hints = app.styleHints()
         self._hints.colorSchemeChanged.connect(self._refresh)
-        for signal in ("motionPreferenceChanged", "contrastPreferenceChanged"):
+        for signal in _NEEDS:
             if hasattr(self._accessibility(), signal):
                 getattr(self._accessibility(), signal).connect(self._refresh)
         preferences.watch(self._refresh)
@@ -57,9 +60,17 @@ class Appearance(QObject):
         QQmlEngine.setObjectOwnership(instance, QQmlEngine.ObjectOwnership.CppOwnership)
         return instance
 
+    def close(self) -> None:
+        """Follow the desktop no longer. The application lives on, and would go on telling us."""
+        self._app.removeEventFilter(self)
+        self._hints.colorSchemeChanged.disconnect(self._refresh)
+        for signal in _NEEDS:
+            if hasattr(self._accessibility(), signal):
+                getattr(self._accessibility(), signal).disconnect(self._refresh)
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
-        """Notice when the desktop changes its colours."""
-        if event.type() == QEvent.Type.ApplicationPaletteChange:
+        """Notice when the desktop changes its colours. Every menu is told, too: once will do."""
+        if watched is self._app and event.type() == QEvent.Type.ApplicationPaletteChange:
             self._refresh()
         return False
 
