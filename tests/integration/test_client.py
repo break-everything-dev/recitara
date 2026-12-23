@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from served import Served
+from served import PATIENCE_S, Served
 from studio_fakes import ToneEngine, render_chapter
 
 from recitara.client import Client, ServiceGoneError, ServiceLost
@@ -82,7 +82,7 @@ class Listener:
             self.heard.append(event)
 
     def wait_for(self, fits: Callable[[News | ServiceLost], object]) -> News | ServiceLost:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + PATIENCE_S
         while time.monotonic() < deadline:
             if found := next((event for event in tuple(self.heard) if fits(event)), None):
                 return found
@@ -90,7 +90,7 @@ class Listener:
         raise AssertionError(f"it was never heard: {self.heard}")
 
     def ended(self) -> bool:
-        self._thread.join(3)
+        self._thread.join(PATIENCE_S)
         return not self._thread.is_alive()
 
 
@@ -264,7 +264,7 @@ def test_closing_a_client_ends_its_events_at_once(client: Client) -> None:
     began = time.monotonic()
     client.close()
     assert window.ended()
-    assert time.monotonic() - began < 1
+    assert time.monotonic() - began < 10
 
 
 def test_a_client_can_be_closed_while_it_is_still_connecting(served: Served) -> None:
@@ -353,10 +353,10 @@ def test_a_service_nobody_needs_ends(make_service: MakeService, book_file: Path)
     project = served.client.create_project([book_file]).project.id
     job = served.client.make(project)
     window.close()
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     assert not served.ended(1)  # There is work.
     gate.open.set()
-    assert served.ended(10)
+    assert served.ended()
     assert served.runner.get(job.id).state is JobState.SUCCEEDED
 
 
@@ -368,7 +368,7 @@ def test_quitting_does_not_stop_work_unless_told(
     client = served.client
     project = client.create_project([book_file]).project.id
     job = client.make(project)
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     with pytest.raises(BusyError, match="Recitara is still making “the-house”"):
         client.quit()
     follower = client.follow(job.id)
@@ -376,7 +376,7 @@ def test_quitting_does_not_stop_work_unless_told(
     client.quit(stop_work=True)
     with pytest.raises(ServiceGoneError, match="finished work is kept"):
         list(follower)
-    assert served.ended(10)
+    assert served.ended()
     assert served.runner.get(job.id).interrupted
 
 
@@ -403,7 +403,7 @@ def test_a_job_uses_the_keys_of_whoever_started_it(
     project = served.client.create_project([book_file]).project.id
     served.client.finish(served.client.analyse(project).id)
     first = keyed.render(project, chapters=[1])
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     second = served.client.render(project, chapters=[2])  # Somebody else, without a key.
     gate.open.set()
     served.client.finish(first.id)

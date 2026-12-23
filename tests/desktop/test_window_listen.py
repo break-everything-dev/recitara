@@ -166,7 +166,7 @@ def test_a_line_is_recorded_again_while_one_goes_on_listening(listen) -> None:
     after = listen.served.client.script(GHOST, 0).value
     changed = [a.id for a, b in zip(after.segments, before.segments, strict=True) if a != b]
     assert len(changed) == 1
-    wait_until(lambda: not listen.hub.jobs.active, "the end", patience=60)
+    wait_until(lambda: not listen.hub.jobs.active, "the end")
 
 
 def test_a_whole_chapter_is_recorded_again_after_a_question(listen) -> None:
@@ -192,7 +192,7 @@ def test_a_newer_recording_is_offered_and_not_forced_upon_the_listener(listen) -
     wait_until(lambda: speaker.state == "playing", "the sound")
     page.checks.recordChapter()
     wait_until(lambda: listen.hub.jobs.active, "the work")
-    wait_until(lambda: not listen.hub.jobs.active, "the end", patience=60)
+    wait_until(lambda: not listen.hub.jobs.active, "the end")
     wait_until(lambda: page.outdated, "the newer recording")
     assert speaker.state == "playing"
     assert "This chapter has been recorded again since." in listen.words()

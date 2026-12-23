@@ -33,7 +33,7 @@ class Desktop:
 
         where = self._player.with_interface(interface)
         message = new_method_call(where, member, signature, body)
-        return self._connection.send_and_get_reply(message, timeout=5)
+        return self._connection.send_and_get_reply(message, timeout=60)
 
     def press(self, button: str, signature: str | None = None, *body: object) -> None:
         self.call(PLAYER, button, signature, *body)

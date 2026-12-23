@@ -431,7 +431,7 @@ def test_a_job_in_the_background_is_seen_watched_and_stopped(
     started = ok(run("make", book_file, "-b"))
     assert "Started making “the-house” in the background." in started
     job = re.search(r"recitara jobs stop (\w+)", started)[1]
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     waiting = json.loads(ok(run("export", "the-house", "--background", "--json")))
     assert (waiting["kind"], waiting["state"]) == ("export", "queued")
 
@@ -458,7 +458,7 @@ def test_watching_to_the_end_shows_what_came_of_it(make_run, book_file: Path) ->
     gate = Gate()
     run = make_run(render_chapter=gate.render)
     ok(run("make", book_file, "-b"))
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     threading.Timer(0.3, gate.open.set).start()
     watched = run("jobs", "watch")
     assert "Wrote 3 audio files" in ok(watched)

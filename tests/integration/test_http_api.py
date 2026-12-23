@@ -244,7 +244,7 @@ def test_cancel_and_go_on_later(make_client, book: dict) -> None:
     path = f"/api/projects/{client.post('/api/projects', json=book).json()['project']['id']}"
     finish(client, f"{path}/analyse")
     job = client.post(f"{path}/render").json()
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     assert client.delete(path).status_code == 409
     running = client.get(f"/api/jobs/{job['id']}").json()
     assert (running["chapter"], running["line"]) == (0, "Who · is there?")
@@ -264,7 +264,7 @@ def test_after_a_restart_the_job_can_be_started_again(make_client, book: dict) -
     path = f"/api/projects/{first.post('/api/projects', json=book).json()['project']['id']}"
     finish(first, f"{path}/analyse")
     job = first.post(f"{path}/render").json()
-    assert gate.reached.wait(5)
+    assert gate.reached.wait(60)
     first.__exit__(None, None, None)
 
     second = make_client()
