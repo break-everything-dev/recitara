@@ -135,6 +135,15 @@ So without a language model nothing is spelt out any more, but half of the diffi
 still only guesses. Nine words of the set are among the 33 names in `data/corrections.txt`; they
 account for up to 5 points of the 63 %.
 
+**A real chapter.** Chapter I of *Dracula* (5,700 words) from analysis to audio, with Kokoro and the
+answers of the language model. The list has 55 words of this chapter; 35 of them, and 9 words with
+two readings, were told to the voice. By itself it would have meant to say 16 of the 35 differently:
+"BYOO-kuh-vin-uh" for Bukovina, "SHEEK-leez" for Szekelys, and "vlkoslak" with its first two
+letters named. The recording has 244 lines in 34 minutes. All 92 places with a told word passed the
+check by ear, "Volkyslak" and "Kalesh" for calèche among them. Seven lines have a remark, none about
+such a word, and none failed. Then we had "Bistritz" said another way: 5 lines were recorded again,
+the ones that have it, in two minutes instead of an hour.
+
 **Guessing.** Of dictionary words kept from it, the letter model gets 71 % completely right and
 93 % of the sounds. Of 2,500 names that Wiktionary has and the dictionary does not, it gets 50 %,
 eSpeak 53 %; that is why regular-looking names are left to the voice. On the names they claim, the

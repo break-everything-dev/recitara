@@ -56,8 +56,8 @@ class _Attempt:
     seed: int
     texts: tuple[str, ...]
     pace: float = 1.0
-    respelt: bool = False
-    """Say the unusual words from a respelling, because the voice made a mess of the phonemes."""
+    other_way: bool = False
+    """Tell the voice differently how the unusual words sound, because it made a mess of them."""
 
 
 class Recorder:
@@ -88,12 +88,12 @@ class Recorder:
         best: tuple[AudioClip, TakeRecord] | None = None
         problem: RecitaraError | None = None
         made = 0
-        names_failed = respelt = False
+        names_failed = changed = False
         for attempt in self._attempts(request):
             made += 1
-            if names_failed and not respelt:
-                attempt = replace(attempt, texts=(request.text,), pace=1.0, respelt=True)
-                respelt = True
+            if names_failed and not changed:
+                attempt = replace(attempt, texts=(request.text,), pace=1.0, other_way=True)
+                changed = True
             try:
                 clip = self._speak(request, attempt, nuance)
             except (EngineUnavailableError, CancelledByUserError):
@@ -180,8 +180,10 @@ class Recorder:
             slower = max(0.6, delivery.pace * attempt.pace)
             delivery = delivery.model_copy(update={"pace": slower})
         sounds = request.sounds
-        if attempt.respelt:
+        if attempt.other_way and capabilities.phonemes:
             sounds = tuple(replace(s, ipa="") if s.respelling else s for s in sounds)
+        elif attempt.other_way:
+            sounds = ()  # A respelling did not help. The voice may know the name itself.
         parts: list[AudioClip] = []
         at = 0
         for index, text in enumerate(attempt.texts):
