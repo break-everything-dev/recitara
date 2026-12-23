@@ -30,7 +30,7 @@ from recitara.domain.settings import (
     SoundscapeSettings,
 )
 
-ENGINES = [engine("chatterbox", available=False), engine("kokoro")]
+ENGINES = [engine("chatterbox", available=False), engine("kokoro", automatic=True)]
 
 
 def project(*, exported: StageState | None = None, **changes) -> ProjectDetail:

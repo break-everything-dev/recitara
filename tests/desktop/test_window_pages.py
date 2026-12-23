@@ -37,9 +37,12 @@ def sticking_out(sample: SampledWindow) -> list[str]:
     ]
 
 
+@pytest.mark.parametrize("size", [1.0, 1.3])
 @pytest.mark.parametrize("page", PAGES)
-def test_a_page_works_in_a_small_window_and_for_everybody(open_window, page: str) -> None:
-    sample = open_window(theme="dark")
+def test_a_page_works_in_a_small_window_and_for_everybody(
+    open_window, page: str, size: float
+) -> None:
+    sample = open_window(theme="dark", text_scale=size)
     sample.window.resize(*SMALL)
     sample.show(page, "the-canterville-ghost")
     assert not nameless(sample)
