@@ -86,13 +86,17 @@ class JobRunner:
     ) -> Job:
         """Add a job. Asking again for what is still waiting returns the waiting job.
 
+        A ``make`` that already runs is returned, too: somebody who presses the button twice
+        wants one audiobook. Other running jobs are not: whoever has a chapter recorded again
+        may have changed a line that the running job is past.
+
         ``request`` holds the parameters; only an equal request is the same request. The job
         runs in a copy of the caller's context.
         """
         with self._changed:
-            for entry in self._queues[lane]:
-                if entry.asks_for(kind, subject, request):
-                    return entry.job
+            for entry in self._entries.values():
+                if entry.lane is lane and entry.answers(kind, subject, request):
+                    return entry.seen()
             job = Job(
                 id=secrets.token_hex(6),
                 kind=kind,

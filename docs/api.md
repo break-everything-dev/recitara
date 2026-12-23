@@ -64,6 +64,8 @@ says for what) and answer `202` with a `Job`.
 - States are `queued`, `running`, `succeeded`, `failed`, `cancelled`.
 - `make` has several parts. `step` says which one it is at, and `done`, `total` and the time
   left count within that part.
+- Asking again with the same body for something that still waits returns the waiting job. For
+  `make` that also holds once it runs: there is never a second one behind the first.
 - `result` is the outcome of the use case. `result.warnings` holds what the user should know
   although nothing failed.
 - `bug: true` marks a failure that is a mistake in Recitara; the log has details.

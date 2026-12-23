@@ -45,10 +45,11 @@ class Entry:
     mailbox: Mailbox | None = None
     turn: Turn | None = None
 
-    def asks_for(self, kind: JobKind, subject: str, request: str) -> bool:
-        """Whether this waiting job is what somebody asks for again."""
+    def answers(self, kind: JobKind, subject: str, request: str) -> bool:
+        """Whether this job is what somebody asks for again, so that no other is needed."""
         same = (self.job.kind, self.job.subject, self.request) == (kind, subject, request)
-        return same and self.turn is None
+        ahead = self.job.state is JobState.QUEUED or kind is JobKind.MAKE
+        return same and ahead and not self.cancel.is_set()
 
     def seen(self) -> Job:
         """Return the job with the question it waits for, if any."""

@@ -87,6 +87,38 @@ def test_asking_twice_queues_once_unless_the_request_differs(runner: JobRunner) 
     first.go_on.set()
 
 
+def test_making_a_book_that_is_being_made_returns_the_running_job(runner: JobRunner) -> None:
+    work, never = Blocker(), Blocker()
+    running = runner.submit(JobKind.MAKE, "emma", work, request="all")
+    assert work.started.wait(5)
+    again = runner.submit(JobKind.MAKE, "emma", never, request="all")
+    assert (again.id, again.state) == (running.id, JobState.RUNNING)
+    other = runner.submit(JobKind.MAKE, "emma", lambda _: None, request="chapter 1")
+    assert other.id != running.id
+    work.go_on.set()
+    assert runner.wait(other.id, 5).state is JobState.SUCCEEDED
+    assert not never.started.is_set()
+
+
+def test_a_book_can_be_made_anew_while_the_job_before_is_stopping(runner: JobRunner) -> None:
+    work = Blocker()
+    stopped = runner.submit(JobKind.MAKE, "emma", work)
+    assert work.started.wait(5)
+    with runner._changed:  # The running job cannot react before we have asked again.
+        runner.cancel(stopped.id)
+        again = runner.submit(JobKind.MAKE, "emma", lambda _: None)
+    assert again.id != stopped.id
+    assert runner.wait(again.id, 5).state is JobState.SUCCEEDED
+
+
+def test_a_running_recording_does_not_stand_in_for_a_later_one(runner: JobRunner) -> None:
+    work = Blocker()
+    running = runner.submit(JobKind.RENDER, "emma", work)
+    assert work.started.wait(5)
+    assert runner.submit(JobKind.RENDER, "emma", lambda _: None).id != running.id
+    work.go_on.set()
+
+
 def test_explained_failures_are_told_as_they_are(runner: JobRunner) -> None:
     def fail(_: Progress) -> None:
         raise RecitaraError("The voice broke.")
