@@ -41,6 +41,10 @@ class EngineCapabilities(Model):
         description="How alike the tunes of its sentences are; 1 is always the same one. The "
         "renderer varies the melody accordingly",
     )
+    phonemes: bool = Field(
+        default=False,
+        description="Can be told the sounds of a single word; others get it respelt",
+    )
     languages: tuple[str, ...] = Field(
         default=("en",), description="Codes such as 'en'; empty if it depends on a server"
     )

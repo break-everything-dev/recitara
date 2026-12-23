@@ -119,6 +119,18 @@ class AnsweredByHand(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class SaidAs:
+    """How one word of a request sounds, for words an engine cannot be expected to know."""
+
+    start: int
+    end: int
+    ipa: str
+    """In the International Phonetic Alphabet, as ``recitara.pronunciation.sounds`` writes it."""
+    respelling: str = ""
+    """For engines that take letters only: 'shivawn'. Empty if the word is best left alone."""
+
+
+@dataclass(frozen=True, slots=True)
 class SpeechRequest:
     """One utterance."""
 
@@ -131,6 +143,9 @@ class SpeechRequest:
     previous_text: str = ""
     """Text just before, for engines that use context for intonation. Never spoken."""
     next_text: str = ""
+    sounds: tuple[SaidAs, ...] = ()
+    """Words of ``text`` whose sound is known, in order. An engine that takes phonemes must use
+    ``ipa``, any other the respelling."""
 
 
 @runtime_checkable

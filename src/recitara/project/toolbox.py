@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Protocol
 
 from recitara import analysis, casting, export, ingest, llm, render, soundscape, validation
+from recitara.analysis.words import list_words
 from recitara.contract.casts import MergeReport
 from recitara.contract.projects import IngestOptions
 from recitara.contract.services import CatalogueEntry
@@ -19,6 +20,7 @@ from recitara.domain.book import Book, BookMetadata, Chapter
 from recitara.domain.cast import Cast, Character
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineInfo
+from recitara.domain.pronunciation import WordList
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import OutputSettings, ProductionSettings
 from recitara.ingest import gutenberg
@@ -52,6 +54,20 @@ class AnalyseBook(Protocol):
         cache_dir: Path | None = None,
         progress: Progress | None = None,
     ) -> analysis.Analysis: ...
+
+
+class ListWords(Protocol):
+    """See ``recitara.analysis.words.list_words``."""
+
+    def __call__(
+        self,
+        book: Book,
+        model: LanguageModel | None,
+        *,
+        cast: Cast | None = None,
+        cache_dir: Path | None = None,
+        progress: Progress | None = None,
+    ) -> WordList: ...
 
 
 class GetEngine(Protocol):
@@ -149,6 +165,7 @@ class Toolbox:
     )
     list_models: Callable[[llm.LanguageModelConfig], list[str]] = llm.list_models
     analyse_book: AnalyseBook = analysis.analyse_book
+    list_words: ListWords = list_words
     design_voice: Callable[[Character], Character] = casting.design_voice
     assign_voices: AssignVoices = casting.assign_voices
     export_cast: Callable[[Cast, Path], Path] = casting.export_cast

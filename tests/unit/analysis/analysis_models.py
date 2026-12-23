@@ -12,6 +12,7 @@ from recitara.analysis.answers import (
     SceneNotes,
     VoiceNotes,
 )
+from recitara.analysis.words.answers import PlaceNotes, WordNotes
 from recitara.ports import ModelT, UnusableAnswerError
 
 Answer = dict[str, Any] | BaseModel | Exception | Callable[[str], Any]
@@ -21,6 +22,8 @@ NOTHING: dict[type[BaseModel], dict[str, Any]] = {
     VoiceNotes: {"voices": []},
     LineNotes: {"lines": []},
     SceneNotes: {"scenes": []},
+    WordNotes: {"words": []},
+    PlaceNotes: {"places": []},
 }
 
 

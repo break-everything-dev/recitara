@@ -14,7 +14,7 @@ from recitara.ports import SpeechRequest
 from recitara.tts.base import CastFromCards
 from recitara.tts.clips import SpeechError, decode_audio
 from recitara.tts.credentials import credential
-from recitara.tts.direction import describe_delivery, describe_voice
+from recitara.tts.direction import describe_delivery, describe_sounds, describe_voice
 from recitara.tts.matching import Candidate
 from recitara.tts.web import key_status, send
 
@@ -89,6 +89,7 @@ class GeminiEngine(CastFromCards):
     )
 
     reads_every_script = True
+    sounds_in_direction = True
 
     def status(self) -> EngineStatus:
         """Usable once there is a key."""
@@ -119,7 +120,16 @@ class GeminiEngine(CastFromCards):
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         self._require_available()
         params = request.voice.params
-        style = f"{params.get('instructions', '')} {describe_delivery(request.delivery)}".strip()
+        style = " ".join(
+            filter(
+                None,
+                (
+                    str(params.get("instructions", "")),
+                    describe_delivery(request.delivery),
+                    describe_sounds(text, request),
+                ),
+            )
+        )
         bursts = [_BURSTS[state] for state in request.delivery.vocalisations if state in _BURSTS]
         # In the text, angle brackets are stage directions, so the book may not contain any.
         script = " ".join([*bursts, text.replace("<", " ").replace(">", " ")])

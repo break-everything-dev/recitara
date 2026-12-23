@@ -28,6 +28,7 @@ from recitara.ports import (
     SpeechEngine,
     SpeechRequest,
 )
+from recitara.pronunciation.marking import sounds_between
 from recitara.render.cache import TakeRecord
 from recitara.render.melody import draw_melody
 from recitara.render.nuance import Nuance
@@ -167,10 +168,14 @@ class Recorder:
             slower = max(0.6, delivery.pace * attempt.pace)
             delivery = delivery.model_copy(update={"pace": slower})
         parts: list[AudioClip] = []
+        at = 0
         for index, text in enumerate(attempt.texts):
+            start = at + len(text) - len(text.lstrip())
+            at += len(text)
             clip = self._engine.synthesise(
                 SpeechRequest(
                     text=text.strip(),
+                    sounds=sounds_between(request.sounds, start, at),
                     voice=request.voice,
                     delivery=delivery,
                     language=request.language,

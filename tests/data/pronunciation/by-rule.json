@@ -1,0 +1,4373 @@
+{
+ "schema_version": 1,
+ "words": [
+  {
+   "written": "Aaargh",
+   "kind": "noise",
+   "said": {
+    "value": "ɑːrɡ",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "arg",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5402,
+    "end": 5408
+   }
+  },
+  {
+   "written": "Achoo",
+   "kind": "noise",
+   "said": {
+    "value": "əˈtʃuː",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "uh-CHOO",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5502,
+    "end": 5507
+   }
+  },
+  {
+   "written": "Aeschylus",
+   "kind": "name",
+   "said": {
+    "value": "ˈiːskɪləs",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Greek, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "EESS-kih-luhss",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2309,
+    "end": 2318
+   }
+  },
+  {
+   "written": "Amaterasu",
+   "kind": "name",
+   "said": {
+    "value": "ˌæmətʃˈrɑːsuː",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "am-uhch-RAH-soo",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4523,
+    "end": 4532
+   }
+  },
+  {
+   "written": "Angharad",
+   "kind": "name",
+   "said": {
+    "value": "ˈæŋhəˌræd",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "ANG-huh-rad",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 361,
+    "end": 369
+   }
+  },
+  {
+   "written": "Aoife",
+   "kind": "name",
+   "said": {
+    "value": "ˈaʊif",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "OW-eef",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 201,
+    "end": 206
+   }
+  },
+  {
+   "written": "Arkansas",
+   "kind": "name",
+   "said": {
+    "value": "ˈɑːrkənˌsɑː",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "AR-kuhn-sah",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2913,
+    "end": 2921
+   }
+  },
+  {
+   "written": "BAFTA",
+   "kind": "name",
+   "said": {
+    "value": "ˈbæftə",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "BAF-tuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5961,
+    "end": 5966
+   }
+  },
+  {
+   "written": "Bagheera",
+   "kind": "name",
+   "said": {
+    "value": "ˌbæˈɡɪərə",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "bag-EER-ruh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4265,
+    "end": 4273
+   }
+  },
+  {
+   "written": "Beauchamp",
+   "kind": "name",
+   "said": {
+    "value": "ˈbiːtʃəm",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "BEE-chuhm",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 647,
+    "end": 656
+   }
+  },
+  {
+   "written": "becuz",
+   "kind": "word",
+   "said": {
+    "value": "bɪˈkjuːz",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "bih-KYOOZ",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5000,
+    "end": 5005
+   }
+  },
+  {
+   "written": "Belvoir",
+   "kind": "name",
+   "said": {
+    "value": "bɛlvˈwɑːr",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "belv-WAR",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 812,
+    "end": 819
+   }
+  },
+  {
+   "written": "Bombk",
+   "kind": "name",
+   "said": {
+    "value": "bɒmk",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "bomk",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6742,
+    "end": 6747
+   }
+  },
+  {
+   "written": "Bortev",
+   "kind": "name",
+   "said": {
+    "value": "ˈbɔːrˌtɛv",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "BOR-tev",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6313,
+    "end": 6319
+   }
+  },
+  {
+   "written": "Brobdingnag",
+   "kind": "name",
+   "said": {
+    "value": "ˌbrɒbdɪɡˈnæɡ",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "brob-dig-NAG",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3613,
+    "end": 3624
+   }
+  },
+  {
+   "written": "Brrr",
+   "kind": "noise",
+   "said": {
+    "value": "bɜːr",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "bur",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5140,
+    "end": 5144
+   }
+  },
+  {
+   "written": "Calliope",
+   "kind": "name",
+   "said": {
+    "value": "kəˈlaɪəˌpiː",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "kuh-LY-uh-pee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2471,
+    "end": 2479
+   }
+  },
+  {
+   "written": "Camus",
+   "kind": "name",
+   "said": {
+    "value": "kæˈmuː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "ka-MOO",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1088,
+    "end": 1093
+   }
+  },
+  {
+   "written": "Caoimhe",
+   "kind": "name",
+   "said": {
+    "value": "ˈkaʊɪmhə",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KOW-im-huh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 145,
+    "end": 152
+   }
+  },
+  {
+   "written": "Ccs",
+   "kind": "name",
+   "said": {
+    "value": "kəs",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "kuhss",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6687,
+    "end": 6690
+   }
+  },
+  {
+   "written": "Cholmondeley",
+   "kind": "name",
+   "said": {
+    "value": "ˈkɒlməndɪli",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KOL-muhn-dih-lee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 611,
+    "end": 623
+   }
+  },
+  {
+   "written": "Chuzzlewit",
+   "kind": "name",
+   "said": {
+    "value": "ˈtʃʌzəlwɪt",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "CHUZ-uhl-wit",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3344,
+    "end": 3354
+   }
+  },
+  {
+   "written": "Clytemnestra",
+   "kind": "name",
+   "said": {
+    "value": "ˈklaɪtmnəstrə",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KLYTM-nuh-struh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4579,
+    "end": 4591
+   }
+  },
+  {
+   "written": "Coriolanus",
+   "kind": "name",
+   "said": {
+    "value": "ˈkɔːriˌoʊlənəs",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KAW-ree-oh-luh-nuhss",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3170,
+    "end": 3180
+   }
+  },
+  {
+   "written": "couldna",
+   "kind": "word",
+   "said": {
+    "value": "ˈkʊdnə",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KUUD-nuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4776,
+    "end": 4783
+   }
+  },
+  {
+   "written": "Cthulhu",
+   "kind": "name",
+   "said": {
+    "value": "ˈθjuːlhjuː",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Greek, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "THYOOL-hyoo",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3668,
+    "end": 3675
+   }
+  },
+  {
+   "written": "Culzean",
+   "kind": "name",
+   "said": {
+    "value": "ˌkʌlˈziːən",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "kul-ZEE-uhn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 504,
+    "end": 511
+   }
+  },
+  {
+   "written": "Cymbeline",
+   "kind": "name",
+   "said": {
+    "value": "ˈsɪmbɪˌlaɪn",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "SIM-bih-lyn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3044,
+    "end": 3053
+   }
+  },
+  {
+   "written": "Dauntless",
+   "kind": "name",
+   "said": {
+    "value": "ˈdɔːntləs",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "DAWNT-luhss",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5836,
+    "end": 5845
+   }
+  },
+  {
+   "written": "Defarge",
+   "kind": "name",
+   "said": {
+    "value": "dɪˈfɑːrdʒ",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "dih-FARJ",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3190,
+    "end": 3197
+   }
+  },
+  {
+   "written": "Desdemona",
+   "kind": "name",
+   "said": {
+    "value": "ˌdɛzdɪˈmoʊnə",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "dez-dih-MOH-nuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3072,
+    "end": 3081
+   }
+  },
+  {
+   "written": "Dgld",
+   "kind": "name",
+   "said": {
+    "value": "dɡəld",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "dguhld",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6728,
+    "end": 6732
+   }
+  },
+  {
+   "written": "dinna",
+   "kind": "word",
+   "said": {
+    "value": "ˈdɪnə",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "DIN-uh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4806,
+    "end": 4811
+   }
+  },
+  {
+   "written": "dooty",
+   "kind": "word",
+   "said": {
+    "value": "ˈduːti",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "DOO-tee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4977,
+    "end": 4982
+   }
+  },
+  {
+   "written": "Dostoevsky",
+   "kind": "name",
+   "said": {
+    "value": "ˌdɒstɔɪˈɛfski",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "doss-toy-EF-skee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1559,
+    "end": 1569
+   }
+  },
+  {
+   "written": "Dremarn",
+   "kind": "name",
+   "said": {
+    "value": "ˌdriːˈmɑːrn",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "dree-MARN",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6065,
+    "end": 6072
+   }
+  },
+  {
+   "written": "Dvořák",
+   "kind": "name",
+   "said": {
+    "value": "ˈdvɔːrjək",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "DVOR-yuhk",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1483,
+    "end": 1489
+   }
+  },
+  {
+   "written": "Dzt",
+   "kind": "name",
+   "said": {
+    "value": "dəzt",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "duhzt",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6606,
+    "end": 6609
+   }
+  },
+  {
+   "written": "Eeek",
+   "kind": "noise",
+   "said": {
+    "value": "iːk",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "eek",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5474,
+    "end": 5478
+   }
+  },
+  {
+   "written": "Eloi",
+   "kind": "name",
+   "said": {
+    "value": "ˈɛloʊi",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "EL-oh-ee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4173,
+    "end": 4177
+   }
+  },
+  {
+   "written": "Enkidu",
+   "kind": "name",
+   "said": {
+    "value": "ˌɛnˌkɪˈdjuː",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "en-kid-YOO",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4048,
+    "end": 4054
+   }
+  },
+  {
+   "written": "Eurydice",
+   "kind": "name",
+   "said": {
+    "value": "juːˈrɪdɪsi",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Greek, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "yoo-RID-ih-see",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2416,
+    "end": 2424
+   }
+  },
+  {
+   "written": "Fafnir",
+   "kind": "name",
+   "said": {
+    "value": "ˈfæfnər",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "FAF-ner",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3762,
+    "end": 3768
+   }
+  },
+  {
+   "written": "Featherstonehaugh",
+   "kind": "name",
+   "said": {
+    "value": "ˌfɛðərˌstoʊˈnɛɔː",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "fedh-er-stoh-NEH-aw",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 705,
+    "end": 722
+   }
+  },
+  {
+   "written": "Fenrir",
+   "kind": "name",
+   "said": {
+    "value": "ˈfɛnrɪər",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "FEN-reer",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3791,
+    "end": 3797
+   }
+  },
+  {
+   "written": "feyther",
+   "kind": "word",
+   "said": {
+    "value": "ˈfeɪðər",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "FAY-dher",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4829,
+    "end": 4836
+   }
+  },
+  {
+   "written": "Ffraid",
+   "kind": "name",
+   "said": {
+    "value": "freɪd",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "frayd",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4114,
+    "end": 4120
+   }
+  },
+  {
+   "written": "Fluthubeng",
+   "kind": "name",
+   "said": {
+    "value": "ˌflʌθuːˈbɛŋ",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "fluth-oo-BENG",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6176,
+    "end": 6186
+   }
+  },
+  {
+   "written": "Fortinbras",
+   "kind": "name",
+   "said": {
+    "value": "ˈfɔːrtɪnbrəz",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "FOR-tin-bruhz",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3115,
+    "end": 3125
+   }
+  },
+  {
+   "written": "Giovanni",
+   "kind": "name",
+   "said": {
+    "value": "ˌdʒiːoʊˈvɑːni",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "jee-oh-VAH-nee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1809,
+    "end": 1817
+   }
+  },
+  {
+   "written": "Giuseppe",
+   "kind": "name",
+   "said": {
+    "value": "dʒɪˈsɛpi",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "jih-SEP-ee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1840,
+    "end": 1848
+   }
+  },
+  {
+   "written": "Glorzoisk",
+   "kind": "name",
+   "said": {
+    "value": "ˈɡlɒʒɔɪsk",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Polish, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "GLOZH-oysk",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6264,
+    "end": 6273
+   }
+  },
+  {
+   "written": "Glubbdubdrib",
+   "kind": "name",
+   "said": {
+    "value": "ˈɡlʌbdəbdrɪb",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "GLUB-duhb-drib",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4147,
+    "end": 4159
+   }
+  },
+  {
+   "written": "Goethe",
+   "kind": "name",
+   "said": {
+    "value": "ˈɡɜːtə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "GUR-tuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1243,
+    "end": 1249
+   }
+  },
+  {
+   "written": "Grrr",
+   "kind": "noise",
+   "said": {
+    "value": "ɡɜːr",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "gur",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5270,
+    "end": 5274
+   }
+  },
+  {
+   "written": "Guadalajara",
+   "kind": "name",
+   "said": {
+    "value": "ˌɡwɑːˌdʌləˈhɑːrə",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "gwah-dul-uh-HAH-ruh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1713,
+    "end": 1724
+   }
+  },
+  {
+   "written": "Guillaume",
+   "kind": "name",
+   "said": {
+    "value": "ˌɡwiːˈloʊm",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "gwee-LOHM",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1192,
+    "end": 1201
+   }
+  },
+  {
+   "written": "gwine",
+   "kind": "word",
+   "said": {
+    "value": "ɡwaɪn",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "gwyn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5025,
+    "end": 5030
+   }
+  },
+  {
+   "written": "Harrumph",
+   "kind": "noise",
+   "said": {
+    "value": "həˈrʌmf",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "huh-RUMF",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5445,
+    "end": 5453
+   }
+  },
+  {
+   "written": "Heathcliff",
+   "kind": "name",
+   "said": {
+    "value": "ˈhiːθklɪf",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "HEETH-klif",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3531,
+    "end": 3541
+   }
+  },
+  {
+   "written": "Heepandiz",
+   "kind": "name",
+   "said": {
+    "value": "ˈhiːpændɪz",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "HEE-pan-diz",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6496,
+    "end": 6505
+   }
+  },
+  {
+   "written": "Heimdall",
+   "kind": "name",
+   "said": {
+    "value": "ˈhaɪmdəl",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "HYM-duhl",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4012,
+    "end": 4020
+   }
+  },
+  {
+   "written": "Hermione",
+   "kind": "name",
+   "said": {
+    "value": "hərˈmaɪəni",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "her-MY-uh-nee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2212,
+    "end": 2220
+   }
+  },
+  {
+   "written": "Hmm",
+   "kind": "noise",
+   "said": {
+    "value": "həm",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "huhm",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5179,
+    "end": 5182
+   }
+  },
+  {
+   "written": "HMS",
+   "kind": "initials",
+   "said": {
+    "value": "",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "Capitals that make no word, so the letters are named.",
+    "evidence": []
+   },
+   "respelling": "",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5832,
+    "end": 5835
+   }
+  },
+  {
+   "written": "Hokkaido",
+   "kind": "name",
+   "said": {
+    "value": "hoʊˈkaɪdoʊ",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "hoh-KY-doh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2127,
+    "end": 2135
+   }
+  },
+  {
+   "written": "Hokusai",
+   "kind": "name",
+   "said": {
+    "value": "ˈhɒkjuːˌsaɪ",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "HOK-yoo-sy",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2148,
+    "end": 2155
+   }
+  },
+  {
+   "written": "Houyhnhnm",
+   "kind": "name",
+   "said": {
+    "value": "ˈhɒaɪnəm",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "HO-eye-nuhm",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3569,
+    "end": 3578
+   }
+  },
+  {
+   "written": "Hrothgar",
+   "kind": "name",
+   "said": {
+    "value": "ˈrɒθɡər",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "ROTH-gher",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4599,
+    "end": 4607
+   }
+  },
+  {
+   "written": "Hssst",
+   "kind": "noise",
+   "said": {
+    "value": "hɪst",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "hist",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5566,
+    "end": 5571
+   }
+  },
+  {
+   "written": "Iago",
+   "kind": "name",
+   "said": {
+    "value": "iˈɑːɡoʊ",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "ee-AH-goh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3020,
+    "end": 3024
+   }
+  },
+  {
+   "written": "Ieuan",
+   "kind": "name",
+   "said": {
+    "value": "ˌaɪˈjuːən",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "eye-YOO-uhn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 401,
+    "end": 406
+   }
+  },
+  {
+   "written": "Islay",
+   "kind": "name",
+   "said": {
+    "value": "ˈaɪˌleɪ",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "EYE-lay",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 584,
+    "end": 589
+   }
+  },
+  {
+   "written": "Jarndyce",
+   "kind": "name",
+   "said": {
+    "value": "ˈdʒɑːrnˌdaɪs",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "JARN-dyss",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3401,
+    "end": 3409
+   }
+  },
+  {
+   "written": "Jorge",
+   "kind": "name",
+   "said": {
+    "value": "ˈhɔːrheɪ",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "HOR-hay",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1734,
+    "end": 1739
+   }
+  },
+  {
+   "written": "João",
+   "kind": "name",
+   "said": {
+    "value": "ˈdʒoʊoʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "JOH-oh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1786,
+    "end": 1790
+   }
+  },
+  {
+   "written": "Jörmungandr",
+   "kind": "name",
+   "said": {
+    "value": "ˌdʒɔːrˌmʌŋˈædər",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "jor-mung-AD-er",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3678,
+    "end": 3689
+   }
+  },
+  {
+   "written": "Khrushchev",
+   "kind": "name",
+   "said": {
+    "value": "ˈkruːsˌtʃɛv",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "KROOSS-chev",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1588,
+    "end": 1598
+   }
+  },
+  {
+   "written": "Khv",
+   "kind": "name",
+   "said": {
+    "value": "kəv",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Russian, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "kuhv",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6554,
+    "end": 6557
+   }
+  },
+  {
+   "written": "Krk",
+   "kind": "name",
+   "said": {
+    "value": "kərk",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "kerk",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4432,
+    "end": 4435
+   }
+  },
+  {
+   "written": "Kvasir",
+   "kind": "name",
+   "said": {
+    "value": "kvəˈsɪər",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "kvuh-SEER",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3886,
+    "end": 3892
+   }
+  },
+  {
+   "written": "Laertes",
+   "kind": "name",
+   "said": {
+    "value": "ˈleɪrtɛs",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "LAYR-tess",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2963,
+    "end": 2970
+   }
+  },
+  {
+   "written": "Lakshmi",
+   "kind": "name",
+   "said": {
+    "value": "ˈlækʃmi",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "LAK-shmee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2609,
+    "end": 2616
+   }
+  },
+  {
+   "written": "Laputa",
+   "kind": "name",
+   "said": {
+    "value": "lɑːˈpuːtə",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "lah-POO-tuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3830,
+    "end": 3836
+   }
+  },
+  {
+   "written": "Leicester",
+   "kind": "name",
+   "said": {
+    "value": "ˈlɛstər",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "LESS-ter",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 883,
+    "end": 892
+   }
+  },
+  {
+   "written": "Litub",
+   "kind": "name",
+   "said": {
+    "value": "ˈlaɪtəb",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "LY-tuhb",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6419,
+    "end": 6424
+   }
+  },
+  {
+   "written": "Llewellyn",
+   "kind": "name",
+   "said": {
+    "value": "ˌluːˈɛlɪn",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "loo-EL-in",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 258,
+    "end": 267
+   }
+  },
+  {
+   "written": "Looskosk",
+   "kind": "name",
+   "said": {
+    "value": "ˌluːsˈkɒsk",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "looss-KOSK",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6377,
+    "end": 6385
+   }
+  },
+  {
+   "written": "Machiavelli",
+   "kind": "name",
+   "said": {
+    "value": "ˌmɑːkiəˈvɛli",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "mah-kee-uh-VEL-ee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1917,
+    "end": 1928
+   }
+  },
+  {
+   "written": "Magwitch",
+   "kind": "name",
+   "said": {
+    "value": "ˌmæˈɡwɪtʃ",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "mag-WICH",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3287,
+    "end": 3295
+   }
+  },
+  {
+   "written": "Mainwaring",
+   "kind": "name",
+   "said": {
+    "value": "ˈmeɪˌnwɛərɪŋ",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "MAY-nwair-ring",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 984,
+    "end": 994
+   }
+  },
+  {
+   "written": "Manette",
+   "kind": "name",
+   "said": {
+    "value": "məˈnɛt",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "muh-NET",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3224,
+    "end": 3231
+   }
+  },
+  {
+   "written": "Marjoribanks",
+   "kind": "name",
+   "said": {
+    "value": "ˈmɑːrdʒrɪˌbæŋks",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "MARJ-rih-bangks",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 744,
+    "end": 756
+   }
+  },
+  {
+   "written": "Menzies",
+   "kind": "name",
+   "said": {
+    "value": "ˈmɛnziz",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "MEN-zeez",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 540,
+    "end": 547
+   }
+  },
+  {
+   "written": "Micawber",
+   "kind": "name",
+   "said": {
+    "value": "ˌmaɪˈkɔːbər",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "my-KAW-ber",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3386,
+    "end": 3394
+   }
+  },
+  {
+   "written": "Milngavie",
+   "kind": "name",
+   "said": {
+    "value": "ˌmɪlnˈɡeɪvi",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "miln-GAY-vee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 478,
+    "end": 487
+   }
+  },
+  {
+   "written": "Mmm",
+   "kind": "noise",
+   "said": {
+    "value": "əm",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "uhm",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5327,
+    "end": 5330
+   }
+  },
+  {
+   "written": "Modigliani",
+   "kind": "name",
+   "said": {
+    "value": "moʊˌdɪɡliˈɑːni",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "moh-dig-lee-AH-nee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1958,
+    "end": 1968
+   }
+  },
+  {
+   "written": "Morlock",
+   "kind": "name",
+   "said": {
+    "value": "ˈmɔːrlək",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "MOR-luhk",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4202,
+    "end": 4209
+   }
+  },
+  {
+   "written": "Mowgli",
+   "kind": "name",
+   "said": {
+    "value": "ˈmoʊɡli",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "MOH-glee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4235,
+    "end": 4241
+   }
+  },
+  {
+   "written": "munnot",
+   "kind": "word",
+   "said": {
+    "value": "ˈmʌnɒt",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "MUN-ot",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4650,
+    "end": 4656
+   }
+  },
+  {
+   "written": "Myfanwy",
+   "kind": "name",
+   "said": {
+    "value": "ˌmaɪˈfænwaɪ",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "my-FAN-wy",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 310,
+    "end": 317
+   }
+  },
+  {
+   "written": "Ng",
+   "kind": "name",
+   "said": {
+    "value": "əŋ",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "uhng",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2724,
+    "end": 2726
+   }
+  },
+  {
+   "written": "Ngaio",
+   "kind": "name",
+   "said": {
+    "value": "nəˈɡɑːioʊ",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "nuh-GAH-ee-oh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2677,
+    "end": 2682
+   }
+  },
+  {
+   "written": "Nguyen",
+   "kind": "name",
+   "said": {
+    "value": "nuːˈjɛn",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "noo-YEN",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1976,
+    "end": 1982
+   }
+  },
+  {
+   "written": "Niamh",
+   "kind": "name",
+   "said": {
+    "value": "niːv",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "neev",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 110,
+    "end": 115
+   }
+  },
+  {
+   "written": "Nietzsche",
+   "kind": "name",
+   "said": {
+    "value": "ˈniːtʃi",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "NEE-chee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1276,
+    "end": 1285
+   }
+  },
+  {
+   "written": "nowt",
+   "kind": "word",
+   "said": {
+    "value": "naʊt",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "nowt",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4678,
+    "end": 4682
+   }
+  },
+  {
+   "written": "Nqubs",
+   "kind": "name",
+   "said": {
+    "value": "nəkbz",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "nuhkbz",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6567,
+    "end": 6572
+   }
+  },
+  {
+   "written": "Oaxaca",
+   "kind": "name",
+   "said": {
+    "value": "wəˈhɑːkə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "wuh-HAH-kuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1629,
+    "end": 1635
+   }
+  },
+  {
+   "written": "ootiful",
+   "kind": "word",
+   "said": {
+    "value": "ˈuːtəfəl",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "OO-tuh-fuhl",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4631,
+    "end": 4638
+   }
+  },
+  {
+   "written": "Penelope",
+   "kind": "name",
+   "said": {
+    "value": "pəˈnɛləpi",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "puh-NEL-uh-pee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2482,
+    "end": 2490
+   }
+  },
+  {
+   "written": "Pepys",
+   "kind": "name",
+   "said": {
+    "value": "ˈpɛpiz",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "PEP-eez",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 916,
+    "end": 921
+   }
+  },
+  {
+   "written": "Persephone",
+   "kind": "name",
+   "said": {
+    "value": "pɛərˈsɛfɒni",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Greek, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "pair-SEF-o-nee",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2280,
+    "end": 2290
+   }
+  },
+  {
+   "written": "Petruchio",
+   "kind": "name",
+   "said": {
+    "value": "pɛˈtruːtʃioʊ",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "peh-TROO-chee-oh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2924,
+    "end": 2933
+   }
+  },
+  {
+   "written": "Pfft",
+   "kind": "noise",
+   "said": {
+    "value": "pəft",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "puhft",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5101,
+    "end": 5105
+   }
+  },
+  {
+   "written": "Phlegethon",
+   "kind": "name",
+   "said": {
+    "value": "flɛˈɡɛθən",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "fleh-GHETH-uhn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3981,
+    "end": 3991
+   }
+  },
+  {
+   "written": "Plagoot",
+   "kind": "name",
+   "said": {
+    "value": "ˈplæɡʊt",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "PLAG-uut",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6112,
+    "end": 6119
+   }
+  },
+  {
+   "written": "Plavang",
+   "kind": "name",
+   "said": {
+    "value": "ˈplævəŋ",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "PLAV-uhng",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6102,
+    "end": 6109
+   }
+  },
+  {
+   "written": "Popocatépetl",
+   "kind": "name",
+   "said": {
+    "value": "ˌpɒpoʊkɑːˈtɛptəl",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "pop-oh-kah-TEP-tuhl",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2808,
+    "end": 2820
+   }
+  },
+  {
+   "written": "Psst",
+   "kind": "noise",
+   "said": {
+    "value": "psət",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "psuht",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5204,
+    "end": 5208
+   }
+  },
+  {
+   "written": "Ptolemy",
+   "kind": "name",
+   "said": {
+    "value": "ˈtɒləmi",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "TOL-uh-mee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2352,
+    "end": 2359
+   }
+  },
+  {
+   "written": "Pwllheli",
+   "kind": "name",
+   "said": {
+    "value": "pwəlˈhɛli",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "pwuhl-HEL-ee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 442,
+    "end": 450
+   }
+  },
+  {
+   "written": "Q'uq'umatz",
+   "kind": "name",
+   "said": {
+    "value": "ˌkjuːˌkjuːˈmæts",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "kyoo-kyoo-MATS",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4469,
+    "end": 4479
+   }
+  },
+  {
+   "written": "Qingdao",
+   "kind": "name",
+   "said": {
+    "value": "ˈtʃɪŋˈdaʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "CHING-DOW",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2057,
+    "end": 2064
+   }
+  },
+  {
+   "written": "Quantuvez",
+   "kind": "name",
+   "said": {
+    "value": "ˈkwɑːntəvɛz",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KWAHN-tuh-vez",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6157,
+    "end": 6166
+   }
+  },
+  {
+   "written": "Quartheskersh",
+   "kind": "name",
+   "said": {
+    "value": "ˌkwɔːrˌtɛsˈkɜːrʃ",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "kwor-tess-KURSH",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6018,
+    "end": 6031
+   }
+  },
+  {
+   "written": "Queequeg",
+   "kind": "name",
+   "said": {
+    "value": "ˈkwiːkwəɡ",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "KWEE-kwuhg",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3498,
+    "end": 3506
+   }
+  },
+  {
+   "written": "Quetzalcoatl",
+   "kind": "name",
+   "said": {
+    "value": "ˈkɛtsɑːlˌkwɔːtl",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "KET-sahl-kwawtl",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2843,
+    "end": 2855
+   }
+  },
+  {
+   "written": "Quixote",
+   "kind": "name",
+   "said": {
+    "value": "kiˈhoʊti",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "kee-HOH-tee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1670,
+    "end": 1677
+   }
+  },
+  {
+   "written": "Raskolnikov",
+   "kind": "name",
+   "said": {
+    "value": "rɑːskɒlˈniːkɒf",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Russian, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "rah-skol-NEE-kof",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3433,
+    "end": 3444
+   }
+  },
+  {
+   "written": "Reims",
+   "kind": "name",
+   "said": {
+    "value": "riːmz",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "reemz",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1160,
+    "end": 1165
+   }
+  },
+  {
+   "written": "Reykjavik",
+   "kind": "name",
+   "said": {
+    "value": "ˈrɛkjəvɪk",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "REK-yuh-vik",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2586,
+    "end": 2595
+   }
+  },
+  {
+   "written": "Rousseau",
+   "kind": "name",
+   "said": {
+    "value": "ruːˈsoʊ",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "roo-SOH",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1124,
+    "end": 1132
+   }
+  },
+  {
+   "written": "RSPCA",
+   "kind": "initials",
+   "said": {
+    "value": "",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "Capitals that make no word, so the letters are named.",
+    "evidence": []
+   },
+   "respelling": "",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5692,
+    "end": 5697
+   }
+  },
+  {
+   "written": "Saoirse",
+   "kind": "name",
+   "said": {
+    "value": "ˈsaʊərs",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "SOW-erss",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 61,
+    "end": 68
+   }
+  },
+  {
+   "written": "Scheherazade",
+   "kind": "name",
+   "said": {
+    "value": "ˌʃɛhəˈrɑːzəd",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "sheh-uh-RAH-zuhd",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2657,
+    "end": 2669
+   }
+  },
+  {
+   "written": "Seoul",
+   "kind": "name",
+   "said": {
+    "value": "soʊl",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "sohl",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2192,
+    "end": 2197
+   }
+  },
+  {
+   "written": "Setebos",
+   "kind": "name",
+   "said": {
+    "value": "sɛˈteɪboʊz",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "seh-TAY-bohz",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4364,
+    "end": 4371
+   }
+  },
+  {
+   "written": "Shh",
+   "kind": "noise",
+   "said": {
+    "value": "ʃʃʃ",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "shshsh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5061,
+    "end": 5064
+   }
+  },
+  {
+   "written": "Signor",
+   "kind": "name",
+   "said": {
+    "value": "ˈsiːnjɔːr",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "SEE-nyor",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1802,
+    "end": 1808
+   }
+  },
+  {
+   "written": "Siobhán",
+   "kind": "name",
+   "said": {
+    "value": "ʃɪˈvɔːn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "shih-VAWN",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 11,
+    "end": 18
+   }
+  },
+  {
+   "written": "Sleipnir",
+   "kind": "name",
+   "said": {
+    "value": "ˈslaɪpnər",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "SLYP-ner",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3910,
+    "end": 3918
+   }
+  },
+  {
+   "written": "sooo",
+   "kind": "word",
+   "said": {
+    "value": "soʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "“so”, drawn out.",
+    "evidence": []
+   },
+   "respelling": "soh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5535,
+    "end": 5539
+   }
+  },
+  {
+   "written": "sperrit",
+   "kind": "word",
+   "said": {
+    "value": "ˈspɛrɪt",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "SPEH-rit",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4942,
+    "end": 4949
+   }
+  },
+  {
+   "written": "Stilmain",
+   "kind": "name",
+   "said": {
+    "value": "ˈstɪlmaɪn",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "STIL-myn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6458,
+    "end": 6466
+   }
+  },
+  {
+   "written": "Sycorax",
+   "kind": "name",
+   "said": {
+    "value": "ˌsɪkɔːˈræks",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "sik-aw-RAKS",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3742,
+    "end": 3749
+   }
+  },
+  {
+   "written": "Szczecin",
+   "kind": "name",
+   "said": {
+    "value": "ˈʃtʃɛtʃɪn",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Polish, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "SHCHECH-in",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1368,
+    "end": 1376
+   }
+  },
+  {
+   "written": "T'boli",
+   "kind": "name",
+   "said": {
+    "value": "ˈtboʊli",
+    "basis": "inferred",
+    "confidence": 0.3,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "TBOH-lee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4509,
+    "end": 4515
+   }
+  },
+  {
+   "written": "Tadhg",
+   "kind": "name",
+   "said": {
+    "value": "ˈtædhəɡ",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "TAD-huhg",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 226,
+    "end": 231
+   }
+  },
+  {
+   "written": "Taliesin",
+   "kind": "name",
+   "said": {
+    "value": "tɑːˈliːsɪn",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "tah-LEE-sin",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3939,
+    "end": 3947
+   }
+  },
+  {
+   "written": "Tchaikovsky",
+   "kind": "name",
+   "said": {
+    "value": "ˌtʃaɪˈkɒfski",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "chy-KOF-skee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1502,
+    "end": 1513
+   }
+  },
+  {
+   "written": "Tha",
+   "kind": "name",
+   "said": {
+    "value": "ðə",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "dhuh",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4646,
+    "end": 4649
+   }
+  },
+  {
+   "written": "Thastind",
+   "kind": "name",
+   "said": {
+    "value": "ˈθæstɪnd",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "THASS-tind",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6508,
+    "end": 6516
+   }
+  },
+  {
+   "written": "Thucydides",
+   "kind": "name",
+   "said": {
+    "value": "θjuːˈsɪdɪdiːz",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Greek, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "thyoo-SID-ih-deez",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2392,
+    "end": 2402
+   }
+  },
+  {
+   "written": "thysen",
+   "kind": "word",
+   "said": {
+    "value": "ˈðaɪsən",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "DHY-suhn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4748,
+    "end": 4754
+   }
+  },
+  {
+   "written": "Tlaloc",
+   "kind": "name",
+   "said": {
+    "value": "ˌtlæˈlɒk",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "tlal-OK",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4315,
+    "end": 4321
+   }
+  },
+  {
+   "written": "Troirez",
+   "kind": "name",
+   "said": {
+    "value": "ˈtrɔɪrɛz",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "TROY-rez",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6303,
+    "end": 6310
+   }
+  },
+  {
+   "written": "Tsk",
+   "kind": "noise",
+   "said": {
+    "value": "tɪsk",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "tisk",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5242,
+    "end": 5245
+   }
+  },
+  {
+   "written": "Ugh",
+   "kind": "noise",
+   "said": {
+    "value": "ʌɡ",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "ug",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5293,
+    "end": 5296
+   }
+  },
+  {
+   "written": "Valjean",
+   "kind": "name",
+   "said": {
+    "value": "ˈvæljən",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "VAL-yuhn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3472,
+    "end": 3479
+   }
+  },
+  {
+   "written": "Versailles",
+   "kind": "name",
+   "said": {
+    "value": "vɛərˈsaɪ",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "vair-SY",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1052,
+    "end": 1062
+   }
+  },
+  {
+   "written": "Vfyzlm",
+   "kind": "name",
+   "said": {
+    "value": "ˈvfaɪzəlm",
+    "basis": "inferred",
+    "confidence": 0.4,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "VFY-zuhlm",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6678,
+    "end": 6684
+   }
+  },
+  {
+   "written": "Vgvok",
+   "kind": "name",
+   "said": {
+    "value": "vəɡˈvɒk",
+    "basis": "inferred",
+    "confidence": 0.55,
+    "reason": "A guess from its spelling, by comparison with words that a dictionary knows.",
+    "evidence": []
+   },
+   "respelling": "vuhg-VOK",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6643,
+    "end": 6648
+   }
+  },
+  {
+   "written": "Vorkording",
+   "kind": "name",
+   "said": {
+    "value": "ˌvɔːrˈkɔːrdɪŋ",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "vor-KOR-ding",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6357,
+    "end": 6367
+   }
+  },
+  {
+   "written": "Vvedensky",
+   "kind": "name",
+   "said": {
+    "value": "vɛˈdɛnski",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Russian, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "veh-DEN-skee",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4391,
+    "end": 4400
+   }
+  },
+  {
+   "written": "Wemmick",
+   "kind": "name",
+   "said": {
+    "value": "ˈwɛmɪk",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "WEM-ik",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3254,
+    "end": 3261
+   }
+  },
+  {
+   "written": "Wemyss",
+   "kind": "name",
+   "said": {
+    "value": "ˌwɛˈmɪs",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "wem-ISS",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 940,
+    "end": 946
+   }
+  },
+  {
+   "written": "Whangarei",
+   "kind": "name",
+   "said": {
+    "value": "ˈwæŋəˌreɪ",
+    "basis": "default",
+    "confidence": 0.3,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "WANG-uh-ray",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2766,
+    "end": 2775
+   }
+  },
+  {
+   "written": "Wojciech",
+   "kind": "name",
+   "said": {
+    "value": "ˈvɔɪtʃɛk",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "VOY-chek",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1391,
+    "end": 1399
+   }
+  },
+  {
+   "written": "Worcestershire",
+   "kind": "name",
+   "said": {
+    "value": "ˈwʊstərʃər",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "WUUSS-ter-sher",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 843,
+    "end": 857
+   }
+  },
+  {
+   "written": "wunst",
+   "kind": "word",
+   "said": {
+    "value": "wʌnst",
+    "basis": "default",
+    "confidence": 0.7,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "wunst",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5052,
+    "end": 5057
+   }
+  },
+  {
+   "written": "Xi'an",
+   "kind": "name",
+   "said": {
+    "value": "zjɑːn",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "zyahn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2026,
+    "end": 2031
+   }
+  },
+  {
+   "written": "Xibalba",
+   "kind": "name",
+   "said": {
+    "value": "ʃiːbɑːlˈbɑː",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Chinese, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "shee-bahl-BAH",
+   "origin": "Chinese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3876,
+    "end": 3883
+   }
+  },
+  {
+   "written": "Yggdrasil",
+   "kind": "name",
+   "said": {
+    "value": "jəɡdrəˈsiːl",
+    "basis": "default",
+    "confidence": 0.4,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "yuhg-druh-SEEL",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2549,
+    "end": 2558
+   }
+  },
+  {
+   "written": "Yosemite",
+   "kind": "name",
+   "said": {
+    "value": "joʊˈsɛmɪti",
+    "basis": "default",
+    "confidence": 0.8,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "yoh-SEM-ih-tee",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2877,
+    "end": 2885
+   }
+  },
+  {
+   "written": "Zbigniew",
+   "kind": "name",
+   "said": {
+    "value": "ˈzbɪɡnjuː",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "ZBIG-nyoo",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1316,
+    "end": 1324
+   }
+  },
+  {
+   "written": "Zhou",
+   "kind": "name",
+   "said": {
+    "value": "ʒuː",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From a pronunciation dictionary.",
+    "evidence": []
+   },
+   "respelling": "zhoo",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2074,
+    "end": 2078
+   }
+  },
+  {
+   "written": "Zoogoindan",
+   "kind": "name",
+   "said": {
+    "value": "ˌzuːˈɡɔɪndən",
+    "basis": "default",
+    "confidence": 0.55,
+    "reason": "Spelt regularly, so the voice reads it by itself, probably like this.",
+    "evidence": []
+   },
+   "respelling": "zoo-GOYN-duhn",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6220,
+    "end": 6230
+   }
+  },
+  {
+   "written": "Zzz",
+   "kind": "noise",
+   "said": {
+    "value": "zəz",
+    "basis": "inferred",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
+    "evidence": []
+   },
+   "respelling": "zuhz",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5365,
+    "end": 5368
+   }
+  },
+  {
+   "written": "Łódź",
+   "kind": "name",
+   "said": {
+    "value": "wuːdʒ",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "Read as Polish, from its spelling.",
+    "evidence": []
+   },
+   "respelling": "wooj",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1432,
+    "end": 1436
+   }
+  }
+ ],
+ "readings": [
+  {
+   "span": {
+    "chapter": 0,
+    "start": 2387,
+    "end": 2391
+   },
+   "written": "read",
+   "said": {
+    "value": "riːd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "now: to read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 179,
+    "end": 183
+   },
+   "written": "read",
+   "said": {
+    "value": "riːd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "now: to read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 269,
+    "end": 273
+   },
+   "written": "lead",
+   "said": {
+    "value": "lɛd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "the metal"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 295,
+    "end": 299
+   },
+   "written": "lead",
+   "said": {
+    "value": "liːd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to guide"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 333,
+    "end": 337
+   },
+   "written": "lead",
+   "said": {
+    "value": "lɛd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "the metal"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 347,
+    "end": 351
+   },
+   "written": "wind",
+   "said": {
+    "value": "wɪnd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "moving air"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 393,
+    "end": 397
+   },
+   "written": "wind",
+   "said": {
+    "value": "waɪnd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to turn"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 449,
+    "end": 454
+   },
+   "written": "wound",
+   "said": {
+    "value": "wuːnd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "an injury"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 479,
+    "end": 483
+   },
+   "written": "tear",
+   "said": {
+    "value": "tɪər",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "from the eye"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 582,
+    "end": 585
+   },
+   "written": "bow",
+   "said": {
+    "value": "baʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to bend; the front of a ship"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 634,
+    "end": 637
+   },
+   "written": "bow",
+   "said": {
+    "value": "baʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to bend; the front of a ship"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 673,
+    "end": 676
+   },
+   "written": "row",
+   "said": {
+    "value": "raʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "a quarrel or a noise"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 726,
+    "end": 729
+   },
+   "written": "row",
+   "said": {
+    "value": "roʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "a line; to move a boat"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 742,
+    "end": 745
+   },
+   "written": "sow",
+   "said": {
+    "value": "saʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "a pig"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 782,
+    "end": 785
+   },
+   "written": "sow",
+   "said": {
+    "value": "soʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to put seeds into the ground"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 844,
+    "end": 849
+   },
+   "written": "close",
+   "said": {
+    "value": "kloʊs",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "near"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 916,
+    "end": 922
+   },
+   "written": "minute",
+   "said": {
+    "value": "ˈmɪnɪt",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "sixty seconds"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 940,
+    "end": 944
+   },
+   "written": "live",
+   "said": {
+    "value": "laɪv",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "alive"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 960,
+    "end": 964
+   },
+   "written": "live",
+   "said": {
+    "value": "lɪv",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to be alive, to dwell"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1006,
+    "end": 1012
+   },
+   "written": "refuse",
+   "said": {
+    "value": "ˈrɛfjuːs",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "rubbish"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1017,
+    "end": 1023
+   },
+   "written": "refuse",
+   "said": {
+    "value": "rɪˈfjuːz",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to say no"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1046,
+    "end": 1052
+   },
+   "written": "Polish",
+   "said": {
+    "value": "ˈpoʊlɪʃ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "from Poland"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1091,
+    "end": 1097
+   },
+   "written": "polish",
+   "said": {
+    "value": "ˈpɒlɪʃ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to make shiny"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1118,
+    "end": 1122
+   },
+   "written": "does",
+   "said": {
+    "value": "doʊz",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "female deer"
+  }
+ ]
+}

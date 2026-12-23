@@ -1,0 +1,4517 @@
+{
+ "schema_version": 1,
+ "words": [
+  {
+   "written": "Aaargh",
+   "kind": "noise",
+   "said": {
+    "value": "ɑːr",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a cry",
+    "evidence": []
+   },
+   "respelling": "ar",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5402,
+    "end": 5408
+   }
+  },
+  {
+   "written": "Achoo",
+   "kind": "noise",
+   "said": {
+    "value": "əˈtʃuː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a sneeze",
+    "evidence": []
+   },
+   "respelling": "uh-CHOO",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5502,
+    "end": 5507
+   }
+  },
+  {
+   "written": "Aeschylus",
+   "kind": "name",
+   "said": {
+    "value": "ˈiːskɪləs",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the playwright",
+    "evidence": []
+   },
+   "respelling": "EESS-kih-luhss",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2309,
+    "end": 2318
+   }
+  },
+  {
+   "written": "Amaterasu",
+   "kind": "name",
+   "said": {
+    "value": "ˌɑːmətəˈrɑːsuː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the sun goddess",
+    "evidence": []
+   },
+   "respelling": "ah-muh-tuh-RAH-soo",
+   "origin": "Japanese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4523,
+    "end": 4532
+   }
+  },
+  {
+   "written": "Angharad",
+   "kind": "name",
+   "said": {
+    "value": "æŋˈhærəd",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "ang-HA-ruhd",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 361,
+    "end": 369
+   }
+  },
+  {
+   "written": "Aoife",
+   "kind": "name",
+   "said": {
+    "value": "ˈiːfə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "EE-fuh",
+   "origin": "Irish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 201,
+    "end": 206
+   }
+  },
+  {
+   "written": "Arkansas",
+   "kind": "name",
+   "said": {
+    "value": "ˈɑːrkənsɔː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the state",
+    "evidence": []
+   },
+   "respelling": "AR-kuhn-saw",
+   "origin": "Quapaw",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2913,
+    "end": 2921
+   }
+  },
+  {
+   "written": "BAFTA",
+   "kind": "name",
+   "said": {
+    "value": "ˈbæftə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a film award, said as a word",
+    "evidence": []
+   },
+   "respelling": "BAF-tuh",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5961,
+    "end": 5966
+   }
+  },
+  {
+   "written": "Bagheera",
+   "kind": "name",
+   "said": {
+    "value": "bəˈɡɪərə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Kipling",
+    "evidence": []
+   },
+   "respelling": "buh-GHEER-ruh",
+   "origin": "Hindi",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4265,
+    "end": 4273
+   }
+  },
+  {
+   "written": "Beauchamp",
+   "kind": "name",
+   "said": {
+    "value": "ˈbiːtʃəm",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name in England",
+    "evidence": []
+   },
+   "respelling": "BEE-chuhm",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 647,
+    "end": 656
+   }
+  },
+  {
+   "written": "becuz",
+   "kind": "word",
+   "said": {
+    "value": "bɪˈkʌz",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "because",
+    "evidence": []
+   },
+   "respelling": "bih-KUZ",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5000,
+    "end": 5005
+   }
+  },
+  {
+   "written": "Belvoir",
+   "kind": "name",
+   "said": {
+    "value": "ˈbiːvər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the castle",
+    "evidence": []
+   },
+   "respelling": "BEE-ver",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 812,
+    "end": 819
+   }
+  },
+  {
+   "written": "Bombk",
+   "kind": "name",
+   "said": {
+    "value": "bɒmk",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "said as spelt",
+    "evidence": []
+   },
+   "respelling": "bomk",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6742,
+    "end": 6747
+   }
+  },
+  {
+   "written": "Bortev",
+   "kind": "name",
+   "said": {
+    "value": "ˈbɔːrtɛv",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "looks Slavic",
+    "evidence": []
+   },
+   "respelling": "BOR-tev",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6313,
+    "end": 6319
+   }
+  },
+  {
+   "written": "Brobdingnag",
+   "kind": "name",
+   "said": {
+    "value": "ˈbrɒbdɪŋnæɡ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Swift",
+    "evidence": []
+   },
+   "respelling": "BROB-ding-nag",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3613,
+    "end": 3624
+   }
+  },
+  {
+   "written": "Brrr",
+   "kind": "noise",
+   "said": {
+    "value": "bɜːr",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "shivering",
+    "evidence": []
+   },
+   "respelling": "bur",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5140,
+    "end": 5144
+   }
+  },
+  {
+   "written": "Calliope",
+   "kind": "name",
+   "said": {
+    "value": "kəˈlaɪəpi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the muse",
+    "evidence": []
+   },
+   "respelling": "kuh-LY-uh-pee",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2471,
+    "end": 2479
+   }
+  },
+  {
+   "written": "Camus",
+   "kind": "name",
+   "said": {
+    "value": "kæˈmuː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the writer",
+    "evidence": []
+   },
+   "respelling": "ka-MOO",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1088,
+    "end": 1093
+   }
+  },
+  {
+   "written": "Caoimhe",
+   "kind": "name",
+   "said": {
+    "value": "ˈkiːvə",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "KEE-vuh",
+   "origin": "Irish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 145,
+    "end": 152
+   }
+  },
+  {
+   "written": "Ccs",
+   "kind": "name",
+   "said": {
+    "value": "kəs",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowel added",
+    "evidence": []
+   },
+   "respelling": "kuhss",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6687,
+    "end": 6690
+   }
+  },
+  {
+   "written": "Cholmondeley",
+   "kind": "name",
+   "said": {
+    "value": "ˈtʃʌmli",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "CHUM-lee",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 611,
+    "end": 623
+   }
+  },
+  {
+   "written": "Chuzzlewit",
+   "kind": "name",
+   "said": {
+    "value": "ˈtʃʌzəlwɪt",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "CHUZ-uhl-wit",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3344,
+    "end": 3354
+   }
+  },
+  {
+   "written": "Clytemnestra",
+   "kind": "name",
+   "said": {
+    "value": "ˌklaɪtəmˈnɛstrə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the queen of the Greek myths",
+    "evidence": []
+   },
+   "respelling": "kly-tuhm-NESS-truh",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4579,
+    "end": 4591
+   }
+  },
+  {
+   "written": "Coriolanus",
+   "kind": "name",
+   "said": {
+    "value": "ˌkɒriəˈleɪnəs",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Shakespeare",
+    "evidence": []
+   },
+   "respelling": "ko-ree-uh-LAY-nuhss",
+   "origin": "Latin",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3170,
+    "end": 3180
+   }
+  },
+  {
+   "written": "couldna",
+   "kind": "word",
+   "said": {
+    "value": "ˈkʊdnə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "could not",
+    "evidence": []
+   },
+   "respelling": "KUUD-nuh",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4776,
+    "end": 4783
+   }
+  },
+  {
+   "written": "Cthulhu",
+   "kind": "name",
+   "said": {
+    "value": "kəˈθuːluː",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "usual among readers",
+    "evidence": []
+   },
+   "respelling": "kuh-THOO-loo",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3668,
+    "end": 3675
+   }
+  },
+  {
+   "written": "Culzean",
+   "kind": "name",
+   "said": {
+    "value": "kəˈleɪn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the castle",
+    "evidence": []
+   },
+   "respelling": "kuh-LAYN",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 504,
+    "end": 511
+   }
+  },
+  {
+   "written": "Cymbeline",
+   "kind": "name",
+   "said": {
+    "value": "ˈsɪmbəliːn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Shakespeare",
+    "evidence": []
+   },
+   "respelling": "SIM-buh-leen",
+   "origin": "Celtic",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3044,
+    "end": 3053
+   }
+  },
+  {
+   "written": "Dauntless",
+   "kind": "name",
+   "said": {
+    "value": "ˈdɔːntləs",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a ship's name",
+    "evidence": []
+   },
+   "respelling": "DAWNT-luhss",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5836,
+    "end": 5845
+   }
+  },
+  {
+   "written": "Defarge",
+   "kind": "name",
+   "said": {
+    "value": "dəˈfɑːrʒ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "duh-FARZH",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3190,
+    "end": 3197
+   }
+  },
+  {
+   "written": "Desdemona",
+   "kind": "name",
+   "said": {
+    "value": "ˌdɛzdɪˈmoʊnə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Shakespeare",
+    "evidence": []
+   },
+   "respelling": "dez-dih-MOH-nuh",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3072,
+    "end": 3081
+   }
+  },
+  {
+   "written": "Dgld",
+   "kind": "name",
+   "said": {
+    "value": "dəˈɡɛld",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowels added to say it",
+    "evidence": []
+   },
+   "respelling": "duh-GHELD",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6728,
+    "end": 6732
+   }
+  },
+  {
+   "written": "dinna",
+   "kind": "word",
+   "said": {
+    "value": "ˈdɪnə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "do not",
+    "evidence": []
+   },
+   "respelling": "DIN-uh",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4806,
+    "end": 4811
+   }
+  },
+  {
+   "written": "dooty",
+   "kind": "word",
+   "said": {
+    "value": "ˈduːti",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "duty",
+    "evidence": []
+   },
+   "respelling": "DOO-tee",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4977,
+    "end": 4982
+   }
+  },
+  {
+   "written": "Dostoevsky",
+   "kind": "name",
+   "said": {
+    "value": "ˌdɒstɔɪˈɛfski",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the novelist",
+    "evidence": []
+   },
+   "respelling": "doss-toy-EF-skee",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1559,
+    "end": 1569
+   }
+  },
+  {
+   "written": "Dremarn",
+   "kind": "name",
+   "said": {
+    "value": "drɪˈmɑːrn",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "drih-MARN",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6065,
+    "end": 6072
+   }
+  },
+  {
+   "written": "Dvořák",
+   "kind": "name",
+   "said": {
+    "value": "ˈdvɔːrʒæk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the composer",
+    "evidence": []
+   },
+   "respelling": "DVOR-zhak",
+   "origin": "Czech",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1483,
+    "end": 1489
+   }
+  },
+  {
+   "written": "Dzt",
+   "kind": "name",
+   "said": {
+    "value": "dɪzt",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowel added",
+    "evidence": []
+   },
+   "respelling": "dizt",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6606,
+    "end": 6609
+   }
+  },
+  {
+   "written": "Eeek",
+   "kind": "noise",
+   "said": {
+    "value": "iːk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a squeal",
+    "evidence": []
+   },
+   "respelling": "eek",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5474,
+    "end": 5478
+   }
+  },
+  {
+   "written": "Eloi",
+   "kind": "name",
+   "said": {
+    "value": "ˈiːlɔɪ",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "Wells",
+    "evidence": []
+   },
+   "respelling": "EE-loy",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4173,
+    "end": 4177
+   }
+  },
+  {
+   "written": "Enkidu",
+   "kind": "name",
+   "said": {
+    "value": "ˈɛnkɪduː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the friend of Gilgamesh",
+    "evidence": []
+   },
+   "respelling": "EN-kih-doo",
+   "origin": "Sumerian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4048,
+    "end": 4054
+   }
+  },
+  {
+   "written": "Eurydice",
+   "kind": "name",
+   "said": {
+    "value": "jʊəˈrɪdɪsi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the myth",
+    "evidence": []
+   },
+   "respelling": "yoor-RID-ih-see",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2416,
+    "end": 2424
+   }
+  },
+  {
+   "written": "Fafnir",
+   "kind": "name",
+   "said": {
+    "value": "ˈfɑːvnɪər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the dragon of the Norse myths",
+    "evidence": []
+   },
+   "respelling": "FAHV-neer",
+   "origin": "Old Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3762,
+    "end": 3768
+   }
+  },
+  {
+   "written": "Featherstonehaugh",
+   "kind": "name",
+   "said": {
+    "value": "ˈfænʃɔː",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "FAN-shaw",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 705,
+    "end": 722
+   }
+  },
+  {
+   "written": "Fenrir",
+   "kind": "name",
+   "said": {
+    "value": "ˈfɛnrɪər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the wolf of the Norse myths",
+    "evidence": []
+   },
+   "respelling": "FEN-reer",
+   "origin": "Old Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3791,
+    "end": 3797
+   }
+  },
+  {
+   "written": "feyther",
+   "kind": "word",
+   "said": {
+    "value": "ˈfeɪðər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "father",
+    "evidence": []
+   },
+   "respelling": "FAY-dher",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4829,
+    "end": 4836
+   }
+  },
+  {
+   "written": "Ffraid",
+   "kind": "name",
+   "said": {
+    "value": "fraɪd",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Welsh ff is f and ai is as in eye",
+    "evidence": []
+   },
+   "respelling": "fryd",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4114,
+    "end": 4120
+   }
+  },
+  {
+   "written": "Fluthubeng",
+   "kind": "name",
+   "said": {
+    "value": "ˈfluːθəbɛŋ",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "FLOO-thuh-beng",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6176,
+    "end": 6186
+   }
+  },
+  {
+   "written": "Fortinbras",
+   "kind": "name",
+   "said": {
+    "value": "ˈfɔːrtɪnbræs",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Shakespeare",
+    "evidence": []
+   },
+   "respelling": "FOR-tin-brass",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3115,
+    "end": 3125
+   }
+  },
+  {
+   "written": "Giovanni",
+   "kind": "name",
+   "said": {
+    "value": "dʒəˈvɑːni",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "juh-VAH-nee",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1809,
+    "end": 1817
+   }
+  },
+  {
+   "written": "Giuseppe",
+   "kind": "name",
+   "said": {
+    "value": "dʒuːˈsɛpi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "joo-SEP-ee",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1840,
+    "end": 1848
+   }
+  },
+  {
+   "written": "Glorzoisk",
+   "kind": "name",
+   "said": {
+    "value": "ˈɡlɔːrzɔɪsk",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "GLOR-zoysk",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6264,
+    "end": 6273
+   }
+  },
+  {
+   "written": "Glubbdubdrib",
+   "kind": "name",
+   "said": {
+    "value": "ˌɡlʌbdʌbˈdrɪb",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "Swift's island of sorcerers",
+    "evidence": []
+   },
+   "respelling": "glub-dub-DRIB",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4147,
+    "end": 4159
+   }
+  },
+  {
+   "written": "Goethe",
+   "kind": "name",
+   "said": {
+    "value": "ˈɡɜːrtə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the poet",
+    "evidence": []
+   },
+   "respelling": "GUR-tuh",
+   "origin": "German",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1243,
+    "end": 1249
+   }
+  },
+  {
+   "written": "Grrr",
+   "kind": "noise",
+   "said": {
+    "value": "ɡɜːr",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a growl",
+    "evidence": []
+   },
+   "respelling": "gur",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5270,
+    "end": 5274
+   }
+  },
+  {
+   "written": "Guadalajara",
+   "kind": "name",
+   "said": {
+    "value": "ˌɡwɑːdələˈhɑːrə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "gwah-duh-luh-HAH-ruh",
+   "origin": "Spanish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1713,
+    "end": 1724
+   }
+  },
+  {
+   "written": "Guillaume",
+   "kind": "name",
+   "said": {
+    "value": "ɡiːˈoʊm",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "ghee-OHM",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1192,
+    "end": 1201
+   }
+  },
+  {
+   "written": "gwine",
+   "kind": "word",
+   "said": {
+    "value": "ɡwaɪn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "going",
+    "evidence": []
+   },
+   "respelling": "gwyn",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5025,
+    "end": 5030
+   }
+  },
+  {
+   "written": "Harrumph",
+   "kind": "noise",
+   "said": {
+    "value": "həˈrʌmf",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "clearing the throat",
+    "evidence": []
+   },
+   "respelling": "huh-RUMF",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5445,
+    "end": 5453
+   }
+  },
+  {
+   "written": "Heathcliff",
+   "kind": "name",
+   "said": {
+    "value": "ˈhiːθklɪf",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Brontë",
+    "evidence": []
+   },
+   "respelling": "HEETH-klif",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3531,
+    "end": 3541
+   }
+  },
+  {
+   "written": "Heepandiz",
+   "kind": "name",
+   "said": {
+    "value": "hiːˈpændɪz",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "hee-PAN-diz",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6496,
+    "end": 6505
+   }
+  },
+  {
+   "written": "Heimdall",
+   "kind": "name",
+   "said": {
+    "value": "ˈheɪmdɑːl",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the watchman of the Norse gods",
+    "evidence": []
+   },
+   "respelling": "HAYM-dahl",
+   "origin": "Old Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4012,
+    "end": 4020
+   }
+  },
+  {
+   "written": "Hermione",
+   "kind": "name",
+   "said": {
+    "value": "hərˈmaɪəni",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "her-MY-uh-nee",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2212,
+    "end": 2220
+   }
+  },
+  {
+   "written": "Hmm",
+   "kind": "noise",
+   "said": {
+    "value": "həm",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "thinking",
+    "evidence": []
+   },
+   "respelling": "huhm",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5179,
+    "end": 5182
+   }
+  },
+  {
+   "written": "HMS",
+   "kind": "initials",
+   "said": {
+    "value": "",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "initials",
+    "evidence": []
+   },
+   "respelling": "",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5832,
+    "end": 5835
+   }
+  },
+  {
+   "written": "Hokkaido",
+   "kind": "name",
+   "said": {
+    "value": "hɒˈkaɪdoʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the island",
+    "evidence": []
+   },
+   "respelling": "ho-KY-doh",
+   "origin": "Japanese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2127,
+    "end": 2135
+   }
+  },
+  {
+   "written": "Hokusai",
+   "kind": "name",
+   "said": {
+    "value": "ˈhoʊkʊsaɪ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the painter",
+    "evidence": []
+   },
+   "respelling": "HOH-kuu-sy",
+   "origin": "Japanese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2148,
+    "end": 2155
+   }
+  },
+  {
+   "written": "Houyhnhnm",
+   "kind": "name",
+   "said": {
+    "value": "ˈwɪnəm",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Swift, like a whinny",
+    "evidence": []
+   },
+   "respelling": "WIN-uhm",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3569,
+    "end": 3578
+   }
+  },
+  {
+   "written": "Hrothgar",
+   "kind": "name",
+   "said": {
+    "value": "ˈhrɒθɡɑːr",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Beowulf",
+    "evidence": []
+   },
+   "respelling": "HROTH-gar",
+   "origin": "Old English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4599,
+    "end": 4607
+   }
+  },
+  {
+   "written": "Hssst",
+   "kind": "noise",
+   "said": {
+    "value": "hɪst",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "a hiss for attention",
+    "evidence": []
+   },
+   "respelling": "hist",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5566,
+    "end": 5571
+   }
+  },
+  {
+   "written": "Iago",
+   "kind": "name",
+   "said": {
+    "value": "iˈɑːɡoʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Shakespeare",
+    "evidence": []
+   },
+   "respelling": "ee-AH-goh",
+   "origin": "Spanish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3020,
+    "end": 3024
+   }
+  },
+  {
+   "written": "Ieuan",
+   "kind": "name",
+   "said": {
+    "value": "ˈjaɪən",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "YY-uhn",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 401,
+    "end": 406
+   }
+  },
+  {
+   "written": "Islay",
+   "kind": "name",
+   "said": {
+    "value": "ˈaɪlə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the island",
+    "evidence": []
+   },
+   "respelling": "EYE-luh",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 584,
+    "end": 589
+   }
+  },
+  {
+   "written": "Jarndyce",
+   "kind": "name",
+   "said": {
+    "value": "ˈdʒɑːrndaɪs",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "JARN-dyss",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3401,
+    "end": 3409
+   }
+  },
+  {
+   "written": "Jorge",
+   "kind": "name",
+   "said": {
+    "value": "ˈhɔːrheɪ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "HOR-hay",
+   "origin": "Spanish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1734,
+    "end": 1739
+   }
+  },
+  {
+   "written": "João",
+   "kind": "name",
+   "said": {
+    "value": "ʒuˈaʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "John in Portuguese",
+    "evidence": []
+   },
+   "respelling": "zhoo-OW",
+   "origin": "Portuguese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1786,
+    "end": 1790
+   }
+  },
+  {
+   "written": "Jörmungandr",
+   "kind": "name",
+   "said": {
+    "value": "ˈjɔːrmʊnˌɡændər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the serpent of the Norse myths",
+    "evidence": []
+   },
+   "respelling": "YOR-muun-gan-der",
+   "origin": "Old Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3678,
+    "end": 3689
+   }
+  },
+  {
+   "written": "Khrushchev",
+   "kind": "name",
+   "said": {
+    "value": "ˈkruːʃtʃɛf",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the statesman, English form",
+    "evidence": []
+   },
+   "respelling": "KROOSH-chef",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1588,
+    "end": 1598
+   }
+  },
+  {
+   "written": "Khv",
+   "kind": "name",
+   "said": {
+    "value": "kəv",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowel added",
+    "evidence": []
+   },
+   "respelling": "kuhv",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6554,
+    "end": 6557
+   }
+  },
+  {
+   "written": "Krk",
+   "kind": "name",
+   "said": {
+    "value": "kɜːrk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the island; the r is the vowel",
+    "evidence": []
+   },
+   "respelling": "kurk",
+   "origin": "Croatian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4432,
+    "end": 4435
+   }
+  },
+  {
+   "written": "Kvasir",
+   "kind": "name",
+   "said": {
+    "value": "ˈkvɑːsɪər",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "the wise man of the Norse myths",
+    "evidence": []
+   },
+   "respelling": "KVAH-seer",
+   "origin": "Old Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3886,
+    "end": 3892
+   }
+  },
+  {
+   "written": "Laertes",
+   "kind": "name",
+   "said": {
+    "value": "leɪˈɜːrtiːz",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Shakespeare",
+    "evidence": []
+   },
+   "respelling": "lay-UR-teez",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2963,
+    "end": 2970
+   }
+  },
+  {
+   "written": "Lakshmi",
+   "kind": "name",
+   "said": {
+    "value": "ˈlʌkʃmi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the goddess and name",
+    "evidence": []
+   },
+   "respelling": "LUK-shmee",
+   "origin": "Sanskrit",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2609,
+    "end": 2616
+   }
+  },
+  {
+   "written": "Laputa",
+   "kind": "name",
+   "said": {
+    "value": "ləˈpjuːtə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Swift's flying island",
+    "evidence": []
+   },
+   "respelling": "luh-PYOO-tuh",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3830,
+    "end": 3836
+   }
+  },
+  {
+   "written": "Leicester",
+   "kind": "name",
+   "said": {
+    "value": "ˈlɛstər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "LESS-ter",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 883,
+    "end": 892
+   }
+  },
+  {
+   "written": "Litub",
+   "kind": "name",
+   "said": {
+    "value": "ˈliːtʌb",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "LEE-tub",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6419,
+    "end": 6424
+   }
+  },
+  {
+   "written": "Llewellyn",
+   "kind": "name",
+   "said": {
+    "value": "luːˈɛlɪn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "loo-EL-in",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 258,
+    "end": 267
+   }
+  },
+  {
+   "written": "Looskosk",
+   "kind": "name",
+   "said": {
+    "value": "ˈluːskɒsk",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "LOOSS-kosk",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6377,
+    "end": 6385
+   }
+  },
+  {
+   "written": "Machiavelli",
+   "kind": "name",
+   "said": {
+    "value": "ˌmækiəˈvɛli",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the writer",
+    "evidence": []
+   },
+   "respelling": "mak-ee-uh-VEL-ee",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1917,
+    "end": 1928
+   }
+  },
+  {
+   "written": "Magwitch",
+   "kind": "name",
+   "said": {
+    "value": "ˈmæɡwɪtʃ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "MAG-wich",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3287,
+    "end": 3295
+   }
+  },
+  {
+   "written": "Mainwaring",
+   "kind": "name",
+   "said": {
+    "value": "ˈmænərɪŋ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "MAN-uh-ring",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 984,
+    "end": 994
+   }
+  },
+  {
+   "written": "Manette",
+   "kind": "name",
+   "said": {
+    "value": "məˈnɛt",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "muh-NET",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3224,
+    "end": 3231
+   }
+  },
+  {
+   "written": "Marjoribanks",
+   "kind": "name",
+   "said": {
+    "value": "ˈmɑːrtʃbæŋks",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "MARCH-bangks",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 744,
+    "end": 756
+   }
+  },
+  {
+   "written": "Menzies",
+   "kind": "name",
+   "said": {
+    "value": "ˈmɪŋɪs",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "the Scottish family name",
+    "evidence": []
+   },
+   "respelling": "MING-iss",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 540,
+    "end": 547
+   }
+  },
+  {
+   "written": "Micawber",
+   "kind": "name",
+   "said": {
+    "value": "mɪˈkɔːbər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "mih-KAW-ber",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3386,
+    "end": 3394
+   }
+  },
+  {
+   "written": "Milngavie",
+   "kind": "name",
+   "said": {
+    "value": "mʌlˈɡaɪ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the town",
+    "evidence": []
+   },
+   "respelling": "mul-GHY",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 478,
+    "end": 487
+   }
+  },
+  {
+   "written": "Mmm",
+   "kind": "noise",
+   "said": {
+    "value": "əm",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "humming with pleasure",
+    "evidence": []
+   },
+   "respelling": "uhm",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5327,
+    "end": 5330
+   }
+  },
+  {
+   "written": "Modigliani",
+   "kind": "name",
+   "said": {
+    "value": "ˌmoʊdɪˈljɑːni",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the painter",
+    "evidence": []
+   },
+   "respelling": "moh-dih-LYAH-nee",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1958,
+    "end": 1968
+   }
+  },
+  {
+   "written": "Morlock",
+   "kind": "name",
+   "said": {
+    "value": "ˈmɔːrlɒk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Wells",
+    "evidence": []
+   },
+   "respelling": "MOR-lok",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4202,
+    "end": 4209
+   }
+  },
+  {
+   "written": "Mowgli",
+   "kind": "name",
+   "said": {
+    "value": "ˈmaʊɡli",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Kipling: first part like cow",
+    "evidence": []
+   },
+   "respelling": "MOW-glee",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4235,
+    "end": 4241
+   }
+  },
+  {
+   "written": "munnot",
+   "kind": "word",
+   "said": {
+    "value": "ˈmʌnət",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "must not",
+    "evidence": []
+   },
+   "respelling": "MUN-uht",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4650,
+    "end": 4656
+   }
+  },
+  {
+   "written": "Myfanwy",
+   "kind": "name",
+   "said": {
+    "value": "məˈvænwi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "muh-VAN-wee",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 310,
+    "end": 317
+   }
+  },
+  {
+   "written": "Ng",
+   "kind": "name",
+   "said": {
+    "value": "əŋ",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "uhng",
+   "origin": "Cantonese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2724,
+    "end": 2726
+   }
+  },
+  {
+   "written": "Ngaio",
+   "kind": "name",
+   "said": {
+    "value": "ˈnaɪoʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "as Ngaio Marsh",
+    "evidence": []
+   },
+   "respelling": "NY-oh",
+   "origin": "Maori",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2677,
+    "end": 2682
+   }
+  },
+  {
+   "written": "Nguyen",
+   "kind": "name",
+   "said": {
+    "value": "wɪn",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "usual in English",
+    "evidence": []
+   },
+   "respelling": "win",
+   "origin": "Vietnamese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1976,
+    "end": 1982
+   }
+  },
+  {
+   "written": "Niamh",
+   "kind": "name",
+   "said": {
+    "value": "niːv",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "neev",
+   "origin": "Irish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 110,
+    "end": 115
+   }
+  },
+  {
+   "written": "Nietzsche",
+   "kind": "name",
+   "said": {
+    "value": "ˈniːtʃə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the philosopher",
+    "evidence": []
+   },
+   "respelling": "NEE-chuh",
+   "origin": "German",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1276,
+    "end": 1285
+   }
+  },
+  {
+   "written": "nowt",
+   "kind": "word",
+   "said": {
+    "value": "naʊt",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Yorkshire for nothing",
+    "evidence": []
+   },
+   "respelling": "nowt",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4678,
+    "end": 4682
+   }
+  },
+  {
+   "written": "Nqubs",
+   "kind": "name",
+   "said": {
+    "value": "nəˈkuːbz",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowel added",
+    "evidence": []
+   },
+   "respelling": "nuh-KOOBZ",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6567,
+    "end": 6572
+   }
+  },
+  {
+   "written": "Oaxaca",
+   "kind": "name",
+   "said": {
+    "value": "wəˈhɑːkə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "wuh-HAH-kuh",
+   "origin": "Spanish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1629,
+    "end": 1635
+   }
+  },
+  {
+   "written": "ootiful",
+   "kind": "word",
+   "said": {
+    "value": "ˈuːtɪfʊl",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "beautiful, sung by the Mock Turtle",
+    "evidence": []
+   },
+   "respelling": "OO-tih-fuul",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4631,
+    "end": 4638
+   }
+  },
+  {
+   "written": "Penelope",
+   "kind": "name",
+   "said": {
+    "value": "pəˈnɛləpi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "puh-NEL-uh-pee",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2482,
+    "end": 2490
+   }
+  },
+  {
+   "written": "Pepys",
+   "kind": "name",
+   "said": {
+    "value": "piːps",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the diarist",
+    "evidence": []
+   },
+   "respelling": "peeps",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 916,
+    "end": 921
+   }
+  },
+  {
+   "written": "Persephone",
+   "kind": "name",
+   "said": {
+    "value": "pərˈsɛfəni",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the goddess",
+    "evidence": []
+   },
+   "respelling": "per-SEF-uh-nee",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2280,
+    "end": 2290
+   }
+  },
+  {
+   "written": "Petruchio",
+   "kind": "name",
+   "said": {
+    "value": "pɪˈtruːkioʊ",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "Shakespeare, Italian ch",
+    "evidence": []
+   },
+   "respelling": "pih-TROO-kee-oh",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2924,
+    "end": 2933
+   }
+  },
+  {
+   "written": "Pfft",
+   "kind": "noise",
+   "said": {
+    "value": "pəft",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "dismissal",
+    "evidence": []
+   },
+   "respelling": "puhft",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5101,
+    "end": 5105
+   }
+  },
+  {
+   "written": "Phlegethon",
+   "kind": "name",
+   "said": {
+    "value": "ˈflɛɡɪθɒn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a river of the Greek underworld",
+    "evidence": []
+   },
+   "respelling": "FLEG-ih-thon",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3981,
+    "end": 3991
+   }
+  },
+  {
+   "written": "Plagoot",
+   "kind": "name",
+   "said": {
+    "value": "pləˈɡuːt",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "pluh-GOOT",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6112,
+    "end": 6119
+   }
+  },
+  {
+   "written": "Plavang",
+   "kind": "name",
+   "said": {
+    "value": "ˈplævæŋ",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "PLAV-ang",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6102,
+    "end": 6109
+   }
+  },
+  {
+   "written": "Popocatépetl",
+   "kind": "name",
+   "said": {
+    "value": "ˌpɒpəˈkætəpɛtəl",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the volcano, English form",
+    "evidence": []
+   },
+   "respelling": "pop-uh-KAT-uh-peh-tuhl",
+   "origin": "Nahuatl",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2808,
+    "end": 2820
+   }
+  },
+  {
+   "written": "Psst",
+   "kind": "noise",
+   "said": {
+    "value": "psɪt",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "to get attention",
+    "evidence": []
+   },
+   "respelling": "psit",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5204,
+    "end": 5208
+   }
+  },
+  {
+   "written": "Ptolemy",
+   "kind": "name",
+   "said": {
+    "value": "ˈtɒləmi",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the P is silent",
+    "evidence": []
+   },
+   "respelling": "TOL-uh-mee",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2352,
+    "end": 2359
+   }
+  },
+  {
+   "written": "Pwllheli",
+   "kind": "name",
+   "said": {
+    "value": "pʊθˈlɛli",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the town",
+    "evidence": []
+   },
+   "respelling": "puuth-LEL-ee",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 442,
+    "end": 450
+   }
+  },
+  {
+   "written": "Q'uq'umatz",
+   "kind": "name",
+   "said": {
+    "value": "ˌkuːkuːˈmɑːts",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "q' is a k in Mayan names",
+    "evidence": []
+   },
+   "respelling": "koo-koo-MAHTS",
+   "origin": "Mayan",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4469,
+    "end": 4479
+   }
+  },
+  {
+   "written": "Qingdao",
+   "kind": "name",
+   "said": {
+    "value": "tʃɪŋˈdaʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "ching-DOW",
+   "origin": "Chinese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2057,
+    "end": 2064
+   }
+  },
+  {
+   "written": "Quantuvez",
+   "kind": "name",
+   "said": {
+    "value": "kwɒnˈtuːvɛz",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "kwon-TOO-vez",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6157,
+    "end": 6166
+   }
+  },
+  {
+   "written": "Quartheskersh",
+   "kind": "name",
+   "said": {
+    "value": "ˈkwɔːrθəskɜːrʃ",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "KWOR-thuh-skursh",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6018,
+    "end": 6031
+   }
+  },
+  {
+   "written": "Queequeg",
+   "kind": "name",
+   "said": {
+    "value": "ˈkwiːkwɛɡ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Melville",
+    "evidence": []
+   },
+   "respelling": "KWEE-kweg",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3498,
+    "end": 3506
+   }
+  },
+  {
+   "written": "Quetzalcoatl",
+   "kind": "name",
+   "said": {
+    "value": "ˌkɛtsəlkoʊˈætəl",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the god, English form",
+    "evidence": []
+   },
+   "respelling": "ket-suhl-koh-AT-uhl",
+   "origin": "Nahuatl",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2843,
+    "end": 2855
+   }
+  },
+  {
+   "written": "Quixote",
+   "kind": "name",
+   "said": {
+    "value": "kiːˈhoʊti",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Cervantes",
+    "evidence": []
+   },
+   "respelling": "kee-HOH-tee",
+   "origin": "Spanish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1670,
+    "end": 1677
+   }
+  },
+  {
+   "written": "Raskolnikov",
+   "kind": "name",
+   "said": {
+    "value": "rəˈskɒlnɪkɒf",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dostoevsky's hero",
+    "evidence": []
+   },
+   "respelling": "ruh-SKOL-nih-kof",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3433,
+    "end": 3444
+   }
+  },
+  {
+   "written": "Reims",
+   "kind": "name",
+   "said": {
+    "value": "riːmz",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city, English form",
+    "evidence": []
+   },
+   "respelling": "reemz",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1160,
+    "end": 1165
+   }
+  },
+  {
+   "written": "Reykjavik",
+   "kind": "name",
+   "said": {
+    "value": "ˈreɪkjəvɪk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "RAY-kyuh-vik",
+   "origin": "Icelandic",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2586,
+    "end": 2595
+   }
+  },
+  {
+   "written": "Rousseau",
+   "kind": "name",
+   "said": {
+    "value": "ˈruːsoʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the philosopher",
+    "evidence": []
+   },
+   "respelling": "ROO-soh",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1124,
+    "end": 1132
+   }
+  },
+  {
+   "written": "RSPCA",
+   "kind": "initials",
+   "said": {
+    "value": "",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "initials",
+    "evidence": []
+   },
+   "respelling": "",
+   "origin": "",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5692,
+    "end": 5697
+   }
+  },
+  {
+   "written": "Saoirse",
+   "kind": "name",
+   "said": {
+    "value": "ˈsɜːrʃə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "SUR-shuh",
+   "origin": "Irish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 61,
+    "end": 68
+   }
+  },
+  {
+   "written": "Scheherazade",
+   "kind": "name",
+   "said": {
+    "value": "ʃəˌhɛrəˈzɑːd",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the storyteller",
+    "evidence": []
+   },
+   "respelling": "shuh-heh-ruh-ZAHD",
+   "origin": "Persian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2657,
+    "end": 2669
+   }
+  },
+  {
+   "written": "Seoul",
+   "kind": "name",
+   "said": {
+    "value": "soʊl",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "sohl",
+   "origin": "Korean",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2192,
+    "end": 2197
+   }
+  },
+  {
+   "written": "Setebos",
+   "kind": "name",
+   "said": {
+    "value": "ˈsɛtəbɒs",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the god in The Tempest",
+    "evidence": []
+   },
+   "respelling": "SET-uh-boss",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4364,
+    "end": 4371
+   }
+  },
+  {
+   "written": "Shh",
+   "kind": "noise",
+   "said": {
+    "value": "ʃ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "asks for silence",
+    "evidence": []
+   },
+   "respelling": "sh",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5061,
+    "end": 5064
+   }
+  },
+  {
+   "written": "Signor",
+   "kind": "name",
+   "said": {
+    "value": "ˈsiːnjɔːr",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a title",
+    "evidence": []
+   },
+   "respelling": "SEE-nyor",
+   "origin": "Italian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1802,
+    "end": 1808
+   }
+  },
+  {
+   "written": "Siobhán",
+   "kind": "name",
+   "said": {
+    "value": "ʃɪˈvɔːn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "shih-VAWN",
+   "origin": "Irish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 11,
+    "end": 18
+   }
+  },
+  {
+   "written": "Sleipnir",
+   "kind": "name",
+   "said": {
+    "value": "ˈsleɪpnɪər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Odin's horse",
+    "evidence": []
+   },
+   "respelling": "SLAYP-neer",
+   "origin": "Old Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3910,
+    "end": 3918
+   }
+  },
+  {
+   "written": "sooo",
+   "kind": "word",
+   "said": {
+    "value": "soʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "so, drawn out",
+    "evidence": []
+   },
+   "respelling": "soh",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5535,
+    "end": 5539
+   }
+  },
+  {
+   "written": "sperrit",
+   "kind": "word",
+   "said": {
+    "value": "ˈspɛrɪt",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "spirit",
+    "evidence": []
+   },
+   "respelling": "SPEH-rit",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4942,
+    "end": 4949
+   }
+  },
+  {
+   "written": "Stilmain",
+   "kind": "name",
+   "said": {
+    "value": "ˈstɪlmeɪn",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "STIL-mayn",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6458,
+    "end": 6466
+   }
+  },
+  {
+   "written": "Sycorax",
+   "kind": "name",
+   "said": {
+    "value": "ˈsɪkəræks",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "the witch in The Tempest",
+    "evidence": []
+   },
+   "respelling": "SIK-uh-raks",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3742,
+    "end": 3749
+   }
+  },
+  {
+   "written": "Szczecin",
+   "kind": "name",
+   "said": {
+    "value": "ˈʃtʃɛtʃiːn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "SHCHECH-een",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1368,
+    "end": 1376
+   }
+  },
+  {
+   "written": "T'boli",
+   "kind": "name",
+   "said": {
+    "value": "təˈboʊli",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a people of the Philippines",
+    "evidence": []
+   },
+   "respelling": "tuh-BOH-lee",
+   "origin": "Filipino",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4509,
+    "end": 4515
+   }
+  },
+  {
+   "written": "Tadhg",
+   "kind": "name",
+   "said": {
+    "value": "taɪɡ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "like tiger without -er",
+    "evidence": []
+   },
+   "respelling": "tyg",
+   "origin": "Irish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 226,
+    "end": 231
+   }
+  },
+  {
+   "written": "Taliesin",
+   "kind": "name",
+   "said": {
+    "value": "ˌtæliˈɛsɪn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the bard",
+    "evidence": []
+   },
+   "respelling": "tal-ee-ESS-in",
+   "origin": "Welsh",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3939,
+    "end": 3947
+   }
+  },
+  {
+   "written": "Tchaikovsky",
+   "kind": "name",
+   "said": {
+    "value": "tʃaɪˈkɒfski",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the composer",
+    "evidence": []
+   },
+   "respelling": "chy-KOF-skee",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1502,
+    "end": 1513
+   }
+  },
+  {
+   "written": "Tha",
+   "kind": "name",
+   "said": {
+    "value": "ðə",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "thou, unstressed",
+    "evidence": []
+   },
+   "respelling": "dhuh",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4646,
+    "end": 4649
+   }
+  },
+  {
+   "written": "Thastind",
+   "kind": "name",
+   "said": {
+    "value": "ˈθæstɪnd",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "THASS-tind",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6508,
+    "end": 6516
+   }
+  },
+  {
+   "written": "Thucydides",
+   "kind": "name",
+   "said": {
+    "value": "θjuːˈsɪdɪdiːz",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the historian",
+    "evidence": []
+   },
+   "respelling": "thyoo-SID-ih-deez",
+   "origin": "Greek",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2392,
+    "end": 2402
+   }
+  },
+  {
+   "written": "thysen",
+   "kind": "word",
+   "said": {
+    "value": "ðaɪˈsɛn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "yourself",
+    "evidence": []
+   },
+   "respelling": "dhy-SEN",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4748,
+    "end": 4754
+   }
+  },
+  {
+   "written": "Tlaloc",
+   "kind": "name",
+   "said": {
+    "value": "ˈtlɑːlɒk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the Aztec god of rain",
+    "evidence": []
+   },
+   "respelling": "TLAH-lok",
+   "origin": "Nahuatl",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4315,
+    "end": 4321
+   }
+  },
+  {
+   "written": "Troirez",
+   "kind": "name",
+   "said": {
+    "value": "trɔɪˈrɛz",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "troy-REZ",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6303,
+    "end": 6310
+   }
+  },
+  {
+   "written": "Tsk",
+   "kind": "noise",
+   "said": {
+    "value": "tɪsk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "disapproval",
+    "evidence": []
+   },
+   "respelling": "tisk",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5242,
+    "end": 5245
+   }
+  },
+  {
+   "written": "Ugh",
+   "kind": "noise",
+   "said": {
+    "value": "ʌɡ",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "disgust",
+    "evidence": []
+   },
+   "respelling": "ug",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5293,
+    "end": 5296
+   }
+  },
+  {
+   "written": "Valjean",
+   "kind": "name",
+   "said": {
+    "value": "vælˈʒɒ̃",
+    "basis": "inferred",
+    "confidence": 0.45,
+    "reason": "Hugo (Two answers for it did not agree: also “val-ZHON”.)",
+    "evidence": []
+   },
+   "respelling": "val-ZHON",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3472,
+    "end": 3479
+   }
+  },
+  {
+   "written": "Versailles",
+   "kind": "name",
+   "said": {
+    "value": "vɛərˈsaɪ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the palace",
+    "evidence": []
+   },
+   "respelling": "vair-SY",
+   "origin": "French",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1052,
+    "end": 1062
+   }
+  },
+  {
+   "written": "Vfyzlm",
+   "kind": "name",
+   "said": {
+    "value": "ˈvɪfɪzləm",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowels added",
+    "evidence": []
+   },
+   "respelling": "VIF-ih-zluhm",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6678,
+    "end": 6684
+   }
+  },
+  {
+   "written": "Vgvok",
+   "kind": "name",
+   "said": {
+    "value": "vəɡˈvɒk",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "vowel added",
+    "evidence": []
+   },
+   "respelling": "vuhg-VOK",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6643,
+    "end": 6648
+   }
+  },
+  {
+   "written": "Vorkording",
+   "kind": "name",
+   "said": {
+    "value": "ˈvɔːrkɔːrdɪŋ",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "VOR-kor-ding",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6357,
+    "end": 6367
+   }
+  },
+  {
+   "written": "Vvedensky",
+   "kind": "name",
+   "said": {
+    "value": "vəˈdɛnski",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "a Russian surname; the two v are one sound",
+    "evidence": []
+   },
+   "respelling": "vuh-DEN-skee",
+   "origin": "Russian",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 4391,
+    "end": 4400
+   }
+  },
+  {
+   "written": "Wemmick",
+   "kind": "name",
+   "said": {
+    "value": "ˈwɛmɪk",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "Dickens",
+    "evidence": []
+   },
+   "respelling": "WEM-ik",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3254,
+    "end": 3261
+   }
+  },
+  {
+   "written": "Wemyss",
+   "kind": "name",
+   "said": {
+    "value": "wiːmz",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "weemz",
+   "origin": "Scots",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 940,
+    "end": 946
+   }
+  },
+  {
+   "written": "Whangarei",
+   "kind": "name",
+   "said": {
+    "value": "ˌfɑːŋəˈreɪ",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "wh is f",
+    "evidence": []
+   },
+   "respelling": "fahng-uh-RAY",
+   "origin": "Maori",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2766,
+    "end": 2775
+   }
+  },
+  {
+   "written": "Wojciech",
+   "kind": "name",
+   "said": {
+    "value": "ˈvɔɪtʃɛx",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the name",
+    "evidence": []
+   },
+   "respelling": "VOY-chekh",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1391,
+    "end": 1399
+   }
+  },
+  {
+   "written": "Worcestershire",
+   "kind": "name",
+   "said": {
+    "value": "ˈwʊstərʃər",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the county",
+    "evidence": []
+   },
+   "respelling": "WUUSS-ter-sher",
+   "origin": "English",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 843,
+    "end": 857
+   }
+  },
+  {
+   "written": "wunst",
+   "kind": "word",
+   "said": {
+    "value": "wʌnst",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "once",
+    "evidence": []
+   },
+   "respelling": "wunst",
+   "origin": "dialect",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5052,
+    "end": 5057
+   }
+  },
+  {
+   "written": "Xi'an",
+   "kind": "name",
+   "said": {
+    "value": "ˌʃiːˈɑːn",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "shee-AHN",
+   "origin": "Chinese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2026,
+    "end": 2031
+   }
+  },
+  {
+   "written": "Xibalba",
+   "kind": "name",
+   "said": {
+    "value": "ʃɪˈbɑːlbə",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "x is sh in Mayan names",
+    "evidence": []
+   },
+   "respelling": "shih-BAHL-buh",
+   "origin": "Mayan",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 3876,
+    "end": 3883
+   }
+  },
+  {
+   "written": "Yggdrasil",
+   "kind": "name",
+   "said": {
+    "value": "ˈɪɡdrəsɪl",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the world tree",
+    "evidence": []
+   },
+   "respelling": "IG-druh-sil",
+   "origin": "Norse",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2549,
+    "end": 2558
+   }
+  },
+  {
+   "written": "Yosemite",
+   "kind": "name",
+   "said": {
+    "value": "joʊˈsɛmɪti",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the park",
+    "evidence": []
+   },
+   "respelling": "yoh-SEM-ih-tee",
+   "origin": "Miwok",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2877,
+    "end": 2885
+   }
+  },
+  {
+   "written": "Zbigniew",
+   "kind": "name",
+   "said": {
+    "value": "ˈzbɪɡnjɛf",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "w at the end is f",
+    "evidence": []
+   },
+   "respelling": "ZBIG-nyef",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1316,
+    "end": 1324
+   }
+  },
+  {
+   "written": "Zhou",
+   "kind": "name",
+   "said": {
+    "value": "dʒoʊ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the family name",
+    "evidence": []
+   },
+   "respelling": "joh",
+   "origin": "Chinese",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 2074,
+    "end": 2078
+   }
+  },
+  {
+   "written": "Zoogoindan",
+   "kind": "name",
+   "said": {
+    "value": "zuːˈɡɔɪndən",
+    "basis": "inferred",
+    "confidence": 0.5,
+    "reason": "as spelt",
+    "evidence": []
+   },
+   "respelling": "zoo-GOYN-duhn",
+   "origin": "invented",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 6220,
+    "end": 6230
+   }
+  },
+  {
+   "written": "Zzz",
+   "kind": "noise",
+   "said": {
+    "value": "zəz",
+    "basis": "inferred",
+    "confidence": 0.75,
+    "reason": "snoring",
+    "evidence": []
+   },
+   "respelling": "zuhz",
+   "origin": "noise",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 5365,
+    "end": 5368
+   }
+  },
+  {
+   "written": "Łódź",
+   "kind": "name",
+   "said": {
+    "value": "wuːdʒ",
+    "basis": "inferred",
+    "confidence": 0.95,
+    "reason": "the city",
+    "evidence": []
+   },
+   "respelling": "wooj",
+   "origin": "Polish",
+   "count": 1,
+   "chapters": [
+    0
+   ],
+   "first": {
+    "chapter": 0,
+    "start": 1432,
+    "end": 1436
+   }
+  }
+ ],
+ "readings": [
+  {
+   "span": {
+    "chapter": 0,
+    "start": 2387,
+    "end": 2391
+   },
+   "written": "read",
+   "said": {
+    "value": "riːd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "now: to read"
+  },
+  {
+   "span": {
+    "chapter": 0,
+    "start": 5047,
+    "end": 5051
+   },
+   "written": "live",
+   "said": {
+    "value": "lɪv",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "to be alive, to dwell"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 37,
+    "end": 41
+   },
+   "written": "read",
+   "said": {
+    "value": "rɛd",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "then: has read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 69,
+    "end": 73
+   },
+   "written": "read",
+   "said": {
+    "value": "riːd",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "now: to read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 123,
+    "end": 127
+   },
+   "written": "read",
+   "said": {
+    "value": "rɛd",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "then: has read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 179,
+    "end": 183
+   },
+   "written": "read",
+   "said": {
+    "value": "riːd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "now: to read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 225,
+    "end": 229
+   },
+   "written": "read",
+   "said": {
+    "value": "rɛd",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "then: has read"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 269,
+    "end": 273
+   },
+   "written": "lead",
+   "said": {
+    "value": "lɛd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "the metal"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 295,
+    "end": 299
+   },
+   "written": "lead",
+   "said": {
+    "value": "liːd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to guide"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 333,
+    "end": 337
+   },
+   "written": "lead",
+   "said": {
+    "value": "lɛd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "the metal"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 347,
+    "end": 351
+   },
+   "written": "wind",
+   "said": {
+    "value": "wɪnd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "moving air"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 393,
+    "end": 397
+   },
+   "written": "wind",
+   "said": {
+    "value": "waɪnd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to turn"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 420,
+    "end": 425
+   },
+   "written": "wound",
+   "said": {
+    "value": "waʊnd",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "turned"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 449,
+    "end": 454
+   },
+   "written": "wound",
+   "said": {
+    "value": "wuːnd",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "an injury"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 479,
+    "end": 483
+   },
+   "written": "tear",
+   "said": {
+    "value": "tɪər",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "from the eye"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 516,
+    "end": 520
+   },
+   "written": "tear",
+   "said": {
+    "value": "tɛər",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "to rip"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 582,
+    "end": 585
+   },
+   "written": "bow",
+   "said": {
+    "value": "baʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to bend; the front of a ship"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 608,
+    "end": 611
+   },
+   "written": "bow",
+   "said": {
+    "value": "boʊ",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "with arrows or ribbons"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 634,
+    "end": 637
+   },
+   "written": "bow",
+   "said": {
+    "value": "baʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to bend; the front of a ship"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 673,
+    "end": 676
+   },
+   "written": "row",
+   "said": {
+    "value": "raʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "a quarrel or a noise"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 726,
+    "end": 729
+   },
+   "written": "row",
+   "said": {
+    "value": "roʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "a line; to move a boat"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 742,
+    "end": 745
+   },
+   "written": "sow",
+   "said": {
+    "value": "saʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "a pig"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 782,
+    "end": 785
+   },
+   "written": "sow",
+   "said": {
+    "value": "soʊ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to put seeds into the ground"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 809,
+    "end": 814
+   },
+   "written": "close",
+   "said": {
+    "value": "kloʊz",
+    "basis": "inferred",
+    "confidence": 0.85,
+    "reason": "sense of the sentence",
+    "evidence": []
+   },
+   "meaning": "to shut; the end"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 844,
+    "end": 849
+   },
+   "written": "close",
+   "said": {
+    "value": "kloʊs",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "near"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 916,
+    "end": 922
+   },
+   "written": "minute",
+   "said": {
+    "value": "ˈmɪnɪt",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "sixty seconds"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 940,
+    "end": 944
+   },
+   "written": "live",
+   "said": {
+    "value": "laɪv",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "alive"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 960,
+    "end": 964
+   },
+   "written": "live",
+   "said": {
+    "value": "lɪv",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to be alive, to dwell"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1006,
+    "end": 1012
+   },
+   "written": "refuse",
+   "said": {
+    "value": "ˈrɛfjuːs",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "rubbish"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1017,
+    "end": 1023
+   },
+   "written": "refuse",
+   "said": {
+    "value": "rɪˈfjuːz",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to say no"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1046,
+    "end": 1052
+   },
+   "written": "Polish",
+   "said": {
+    "value": "ˈpoʊlɪʃ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "from Poland"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1091,
+    "end": 1097
+   },
+   "written": "polish",
+   "said": {
+    "value": "ˈpɒlɪʃ",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "to make shiny"
+  },
+  {
+   "span": {
+    "chapter": 1,
+    "start": 1118,
+    "end": 1122
+   },
+   "written": "does",
+   "said": {
+    "value": "doʊz",
+    "basis": "inferred",
+    "confidence": 0.8,
+    "reason": "From the words next to it.",
+    "evidence": []
+   },
+   "meaning": "female deer"
+  }
+ ]
+}

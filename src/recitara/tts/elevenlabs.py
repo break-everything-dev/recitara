@@ -15,6 +15,7 @@ from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.pronunciation.sounds import parse, to_ipa
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import decode_audio
 from recitara.tts.credentials import credential
@@ -68,6 +69,7 @@ class ElevenLabsEngine(CastFromCards):
             emotion=True,
             loudness=True,
             vocalisations=True,
+            phonemes=True,
             languages=("en", "de", "fr", "es", "it", "pt", "nl", "pl", "sv", "ja", "zh"),
             max_chars=1500,
             parallel_requests=2,
@@ -101,6 +103,20 @@ class ElevenLabsEngine(CastFromCards):
             shaping=shaping_for(design, match.card, native_pace=False),
             label=match.card.name,
         )
+
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        """Newer models read phonetic script between slashes, one of the older ones in a tag.
+
+        The rest take neither (they would need a pronunciation dictionary stored in the account).
+        """
+        model = str(request.voice.params.get("model", _MODEL))
+        words = to_ipa(parse(ipa)).split()
+        if model.startswith("eleven_v4"):
+            return " ".join(f"/{word}/" for word in words)
+        if model.startswith("eleven_flash_v2") and not model.startswith("eleven_flash_v2_5"):
+            tag = '<phoneme alphabet="ipa" ph="{0}">{0}</phoneme>'
+            return " ".join(tag.format(word) for word in words)
+        return ""
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         self._require_available()

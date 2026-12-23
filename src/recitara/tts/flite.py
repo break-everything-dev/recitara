@@ -6,8 +6,11 @@ from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.pronunciation.notations import arpabet
+from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.letters import to_ascii
+from recitara.tts.marked import fenced, has_fences, without_fences
 from recitara.tts.matching import Candidate
 from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for
@@ -46,7 +49,7 @@ class FliteEngine(CastFromCards):
         licence="BSD-style. Finished audio may be sold.",
         homepage="https://github.com/festvox/flite",
         capabilities=EngineCapabilities(
-            pace=True, deterministic=True, max_chars=1000, parallel_requests=2
+            pace=True, deterministic=True, phonemes=True, max_chars=1000, parallel_requests=2
         ),
         download_mb=15,
         realtime_factor=0.02,
@@ -75,12 +78,21 @@ class FliteEngine(CastFromCards):
             label=match.card.name,
         )
 
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        """Fence the phonemes: they go into markup, in which the text has to be protected."""
+        return fenced(arpabet(parse(ipa)))
+
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace
         settings = [
             "-voice", self._known_voice(request.voice),
             "--setf", f"duration_stretch={1 / speed:.3f}",
         ]  # fmt: skip
+        if has_fences(text):
+            plain = text.replace("&", " and ").replace("<", " ").replace(">", " ")
+            text = without_fences(plain, lambda phones: f'<phoneme ph="{phones}">x</phoneme>')
+            text = f"<speak>{text}</speak>"
+            settings.append("-ssml")
         return speak_to_file(
             self.info.name,
             to_ascii(text, self.info.name),

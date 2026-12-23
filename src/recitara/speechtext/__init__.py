@@ -11,13 +11,30 @@ from recitara.speechtext.pronunciation import respell
 from recitara.speechtext.rules import Expansion, rewrite
 from recitara.speechtext.typography import punctuate, tidy
 
-__all__ = ["Expansion", "Lexicon", "to_spoken", "to_words"]
+__all__ = ["Expansion", "Lexicon", "PlacedSound", "to_spoken", "to_words"]
+
+
+class PlacedSound(Model):
+    """How a word sounds in one place of the book, for words with two readings."""
+
+    chapter: int
+    start: int
+    written: str
+    ipa: str
 
 
 class Lexicon(Model):
-    """The user's pronunciations: written form to respelling, e.g. 'Otis' -> 'Oh-tis'."""
+    """How words are said that the voices cannot be expected to know."""
 
-    entries: dict[str, str] = Field(default_factory=dict)
+    entries: dict[str, str] = Field(
+        default_factory=dict,
+        description="Written form to a respelling that takes its place: 'Otis' -> 'Ohtis'",
+    )
+    sounds: dict[str, str] = Field(
+        default_factory=dict,
+        description="Written form to phonetic script. The text stays; the voice is told the sound",
+    )
+    places: tuple[PlacedSound, ...] = ()
 
 
 def to_spoken(

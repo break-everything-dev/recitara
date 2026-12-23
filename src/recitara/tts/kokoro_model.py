@@ -1,5 +1,7 @@
 """The Kokoro network itself: phonemes and a style in, sound and the time of each phoneme out."""
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -7,6 +9,7 @@ from typing import Any
 import numpy as np
 
 from recitara.domain.clip import Samples
+from recitara.tts.marked import without_fences
 from recitara.tts.memory import open_model
 
 SAMPLE_RATE = 24000
@@ -15,6 +18,10 @@ _LONGEST = 510
 _FRAME = SAMPLE_RATE // 100
 _LEEWAY = _FRAME
 _SOFT_START = 6 * _FRAME
+_STAND_INS = ("Zobvo", "Obvozo")
+"""Words of no language that eSpeak always says the same way: one before a consonant, one before
+a vowel."""
+_VOWEL_SIGNS = frozenset("aeiouæɐɑɒɔəɚɛɜɪʊʌ")
 _LATE = 3
 """The model counts this many of its steps (75 ms) before the sound sets in."""
 """How far past its nominal time a sound may reach."""
@@ -46,9 +53,15 @@ class KokoroModel:
         return np.asarray(self._parts.get_voice_style(voice), dtype=np.float32)
 
     def phonemes(self, text: str, dialect: str) -> str:
-        """How ``text`` is pronounced, without anything the network does not know."""
-        known = self._parts.tokenizer.phonemize(text, dialect)
-        return " ".join(self._parts.tokenizer.known(known).split())
+        """How ``text`` is pronounced, without anything the network does not know.
+
+        Fenced phonemes in the text (``recitara.tts.marked``) are taken over as they are.
+        """
+        said = phonemes_around(text, lambda words: self._from_letters(words, dialect))
+        return " ".join(self._parts.tokenizer.known(said).split())
+
+    def _from_letters(self, text: str, dialect: str) -> str:
+        return str(self._parts.tokenizer.phonemize(text, dialect))
 
     def speak(self, phonemes: str, style: Samples, speed: float) -> Spoken:
         """Say up to 510 phonemes."""
@@ -76,6 +89,38 @@ class KokoroModel:
     def fits(self, phonemes: str) -> bool:
         """Whether it can be said in one go."""
         return len(phonemes) <= _LONGEST
+
+
+def phonemes_around(text: str, from_letters: Callable[[str], str]) -> str:
+    """Return the phonemes of ``text``, in which some words are given as phonemes already.
+
+    What is around a word decides how its neighbours are said: 'the' differs before 'Eloi' and
+    before 'Morlock'. So an invented word takes the place of each one, and its phonemes are found
+    again in the result. Should some have been lost, the text is said stretch by stretch.
+    """
+    given: list[str] = []
+
+    def stand_in(sounds: str) -> str:
+        given.append(sounds)
+        opens = sounds.lstrip("ˈˌ")[:1] in _VOWEL_SIGNS
+        return _STAND_INS[opens]
+
+    whole = without_fences(text, stand_in)
+    if not given:
+        return from_letters(whole)
+    signs = [re.escape(re.sub("[ˈˌ]", "", from_letters(word))) for word in _STAND_INS]
+    marks = ["[ˈˌ]?".join(re.findall(r"\\.|.", sign)) for sign in signs]
+    parts = re.split(f"[ˈˌ]?(?:{'|'.join(marks)})", from_letters(whole))
+    if len(parts) != len(given) + 1:
+        spoken = [
+            stretch[1:-1] if stretch.startswith("\ue000") else from_letters(stretch)
+            for stretch in re.split("(\ue000[^\ue001]*\ue001)", text)
+            if stretch.strip()
+        ]
+        return " ".join(spoken)
+    return parts[0] + "".join(
+        sounds + after for sounds, after in zip(given, parts[1:], strict=True)
+    )
 
 
 def cut_out(spoken: Spoken, first: int, last: int) -> Samples:

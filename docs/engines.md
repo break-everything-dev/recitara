@@ -25,6 +25,10 @@ them spoken by a robot). The remote engines read most. Everything else reads Eng
 says so instead of reading German with an English accent. Single Greek and Russian words in
 an English book are respelt by sound (`tts/letters.py`).
 
+**Names and invented words:** `kokoro`, `piper`, `espeak`, `flite`, `pico` and `elevenlabs` (version
+4) can be told how a word sounds. The others get it respelt, which works less often. What that
+means in numbers is in [pronunciation.md](pronunciation.md#how-well-it-works).
+
 ## All engines
 
 *Speed* is computing time divided by playing time on two processor cores: 0.5 means
@@ -182,6 +186,10 @@ The base class splits long text, trims silence, keeps callers in line and casts.
   from `recitara.extras`, which knows how Recitara was installed.
 - Whatever takes memory is let go in `_release()`. `close()` calls it, possibly from another
   thread while a line is being spoken; that is how a cancelled job stops an engine.
+- An engine that can be told the sounds of a word says `phonemes=True` and returns its notation
+  from `_phonemes(ipa, request)`; `pronunciation/notations.py` has several. Without that, words the
+  voice cannot know arrive respelt, "her-my-uh-nee". An engine that takes directions sets
+  `sounds_in_direction` and mentions them there. See [pronunciation.md](pronunciation.md).
 - `_known_voice` checks the voice against `voices()`. Casts can come from strangers.
 - `tested=True` is for engines whose speech was heard and understood, not for passing tests.
 - Anything that needs PyTorch derives from `IsolatedEngine` and brings a script in

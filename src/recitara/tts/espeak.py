@@ -13,9 +13,12 @@ from recitara.domain.delivery import Loudness
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.pronunciation.notations import espeak_input
+from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError
 from recitara.tts.languages import primary
+from recitara.tts.marked import MarkedText
 from recitara.tts.matching import Candidate, HeardVoice
 from recitara.tts.programs import Command, program_status, speak_to_file
 from recitara.tts.residual import shaping_for, target_pitch_hz
@@ -93,6 +96,7 @@ class EspeakEngine(CastFromCards):
             loudness=True,
             pace=True,
             deterministic=True,
+            phonemes=True,
             languages=_READS,
             max_chars=2000,
             parallel_requests=2,
@@ -153,6 +157,16 @@ class EspeakEngine(CastFromCards):
             label=match.card.name,
         )
 
+    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+        """Double square brackets switch eSpeak to phoneme input, so none may come from the page."""
+        return super()._with_sounds(line.between(lambda t: t.replace("[[", "[ [")), request)
+
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        if primary(request.language) != "en":
+            return ""  # The names of its phonemes differ from language to language.
+        british = request.voice.params.get("voice") != "en-us"
+        return f"[[{espeak_input(parse(ipa), british=british)}]]"
+
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         params, delivery = request.voice.params, request.delivery
         accent, variant = self._accent_and_variant(request)
@@ -168,10 +182,9 @@ class EspeakEngine(CastFromCards):
             "-b": 1,  # the text is UTF-8
         }
         options = [str(item) for pair in settings.items() for item in pair]
-        # Double square brackets would switch eSpeak to phoneme input.
         return speak_to_file(
             self.info.name,
-            text.replace("[[", "[ ["),
+            text,
             lambda script, sound: Command(
                 ["espeak-ng", *options, "-f", str(script), "-w", str(sound)]
             ),

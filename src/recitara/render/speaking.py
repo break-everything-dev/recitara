@@ -20,6 +20,7 @@ from recitara.ports import (
     SpeechEngine,
     SpeechRequest,
 )
+from recitara.pronunciation.marking import Glossary
 from recitara.render.cache import Anchor, ClipCache, StoredTake, take_key
 from recitara.render.context import Context
 from recitara.render.nuance import Nuance
@@ -82,6 +83,7 @@ class Performer:
         self._recorder = Recorder(engine, recogniser, settings)
         self._cache = cache
         self._lexicon = lexicon
+        self._glossary = Glossary(lexicon.sounds, lexicon.places) if lexicon else Glossary({})
 
     def perform_all(self, lines: Sequence[Line], progress: Progress) -> list[Take]:
         """Return a take for every line, in order.
@@ -174,8 +176,10 @@ class Performer:
 
     def _request(self, line: Line, written: str) -> SpeechRequest:
         utterance = line.utterance
+        spoken = self._spoken(utterance, written)
         return SpeechRequest(
-            text=self._spoken(utterance, written),
+            text=spoken,
+            sounds=self._glossary.in_line(spoken, written, self._chapter.index, utterance.start),
             voice=casting.voice_for(
                 self._cast,
                 utterance.speaker,

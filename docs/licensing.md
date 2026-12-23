@@ -48,6 +48,9 @@ your own folder of sounds, their terms are up to you. See [sounds.md](sounds.md)
 | Besley, Cabin, Literata | OFL-1.1 | fonts of the window, part of Recitara |
 | Lucide | ISC | icons of the window, part of Recitara |
 
+Recitara contains the CMU Pronouncing Dictionary (BSD-style licence), rearranged. The `cmudict`
+package on PyPI, which is GPL-3.0, is not used.
+
 The tables of voices and sounds use facts from the VCTK, LibriTTS and FSD50K datasets, which are
 under CC BY 4.0. [NOTICE](../NOTICE) gives the credit; keep that file if you pass Recitara on.
 
