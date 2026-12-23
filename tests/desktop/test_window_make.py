@@ -115,17 +115,11 @@ def test_a_book_that_cannot_be_made_says_why_where_the_button_is(make, monkeypat
 
 def test_a_book_nobody_has_read_can_be_made_as_well(window) -> None:
     window.show("make", "the-yellow-wallpaper")
-    steps: set[tuple[JobKind, int]] = set()
-
-    def look() -> None:
-        steps.update((job.step.kind, job.step.of) for job in window.hub.jobs.active if job.step)
-
-    window.recitara.bridge.book.make.studio.changed.connect(look)
     assert "First the book is read, to find out who speaks and how." in window.words()
     window.click(window.item("Button", text="Make the audiobook"))
     wait_until(lambda: "The files are ready." in window.words(), "the end", patience=60)
-    assert (JobKind.ANALYSE, 3) in steps
-    assert (JobKind.RENDER, 3) in steps
+    made = window.hub.jobs.latest(window.hub.navigation.place.book).result
+    assert made.analysed.chapters == made.rendered.recorded == (0,)
 
 
 @pytest.mark.skipif(
