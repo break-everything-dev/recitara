@@ -27,10 +27,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     from recitara.desktop.engine import log_qt_messages
     from recitara.desktop.preferences import PreferenceStore
     from recitara.desktop.session import Session
-    from recitara.desktop.single import Doorbell, knock
+    from recitara.desktop.single import Doorbell, become_the_one
 
     target = options.book or (f"page:{options.page}" if options.page else "")
-    if knock(home_dir(), target):
+    place = become_the_one(home_dir(), target)
+    if place is None:
         return 0
     log_qt_messages()
     app = make_application(sys.argv[:1])
@@ -43,6 +44,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     doorbell.close()
     window.close()
     session.close()
+    place.release()
     return code
 
 
