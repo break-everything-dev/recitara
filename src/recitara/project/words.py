@@ -147,11 +147,14 @@ def _kept(before: WordList | None, found: WordList, *, asked: bool) -> WordList:
     )
 
 
-def _attention(word: UnusualWord) -> tuple[bool, bool, float, str]:
-    """Doubtful words first, and of those the frequent ones. What the user decided comes last."""
-    said = word.said
-    weight = (1 - said.confidence) * word.count
-    return said.basis is Basis.USER, said.confidence >= _SURE, -weight, word.written.lower()
+def _attention(word: UnusualWord) -> tuple[bool, float, str]:
+    """Put first what is likely to be heard wrong most often, and last what the user decided.
+
+    So a name of which we are fairly sure comes before a doubtful word if the book has it three
+    hundred times: one look at it is worth more.
+    """
+    mistakes = (1 - word.said.confidence) * word.count
+    return word.said.basis is Basis.USER, -mistakes, word.written.lower()
 
 
 def _by_user(word: UnusualWord, said: str) -> UnusualWord:

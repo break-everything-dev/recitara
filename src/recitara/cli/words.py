@@ -35,7 +35,7 @@ def words(
     ] = False,
     as_json: JsonOption = False,
 ) -> None:
-    """List names and unusual words, doubtful and frequent ones first; hear and change them.
+    """List names and unusual words, the most doubtful and frequent first; hear and change them.
 
     HOW is written in syllables with the stressed one in capitals (her-MY-uh-nee), in phonetic
     script between slashes (/hərˈmaɪəni/), or as any spelling that sounds right.
@@ -64,7 +64,7 @@ def words(
         return
     run.out.print(tables.words(shown))
     if len(shown) < len(listed):
-        run.note(f"{len(listed) - len(shown)} more, less doubtful or rarer: --all shows them.")
+        run.note(f"{len(listed) - len(shown)} more, rarer or less doubtful: --all shows them.")
 
 
 def _write_sound(

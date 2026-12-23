@@ -25,11 +25,10 @@ def summary(words: Sequence[WordInfo]) -> str:
     if not words:
         return "There are no names or unusual words in this book."
     doubtful = sum(not word.sure for word in words)
-    if not doubtful:
-        return f"{count(len(words), 'word')}, and no doubt about any of them."
+    doubts = f"{count(doubtful, 'doubtful one')}" if doubtful else "none doubtful"
     return (
-        f"{count(len(words), 'word')}, {count(doubtful, 'doubtful one')}. The first in the list "
-        "are the ones to listen to: doubtful, and frequent."
+        f"{count(len(words), 'word')}, {doubts}. Listen to the first few: a mistake there would "
+        "be heard most often."
     )
 
 

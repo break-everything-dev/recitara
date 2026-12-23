@@ -49,8 +49,8 @@ LETTERS = WordInfo(
 
 def test_the_list_says_how_much_there_is_to_do():
     assert summary([]).startswith("There are no names")
-    assert summary([SIOBHAN]) == "1 word, and no doubt about any of them."
-    assert summary([ZORBLAX, SIOBHAN]).startswith("2 words, 1 doubtful one. The first")
+    assert summary([SIOBHAN]).startswith("1 word, none doubtful. Listen")
+    assert summary([ZORBLAX, SIOBHAN]).startswith("2 words, 1 doubtful one. Listen")
 
 
 def test_nothing_moves_while_somebody_works_on_the_list():
