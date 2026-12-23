@@ -18,7 +18,7 @@ from recitara.ingest.frontmatter import (
 )
 from recitara.ingest.listing import remove_listed_headings
 from recitara.ingest.sources import gather, reader_for
-from recitara.ingest.titlepage import byline, remove_title_page
+from recitara.ingest.titlepage import byline, printed_title, remove_title_page
 from recitara.ports import NullProgress, Progress, RecitaraError
 
 _LANGUAGES = {
@@ -71,6 +71,8 @@ def load_book(
     after = next((i for i, block in enumerate(doc.blocks) if block is opening), 0)
     if not doc.metadata.get("author"):
         doc.metadata["author"] = byline(doc.blocks)
+    if not doc.metadata.get("title") and (title := printed_title(doc.blocks)):
+        doc.metadata["title"] = title
     metadata = _metadata(doc, paths, options)
     if len(sources) > 1:
         # A header's title describes one file, not the collection.

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from books import PROSE, gutenberg, omitted, spoken, titles, write
 
 from recitara.domain.book import Book, OmissionReason
@@ -118,3 +119,21 @@ def test_a_part_named_by_ordinal_joins_the_chapter_after_it(tmp_path: Path) -> N
 def test_the_author_comes_from_the_title_page_when_nothing_else_names_one(tmp_path: Path) -> None:
     path = write(tmp_path, "lane.txt", f"THE LANE\n\nby Ann Writer\n\n\n\n{chapters('I', 'II')}")
     assert load_book([path]).metadata.author == "Ann Writer"
+
+
+@pytest.mark.parametrize(
+    ("top", "title", "author"),
+    [
+        ("THE LAMP OF THE LANE\n\nby Ann Writer", "The Lamp of the Lane", "Ann Writer"),
+        ("The Fox and the Crow\n\nby Aesop", "The Fox and the Crow", "Aesop"),
+        ("The Fox\nby Aesop", "The Fox", "Aesop"),
+        ("He came by night, and left\nby Monday\nas he had said.", "fox", ""),
+        ("Preface\n\nIt was cold. " + "word " * 20 + "\n\nby Ann Writer", "fox", "Ann Writer"),
+    ],
+)
+def test_the_title_above_the_author_beats_the_name_of_the_file(
+    tmp_path: Path, top: str, title: str, author: str
+) -> None:
+    path = write(tmp_path, "fox.txt", f"{top}\n\n\n\n{chapters('CHAPTER I', 'CHAPTER II')}")
+    found = load_book([path]).metadata
+    assert (found.title, found.author) == (title, author)
