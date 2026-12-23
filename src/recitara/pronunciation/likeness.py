@@ -40,6 +40,11 @@ def distance(said: Phones, meant: Phones, *, mind_stress: bool = True) -> float:
     return cost
 
 
+def without_stress(phones: Phones) -> Phones:
+    """Forget where the stress is, for a reference that does not tell."""
+    return tuple(Phone(phone.symbol) for phone in phones)
+
+
 def error_rate(said: Phones, meant: Phones) -> float:
     """Return the distance as a share of the sounds of the right pronunciation."""
     return distance(said, meant, mind_stress=False) / max(1, len(_leveled(meant)))
@@ -108,6 +113,6 @@ def _different(one: Phone, other: Phone) -> float:
         unstressed = not one.stress and not other.stress
         weak = one.symbol in WEAK or other.symbol in WEAK
         if unstressed and weak:
-            return 0.0 if one.symbol in WEAK and other.symbol in WEAK else 0.2
+            return 0.0 if one.symbol in WEAK and other.symbol in WEAK else 0.4
         return 0.8
     return 1.0

@@ -12,7 +12,7 @@ from importlib.resources import files
 from recitara.pronunciation.suggesting import plain_letters
 
 _CONSONANTS = "bcdfghjklmnpqrstvwxz"
-_BEGINNING = re.compile(rf"[{_CONSONANTS}]*")
+_BEGINNING = re.compile(rf"^[{_CONSONANTS}]*")
 _ENDING = re.compile(rf"[{_CONSONANTS}]*$")
 _CROWDED = re.compile(rf"[{_CONSONANTS}]{{5,}}")
 _CAPITAL_INSIDE = re.compile(r"(?<!\bMc)(?<!\bMac)(?<=[a-z])[A-Z]")
@@ -25,9 +25,7 @@ def is_odd(word: str) -> bool:
     letters = plain_letters(word)
     if not re.search("[aeiouy]", letters) or _CROWDED.search(letters):
         return True
-    if _BEGINNING.match(letters)[0] not in _beginnings():  # type: ignore[index]
-        return True
-    if _ENDING.search(letters)[0] not in _endings():  # type: ignore[index]
+    if _is_new(_BEGINNING, letters, _beginnings()) or _is_new(_ENDING, letters, _endings()):
         return True
     if re.search("q(?!u)", letters):
         return True
@@ -38,6 +36,12 @@ def is_odd(word: str) -> bool:
     lowered = unicodedata.normalize("NFC", word).lower()
     return any(not letter.isascii() and letter not in _HARMLESS_ACCENTS for letter in lowered
                if letter.isalpha())  # fmt: skip
+
+
+def _is_new(place: re.Pattern[str], letters: str, usual: frozenset[str]) -> bool:
+    """Whether several consonants stand at one end of a word that no ordinary word has there."""
+    match = place.search(letters)
+    return match is not None and len(match[0]) > 1 and match[0] not in usual
 
 
 @lru_cache(maxsize=1)

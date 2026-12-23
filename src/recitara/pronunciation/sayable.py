@@ -54,7 +54,7 @@ def _loosened(run: Sequence[Phone], *, opens: bool, closes: bool) -> list[Phone]
     run = [phone for phone, before in zip(run, [None, *run], strict=False) if phone != before]
     fewest = 1 if opens and closes else 0
     for count in range(fewest, len(run) + 2):
-        # A vowel before everything is the last resort: 'muh-ksiz' is nearer to 'Mx…' than 'umk-siz'.
+        # A vowel before everything is the last resort: 'muh-ksiz' is nearer to 'Mx…' than 'umk…'.
         for places in sorted(
             combinations(range(len(run) + 1), count), key=lambda some: some[:1] == (0,)
         ):

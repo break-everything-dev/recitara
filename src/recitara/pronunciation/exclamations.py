@@ -21,6 +21,8 @@ _NOISES = tuple(
         (r"u+h+-?u+h+", "ˈʌʌ"),
         (r"p+f+t*", "pəft"),
         (r"p+s+t+", "psət"),
+        (r"h+s+t+", "hɪst"),
+        (r"s{3,}t*", "səst"),
         (r"t+s*k+", "tɪsk"),
         (r"t+c+h+", "tʃə"),
         (r"b+r{2,}h*", "bɜːr"),

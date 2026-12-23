@@ -106,8 +106,8 @@ _ORIGINS = (
         r"ephone|elope|iope|ione|onoe|ocne|odice|ydice|aphne|yche|enes|anes|ates)$|"
         r"ys(?:tr|ch)|^ch(?:ae|ei|lo|lor)|^chr[aeoy]",
         THIRD_LAST,
-        "^pt t, ^ps s, ^x z, ^cth θ, ^mn n, ^ct t, ae iː, oe iː, ei aɪ, eu(?=s$) iə, eu juː, au ɔː, "
-        "ai aɪ, sh ʃ, ch k, ph f, th θ, rrh r, rh r, y(?=[^aeiou][aeiouy]) ɪ, y ɪ, "
+        "^pt t, ^ps s, ^x z, ^cth θ, ^mn n, ^ct t, ae iː, oe iː, ei aɪ, eu(?=s$) iə, eu juː, "
+        "au ɔː, ai aɪ, sh ʃ, ch k, ph f, th θ, rrh r, rh r, y(?=[^aeiou][aeiouy]) ɪ, y ɪ, "
         "es$ iːz, e$ i, us$ əs, "
         "os$ ɒs, is$ ɪs, as$ əs, a$ ə, on$ ən, c(?=[eiy]) s, c k, g(?=[eiy]) dʒ, g ɡ, "
         "ia iə, io aɪə, i(?=[aeou]) i, a æ, e ɛ, i ɪ, o ɒ, u juː, h h, j dʒ, q k, s(?=$) s, s s, "

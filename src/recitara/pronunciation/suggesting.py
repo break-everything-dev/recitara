@@ -20,7 +20,7 @@ _AS_ENGLISH_WRITES = str.maketrans(
     {
         "ł": "l", "ß": "ss", "ø": "o", "æ": "ae", "œ": "oe", "đ": "d", "ð": "th", "þ": "th",
         "ı": "i", "ñ": "ny", "ç": "s", "š": "sh", "ś": "sh", "ş": "sh", "ș": "sh", "č": "ch",
-        "ć": "ch", "ž": "zh", "ź": "zh", "ż": "zh", "ř": "rzh", "ń": "ny", "ğ": "", "ț": "ts",
+        "ć": "ch", "ž": "zh", "ź": "zh", "ż": "zh", "ř": "rj", "ń": "ny", "ğ": "", "ț": "ts",
         "ţ": "ts", "å": "o", "ő": "o", "ű": "u", "ŋ": "ng", "ə": "a",
     }
 )  # fmt: skip
@@ -49,8 +49,10 @@ def suggest(word: str) -> Suggestion:
     if (plain := drawn_out(word)) and (known := _dictionary(plain)):
         return Suggestion(known, f"“{plain}”, drawn out.", 0.8)
     lowered = unicodedata.normalize("NFC", word).lower()
-    if known := _dictionary(plain_letters(word)):
-        return Suggestion(known, "From a pronunciation dictionary.", 0.8)
+    letters = plain_letters(word)
+    if known := _dictionary(letters):
+        sure = 0.95 if english().is_corrected(letters) else 0.8
+        return Suggestion(known, "From a pronunciation dictionary.", sure)
     if origins := read_by_origin(lowered):
         name, phones = origins[0]
         return Suggestion(made_sayable(phones), f"Read as {name}, from its spelling.", 0.5, name)
@@ -58,6 +60,8 @@ def suggest(word: str) -> Suggestion:
 
 
 def _dictionary(word: str) -> Phones | None:
+    if not re.search("[aeiouy]", word):
+        return None  # It knows 'ccs' and 'tv', and how their letters are named.
     readings = english().readings(word)
     return readings[0] if readings else None
 

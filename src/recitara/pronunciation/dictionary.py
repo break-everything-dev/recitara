@@ -13,7 +13,7 @@ from importlib.resources import files
 import numpy as np
 
 from recitara.pronunciation.arpabet import Unit, from_units
-from recitara.pronunciation.sounds import Phones
+from recitara.pronunciation.sounds import Phones, parse
 
 
 class Dictionary:
@@ -38,16 +38,29 @@ class Dictionary:
             start = end + 1
 
     def __contains__(self, word: str) -> bool:
-        return word in self._places or word in self._odd
+        return word in self._places or word in self._odd or word in _corrections()
+
+    def is_corrected(self, word: str) -> bool:
+        """Whether the word is one of the few that the dictionary has wrong."""
+        return word in _corrections()
 
     def readings(self, word: str) -> tuple[Phones, ...]:
         """Return the ways to say a word that is in the dictionary itself."""
+        if correct := _corrections().get(word):
+            return (correct,)
         found = []
         for start in self._places.get(word, ()):
             end = start + int(np.argmin(self.numbers[start:] != 0))
             found.append(from_units([self.units[n] for n in self.numbers[start:end].tolist()]))
         found += [from_units([("a", sounds)]) for sounds in self._odd.get(word, ())]
         return tuple(dict.fromkeys(found))
+
+
+@lru_cache(maxsize=1)
+def _corrections() -> dict[str, Phones]:
+    text = (files("recitara.pronunciation") / "data" / "corrections.txt").read_text("utf-8")
+    pairs = (line.split(maxsplit=1) for line in text.splitlines() if not line.startswith("#"))
+    return {word: parse(ipa) for word, ipa in pairs}
 
 
 @lru_cache(maxsize=1)

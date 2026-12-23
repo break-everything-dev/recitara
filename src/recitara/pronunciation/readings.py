@@ -13,8 +13,10 @@ from functools import lru_cache
 from importlib.resources import files
 
 _AT = "@"
-_ADVERB = r"(?:\w+ly |not |never |ever |always |once |already |often |just |all |since |also |"
+_ADVERB = (
+    r"(?:\w+ly |not |never |ever |always |once |already |often |just |all |since |also |"
     r"even |then )*"
+)
 _SHORT = {
     "{do}": r"(?:\b(?:to|will|shall|can|could|would|should|must|may|might|did|didn't|don't|do|does|"
     r"doesn't|cannot|can't|couldn't|wouldn't|won't|let me|let us|let him|let her|please|and then|"

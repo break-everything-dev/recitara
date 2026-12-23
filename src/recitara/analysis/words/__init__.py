@@ -18,8 +18,8 @@ from recitara.domain.cast import Cast
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.pronunciation import ChosenReading, UnusualWord, WordKind, WordList
 from recitara.ports import AnsweredByHand, LanguageModel, NullProgress, Progress
+from recitara.pronunciation.dictionary import english
 from recitara.pronunciation.exclamations import drawn_out
-from recitara.pronunciation.guessing import is_regular
 from recitara.pronunciation.readings import Occurrence, occurrences
 from recitara.pronunciation.respelling import respelling
 from recitara.pronunciation.sounds import Phones, to_ipa
@@ -113,16 +113,16 @@ def _said(
 
 
 def _is_left_alone(found: Found, origin: str) -> bool:
-    """Whether engines are as good at this word as our own rules.
+    """Whether the voices may read this word by themselves.
 
-    They were measured to be, as long as the spelling suggests the sound. What they get wrong are
-    names such as 'Beauchamp', which the dictionary knows, and spellings that follow no pattern.
+    As long as the spelling follows English patterns they are as good at it as our own rules; that
+    was measured. What they get wrong are spellings that follow none, and a few well-known names.
     """
-    if origin or found.kind is WordKind.NOISE or found.kind is WordKind.INITIALS:
+    if origin or found.kind in (WordKind.NOISE, WordKind.INITIALS):
         return False
-    if found.is_known:
-        return is_regular(plain_letters(found.written))
-    return not is_odd(found.written) and drawn_out(found.written) is None
+    if is_odd(found.written) or drawn_out(found.written) is not None:
+        return False
+    return not english().is_corrected(plain_letters(found.written))
 
 
 def _places(book: Book) -> list[tuple[Span, Occurrence]]:

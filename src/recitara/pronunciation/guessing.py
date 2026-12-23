@@ -16,7 +16,6 @@ import numpy as np
 
 from recitara.pronunciation.arpabet import Unit, from_units
 from recitara.pronunciation.dictionary import Dictionary, english
-from recitara.pronunciation.likeness import RIGHT, distance
 from recitara.pronunciation.sounds import Phones
 
 _ORDER = 6
@@ -27,7 +26,6 @@ _BEAM = 20
 _HOPELESS = 6.0
 """Beginnings this much less likely than the best one (as a logarithm) are given up."""
 _TO_COMPARE = 40
-_PLAUSIBLE = 0.15
 _END = (1 << _BITS) - 1
 _CONTEXT = (1 << (_BITS * (_ORDER - 1))) - 1
 
@@ -66,15 +64,10 @@ class LetterModel:
         self._by_letters = {letters: np.array(them) for letters, them in by_letters.items()}
         self._scores: dict[tuple[int, str], tuple[list[int], list[float]]] = {}
 
-    def guesses(self, word: str, *, most: int = 3, reach: int = _ORDER - 1) -> list[Guess]:
-        """Return the likeliest readings of a word of plain lower-case letters, best first.
-
-        ``reach`` is the number of groups looked back at. With two, a word can hardly recognise
-        itself, so the result shows what its letters suggest and not what the dictionary says.
-        """
+    def guesses(self, word: str, *, most: int = 3) -> list[Guess]:
+        """Return the likeliest readings of a word of plain lower-case letters, best first."""
         beams: list[dict[tuple[int, tuple[int, ...]], float]] = [{} for _ in range(len(word) + 1)]
         beams[0][0, ()] = 0.0
-        seen = (1 << (_BITS * reach)) - 1
         for at in range(len(word)):
             leading = sorted(beams[at].items(), key=lambda item: -item[1])[:_BEAM]
             for (context, path), score in leading:
@@ -84,7 +77,7 @@ class LetterModel:
                     if letters not in self._by_letters:
                         continue
                     following = beams[at + len(letters)]
-                    for number, chance in zip(*self._after(context & seen, letters), strict=True):
+                    for number, chance in zip(*self._after(context, letters), strict=True):
                         key = ((context << _BITS | number) & _CONTEXT, (*path, number))
                         following[key] = score + chance
         chances: dict[tuple[str, ...], float] = defaultdict(float)
@@ -92,7 +85,7 @@ class LetterModel:
         for (context, path), score in sorted(beams[-1].items(), key=lambda item: -item[1]):
             units = tuple(self._units[number] for number in path)
             sounds = tuple(sign for _, signs in units for sign in signs)
-            chances[sounds] += math.exp(score + self._after(context & seen, "")[1][0])
+            chances[sounds] += math.exp(score + self._after(context, "")[1][0])
             paths.setdefault(sounds, units)
         whole = sum(chances.values())
         shares: dict[Phones, float] = defaultdict(float)
@@ -153,16 +146,3 @@ def _model() -> LetterModel:
 def guess(word: str) -> tuple[Guess, ...]:
     """Return how the letters of ``word`` (a to z) are probably read, best first."""
     return tuple(_model().guesses(word))
-
-
-@lru_cache(maxsize=8192)
-def is_regular(word: str) -> bool:
-    """Whether the dictionary says a word the way its letters suggest: 'London', not 'Beauchamp'.
-
-    What the letters suggest every engine finds out by itself.
-    """
-    suggested = _model().guesses(word, most=2, reach=2)
-    return all(
-        any(distance(reading, one.phones) < RIGHT for one in suggested if one.share > _PLAUSIBLE)
-        for reading in english().readings(word)[:1]
-    )
