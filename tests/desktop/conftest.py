@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -11,6 +12,10 @@ import pytest
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_QUICK_BACKEND"] = "software"
 os.environ["QT_SCALE_FACTOR"] = "1"
+# Without a screen, Qt on Windows looks for fonts in a folder of its own that does not exist.
+os.environ["QT_QPA_FONTDIR"] = str(
+    Path(__file__).parents[2] / "src/recitara/desktop/qml/Recitara/Ui/fonts"
+)
 os.environ.pop("XDG_CURRENT_DESKTOP", None)
 
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
@@ -89,6 +94,11 @@ def open_window(
     yield make
     for window in opened:
         window.close()
+    # Nobody may go on listening to a service that is gone.
+    listeners = [thread for thread in threading.enumerate() if thread.name == "events"]
+    for thread in listeners:
+        thread.join(5)
+    assert not any(thread.is_alive() for thread in listeners)
     assert not qt_messages
 
 
