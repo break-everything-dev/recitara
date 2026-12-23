@@ -184,7 +184,45 @@ def test_a_crash_is_noticed_from_the_journal_alone(tmp_path: Path) -> None:
     after.close()
 
 
-def test_a_second_server_on_the_same_data_is_refused(runner: JobRunner, tmp_path: Path) -> None:
+def test_a_full_disk_does_not_end_the_queue(runner: JobRunner, tmp_path: Path, monkeypatch) -> None:
+    def full(*_: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    with monkeypatch.context() as disk:
+        disk.setattr("recitara.project.jobs.write_journal", full)
+        for book in ("emma", "persuasion"):
+            job = runner.submit(JobKind.RENDER, book, lambda _: Outcome(summary="Done."))
+            assert runner.wait(job.id, 5).state is JobState.SUCCEEDED
+    # With room again, nothing is missing from the list.
+    runner.submit(JobKind.RENDER, "sanditon", lambda _: None)
+    written = (tmp_path / "jobs.json").read_text()
+    assert all(book in written for book in ("emma", "persuasion", "sanditon"))
+
+
+def test_work_that_ends_too_late_leaves_the_list_of_the_successor_alone(tmp_path: Path) -> None:
+    started, go_on = threading.Event(), threading.Event()
+
+    def deaf(_: Progress) -> None:
+        started.set()
+        go_on.wait(60)
+
+    journal = tmp_path / "jobs.json"
+    before = JobRunner(journal)
+    job = before.submit(JobKind.RENDER, "emma", deaf)
+    assert started.wait(60)
+    before.close(timeout_s=0.01)
+    after = JobRunner(journal)
+    done = after.submit(JobKind.EXPORT, "persuasion", lambda _: None)
+    after.wait(done.id, 5)
+    go_on.set()
+    for worker in before._workers:
+        worker.join(60)
+    assert done.id in journal.read_text()
+    assert after.get(job.id).interrupted
+    after.close()
+
+
+def test_a_second_service_on_the_same_data_is_refused(runner: JobRunner, tmp_path: Path) -> None:
     with pytest.raises(BusyError, match="another process"):
         JobRunner(tmp_path / "jobs.json")
 
