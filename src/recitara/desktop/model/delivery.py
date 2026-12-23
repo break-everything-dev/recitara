@@ -53,3 +53,13 @@ def describe_delivery(delivery: Delivery) -> str:
     elif delivery.pace >= 1.1:
         words.append("quickly")
     return join(words)
+
+
+def pace_words(pace: float) -> str:
+    """Say how quick a line is, compared to how this voice usually speaks."""
+    return "slower" if pace < 0.95 else "quicker" if pace > 1.05 else "as usual"
+
+
+def strength_words(intensity: float) -> str:
+    """Say how strong a mood is."""
+    return "a hint" if intensity < 0.35 else "strong" if intensity > 0.7 else "clear"
