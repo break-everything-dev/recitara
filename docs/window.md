@@ -177,6 +177,11 @@ Scroll {
 - Marking words with the mouse, Ctrl+C and Esc work by themselves. Copies have the words as they
   are in the file.
 
+Files and folders are chosen with `FileDialog` and `FolderDialog` from `QtQuick.Dialogs`. On Linux
+Qt for Python would draw them itself; `portal.py` has it use those of the desktop. What may take a
+while with files, such as looking into a folder, runs in a worker: `hub.link.ask` serves for that,
+too.
+
 ### Tests
 
 `tests/desktop` runs the real window without a screen against the real service, on a sample
