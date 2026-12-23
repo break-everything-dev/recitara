@@ -345,16 +345,17 @@ def test_a_window_finds_the_service_again(make_service: MakeService, book_file: 
 
 def test_a_service_nobody_needs_ends(make_service: MakeService, book_file: Path) -> None:
     gate = Gate()
-    served = make_service(ToneEngine(), idle_s=0.5, render_chapter=gate.render)
+    served = make_service(ToneEngine(), render_chapter=gate.render)
     window = Client(served.line())
     listener = Listener(window)
     listener.wait_for(lambda e: isinstance(e, News))
-    assert not served.ended(1)  # Somebody listens.
+    served.life._idle_s = 0.5  # Only now: on a slow computer the start alone takes that long.
+    assert not served.ended(2)  # Somebody listens.
     project = served.client.create_project([book_file]).project.id
     job = served.client.make(project)
     window.close()
     assert gate.reached.wait(60)
-    assert not served.ended(1)  # There is work.
+    assert not served.ended(2)  # There is work.
     gate.open.set()
     assert served.ended()
     assert served.runner.get(job.id).state is JobState.SUCCEEDED
