@@ -24,7 +24,7 @@ from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 from sample_shelf import build_shelf
 from sampled import SampledWindow
-from served import TOKEN, give_back
+from served import TOKEN, give_back, whereabouts
 
 from recitara.desktop.app import make_application
 from recitara.service.app import make_routes
@@ -112,7 +112,7 @@ def _windows(home: Path, shelf: Path) -> Iterator[OpenWindow]:
     listeners = [thread for thread in threading.enumerate() if thread.name == "events"]
     for thread in listeners:
         thread.join(30)
-    assert not any(thread.is_alive() for thread in listeners)
+    assert not any(thread.is_alive() for thread in listeners), whereabouts()
 
 
 @pytest.fixture

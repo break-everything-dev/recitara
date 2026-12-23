@@ -49,6 +49,11 @@ def client(make_service: MakeService) -> Client:
     return make_service(ToneEngine("tones"), ToneEngine("beeps", tier=EngineTier.REMOTE)).client
 
 
+@pytest.fixture
+def served(make_service: MakeService) -> Served:
+    return make_service(ToneEngine())
+
+
 class Gate:
     """Lets a test hold a recording in the middle."""
 
@@ -260,6 +265,44 @@ def test_closing_a_client_ends_its_events_at_once(client: Client) -> None:
     client.close()
     assert window.ended()
     assert time.monotonic() - began < 1
+
+
+def test_a_client_can_be_closed_while_it_is_still_connecting(served: Served) -> None:
+    # Closing the connection under a thread that reads would leave the thread waiting for ever.
+    seen: list[bool] = []
+    line = served.line()
+    client = Client(line)
+
+    def close_now(_: httpx.Response) -> None:
+        client.close()
+        seen.append(line.is_closed)
+
+    line.event_hooks = {"response": [close_now]}
+    window = Listener(client)
+    assert window.ended()
+    assert (seen, line.is_closed, window.heard) == ([False], True, [])
+
+
+def test_an_answer_on_its_way_still_arrives_after_closing(served: Served) -> None:
+    line = served.line()
+    client = Client(line)
+    line.event_hooks = {"response": [lambda _: client.close()]}
+    assert client.projects() == []
+    assert line.is_closed
+
+
+def test_a_closed_client_starts_no_other_service(served: Served) -> None:
+    started: list[bool] = []
+
+    def find(start: bool) -> httpx.Client:
+        started.append(start)
+        return served.line()
+
+    client = renewing(find, served)
+    client.close()
+    with pytest.raises(ServiceGoneError):
+        client.projects()
+    assert not started
 
 
 def renewing(find: Callable[[bool], httpx.Client], first: Served) -> Client:

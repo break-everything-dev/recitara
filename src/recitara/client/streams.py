@@ -1,7 +1,6 @@
 """Reading what the service sends for as long as somebody listens."""
 
 import socket
-import threading
 from collections.abc import Iterable, Iterator
 from contextlib import suppress
 
@@ -19,26 +18,26 @@ class StreamCalls(Calls):
     def __init__(self, http: httpx.Client, *, renew: Renew | None = None) -> None:
         super().__init__(http, renew=renew)
         self._streams: set[httpx.Response] = set()
-        self._closed = threading.Event()
 
     def close(self) -> None:
         """Hang up. Whoever is reading a stream in another thread stops at once."""
         self._closed.set()
         for answer in tuple(self._streams):
             _hang_up(answer)
-        self._http.close()
+        self._line.close()
 
     def _stream(self, path: str) -> Iterator[tuple[str, bytes]]:
         """Yield the name and data of every event until the service ends the stream."""
         timeout = httpx.Timeout(10, read=_SILENCE_S)
         try:
-            with self._http.stream("GET", path, timeout=timeout) as answer:
+            with self._line.used() as http, http.stream("GET", path, timeout=timeout) as answer:
                 if not answer.is_success:
                     answer.read()
                     good(answer)
                 self._streams.add(answer)
                 try:
-                    yield from events_in(answer.iter_bytes())
+                    if not self._closed.is_set():  # ``close`` may have come too early to see us.
+                        yield from events_in(answer.iter_bytes())
                 finally:
                     self._streams.discard(answer)
         except httpx.TransportError as error:
