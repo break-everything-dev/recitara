@@ -260,6 +260,6 @@ def _crack(rng: Rng, length: int) -> Samples:
 def _dulled(sound: Samples, *, above: float, per_octave: float) -> Samples:
     """What the air leaves of a sound: less and less above ``above`` hertz."""
     length = len(sound)
-    hertz = np.fft.rfftfreq(length, 1 / RATE)
+    hertz = np.asarray(np.fft.rfftfreq(length, 1 / RATE), dtype=np.float64)
     softened = np.fft.rfft(sound, axis=0) * slope(per_octave, above=above)(hertz)[:, None]
     return unit(np.fft.irfft(softened, length, axis=0))

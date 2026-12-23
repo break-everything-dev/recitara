@@ -32,7 +32,7 @@ def whisper(clip: AudioClip, *, seed: int = 0) -> AudioClip:
     samples = high_pass(clip.samples, rate, 150.0)
     frames = spectra(samples, rate)
     shape = outline(frames, rate)
-    hz = np.fft.rfftfreq(frame_sizes(rate)[2], 1 / rate)
+    hz = np.asarray(np.fft.rfftfreq(frame_sizes(rate)[2], 1 / rate), dtype=np.float64)
     breathy = _lifted(shape, _FIRST_FORMANT_LIFT) * _whisper_tilt(hz)
     noise = noise_like(breathy * voiced[:, None], rate, len(samples), seed)
     unvoiced = np.interp(np.arange(len(samples)) / rate, np.arange(len(voiced)) * HOP_S, 1 - voiced)

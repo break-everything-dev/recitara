@@ -1,11 +1,15 @@
 """Serves the web app that was built into the package."""
 
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+# Windows lets any program change what ".js" means, and browsers run scripts of no other type.
+mimetypes.add_type("text/javascript", ".js")
 
 _NOT_BUILT = """<!doctype html>
 <html lang="en">

@@ -8,6 +8,7 @@ import math
 from collections.abc import Iterable, Iterator
 from fractions import Fraction
 from functools import lru_cache
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -35,7 +36,8 @@ def resample_by(samples: Samples, ratio: Fraction) -> Samples:
     if ratio == 1 or len(samples) == 0:
         return samples
     up, down = ratio.numerator, ratio.denominator
-    out = resample_poly(samples, up, down, axis=0, window=_filter(up, down))
+    window: Any = _filter(up, down)  # the type hints of SciPy 1.17 know no ready-made filters
+    out = resample_poly(samples, up, down, axis=0, window=window)
     return np.asarray(out, dtype=np.float32)
 
 
