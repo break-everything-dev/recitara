@@ -65,8 +65,18 @@ def _quoted(part: str) -> str:
     return f'"{escaped}"'
 
 
+def menu_entry_possible() -> bool:
+    """Whether this system has a menu we can write into."""
+    return sys.platform.startswith("linux")
+
+
+def has_menu_entry() -> bool:
+    """Whether the current user has an entry that we made."""
+    return menu_entry_possible() and _places()[0].exists()
+
+
 def _only_on_linux() -> None:
-    if not sys.platform.startswith("linux"):
+    if not menu_entry_possible():
         raise RecitaraError(
             "Menu entries can only be made on Linux. Elsewhere, start the window with "
             "`recitara-window` and pin it to the Dock or the taskbar."

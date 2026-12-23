@@ -1,6 +1,7 @@
 module Recitara.Ui
 singleton Theme 1.0 Theme.qml
 singleton Icons 1.0 Icons.qml
+Badge 1.0 controls/Badge.qml
 BasisLabel 1.0 controls/BasisLabel.qml
 BasisSign 1.0 controls/BasisSign.qml
 Button 1.0 controls/Button.qml
@@ -39,6 +40,7 @@ PlayButton 1.0 controls/PlayButton.qml
 Problem 1.0 controls/Problem.qml
 Progress 1.0 controls/Progress.qml
 Prose 1.0 controls/Prose.qml
+Radio 1.0 controls/Radio.qml
 Scroll 1.0 controls/Scroll.qml
 ScrollBar 1.0 controls/ScrollBar.qml
 SearchField 1.0 controls/SearchField.qml
@@ -46,6 +48,7 @@ SeekBar 1.0 controls/SeekBar.qml
 Select 1.0 controls/Select.qml
 Slider 1.0 controls/Slider.qml
 Spinner 1.0 controls/Spinner.qml
+SuggestField 1.0 controls/SuggestField.qml
 Switch 1.0 controls/Switch.qml
 TextArea 1.0 controls/TextArea.qml
 TextField 1.0 controls/TextField.qml
@@ -63,6 +66,8 @@ SpineLink 1.0 shell/SpineLink.qml
 SpineTab 1.0 shell/SpineTab.qml
 TopBar 1.0 shell/TopBar.qml
 WorkInHand 1.0 shell/WorkInHand.qml
+AboutSettings 1.0 pages/AboutSettings.qml
+AppearanceSettings 1.0 pages/AppearanceSettings.qml
 BookDrop 1.0 pages/BookDrop.qml
 BookMenu 1.0 pages/BookMenu.qml
 CastPage 1.0 pages/CastPage.qml
@@ -71,7 +76,10 @@ Finding 1.0 pages/Finding.qml
 FromFiles 1.0 pages/FromFiles.qml
 FromGutenberg 1.0 pages/FromGutenberg.qml
 GalleryPage 1.0 pages/GalleryPage.qml
+KeyField 1.0 pages/KeyField.qml
+KeySettings 1.0 pages/KeySettings.qml
 LibraryPage 1.0 pages/LibraryPage.qml
+LicencesDialog 1.0 pages/LicencesDialog.qml
 ListenChapters 1.0 pages/ListenChapters.qml
 ListenChecks 1.0 pages/ListenChecks.qml
 ListenPage 1.0 pages/ListenPage.qml
@@ -87,9 +95,11 @@ OutputFileLine 1.0 pages/OutputFileLine.qml
 ReadingOptions 1.0 pages/ReadingOptions.qml
 ScriptPage 1.0 pages/ScriptPage.qml
 SettingsPage 1.0 pages/SettingsPage.qml
+SettingsTab 1.0 pages/SettingsTab.qml
 ShelfBook 1.0 pages/ShelfBook.qml
 SingleSteps 1.0 pages/SingleSteps.qml
 SoundDiagram 1.0 pages/SoundDiagram.qml
+SoundSettings 1.0 pages/SoundSettings.qml
 SpokenLine 1.0 pages/SpokenLine.qml
 Steps 1.0 pages/Steps.qml
 Studio 1.0 pages/Studio.qml

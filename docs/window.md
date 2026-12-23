@@ -18,6 +18,7 @@ uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 | `bridge/` | one `QObject` for each page, and what they share | `model`, `client` |
 | `press/` | sets a chapter as the page of a book, and paints it | `model` |
 | `qml/Recitara/Ui/controls` | buttons, fields, dialogs, covers | `Theme`, `Icons` |
+| `qml/Recitara/Ui/parts` | what several pages show: engines, language models, work going on | controls, a bridge handed to them |
 | `qml/Recitara/Ui/pages`, `shell` | the pages, and what surrounds them | controls, one bridge each |
 | `app.py`, `main.py` | puts it together, starts it | everything |
 | `portal.py`, `media_panel.py` | file dialogs, media keys and media panel of the desktop | `bridge` |
@@ -199,6 +200,43 @@ media keys (MPRIS), also while the window is hidden.
 The text follows the voice clip by clip (`model/following.py`): the report of the check knows
 when each of them begins, which is finer than the lines of the script.
 
+### Parts that several pages share
+
+| Part | Its bridge | How a page makes it |
+|---|---|---|
+| `EnginePicker` | `EngineChoice` | `EngineChoice(hub, value, choose, language=…, parent=self)` |
+| `ModelPicker` | `ModelChoice` | `ModelChoice(hub, value, choose, self)` |
+| `JobStatus` | none | hand it the words from `model/job_progress.py` |
+| `OwnServer` | none | the address of a server of the user's own |
+
+```python
+self._engine = EngineChoice(
+    hub,
+    lambda: self._settings.engine,  # what is chosen: an id, or "auto"
+    self._set_engine,  # called with another one
+    language=lambda: self._language,  # engines that cannot read it are not offered
+    parent=self,
+)
+...
+
+
+def _update(self) -> None:
+    self._engine.renew()  # whenever the choice may have changed
+    super()._update()
+```
+
+`EnginePicker { bridge: page.bridge.engine; navigation: page.navigation }` then does everything
+else: installing with progress, what is missing, and the way to the keys in the settings.
+Installing goes on whichever page is open. What the engines, the language models and the user's
+defaults are is in `hub.services`, a `Document` for each.
+
+`navigation.openSettings("keys")` opens a group of the settings, and
+`navigation.openTextAt(chapter, start)` the script where a quotation stands: `detail` is then
+`place_in_text(start)`, which `offset_of` reads.
+
+A change that is sent as a whole, such as a character, must be built when its turn comes, on
+`document.known`: what the change in front of it has led to would otherwise be taken back.
+
 ### Tests
 
 `tests/desktop` runs the real window without a screen against the real service, on a sample
@@ -230,6 +268,8 @@ what is heard on the right, and every actor's lines in their own highlighter.
   underline. The name stands next to every line, so colour is only ever a help.
 - Paper has square corners, things you press have round ones. No shadows, no gradients. Motion
   only shows what changed, and stops when the desktop or the user asks for less of it.
+- **Letters** come in four sizes (`Theme.textM` and so on follow it, and so do buttons and fields).
+  For a size that is not in `Theme`, use `Theme.sized(…)`. Pages have to work with the largest.
 - **Themes**: light, dark, like the system, and *System colours* from the desktop's own palette.
   That one keeps the desktop's surfaces and moves what is written on them until it is legible.
   Whoever uses a new pair of colours adds it to `USED_PAIRS` in `model/palette.py`, and it is

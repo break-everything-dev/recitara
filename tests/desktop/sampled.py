@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parents[1] / "integration"))
 
 from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, QPointF, Qt
+from PySide6.QtGui import QAccessible
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from sample_shelf import build_shelf, sample_tools
@@ -94,7 +95,7 @@ class SampledWindow:
         library = self.recitara.bridge.library_bridge
         wait_until(lambda: library.ready, "the shelf")
         if page in {"library", "new", "settings"}:
-            self.hub.navigation.go(Place(page))
+            self.hub.navigation.go(Place(page, part=part))
         elif page == "gallery":
             from recitara.desktop.gallery import show_in
 
@@ -127,7 +128,9 @@ class SampledWindow:
             QCoreApplication.processEvents()
             time.sleep(0.002)
 
-    def items(self, kind: str = "", **properties: object) -> list[QQuickItem]:
+    def items(
+        self, kind: str = "", *, inside: QQuickItem | None = None, **properties: object
+    ) -> list[QQuickItem]:
         """Find what is on the page: by the name of its QML type, and by its properties."""
 
         def walk(item: QQuickItem):
@@ -141,13 +144,23 @@ class SampledWindow:
                 item.property(key) == value for key, value in properties.items()
             )
 
-        return [item for item in walk(self.window.contentItem()) if fits(item)]
+        return [item for item in walk(inside or self.window.contentItem()) if fits(item)]
 
     def item(self, kind: str = "", **properties: object) -> QQuickItem:
         """Wait for exactly one thing on the page."""
         found = wait_until(lambda: self.items(kind, **properties), f"{kind} {properties}")
         assert len(found) == 1, f"{len(found)} of {kind} {properties}"
         return found[0]
+
+    def option(self, words: str) -> QQuickItem:
+        """One of the possibilities of a ``Choice``."""
+
+        def named(item: QQuickItem) -> bool:
+            spoken = QAccessible.queryAccessibleInterface(item)
+            return spoken is not None and spoken.text(QAccessible.Text.Name) == words
+
+        (found,) = (item for item in self.items("Option") if named(item))
+        return found
 
     # ---- a hand on the mouse and the keyboard ----
 

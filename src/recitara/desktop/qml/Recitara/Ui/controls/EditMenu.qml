@@ -9,6 +9,8 @@ Item {
     // A TextInput or a TextEdit; they have no common type that knows about the clipboard.
     required property var editor
     readonly property bool writable: !editor.readOnly
+    // A key that is being typed must not leave its field.
+    readonly property bool readable: (editor.echoMode ?? TextInput.Normal) === TextInput.Normal
 
     anchors.fill: parent
 
@@ -36,13 +38,14 @@ Item {
             MenuItem {
                 text: "Cut"
                 keys: StandardKey.Cut
-                visible: area.writable
+                visible: area.writable && area.readable
                 enabled: area.editor.selectedText !== ""
                 onTriggered: area.editor.cut()
             }
             MenuItem {
                 text: "Copy"
                 keys: StandardKey.Copy
+                visible: area.readable
                 enabled: area.editor.selectedText !== ""
                 onTriggered: area.editor.copy()
             }

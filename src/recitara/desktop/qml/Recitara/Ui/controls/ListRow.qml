@@ -2,23 +2,30 @@ import QtQuick
 import QtQuick.Templates as T
 import Recitara.Ui
 
-// A row that can be opened. Up and Down go from row to row, Tab leaves the list; whichever row
-// is `current` is where Tab comes back to. Content goes straight into it.
+// A row that can be opened. Up and Down go from row to row. A list where Tab should not stop at
+// every row makes only one of them `reachable`, as a rule the current one; a page that shows what
+// the arrow keys lead to at once answers `arrived`. Content goes straight into it.
 T.ItemDelegate {
     id: row
 
     required property string label
     property bool current: false
+    property bool reachable: true
     // The hair line below; the last row of a list may do without.
     property bool ruled: true
     default property alias content: holder.data
+
+    // An arrow key has led here.
+    signal arrived
 
     function _go(step: int) {
         // Rows are neighbours in a Column or a ListView; anything else between them is skipped.
         const all = Array.from(parent.children).filter(item => item instanceof ListRow && item.visible && item.enabled).sort((a, b) => a.y - b.y);
         const next = all[all.indexOf(row) + step];
-        if (next)
+        if (next) {
             next.forceActiveFocus(Qt.TabFocusReason);
+            (next as ListRow).arrived();
+        }
     }
 
     implicitWidth: 200
@@ -26,7 +33,9 @@ T.ItemDelegate {
     horizontalPadding: Theme.gap3
     verticalPadding: Theme.gap3
     hoverEnabled: true
-    activeFocusOnTab: true
+    focusPolicy: Qt.ClickFocus
+    // Qt insists that whatever has the focus could have been reached.
+    activeFocusOnTab: reachable || activeFocus
     Accessible.name: label
     Accessible.role: Accessible.ListItem
     Accessible.selected: current

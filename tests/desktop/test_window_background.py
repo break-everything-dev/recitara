@@ -133,7 +133,7 @@ def test_a_tray_that_vanishes_does_not_take_the_window_along(open_window, told) 
 
 def test_the_tray_icon_can_stay_while_the_window_is_open(open_window) -> None:
     sample = open_window(has_tray=True)
-    sample.show("settings")
+    sample.show("settings", part="window")
     tray = sample.recitara.keeper.tray.icon
     assert not tray.isVisible()
     sample.click(sample.item("Switch", label="Always show the icon in the system tray"))

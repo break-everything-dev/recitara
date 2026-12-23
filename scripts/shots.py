@@ -33,7 +33,9 @@ def options_from(arguments: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("page", choices=PAGES)
     parser.add_argument("--book", default="the-canterville-ghost", help="the beginning of its id")
-    parser.add_argument("--part", default="", help="index of a chapter, or id of a character")
+    parser.add_argument(
+        "--part", default="", help="index of a chapter, id of a character, group of the settings"
+    )
     parser.add_argument("--detail", default="", help="something on the page, e.g. a line by its id")
     parser.add_argument("--dark", action="store_true", help="the same as --theme dark")
     parser.add_argument("--theme", choices=("light", "dark", "desktop"), default="light")

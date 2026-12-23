@@ -6,6 +6,8 @@ from PySide6.QtGui import QAccessible, QImage, QPalette
 from PySide6.QtWidgets import QApplication
 from sampled import SampledWindow, wait_until
 
+from recitara.desktop.model.settings import Group
+
 PAGES = ("library", "new", "settings", "text", "cast", "script", "make", "listen", "gallery")
 SMALL = (900, 600)
 
@@ -39,6 +41,18 @@ def test_a_page_works_in_a_small_window_and_for_everybody(open_window, page: str
     sample = open_window(theme="dark")
     sample.window.resize(*SMALL)
     sample.show(page, "the-canterville-ghost")
+    assert not nameless(sample)
+    assert not sticking_out(sample)
+
+
+@pytest.mark.parametrize("size", [1.0, 1.3])
+@pytest.mark.parametrize("group", list(Group))
+def test_so_does_every_group_of_the_settings_with_letters_of_any_size(
+    open_window, group: Group, size: float
+) -> None:
+    sample = open_window(text_scale=size)
+    sample.window.resize(*SMALL)
+    sample.show("settings", part=group)
     assert not nameless(sample)
     assert not sticking_out(sample)
 

@@ -1,0 +1,152 @@
+"""Who reads the book first, for ``parts/ModelPicker.qml``. Settings, Text and Make have one."""
+
+from collections.abc import Callable
+
+from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtQml import QmlElement
+
+from recitara.contract.services import ProviderEntry
+from recitara.desktop.bridge.base import Bridge
+from recitara.desktop.bridge.document import Document
+from recitara.desktop.bridge.hub import Hub
+from recitara.desktop.bridge.qt import Property, QmlUncreatable
+from recitara.desktop.model.providers import (
+    has_models,
+    has_own_address,
+    model_names,
+    readers,
+    without_key,
+)
+
+QML_IMPORT_NAME = "Recitara.Bridge"
+QML_IMPORT_MAJOR_VERSION = 1
+
+
+@QmlElement
+@QmlUncreatable("A page with a ModelPicker makes one.")
+class ModelChoice(Bridge):
+    """The language models, and the one that was chosen.
+
+    ``value`` returns the provider and the model, which is empty for the usual one. ``choose``
+    hears of new ones. The page calls ``renew`` whenever the choice may have changed.
+    """
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        hub: Hub,
+        value: Callable[[], tuple[str, str]],
+        choose: Callable[[str, str], None],
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(hub, parent)
+        self._value = value
+        self._choose = choose
+        self._offered: Document[list[str]] | None = None
+        self._needs(hub.services.providers)
+
+    @Slot()
+    def renew(self) -> None:
+        """Look again at what is chosen, and at everything else."""
+        self._update()
+
+    def _update(self) -> None:
+        self._ask_for_models()
+        super()._update()
+
+    def _ask_for_models(self) -> None:
+        """Find out what the chosen provider has. If it does not say, any name will do."""
+        chosen = self._provider
+        asks = chosen is not None and chosen.configured and has_models(chosen)
+        offered = self.hub.services.models(chosen.id) if chosen and asks else None
+        if offered is not self._offered:
+            before, self._offered = self._offered, offered
+            if before:
+                self._drop(before)
+            if offered:
+                self._likes(offered)
+
+    @property
+    def _provider(self) -> ProviderEntry | None:
+        known = self.hub.services.providers.value or []
+        return next((p for p in known if p.id == self._value()[0]), None)
+
+    # ---- what is chosen, and what else there is ----
+
+    @Property(str, notify=changed)
+    def provider(self) -> str:
+        """Id of the chosen provider, or ``none``."""
+        return self._value()[0]
+
+    @Property(str, notify=changed)
+    def model(self) -> str:
+        """Name of the chosen model; empty for the usual one."""
+        return self._value()[1]
+
+    @Property("QVariantList", notify=changed)
+    def readers(self) -> list[dict[str, str]]:
+        """Everybody who can read, for a ``Choice``."""
+        known = readers(self.hub.services.providers.value or [], self._value()[0])
+        return [{"value": r.id, "text": r.name, "hint": r.about} for r in known]
+
+    @Property(str, notify=changed)
+    def withoutKey(self) -> str:  # noqa: N802
+        """Who else could, given a key."""
+        return without_key(self.hub.services.providers.value or [])
+
+    @Property(bool, notify=changed)
+    def hasModels(self) -> bool:  # noqa: N802
+        """Whether there is a model to choose."""
+        return self._provider is not None and has_models(self._provider)
+
+    @Property("QStringList", notify=changed)
+    def models(self) -> list[str]:
+        """Names to suggest."""
+        offered = self._offered.value if self._offered else None
+        return model_names(self._provider, offered or []) if self._provider else []
+
+    @Property(str, notify=changed)
+    def usualModel(self) -> str:  # noqa: N802
+        """What is used if no model is named."""
+        return self._provider.default_model if self._provider else ""
+
+    @Property(bool, notify=changed)
+    def hasAddress(self) -> bool:  # noqa: N802
+        """Whether it is a server of the user's own."""
+        return self._provider is not None and has_own_address(self._provider)
+
+    @Property(str, notify=changed)
+    def address(self) -> str:
+        """Where that server is."""
+        return self._provider.base_url if self._provider else ""
+
+    @Property(str, notify=changed)
+    def addressProblem(self) -> str:  # noqa: N802
+        """Why that server did not tell its models, if it did not."""
+        silent = self.hasAddress and self._offered is not None and self._offered.problem
+        return str(self._offered.problem) if silent and self._offered else ""
+
+    # ---- what the user can do ----
+
+    @Slot(str)
+    def chooseReader(self, provider: str) -> None:  # noqa: N802
+        """Let another provider read, with its usual model."""
+        if provider != self._value()[0]:
+            self._choose(provider, "")
+
+    @Slot(str)
+    def chooseModel(self, model: str) -> None:  # noqa: N802
+        """Take another model of the same provider. Any name will do."""
+        provider, before = self._value()
+        if model.strip() != before:
+            self._choose(provider, model.strip())
+
+    @Slot(str)
+    def saveAddress(self, address: str) -> None:  # noqa: N802
+        """Remember where the user's own server is."""
+        self.hub.services.configure(
+            {"llm_provider": self._value()[0], "llm_base_url": address.strip()},
+            refused=self.hub.notices.problem,
+            settled=lambda: self.hub.notices.tell("Address saved."),
+        )

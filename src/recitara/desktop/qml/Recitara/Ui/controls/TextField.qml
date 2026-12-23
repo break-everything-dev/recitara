@@ -18,6 +18,8 @@ FocusScope {
     property alias text: input.text
     // A search field can be emptied with a click or with Esc.
     property bool clearable: false
+    // For keys and the like: nobody can read what is typed, and it cannot be copied.
+    property bool secret: false
     // Words from the book are set in its own typeface.
     property bool fromBook: false
 
@@ -62,6 +64,7 @@ FocusScope {
             selectedTextColor: Theme.ink
             selectByMouse: true
             verticalAlignment: TextInput.AlignVCenter
+            echoMode: field.secret ? TextInput.Password : TextInput.Normal
             opacity: enabled ? 1 : 0.5
             Accessible.name: field.label
             Accessible.description: field.error !== "" ? field.error : field.hint
