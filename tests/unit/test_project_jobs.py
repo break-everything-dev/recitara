@@ -44,7 +44,7 @@ def test_jobs_run_one_after_the_other(runner: JobRunner) -> None:
     first, second = Blocker(), Blocker()
     one = runner.submit(JobKind.RENDER, "emma", first)
     two = runner.submit(JobKind.EXPORT, "emma", second)
-    assert first.started.wait(5)
+    assert first.started.wait(60)
     assert runner.get(one.id).state is JobState.RUNNING
     assert runner.get(two.id).state is JobState.QUEUED
     assert not second.started.is_set()
@@ -59,7 +59,7 @@ def test_jobs_run_one_after_the_other(runner: JobRunner) -> None:
 def test_a_running_job_stops_at_its_next_step(runner: JobRunner) -> None:
     work = Blocker()
     job = runner.submit(JobKind.RENDER, "emma", work)
-    assert work.started.wait(5)
+    assert work.started.wait(60)
     runner.cancel(job.id)
     assert runner.wait(job.id, 5).state is JobState.CANCELLED
     assert runner.cancel(job.id).state is JobState.CANCELLED
@@ -79,7 +79,7 @@ def test_a_waiting_job_is_cancelled_at_once(runner: JobRunner) -> None:
 def test_asking_twice_queues_once_unless_the_request_differs(runner: JobRunner) -> None:
     first = Blocker()
     runner.submit(JobKind.RENDER, "emma", first)
-    assert first.started.wait(5)
+    assert first.started.wait(60)
     one = runner.submit(JobKind.RENDER, "emma", lambda _: None, request="all")
     again = runner.submit(JobKind.RENDER, "emma", lambda _: None, request="all")
     other = runner.submit(JobKind.RENDER, "emma", lambda _: None, request="chapter 1")
@@ -90,7 +90,7 @@ def test_asking_twice_queues_once_unless_the_request_differs(runner: JobRunner) 
 def test_making_a_book_that_is_being_made_returns_the_running_job(runner: JobRunner) -> None:
     work, never = Blocker(), Blocker()
     running = runner.submit(JobKind.MAKE, "emma", work, request="all")
-    assert work.started.wait(5)
+    assert work.started.wait(60)
     again = runner.submit(JobKind.MAKE, "emma", never, request="all")
     assert (again.id, again.state) == (running.id, JobState.RUNNING)
     other = runner.submit(JobKind.MAKE, "emma", lambda _: None, request="chapter 1")
@@ -103,7 +103,7 @@ def test_making_a_book_that_is_being_made_returns_the_running_job(runner: JobRun
 def test_a_book_can_be_made_anew_while_the_job_before_is_stopping(runner: JobRunner) -> None:
     work = Blocker()
     stopped = runner.submit(JobKind.MAKE, "emma", work)
-    assert work.started.wait(5)
+    assert work.started.wait(60)
     with runner._changed:  # The running job cannot react before we have asked again.
         runner.cancel(stopped.id)
         again = runner.submit(JobKind.MAKE, "emma", lambda _: None)
@@ -114,7 +114,7 @@ def test_a_book_can_be_made_anew_while_the_job_before_is_stopping(runner: JobRun
 def test_a_running_recording_does_not_stand_in_for_a_later_one(runner: JobRunner) -> None:
     work = Blocker()
     running = runner.submit(JobKind.RENDER, "emma", work)
-    assert work.started.wait(5)
+    assert work.started.wait(60)
     assert runner.submit(JobKind.RENDER, "emma", lambda _: None).id != running.id
     work.go_on.set()
 
@@ -156,7 +156,7 @@ def test_jobs_cut_off_by_a_restart_say_so(tmp_path: Path) -> None:
     two = before.submit(JobKind.EXPORT, "emma", waiting)
     done = before.submit(JobKind.EXPORT, "persuasion", lambda _: None)
     before.cancel(done.id)
-    assert running.started.wait(5)
+    assert running.started.wait(60)
     before.close()
 
     after = JobRunner(journal)
@@ -175,7 +175,7 @@ def test_a_crash_is_noticed_from_the_journal_alone(tmp_path: Path) -> None:
     crashed = JobRunner(journal)
     work = Blocker()
     job = crashed.submit(JobKind.RENDER, "emma", work)
-    assert work.started.wait(5)
+    assert work.started.wait(60)
     left_behind = journal.read_bytes()  # What a power cut would leave.
     crashed.close()
     journal.write_bytes(left_behind)
@@ -203,12 +203,12 @@ def test_a_quiet_machine_is_cleared_up_but_a_busy_one_is_not(tmp_path: Path) -> 
     runner = JobRunner(tmp_path / "jobs.json", on_quiet=quiet.set, quiet_after_s=0.05)
     work = Blocker()
     job = runner.submit(JobKind.RENDER, "emma", work)
-    assert work.started.wait(5)
+    assert work.started.wait(60)
     quiet.clear()
     assert not quiet.wait(0.3)
     work.go_on.set()
     runner.wait(job.id, 5)
-    assert quiet.wait(5)
+    assert quiet.wait(60)
     runner.close()
 
 
@@ -233,7 +233,7 @@ def test_a_job_by_hand_queues_for_the_machine_once_it_needs_it(runner: JobRunner
 
     busy = Blocker()
     first = runner.submit(JobKind.RENDER, "emma", busy)
-    assert busy.started.wait(5)
+    assert busy.started.wait(60)
     made = runner.submit(JobKind.MAKE, "persuasion", making, lane=Lane.PERSON)
     _until(lambda: "emma" in runner.get(made.id).message)
     assert order == ["read"]
@@ -250,7 +250,7 @@ def test_a_job_by_hand_queues_for_the_machine_once_it_needs_it(runner: JobRunner
 def test_a_job_by_hand_can_be_stopped_while_it_queues(runner: JobRunner) -> None:
     busy = Blocker()
     runner.submit(JobKind.RENDER, "emma", busy)
-    assert busy.started.wait(5)
+    assert busy.started.wait(60)
     made = runner.submit(
         JobKind.MAKE, "persuasion", lambda p: p.begins(JobKind.RENDER, 1, 2), lane=Lane.PERSON
     )

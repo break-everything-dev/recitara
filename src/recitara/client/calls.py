@@ -1,7 +1,8 @@
 """One request and its answer: retrying, versions, errors."""
 
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
 from typing import Any, Generic, TypeVar, cast
@@ -46,13 +47,53 @@ def at(*parts: str | int) -> str:
     return "/api/" + "/".join(quote(name, safe="") for name in names)
 
 
+class SharedLine:
+    """A connection that several threads use. The last one to finish closes it.
+
+    It must not be closed under a thread that is reading. That does not wake the thread, and as
+    soon as the system gives the number of the socket to something else, the thread waits for that
+    instead, possibly for ever.
+    """
+
+    def __init__(self, http: httpx.Client) -> None:
+        self._http = http
+        self._users = 0
+        self._over = False
+        self._lock = threading.Lock()
+
+    @contextmanager
+    def used(self) -> Iterator[httpx.Client]:
+        """Lend the connection for one request and its answer."""
+        with self._lock:
+            if self._over:
+                raise httpx.ConnectError("another thread has closed the connection")
+            self._users += 1
+        try:
+            yield self._http
+        finally:
+            with self._lock:
+                self._users -= 1
+                last = self._over and not self._users
+            if last:
+                self._http.close()
+
+    def close(self) -> None:
+        """Lend it to nobody any more, and close it as soon as nobody uses it."""
+        with self._lock:
+            self._over = True
+            unused = not self._users
+        if unused:
+            self._http.close()
+
+
 class Calls:
     """What the calls to all resources have in common. May be used from several threads."""
 
     def __init__(self, http: httpx.Client, *, renew: Renew | None = None) -> None:
-        self._http = http
+        self._line = SharedLine(http)
         self._renew = renew
         self._renewing = threading.Lock()
+        self._closed = threading.Event()
 
     def _ask(
         self,
@@ -69,10 +110,13 @@ class Calls:
         headers = {"Content-Type": "application/json"} if body else {}
         if based_on is not None:
             headers["If-Match"] = f'"{based_on}"'
-        http = self._http
+        line = self._line
         for last_try in (False, True):
             try:
-                answer = http.request(method, path, content=content, params=params, headers=headers)
+                with line.used() as http:
+                    answer = http.request(
+                        method, path, content=content, params=params, headers=headers
+                    )
             except httpx.TransportError as error:
                 harmless = method == "GET" or isinstance(error, httpx.ConnectError)
                 if last_try or not harmless or isinstance(error, httpx.TimeoutException):
@@ -80,18 +124,21 @@ class Calls:
             else:
                 if last_try or answer.status_code != httpx.codes.UNAUTHORIZED:
                     return good(answer)
-            http = self._renewed(http)
+            line = self._renewed(line)
         raise AssertionError("unreachable")
 
-    def _renewed(self, old: httpx.Client, *, start: bool = True) -> httpx.Client:
+    def _renewed(self, old: SharedLine, *, start: bool = True) -> SharedLine:
         """Return a connection to the service that runs now."""
         with self._renewing:
-            if self._http is old:  # Otherwise another thread has done it already.
-                if self._renew is None:
+            if self._line is old:  # Otherwise another thread has done it already.
+                # Whoever has hung up does not want another service started.
+                if self._renew is None or self._closed.is_set():
                     raise ServiceGoneError("The background service is not running any more.")
-                self._http = self._renew(start)
+                self._line = SharedLine(self._renew(start))
                 old.close()
-            return self._http
+                if self._closed.is_set():  # Meanwhile, and it has not seen the new one.
+                    self._line.close()
+            return self._line
 
     def _get(self, kind: type[T], path: str, params: Params | None = None) -> T:
         return decode(kind, self._ask("GET", path, params=params))

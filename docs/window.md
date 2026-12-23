@@ -282,6 +282,15 @@ about anything. `test_window_pages.py` checks every page for things without a na
 readers and for things that do not fit into a small window. Rules are tested in `model/`, controls
 in `qml/tst_controls.qml`.
 
+Opening a window takes longer than anything a test does with it. So test a rule in `model/`, where
+it takes no window at all, and what one can see in the window. Tests that only look can share one:
+`lasting_window` opens it, `test_window_pages.py` shows how.
+
+Never sleep. `wait_until(…)` goes on the moment something is true, however slow the computer, and
+if that never happens, the failed test says what the window showed, what the service had been asked
+and where every thread was. The tests run in several processes, on a computer with too much to do;
+a wait that is only just long enough will be too short one day.
+
 ## Design
 
 The idea is a stage manager's **prompt book**: the script in the middle, who speaks on the left,

@@ -117,7 +117,7 @@ def test_a_book_nobody_has_read_can_be_made_as_well(window) -> None:
     window.show("make", "the-yellow-wallpaper")
     assert "First the book is read, to find out who speaks and how." in window.words()
     window.click(window.item("Button", text="Make the audiobook"))
-    wait_until(lambda: "The files are ready." in window.words(), "the end", patience=60)
+    wait_until(lambda: "The files are ready." in window.words(), "the end")
     made = window.hub.jobs.latest(window.hub.navigation.place.book).result
     assert made.analysed.chapters == made.rendered.recorded == (0,)
 

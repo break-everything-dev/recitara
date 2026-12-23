@@ -2,7 +2,7 @@
 
 ```bash
 uv sync --all-extras        # Python side
-uv run pytest               # fast tests, no models, no network
+uv run pytest -n auto       # fast tests, no models, no network; one process per processor
 uv run pytest -m models     # needs speech models; slow
 uv run ruff format . && uv run ruff check . && uv run mypy && uv run lint-imports
 uv run python scripts/qml.py --fix   # QML: format and check

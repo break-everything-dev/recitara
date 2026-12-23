@@ -1,9 +1,12 @@
 """Shared by all tests of the window: the real thing without a screen, on a sample shelf."""
 
+import gc
 import os
 import shutil
+import sys
 import threading
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
 import pytest
@@ -17,13 +20,20 @@ os.environ["QT_QPA_FONTDIR"] = str(
     Path(__file__).parents[2] / "src/recitara/desktop/qml/Recitara/Ui/fonts"
 )
 os.environ.pop("XDG_CURRENT_DESKTOP", None)
+if sys.platform == "darwin":
+    # Without a screen, Qt asks for a typeface called "Sans Serif", which macOS does not have.
+    os.environ["QT_LOGGING_RULES"] = "qt.qpa.fonts.warning=false"
 
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 from sample_shelf import build_shelf
 from sampled import SampledWindow
+from served import TOKEN, give_back, whereabouts
 
 from recitara.desktop.app import make_application
+from recitara.llm import relay
+from recitara.project import ffmpeg
+from recitara.service.app import make_routes
 
 
 def _link(source: str, target: str) -> None:
@@ -40,7 +50,13 @@ OpenWindow = Callable[..., SampledWindow]
 @pytest.fixture(scope="session")
 def app() -> QApplication:
     """The one application of all tests. Qt does not survive the end of one and a second one."""
-    return make_application(["recitara-window"])
+    made = make_application(["recitara-window"])
+    # Every window collects the garbage when it closes. It need not look through what stays to the
+    # end: all modules, and the routes of the service.
+    give_back(make_routes(TOKEN))
+    gc.collect()
+    gc.freeze()
+    return made
 
 
 @pytest.fixture(scope="session")
@@ -81,13 +97,9 @@ def qt_messages() -> Iterator[list[str]]:
     qInstallMessageHandler(before)
 
 
-@pytest.fixture
-def open_window(
-    app: QApplication, tmp_path: Path, shelf: Path, monkeypatch, qt_messages: list[str]
-) -> Iterator[OpenWindow]:
-    """Open windows on a shelf of their own. Fails the test if Qt has complained."""
-    home = tmp_path / "home"
-    monkeypatch.setenv("RECITARA_HOME", str(home))
+@contextmanager
+def _windows(home: Path, shelf: Path) -> Iterator[OpenWindow]:
+    """Open windows on a shelf of their own, and leave nothing of them behind."""
     opened: list[SampledWindow] = []
 
     def make(state: str = "shelf", **options: object) -> SampledWindow:
@@ -97,15 +109,45 @@ def open_window(
         opened.append(SampledWindow(home, state=state, **options))
         return opened[-1]
 
-    yield make
-    for window in opened:
-        window.close()
+    with pytest.MonkeyPatch.context() as surroundings:
+        surroundings.setenv("RECITARA_HOME", str(home))
+        surroundings.setattr(ffmpeg, "missing", lambda: "")  # Nothing here is a real recording.
+        surroundings.setattr(relay, "_POLL_S", 0.05)  # Nobody is typing an answer.
+        yield make
+        for window in opened:
+            window.close()
     # Nobody may go on listening to a service that is gone.
     listeners = [thread for thread in threading.enumerate() if thread.name == "events"]
     for thread in listeners:
-        thread.join(5)
-    assert not any(thread.is_alive() for thread in listeners)
+        thread.join(30)
+    assert not any(thread.is_alive() for thread in listeners), whereabouts()
+
+
+@pytest.fixture
+def open_window(
+    app: QApplication, tmp_path: Path, shelf: Path, qt_messages: list[str]
+) -> Iterator[OpenWindow]:
+    """Open windows on a shelf of their own. Fails the test if Qt has complained."""
+    with _windows(tmp_path / "home", shelf) as make:
+        yield make
     assert not qt_messages
+
+
+@pytest.fixture(scope="session")
+def lasting_window(
+    app: QApplication, shelf: Path, tmp_path_factory: pytest.TempPathFactory
+) -> Callable[..., AbstractContextManager[SampledWindow]]:
+    """Open a window for many tests that only look: ``with lasting_window(theme="dark") as …``.
+
+    To open one takes longer than to look at a page. Whoever changes anything needs their own.
+    """
+
+    @contextmanager
+    def make(**options: object) -> Iterator[SampledWindow]:
+        with _windows(tmp_path_factory.mktemp("lasting") / "home", shelf) as open_one:
+            yield open_one(**options)
+
+    return make
 
 
 @pytest.fixture

@@ -39,30 +39,6 @@ def sticking_out(sample: SampledWindow) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("size", [1.0, 1.3])
-@pytest.mark.parametrize("page", PAGES)
-def test_a_page_works_in_a_small_window_and_for_everybody(
-    open_window, page: str, size: float
-) -> None:
-    sample = open_window(theme="dark", text_scale=size)
-    sample.window.resize(*SMALL)
-    sample.show(page, "the-canterville-ghost")
-    assert not nameless(sample)
-    assert not sticking_out(sample)
-
-
-@pytest.mark.parametrize("size", [1.0, 1.3])
-@pytest.mark.parametrize("group", list(Group))
-def test_so_does_every_group_of_the_settings_with_letters_of_any_size(
-    open_window, group: Group, size: float
-) -> None:
-    sample = open_window(text_scale=size)
-    sample.window.resize(*SMALL)
-    sample.show("settings", part=group)
-    assert not nameless(sample)
-    assert not sticking_out(sample)
-
-
 def test_these_checks_find_what_they_look_for(window) -> None:
     button = window.item("Button", text="Record the rest")
     assert not sticking_out(window)
@@ -131,3 +107,32 @@ def test_a_book_shows_its_own_cover_and_a_new_one_when_it_changes(window, tmp_pa
     for colour in ("#ff0000", "#0000ff"):
         window.served.client.set_cover("the-canterville-ghost", picture(colour))
         wait_until(lambda wanted=colour: middle_of_the_cover() == wanted, f"a {colour} cover")
+
+
+# The rest only looks, and shares a window for each size of letters. It stands last, so that no
+# other test has a second window beside its own.
+
+
+@pytest.fixture(scope="module", params=[1.0, 1.3])
+def small_window(request: pytest.FixtureRequest, lasting_window) -> Iterator[SampledWindow]:
+    with lasting_window(theme="dark", text_scale=request.param) as sample:
+        sample.window.resize(*SMALL)
+        yield sample
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_a_page_works_in_a_small_window_and_for_everybody(
+    small_window, qt_messages, page: str
+) -> None:
+    small_window.show(page, "the-canterville-ghost")
+    assert not nameless(small_window)
+    assert not sticking_out(small_window)
+    assert not qt_messages
+
+
+@pytest.mark.parametrize("group", list(Group))
+def test_so_does_every_group_of_the_settings(small_window, qt_messages, group: Group) -> None:
+    small_window.show("settings", part=group)
+    assert not nameless(small_window)
+    assert not sticking_out(small_window)
+    assert not qt_messages

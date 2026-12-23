@@ -12,7 +12,7 @@ from pydantic import Field, SecretStr, ValidationError, field_serializer
 from recitara.contract.services import KEY_IS_SET, Preferences
 from recitara.paths import config_file
 from recitara.ports import RecitaraError
-from recitara.project.files import exclusive, write_atomically
+from recitara.project.files import exclusive, read_replaceable, write_atomically
 from recitara.surroundings import environment
 
 _KEY_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*(\.[a-z0-9_]+)?")
@@ -56,7 +56,7 @@ class ConfigStore:
         if not self._path.exists():
             return UserConfig()
         try:
-            return UserConfig.model_validate_json(self._path.read_bytes())
+            return UserConfig.model_validate_json(read_replaceable(self._path))
         except ValidationError as error:
             # The message must not quote the file: it holds keys.
             where = ".".join(str(part) for part in error.errors()[0]["loc"]) or "not valid JSON"

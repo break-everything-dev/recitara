@@ -61,7 +61,7 @@ class Client(
 
     def _find_again(self, *, start: bool) -> None:
         """Return once there is a service, or when the client is closed."""
-        old, pause = self._http, 0.5
+        old, pause = self._line, 0.5
         while not self._closed.wait(pause):
             try:
                 self._renewed(old, start=start)

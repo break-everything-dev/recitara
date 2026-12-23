@@ -42,9 +42,12 @@ def click_words(sample: SampledWindow, words: str) -> int:
     """Click on words of the chapter, and return their place in the text."""
     page = page_of(sample)
     offset = page.book.chapter(page.chapter).value.text.index(words)
-    place = page.following.text.placeOf(offset)
+    printed = page.following.text
+    row = printed.placeOf(offset)  # The whole line of print; the words are somewhere in it.
+    y = row.center().y()
+    x = next(x for x in range(int(row.width())) if printed.offsetAt(x, y) >= offset)
     prose = sample.item("Prose")
-    spot = prose.mapToScene(QPointF(place.x() + 3, place.center().y())).toPoint()
+    spot = prose.mapToScene(QPointF(x + 3, y)).toPoint()
     assert 0 < spot.y() < sample.window.height() - 84, "the words are not in view"
     QTest.mouseClick(sample.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, spot)
     sample.settle()
@@ -166,7 +169,7 @@ def test_a_line_is_recorded_again_while_one_goes_on_listening(listen) -> None:
     after = listen.served.client.script(GHOST, 0).value
     changed = [a.id for a, b in zip(after.segments, before.segments, strict=True) if a != b]
     assert len(changed) == 1
-    wait_until(lambda: not listen.hub.jobs.active, "the end", patience=60)
+    wait_until(lambda: not listen.hub.jobs.active, "the end")
 
 
 def test_a_whole_chapter_is_recorded_again_after_a_question(listen) -> None:
@@ -192,7 +195,7 @@ def test_a_newer_recording_is_offered_and_not_forced_upon_the_listener(listen) -
     wait_until(lambda: speaker.state == "playing", "the sound")
     page.checks.recordChapter()
     wait_until(lambda: listen.hub.jobs.active, "the work")
-    wait_until(lambda: not listen.hub.jobs.active, "the end", patience=60)
+    wait_until(lambda: not listen.hub.jobs.active, "the end")
     wait_until(lambda: page.outdated, "the newer recording")
     assert speaker.state == "playing"
     assert "This chapter has been recorded again since." in listen.words()

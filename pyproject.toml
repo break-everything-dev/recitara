@@ -68,6 +68,7 @@ dev = [
   "mypy>=1.13",
   "pytest>=8.3",
   "pytest-cov>=5.0",
+  "pytest-xdist>=3.6",
   "respx>=0.21",
   "ruff>=0.8",
   "scipy-stubs>=1.14",
@@ -112,6 +113,8 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 # What passed leaves nothing behind.
 tmp_path_retention_policy = "failed"
+# A test that takes this long hangs. This says where, before the job is ended.
+faulthandler_timeout = 240
 markers = [
   "models: needs real speech or recognition models on disk (slow; not run in CI)",
   "network: talks to the internet (not run in CI)",

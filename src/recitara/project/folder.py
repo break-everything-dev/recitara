@@ -14,7 +14,7 @@ from recitara.domain.cast import Cast
 from recitara.domain.pronunciation import WordList
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript
-from recitara.project.files import exclusive, write_atomically
+from recitara.project.files import exclusive, read_replaceable, write_atomically
 from recitara.project.manifest import SCHEMA_VERSION, Manifest, RenderRecord, now
 from recitara.project.stages import current_stages, included, lines_to_check
 
@@ -48,7 +48,7 @@ class ModelCache:
         entry = self._entries.get(path)
         if entry is not None and entry[0] == stamp and isinstance(entry[1], model):
             return entry[1]
-        value = model.model_validate_json(path.read_bytes())
+        value = model.model_validate_json(read_replaceable(path))
         if len(self._entries) >= self._limit:
             self._entries.clear()
         self._entries[path] = (stamp, value)
@@ -139,7 +139,7 @@ class Project:
     def manifest(self) -> Manifest:
         """Return ``project.json``, upgraded to the current schema if it is older."""
         try:
-            raw = _json_object.validate_json((self.root / MANIFEST).read_bytes())
+            raw = _json_object.validate_json(read_replaceable(self.root / MANIFEST))
             raw = self._migrated(raw)
             # The folder may have been renamed or copied by hand; its name is what counts.
             return Manifest.model_validate({**raw, "id": self.id})

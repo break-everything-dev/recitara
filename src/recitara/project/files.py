@@ -3,20 +3,23 @@
 import os
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TypeVar
 
 from filelock import FileLock, Timeout
 
 from recitara.contract.errors import BusyError
+
+T = TypeVar("T")
 
 # The umask can only be read by setting it, which is not safe once threads are running.
 _UMASK = os.umask(0o022)
 os.umask(_UMASK)
 
 _PATIENCE_S = 3.0 if os.name == "nt" else 0.0
-"""How long to wait until nobody reads an old file any more. Only Windows minds."""
+"""How long to wait for somebody who has the same file open. Only Windows minds."""
 
 
 def write_atomically(target: Path, data: bytes, *, private: bool = False) -> None:
@@ -35,28 +38,31 @@ def write_atomically(target: Path, data: bytes, *, private: bool = False) -> Non
             os.fsync(file.fileno())
         if not private:
             temporary.chmod(0o666 & ~_UMASK)
-        _replace(target, temporary)
+        _patiently(lambda: temporary.replace(target))
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
 
 
-def _replace(target: Path, temporary: Path) -> None:
-    """Put the new file in the place of the old one.
+def read_replaceable(source: Path) -> bytes:
+    """Read a file that ``write_atomically`` may be replacing at this very moment."""
+    return _patiently(source.read_bytes)
 
-    Windows refuses while anybody has the old one open, if only to read it. The window reads what
-    a job has just written, so that happens, and it is over in a moment.
+
+def _patiently(action: Callable[[], T]) -> T:
+    """Read or replace a file that somebody else is replacing or reading.
+
+    Windows refuses the one during the other. The window reads what a job has just written, so
+    that happens, and it is over in a moment.
     """
     deadline = time.monotonic() + _PATIENCE_S
     while True:
         try:
-            temporary.replace(target)
+            return action()
         except PermissionError:
             if time.monotonic() >= deadline:
                 raise
             time.sleep(0.02)
-        else:
-            return
 
 
 @contextmanager
