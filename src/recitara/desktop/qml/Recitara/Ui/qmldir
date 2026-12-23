@@ -42,6 +42,7 @@ Prose 1.0 controls/Prose.qml
 Scroll 1.0 controls/Scroll.qml
 ScrollBar 1.0 controls/ScrollBar.qml
 SearchField 1.0 controls/SearchField.qml
+SeekBar 1.0 controls/SeekBar.qml
 Select 1.0 controls/Select.qml
 Slider 1.0 controls/Slider.qml
 Spinner 1.0 controls/Spinner.qml
@@ -66,11 +67,15 @@ BookDrop 1.0 pages/BookDrop.qml
 BookMenu 1.0 pages/BookMenu.qml
 CastPage 1.0 pages/CastPage.qml
 CurrentBook 1.0 pages/CurrentBook.qml
+Finding 1.0 pages/Finding.qml
 FromFiles 1.0 pages/FromFiles.qml
 FromGutenberg 1.0 pages/FromGutenberg.qml
 GalleryPage 1.0 pages/GalleryPage.qml
 LibraryPage 1.0 pages/LibraryPage.qml
+ListenChapters 1.0 pages/ListenChapters.qml
+ListenChecks 1.0 pages/ListenChecks.qml
 ListenPage 1.0 pages/ListenPage.qml
+ListenTransport 1.0 pages/ListenTransport.qml
 MakeAction 1.0 pages/MakeAction.qml
 MakeChapters 1.0 pages/MakeChapters.qml
 MakeChoices 1.0 pages/MakeChoices.qml
@@ -78,6 +83,7 @@ MakeFiles 1.0 pages/MakeFiles.qml
 MakeNews 1.0 pages/MakeNews.qml
 MakePage 1.0 pages/MakePage.qml
 NewBookPage 1.0 pages/NewBookPage.qml
+OutputFileLine 1.0 pages/OutputFileLine.qml
 ReadingOptions 1.0 pages/ReadingOptions.qml
 ScriptPage 1.0 pages/ScriptPage.qml
 SettingsPage 1.0 pages/SettingsPage.qml
@@ -87,6 +93,7 @@ SoundDiagram 1.0 pages/SoundDiagram.qml
 SpokenLine 1.0 pages/SpokenLine.qml
 Steps 1.0 pages/Steps.qml
 Studio 1.0 pages/Studio.qml
+TakeAway 1.0 pages/TakeAway.qml
 TextPage 1.0 pages/TextPage.qml
 WindowSettings 1.0 pages/WindowSettings.qml
 WorkStatus 1.0 pages/WorkStatus.qml
