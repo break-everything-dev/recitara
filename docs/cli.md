@@ -1,9 +1,8 @@
 # The command line
 
-Everything the web app can start can also be started here. Both work on the same projects.
+Everything the window can start can also be started here. Both work on the same projects.
 
 ```
-recitara                       start the web app (same as `recitara serve`)
 recitara make BOOK             from a book to audio files in one go
 recitara doctor                check that everything needed is in place
 ```
@@ -101,13 +100,17 @@ beats `OPENAI_API_KEY`. The same goes for every service.
 
 `RECITARA_HOME` moves all data (projects, models, settings) to another folder.
 
-## The web app
+## The background service
 
-`recitara serve [--port N] [--host ADDRESS] [--no-open]` listens on `127.0.0.1`, port 8765 or
-the next free one. With any other `--host` the printed address contains a token, and nobody
-gets in without it. The traffic is not encrypted, so do this only in a network you trust.
+One process per data folder does the work for the window. It starts when it is needed and ends
+five minutes after the last job if nobody is there. Its log is `logs/recitara.log` in the data
+folder.
 
-Only one web app can run per data folder. The log is `logs/recitara.log` in the data folder.
+| Command | What it does |
+|---|---|
+| `recitara service` | say whether it runs and whether it has anything to do |
+| `recitara service stop` | end it; with `--now` even if it is at work |
+| `recitara service run` | run it in this terminal, for looking at it or for a server |
 
 ## Exit status
 

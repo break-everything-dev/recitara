@@ -2,20 +2,20 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from typing import Annotated
 
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
-from recitara.project.job import Job
+from recitara.contract.jobs import Job
+from recitara.contract.requests import AnswerRequest
 from recitara.project.jobs import JobRunner
-from recitara.server.deps import RunnerDep
-from recitara.server.schemas import AnswerRequest
+from recitara.service.deps import EVENT_STREAM, LifeDep, RunnerDep, event, streamed
+from recitara.service.life import Life
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 _LOOK_EVERY_S = 0.2
-_HEARTBEAT_EVERY = 75  # looks, i.e. 15 seconds; proxies hang up after 30 or more
+_HEARTBEAT_EVERY = 25  # looks, i.e. 5 seconds
 
 
 @router.get("")
@@ -48,37 +48,21 @@ def answer_question(runner: RunnerDep, job_id: str, request: AnswerRequest) -> J
 @router.get(
     "/{job_id}/events",
     response_class=StreamingResponse,
-    responses={
-        200: {
-            "content": {"text/event-stream": {"schema": {"$ref": "#/components/schemas/Job"}}},
-            "description": "Each event's data is a `Job`, starting with the current state. "
-            "The stream ends when the job does.",
-        },
-        204: {"description": "The final state was already delivered; do not reconnect"},
-    },
+    responses=streamed("Job", "A `Job`, whenever it changes, until it is finished"),
 )
-async def watch_job(
-    runner: RunnerDep, job_id: str, last_event_id: Annotated[str | None, Header()] = None
-) -> Response:
-    """Follow a job with an `EventSource`."""
-    job = runner.get(job_id)
-    if job.finished and last_event_id == job.state.value:
-        # An EventSource reconnects whenever a stream ends, except after a 204.
-        return Response(status_code=204)
-    return StreamingResponse(
-        _events(runner, job_id),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
-    )
+async def watch_job(runner: RunnerDep, life: LifeDep, job_id: str) -> StreamingResponse:
+    """Follow one job, starting with its current state."""
+    runner.get(job_id)
+    return StreamingResponse(_events(runner, life, job_id), **EVENT_STREAM)
 
 
-async def _events(runner: JobRunner, job_id: str) -> AsyncIterator[str]:
+async def _events(runner: JobRunner, life: Life, job_id: str) -> AsyncIterator[str]:
     shown: Job | None = None
     quiet = 0
-    while shown is None or not shown.finished:
+    while (shown is None or not shown.finished) and not life.farewell:
         job = runner.get(job_id)
         if job != shown:
-            yield f"id: {job.state.value}\ndata: {job.model_dump_json()}\n\n"
+            yield event("job", job)
             shown, quiet = job, 0
             continue
         quiet += 1

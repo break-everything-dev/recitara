@@ -1,18 +1,21 @@
 """The long jobs of a project and what comes out of them."""
 
-from typing import Annotated
+from fastapi import APIRouter
 
-from fastapi import APIRouter, Query, Response
-from fastapi.responses import FileResponse, StreamingResponse
-
+from recitara.contract.errors import NotFoundError
+from recitara.contract.jobs import Job, JobKind
+from recitara.contract.projects import LocalFile, OutputFile, TimelineEntry
+from recitara.contract.requests import (
+    AcceptRequest,
+    AnalyseRequest,
+    ExportRequest,
+    MakeRequest,
+    RenderRequest,
+)
 from recitara.domain.report import ChapterReport
-from recitara.domain.settings import OutputSettings
-from recitara.project.errors import NotFoundError
-from recitara.project.job import Job, JobKind, Lane
-from recitara.project.views import OutputFile
-from recitara.render import TimelineEntry
-from recitara.server.deps import ChapterIndex, RunnerDep, StudioDep, media
-from recitara.server.schemas import AcceptRequest, AnalyseRequest, RenderRequest
+from recitara.project.studio import Studio
+from recitara.project.waiting import Lane
+from recitara.service.deps import ChapterIndex, RunnerDep, StudioDep, local_file, usable_folder
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["production"])
 
@@ -37,7 +40,7 @@ def analyse_project(
             progress=progress,
         ),
         request=request.model_dump_json(),
-        lane=Lane.PERSON if studio.reading.is_by_hand(request.provider) else Lane.MACHINE,
+        lane=_lane(studio, request.provider),
     )
 
 
@@ -84,36 +87,58 @@ def get_timeline(studio: StudioDep, project_id: str, index: ChapterIndex) -> lis
     return list(record.timeline)
 
 
-@router.get("/audio/{n}", response_class=FileResponse, responses=media("audio/flac"))
-def get_audio(studio: StudioDep, project_id: str, index: ChapterIndex) -> Response:
-    """Return the finished chapter. Range requests are supported, so players can jump."""
+@router.get("/audio/{n}")
+def get_audio(studio: StudioDep, project_id: str, index: ChapterIndex) -> LocalFile:
+    """Say where the finished chapter is: a FLAC file."""
     path = studio.store.open(project_id).audio_path(index)
     if not path.exists():
         raise NotFoundError(_NO_AUDIO)
-    # Not kept without asking: the next recording has the same address.
-    return FileResponse(path, media_type="audio/flac", headers={"Cache-Control": "no-cache"})
+    return local_file(path)
 
 
 @router.post("/export", status_code=202)
 def export_project(
-    studio: StudioDep,
-    runner: RunnerDep,
-    project_id: str,
-    output: OutputSettings | None = None,
-    chapters: Annotated[
-        list[int] | None,
-        Query(description="Indexes. Unset means the whole book, which must then be complete"),
-    ] = None,
+    studio: StudioDep, runner: RunnerDep, project_id: str, request: ExportRequest | None = None
 ) -> Job:
-    """Start writing the files to take away. A body becomes the project's output setting."""
+    """Start writing the files to take away."""
+    request = request or ExportRequest()
+    folder = usable_folder(request.folder)
     studio.store.open(project_id)
     return runner.submit(
         JobKind.EXPORT,
         project_id,
         lambda progress: studio.publishing.export(
-            project_id, output=output, chapters=chapters, progress=progress
+            project_id,
+            output=request.output,
+            chapters=request.chapters,
+            out_dir=folder,
+            progress=progress,
         ),
-        request=f"{output!r} {chapters}",
+        request=request.model_dump_json(),
+    )
+
+
+@router.post("/make", status_code=202)
+def make_project(
+    studio: StudioDep, runner: RunnerDep, project_id: str, request: MakeRequest | None = None
+) -> Job:
+    """Start going the whole way: read, record and write what is missing or out of date."""
+    request = request or MakeRequest()
+    folder = usable_folder(request.folder)
+    studio.making.check_ready(project_id)
+    return runner.submit(
+        JobKind.MAKE,
+        project_id,
+        lambda progress: studio.making.make(
+            project_id,
+            provider=request.provider,
+            model=request.model,
+            chapters=request.chapters,
+            folder=folder,
+            progress=progress,
+        ),
+        request=request.model_dump_json(),
+        lane=_lane(studio, request.provider),
     )
 
 
@@ -123,15 +148,5 @@ def list_output(studio: StudioDep, project_id: str) -> list[OutputFile]:
     return studio.publishing.files(project_id)
 
 
-@router.get("/output.zip", response_class=StreamingResponse, responses=media("application/zip"))
-def get_bundle(studio: StudioDep, project_id: str) -> Response:
-    """Download everything in the output folder at once."""
-    disposition = {"Content-Disposition": f'attachment; filename="{project_id}.zip"'}
-    bundle = studio.publishing.bundle(project_id)
-    return StreamingResponse(bundle, media_type="application/zip", headers=disposition)
-
-
-@router.get("/output/{name}", response_class=FileResponse, responses=media("audio/*"))
-def get_output(studio: StudioDep, project_id: str, name: str) -> Response:
-    """Download a finished file."""
-    return FileResponse(studio.publishing.file(project_id, name), filename=name)
+def _lane(studio: Studio, provider: str) -> Lane:
+    return Lane.PERSON if studio.reading.is_by_hand(provider) else Lane.MACHINE

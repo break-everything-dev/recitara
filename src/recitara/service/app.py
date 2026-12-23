@@ -1,8 +1,8 @@
-"""Puts the web server together."""
+"""Puts the service together."""
 
-from collections.abc import AsyncIterator
+import asyncio
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI
@@ -10,34 +10,35 @@ from fastapi.routing import APIRoute
 from starlette.middleware import Middleware
 
 from recitara import __version__
+from recitara.contract.errors import ErrorMessage
 from recitara.project.jobs import JobRunner
 from recitara.project.studio import Studio
-from recitara.server.errors import ErrorMessage, add_error_handlers
-from recitara.server.limits import UPLOAD_LIMIT, BodyLimit
-from recitara.server.openapi import describe
-from recitara.server.routes import cast, jobs, production, projects, script, services
-from recitara.server.security import Gatekeeper
-from recitara.server.spa import STATIC_DIR, add_web_app
+from recitara.service.errors import add_error_handlers
+from recitara.service.life import IDLE_S, Life, Reception
+from recitara.service.routes import cast, jobs, production, projects, script, service, services
+from recitara.service.security import Gatekeeper
 
 
 def create_app(
-    studio: Studio | None = None,
-    runner: JobRunner | None = None,
+    studio: Studio,
+    runner: JobRunner,
     *,
-    token: str | None = None,
-    static_dir: Path = STATIC_DIR,
-    upload_limit: int = UPLOAD_LIMIT,
+    token: str,
+    idle_s: float = IDLE_S,
+    on_end: Callable[[], None] = lambda: None,
 ) -> FastAPI:
     """Return the application. It closes ``studio`` and ``runner`` when it shuts down.
 
-    ``token`` is needed as soon as other machines can reach the server.
+    Nobody gets in without ``token``. ``on_end`` is called when it is time to shut down:
+    somebody asked for it, or nobody has needed anything for ``idle_s``.
     """
-    studio = studio or Studio()
-    runner = runner or JobRunner(on_quiet=studio.release_unused)
+    life = Life(runner, idle_s=idle_s, on_end=on_end)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        watching = asyncio.create_task(life.watch())
         yield
+        watching.cancel()
         runner.close()
         studio.close()
 
@@ -49,24 +50,20 @@ def create_app(
         docs_url=None,  # The interactive pages load scripts from elsewhere.
         redoc_url=None,
         generate_unique_id_function=_operation_id,
-        middleware=[
-            Middleware(Gatekeeper, token=token),
-            Middleware(BodyLimit, upload_limit=upload_limit),
-        ],
+        middleware=[Middleware(Gatekeeper, token=token), Middleware(Reception, life=life)],
     )
     app.state.studio = studio
     app.state.runner = runner
+    app.state.life = life
     add_error_handlers(app)
 
     failure: dict[int | str, dict[str, Any]] = {
         "4XX": {"model": ErrorMessage, "description": "Something for the user to correct"}
     }
     api = APIRouter(prefix="/api", responses=failure)
-    for module in (services, projects, cast, script, production, jobs):
+    for module in (service, services, projects, cast, script, production, jobs):
         api.include_router(module.router)
     app.include_router(api)
-    add_web_app(app, static_dir)
-    app.openapi = lambda: describe(app)  # type: ignore[method-assign]
     return app
 
 

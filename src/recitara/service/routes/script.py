@@ -2,11 +2,11 @@
 
 from fastapi import APIRouter, Response
 
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.requests import CuePatch, CueRequest, ScenePatch, SegmentPatch
 from recitara.domain.script import ChapterScript, Scene, Segment, SoundCue
-from recitara.project.errors import InvalidChangeError
 from recitara.project.listening import to_wav
-from recitara.server.deps import ChapterIndex, IfMatch, StudioDep, media, tag, wav
-from recitara.server.schemas import CuePatch, CueRequest, ScenePatch, SegmentPatch
+from recitara.service.deps import ChapterIndex, IfMatch, StudioDep, media, tag, wav
 
 router = APIRouter(prefix="/projects/{project_id}/script/{n}", tags=["script"])
 

@@ -1,11 +1,10 @@
-"""Talking to the test server like the web app does."""
+"""Talking to the service in the raw, without the client."""
 
 import json
 
 from fastapi.testclient import TestClient
-from studio_fakes import BOOK
 
-UPLOAD = {"files": ("The House.txt", BOOK.encode(), "text/plain")}
+TOKEN = "letmein"
 
 
 def finish(client: TestClient, path: str, body: object = None) -> dict:

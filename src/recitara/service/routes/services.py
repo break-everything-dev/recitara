@@ -1,31 +1,27 @@
-"""Health, speech engines, language models, configuration, catalogue and sounds."""
+"""Speech engines, language models, configuration, catalogue and sounds."""
 
 from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Response
 
-from recitara import __version__
+from recitara.contract.jobs import Job, JobKind
+from recitara.contract.requests import TryRequest
+from recitara.contract.services import (
+    CatalogueEntry,
+    ConfigUpdate,
+    ConfigView,
+    EngineEntry,
+    ProviderEntry,
+)
 from recitara.domain.clip import AudioClip
 from recitara.domain.voice import VoiceCard
-from recitara.ingest.gutenberg import CatalogueEntry
-from recitara.project import ffmpeg
-from recitara.project.job import Job, JobKind
 from recitara.project.listening import to_wav
-from recitara.project.services import ConfigView, EngineEntry, ProviderEntry
-from recitara.server.deps import RunnerDep, StudioDep, media
-from recitara.server.schemas import ConfigUpdate, Health
+from recitara.service.deps import RunnerDep, StudioDep, media, wav
 
 router = APIRouter(tags=["services"])
 
 _PREVIEW_S = 15
-
-
-@router.get("/health")
-def get_health() -> Health:
-    """Say which version is running and whether ffmpeg was found."""
-    advice = ffmpeg.missing()
-    return Health(version=__version__, ffmpeg=not advice, ffmpeg_help=advice)
 
 
 @router.get("/engines")
@@ -50,6 +46,18 @@ def install_engine(studio: StudioDep, runner: RunnerDep, engine: str) -> Job:
     )
 
 
+@router.delete("/engines/{engine}/install", status_code=204)
+def remove_engine(studio: StudioDep, engine: str) -> None:
+    """Delete what the installation of an engine created."""
+    studio.services.remove_engine(engine)
+
+
+@router.post("/engines/{engine}/try", response_class=Response, responses=media("audio/wav"))
+def try_engine(studio: StudioDep, engine: str, request: TryRequest) -> Response:
+    """Hear an engine's first choice for an ordinary voice say something."""
+    return wav(to_wav(studio.services.try_engine(engine, request.text)))
+
+
 @router.get("/llm/providers")
 def list_providers(studio: StudioDep) -> list[ProviderEntry]:
     """List the language model providers."""
@@ -68,7 +76,7 @@ def get_config(studio: StudioDep) -> ConfigView:
     return studio.services.config()
 
 
-@router.put("/config")
+@router.patch("/config")
 def update_config(studio: StudioDep, update: ConfigUpdate) -> ConfigView:
     """Change defaults and keys."""
     changes = update.model_dump(exclude_unset=True, exclude={"keys"})
@@ -97,11 +105,14 @@ def preview_sound(
     asset = studio.services.sound(description, loop=loop)
     rate = asset.clip.sample_rate
     start = AudioClip(asset.clip.samples[: _PREVIEW_S * rate], rate)
-    headers = {
-        "X-Sound-Title": quote(asset.title),
-        "X-Sound-Author": quote(asset.author),
-        "X-Sound-Licence": quote(asset.licence),
-        "X-Sound-Source": quote(asset.source_url, safe=":/?&=%"),
-        "X-Sound-Synthetic": str(asset.synthetic).lower(),
-    }
-    return Response(to_wav(start), media_type="audio/wav", headers=headers)
+    answer = wav(to_wav(start))
+    answer.headers.update(
+        {
+            "X-Sound-Title": quote(asset.title),
+            "X-Sound-Author": quote(asset.author),
+            "X-Sound-Licence": quote(asset.licence),
+            "X-Sound-Source": quote(asset.source_url, safe=":/?&=%"),
+            "X-Sound-Synthetic": str(asset.synthetic).lower(),
+        }
+    )
+    return answer

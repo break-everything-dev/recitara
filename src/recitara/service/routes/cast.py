@@ -1,20 +1,23 @@
 """The character dictionary of a project."""
 
-import shutil
-import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Response
 
-from recitara.casting import MergeReport
+from recitara.contract.casts import MergeReport
+from recitara.contract.errors import InvalidChangeError, NotFoundError
+from recitara.contract.projects import LocalFile
+from recitara.contract.requests import (
+    AuditionRequest,
+    FileRequest,
+    ImportFromRequest,
+    MergeRequest,
+)
 from recitara.domain.cast import Cast, Character
 from recitara.project.casts import require_character
-from recitara.project.errors import InvalidChangeError
 from recitara.project.listening import to_wav
-from recitara.server.deps import IfMatch, StudioDep, media, tag, wav
-from recitara.server.schemas import AuditionRequest, ImportFromRequest, MergeRequest
+from recitara.service.deps import IfMatch, StudioDep, local_file, media, tag, wav
 
 router = APIRouter(prefix="/projects/{project_id}/cast", tags=["cast"])
 
@@ -43,24 +46,21 @@ def merge_characters(studio: StudioDep, project_id: str, request: MergeRequest) 
     return studio.casts.merge(project_id, keep=request.keep, absorb=request.absorb)
 
 
-@router.get("/export", response_class=FileResponse, responses=media("application/zip"))
-def export_cast(studio: StudioDep, project_id: str) -> Response:
-    """Download the cast for use in another book."""
-    file = studio.casts.export(project_id)
-    return FileResponse(file, filename=file.name, media_type="application/zip")
+@router.post("/export")
+def export_cast(studio: StudioDep, project_id: str, request: FileRequest) -> LocalFile:
+    """Write the cast to a file for use in another book."""
+    return local_file(studio.casts.export(project_id, Path(request.path)))
 
 
 @router.post("/import")
-def import_cast(studio: StudioDep, project_id: str, file: UploadFile) -> MergeReport:
-    """Bring in the cast of another book, before or after the analysis."""
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in {".zip", ".json"}:
+def import_cast(studio: StudioDep, project_id: str, request: FileRequest) -> MergeReport:
+    """Bring in the cast of another book from a file, before or after the analysis."""
+    file = Path(request.path)
+    if file.suffix.lower() not in {".zip", ".json"}:
         raise InvalidChangeError("A cast is a .cast.zip or a cast.json file.")
-    with tempfile.TemporaryDirectory(prefix="recitara-") as folder:
-        source = Path(folder) / f"cast{suffix}"
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
-        return studio.casts.import_file(project_id, source)
+    if not file.is_file():
+        raise NotFoundError(f"There is no file {file}.")
+    return studio.casts.import_file(project_id, file)
 
 
 @router.post("/import-from")

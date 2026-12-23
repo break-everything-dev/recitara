@@ -14,7 +14,9 @@ import numpy as np
 import soundfile
 
 from recitara.analysis import Analysis
-from recitara.casting import MergeAction, MergeEntry, MergeReport
+from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
+from recitara.contract.projects import TimelineEntry
+from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import (
     Book,
     BookMetadata,
@@ -39,7 +41,6 @@ from recitara.domain.script import ChapterScript, Scene, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard
 from recitara.export import FinishedChapter
-from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.llm import ProviderInfo
 from recitara.ports import (
     EngineUnavailableError,
@@ -50,7 +51,7 @@ from recitara.ports import (
     SpeechRequest,
 )
 from recitara.project.toolbox import Toolbox
-from recitara.render import RenderedChapter, SoundCredit, TimelineEntry
+from recitara.render import RenderedChapter, SoundCredit
 
 RATE = 8000
 

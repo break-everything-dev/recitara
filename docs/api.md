@@ -1,30 +1,35 @@
 # The HTTP API
 
-`docs/architecture.md` lists the routes. This page says what a list cannot. The exact shapes
-are in the OpenAPI document, served at `/openapi.json` and written without a server by
+`docs/architecture.md` lists the routes. This page says what a list cannot. In Python nobody
+needs it: `recitara.client` has a method for every route, with types.
 
-```bash
-uv run python -m recitara.server.openapi openapi.json
+```python
+from recitara.client import connect
+
+client = connect()  # starts the background service if it is not running
+book = client.create_project(["emma.epub"], reuse=True).project
+for job in client.follow(client.make(book.id).id):
+    print(job.message)
 ```
 
-It is made for generating types: operation ids are the function names, and every field the
-server always sends is marked as required, even if a request may leave it out.
+The exact shapes are in `recitara.contract`, and as an OpenAPI document at `/openapi.json`.
 
 ## Conventions
 
 - Chapters are addressed by their `index`, counted from 0, as in the domain model. Only file
   names and the command line count from 1.
 - `PATCH` changes the fields it is given, at any depth. `PUT` replaces.
-- Every failure is `{"detail": "a sentence for the user"}`:
+- Paths are absolute. The service runs in a folder of its own.
+- Every failure is `{"detail": "a sentence for the user", "kind": …}`. The kind says which
+  class of `recitara.contract.errors` it was, and the client raises that class again:
 
 | Status | Meaning |
 |---|---|
 | 400 | refused or failed, for the reason given |
-| 401, 403 | token missing; request from another website |
+| 401, 403 | token missing; request from a web page |
 | 404 | no such project, chapter, character, file or job |
 | 409 | not now: another job is busy with the book, an earlier step is missing, or the project cannot be read |
 | 412 | changed somewhere else in the meantime |
-| 413 | upload too large |
 | 422 | the change is not valid, or would leave text unspoken |
 | 500 | a bug, with a reference into the log |
 
@@ -32,15 +37,15 @@ server always sends is marked as required, even if a request may leave it out.
   does it or not, and survives a new analysis. Choosing a voice locks it. Changing the
   description of an unlocked voice casts a new one. Once a scene or a sound was changed, a new
   analysis leaves all scenes and sounds of that chapter alone.
-- `POST …/export` takes `chapters` as a query parameter. Without it the book must be complete.
+- `POST …/export` without `chapters` needs a complete book.
 
-## Two people, two tabs
+## Two people, two windows
 
 Answers with a cast, a character or a script carry an `ETag`. Send it back as `If-Match` with
 a change, and the change is refused with a `412` if somebody else was faster. Changes to
 lines, sounds and scenes count as changes to the chapter's script and answer with its new
 `ETag`; a character may also be changed on the strength of the whole cast's `ETag`. Without
-the header the last one wins.
+the header the last one wins. In the client that is `Versioned.version` and `based_on=`.
 
 ## Is it up to date?
 
@@ -53,34 +58,39 @@ nobody can hear, such as a summary or a confirmed speaker, do not count.
 
 ## Jobs
 
-Analysing, recording, exporting and installing run one after the other (a waiting job says for
-what) and answer `202` with a
-`Job`. `GET /api/jobs/{id}/events` streams `Job` objects, starting with the current state:
+Analysing, recording, exporting, making and installing run one after the other (a waiting job
+says for what) and answer `202` with a `Job`.
 
-```js
-const events = new EventSource(`/api/jobs/${id}/events`);
-events.onmessage = ({ data }) => show(JSON.parse(data));
-```
-
-- States are `queued`, `running`, `succeeded`, `failed`, `cancelled`. The stream ends after
-  one of the last three. A client that reconnects then gets a `204` and stops by itself.
-- The server looks for news five times a second and sends the latest state only.
-- `result.warnings` holds what the user should know although nothing failed.
+- States are `queued`, `running`, `succeeded`, `failed`, `cancelled`.
+- `make` has several parts. `step` says which one it is at, and `done`, `total` and the time
+  left count within that part.
+- `result` is the outcome of the use case. `result.warnings` holds what the user should know
+  although nothing failed.
+- `bug: true` marks a failure that is a mistake in Recitara; the log has details.
 - Cancelling takes effect at the next step. Finished chapters and cached speech are kept.
 - With the provider `relay` a person carries the questions to a chat window. While the job
   waits, it has a `question`; `POST /api/jobs/{id}/answer` hands in the answer. If that cannot
   be used, the next question says why. Such jobs have a queue of their own, because an answer
-  may take days and nothing else should wait for it.
+  may take days and nothing else should wait for it. Once a `make` goes on to record, it
+  queues for the machine like any other job.
 - After a quiet minute the speech models are removed from memory.
-- A job that was cut off because the server stopped is `failed` with `interrupted: true`.
+- A job that was cut off because the service stopped is `failed` with `interrupted: true`.
   Sending the same request again goes on where it stopped.
 
-## Uploads
+## Events
 
-`POST /api/projects` takes `files`, for folders also `relative_paths` in the same order, and
-`options` as a JSON text (`IngestOptions`). One request may carry 500 MB. In a folder, files
-that are not books are left out and listed in `passed_over`; anywhere else they are an error, so
-that no chapter goes missing unnoticed.
+`GET /api/events` is one stream for as long as a client lives. While it is open, the service
+does not end by itself.
+
+- `news` holds the `jobs` and `projects` that changed. The first one after connecting has
+  `complete: true` and holds everything, so that nothing is missed in between. A project comes
+  with the time of its last change, or `null` if it is gone; read what you show of it afresh.
+- `farewell` comes last if the service ends on purpose, with a `reason`.
+- Jobs are looked at five times a second, projects once. Only the latest state is sent.
+- A comment every five seconds shows that the service is alive.
+
+`GET /api/jobs/{id}/events` sends one job as `job` whenever it changes, until it is finished.
+`Client.events()` and `Client.follow()` read them; the former connects again if need be.
 
 ## Sound
 
@@ -88,21 +98,28 @@ that no chapter goes missing unnoticed.
 percent-encoded UTF-8: `X-Recitara-Text` is what an audition says, and `X-Sound-Title`,
 `X-Sound-Author`, `X-Sound-Licence`, `X-Sound-Source` tell where a sound comes from.
 
+## Keys
+
+Keys can be written but not read: the answer is `"set"` or `""`. Sending `"set"` back leaves a
+key alone, an empty text deletes it.
+
+A client sends the keys in its own environment along with every request, packed into the header
+`X-Recitara-Keys`: only the variables listed in `recitara.contract.keys`, and only to the
+service. They hold for that request and for the job it starts. They are not written to disk, to
+the log or into a job, and a service does not inherit them from the client that starts it.
+
 ## Security
 
-The server is meant for one person on one computer, but every website that person visits can
-send requests to it. Therefore:
+The service is meant for one person on one computer, but other users and every website that
+person visits can send requests to it. Therefore:
 
-- It listens on `127.0.0.1` and accepts only local names in the `Host` header, which defeats
-  DNS rebinding.
-- A request whose `Origin` is not the server itself is refused, and so is an API request the
-  browser marks as `Sec-Fetch-Site: cross-site`. A development proxy must pass the `Host`
-  header on unchanged, which is Vite's default.
-- Beyond localhost a token is required, as a cookie set by opening the printed address, or as
-  `Authorization: Bearer …`.
-- Project ids and file names are checked against what exists; they are never joined to a path
-  unseen.
-- The content security policy allows scripts from the server only. The web app must not use
-  inline scripts.
-- Keys can be written but not read: the answer is `"set"` or `""`. Sending `"set"` back leaves
-  a key alone, an empty text deletes it.
+- It listens on `127.0.0.1`, on a port that is different each time.
+- Every request needs the token, as `Authorization: Bearer …`. It is new with every start, and
+  the file that holds it is readable by its owner only. (On Windows that is a matter of the
+  folder it is in, which is the user's own.)
+- Only local names are accepted in the `Host` header, which defeats DNS rebinding.
+- Whatever has an `Origin` or a `Sec-Fetch-Site` header comes from a web page and is refused.
+- Project ids are checked against what exists; they are never joined to a path unseen.
+
+`POST /api/quit` and `GET /api/health` must keep their meaning in all versions: with them a
+newer client replaces an older service.

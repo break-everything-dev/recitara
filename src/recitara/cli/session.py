@@ -12,8 +12,8 @@ from pydantic import BaseModel, TypeAdapter
 from rich.console import Console
 from typer.core import TyperGroup
 
+from recitara.contract.errors import explain
 from recitara.ports import RecitaraError
-from recitara.project.errors import explain
 from recitara.project.studio import Studio
 
 

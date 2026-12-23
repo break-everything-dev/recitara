@@ -25,10 +25,10 @@ from recitara.cli.session import (
     model_choice,
     session,
 )
-from recitara.ingest import IngestOptions
+from recitara.contract.errors import NotReadyError
+from recitara.contract.outcomes import Outcome
+from recitara.contract.projects import IngestOptions
 from recitara.project import ffmpeg
-from recitara.project.errors import NotReadyError
-from recitara.project.outcome import Outcome
 
 
 def new(
@@ -172,8 +172,9 @@ def export(
     show_files(run, outcome.files)
 
 
-def show_files(run: Session, files: Sequence[Path]) -> None:
+def show_files(run: Session, names: Sequence[str]) -> None:
     """Name the folder once, then the files in it."""
+    files = [Path(name) for name in names]
     for folder in dict.fromkeys(file.parent for file in files):
         run.out.print(f"In {folder}", soft_wrap=True)
         for file in files:

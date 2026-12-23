@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from studio_fakes import ToneEngine
 
+from recitara.contract.errors import InvalidChangeError
 from recitara.domain.cast import VoicePhase
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.voice import EngineVoice
 from recitara.project import workspace
-from recitara.project.errors import InvalidChangeError
 from recitara.project.studio import Studio
 
 
