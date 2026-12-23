@@ -42,14 +42,12 @@ FONTS = [
 ]  # fmt: skip
 
 ICONS = """
-arrow-left arrow-right audio-waveform bell book-open book-plus check chevron-down chevron-left
-chevron-right chevron-up circle-check circle-dashed circle-exclamation-point circle-question-mark
-clock cloud copy cpu download eighth-notes ellipsis equal-approximately external-link eye eye-off
-file-text files folder-open git-merge globe grip-vertical headphones image info key-round keyboard
-library-big list loader-circle lock lock-open mic mic-vocal minus monitor moon mouse-pointer-click
-palette pause pencil pencil-line play plus power refresh-cw rotate-ccw rotate-cw save scissors
-search settings skip-back skip-forward square sun trash trees triangle-exclamation-point undo-2
-unplug upload user users volume-2 volume-x x
+arrow-left audio-waveform book-open book-plus check chevron-down chevron-left chevron-right
+circle-check circle-dashed clock copy download ellipsis equal-approximately external-link eye
+file-text files folder-open headphones image info key-round keyboard library-big loader-circle
+lock lock-open mic mic-vocal minus monitor palette pause pencil pencil-line play plus refresh-cw
+rotate-ccw rotate-cw save search settings skip-back skip-forward square trash trees
+triangle-exclamation-point unplug upload user users volume-2 volume-x x
 """
 
 
