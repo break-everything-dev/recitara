@@ -71,9 +71,21 @@ ColumnLayout {
         }
     }
 
-    WorkStatus {
+    JobStatus {
         Layout.fillWidth: true
-        studio: room.bridge
-        onAnswerWanted: room.answerWanted()
+        work: room.bridge.title
+        detail: [room.bridge.step, room.bridge.detail].filter(part => part !== "").join(". ")
+        timeLeft: room.bridge.progress
+        share: room.bridge.share
+        unknown: room.bridge.unsized
+        stopping: room.bridge.stopping
+        onStopped: room.bridge.stop()
+    }
+
+    Button {
+        visible: room.bridge.asks
+        look: "solid"
+        text: "Answer the question"
+        onClicked: room.answerWanted()
     }
 }

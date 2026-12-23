@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from sampled import SampledWindow, wait_until
+from window_builders import job
 
-from recitara.contract.jobs import JobKind
+from recitara.contract.jobs import JobKind, Question
 from recitara.ports import RecitaraError
 
 GHOST = "the-canterville-ghost"
@@ -132,3 +133,41 @@ def test_a_chapter_can_be_heard_from_here(make) -> None:
     wait_until(lambda: speaker.state == "playing", "the sound")
     make.click(make.item("PlayButton", what="Chapter II"))
     wait_until(lambda: speaker.state == "paused", "the silence")
+
+
+def test_another_engine_can_be_chosen_here(make) -> None:
+    assert "spoken by Kokoro" in make.words()
+    make.recitara.bridge.book.make.engine.choose("piper")
+    wait_until(lambda: "spoken by Piper" in make.words(), "the other voices")
+    make.settle()
+    assert settings(make).engine == "piper"
+
+
+def test_who_reads_first_is_asked_only_while_it_matters(make, monkeypatch) -> None:
+    asked: list[tuple[str, str]] = []
+    assert not make.items("ModelPicker")
+    make.show("make", "frankenstein")
+    page = make.recitara.bridge.book.make
+    wait_until(lambda: make.items("ModelPicker"), "the choice")
+
+    def remember(client, book, *, provider="", model="", **_):
+        asked.append((provider, model))
+        raise RecitaraError("Not now.")
+
+    monkeypatch.setattr("recitara.client.Client.make", remember)
+    page.start()
+    make.settle()
+    page.model.chooseReader("relay")
+    page.start()
+    make.settle()
+    assert asked == [("", ""), ("relay", "")]
+
+
+def test_a_reading_by_hand_leads_to_its_question(make) -> None:
+    question = Question(number=1, text="Who speaks?", answer_file="/answer.txt")
+    waiting = job(kind=JobKind.MAKE, subject=GHOST, stage="analyse", question=question)
+    make.hub.jobs.remember(waiting)
+    make.settle()
+    assert "Waiting for your answer" in make.words()
+    make.click(make.item("Button", text="Answer the question"))
+    assert make.hub.navigation.place.section == "text"

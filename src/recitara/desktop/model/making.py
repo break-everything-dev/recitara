@@ -75,7 +75,9 @@ def button(plan: Plan) -> str:
     return "Finish the audiobook" if plan.recorded else "Make the audiobook"
 
 
-def summary(plan: Plan, settings: ProductionSettings, engines: Sequence[EngineEntry]) -> str:
+def summary(
+    plan: Plan, settings: ProductionSettings, engines: Sequence[EngineEntry], language: str = ""
+) -> str:
     """Say in one breath what will happen."""
     chapters = count(len(plan.pending), "chapter")
     match plan.need:
@@ -89,13 +91,15 @@ def summary(plan: Plan, settings: ProductionSettings, engines: Sequence[EngineEn
                 "moment only."
             )
     long = length(estimated_length(sum(c.words for c in plan.pending)))
-    return f"{chapters}, about {long}, {choices_in_words(settings, engines)}."
+    return f"{chapters}, about {long}, {choices_in_words(settings, engines, language)}."
 
 
-def choices_in_words(settings: ProductionSettings, engines: Sequence[EngineEntry]) -> str:
+def choices_in_words(
+    settings: ProductionSettings, engines: Sequence[EngineEntry], language: str = ""
+) -> str:
     """Return "full cast, dramatic, with background sounds, spoken by Kokoro"."""
     engine = (
-        automatic_engine(engines)
+        automatic_engine(engines, language)
         if settings.engine == "auto"
         else next((e for e in engines if e.info.id == settings.engine), None)
     )

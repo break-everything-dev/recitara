@@ -70,9 +70,42 @@ FocusScope {
     component Choices: ColumnLayout {
         spacing: Theme.gap7
 
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: page.bridge.unread
+            spacing: Theme.gap3
+
+            Heading {
+                Layout.fillWidth: true
+                text: "The first reading"
+            }
+
+            ModelPicker {
+                Layout.fillWidth: true
+                bridge: page.bridge.model
+                navigation: page.navigation
+            }
+        }
+
         MakeChoices {
             Layout.fillWidth: true
             bridge: page.bridge.choices
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.gap3
+
+            Heading {
+                Layout.fillWidth: true
+                text: "Where the voices come from"
+            }
+
+            EnginePicker {
+                Layout.fillWidth: true
+                bridge: page.bridge.engine
+                navigation: page.navigation
+            }
         }
 
         MakeFiles {
