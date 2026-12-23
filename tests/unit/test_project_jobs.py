@@ -398,35 +398,40 @@ def test_short_work_can_be_stopped_after_it_moved(runner: JobRunner) -> None:
 @pytest.mark.parametrize("seed", range(5))
 def test_no_book_is_ever_worked_on_twice_at_once(runner: JobRunner, seed: int) -> None:
     chance = random.Random(seed)
+    all_are_waiting = threading.Event()
     at_work: list[str] = []
-    seen_together = 0
     clashes: list[str] = []
     order: dict[str, list[int]] = {}
 
-    def work_on(book: str, number: int, seconds: float) -> Callable[[Progress], None]:
+    def work_on(book: str, number: int) -> Callable[[Progress], None]:
         def work(_: Progress) -> None:
-            nonlocal seen_together
             if book in at_work:
                 clashes.append(book)
             at_work.append(book)
-            seen_together = max(seen_together, len(at_work))
-            time.sleep(seconds)
+            all_are_waiting.wait(60)
+            time.sleep(0.002)
             order.setdefault(book, []).append(number)
             at_work.remove(book)
 
         return work
 
     jobs = []
-    for number in range(45):
-        book, lane = chance.choice(("emma", "persuasion", "sanditon")), chance.choice([*Lane])
+    books, lanes = ("emma", "persuasion", "sanditon"), tuple(Lane)
+    # One of each to begin with, then as it comes.
+    wanted = [*zip(books, lanes, strict=True)]
+    wanted += [(chance.choice(books), chance.choice(lanes)) for _ in range(42)]
+    for number, (book, lane) in enumerate(wanted):
         kind = JobKind.EXPORT if lane is Lane.MOMENT else JobKind.RENDER
-        work = work_on(book, number, chance.random() / 200)
-        jobs.append(runner.submit(kind, book, work, request=str(number), lane=lane))
+        jobs.append(
+            runner.submit(kind, book, work_on(book, number), request=str(number), lane=lane)
+        )
+    _until(lambda: len(at_work) == len(lanes))  # Different books do go on side by side.
+    all_are_waiting.set()
     for job in jobs:
         assert runner.wait(job.id, 60).state is JobState.SUCCEEDED
     assert clashes == []
-    assert seen_together > 1, "different books do go on side by side"
     assert all(numbers == sorted(numbers) for numbers in order.values())
+    assert sum(map(len, order.values())) == len(jobs)
 
 
 def test_a_question_nobody_answered_last_time_is_not_asked_for_another_book(
