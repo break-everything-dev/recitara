@@ -13,10 +13,19 @@ from pathlib import Path
 
 import numpy as np
 import soundfile
+from pydantic import BaseModel
 
 sys.path.append(str(Path(__file__).parents[1] / "integration"))
 
-from studio_fakes import RATE, Sounds, ToneEngine, analyse_book, render_chapter, toolbox
+from studio_fakes import (
+    RATE,
+    FakeModel,
+    Sounds,
+    ToneEngine,
+    analyse_book,
+    render_chapter,
+    toolbox,
+)
 from window_builders import (
     canterville,
     canterville_cast,
@@ -42,6 +51,7 @@ from recitara.domain.cast import Cast
 from recitara.domain.engine import EngineInfo, EngineStatus, EngineTier
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript, Segment, SegmentKind
+from recitara.llm.relay import RelayModel
 from recitara.ports import EngineUnavailableError
 from recitara.project.folder import Project
 from recitara.project.manifest import ExportedFile, ExportRecord, Manifest, RenderRecord
@@ -252,6 +262,12 @@ def _write_sound(path: Path, tones: list[tuple[float, float, float]], duration: 
     soundfile.write(path, samples, RATE, format="FLAC")
 
 
+class People(BaseModel):
+    """What the sample asks somebody who reads by hand."""
+
+    names: list[str]
+
+
 class SampleEngine(ToneEngine):
     """A tone engine that looks like a real one."""
 
@@ -329,7 +345,14 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
             needed = "base_url" if engine == "openai-compatible" else "api_key"
             set_up(engine, ready=bool(keys.get(needed)))
 
+    def create_model(config):
+        # By hand is the real thing; whoever tries it is the model.
+        return llm.create_language_model(config) if config.provider == "relay" else FakeModel()
+
     def read(book, model, *, progress=None, **options) -> Analysis:
+        if isinstance(model, RelayModel):
+            for chapter in book.chapters[:2]:
+                model.complete(system="You read a book.", prompt=chapter.text, schema=People)
         texts = [c.text for c in canterville_chapters()]
         for number, chapter in enumerate(book.chapters):
             for part in range(10):
@@ -372,6 +395,7 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
         extract_cover=ingest.extract_cover,
         list_providers=llm.list_providers,
         search_gutenberg=lambda _: found,
+        create_language_model=create_model,
         analyse_book=read,
         export_cast=casting.export_cast,
         import_cast=casting.import_cast,
