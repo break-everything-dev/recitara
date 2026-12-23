@@ -11,6 +11,7 @@ Item {
     property int level: 2
     property alias text: words.text
     property alias color: words.color
+    readonly property alias contentWidth: words.contentWidth
     property alias elide: words.elide
     property alias maximumLineCount: words.maximumLineCount
     property alias horizontalAlignment: words.horizontalAlignment

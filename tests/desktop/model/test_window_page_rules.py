@@ -14,7 +14,7 @@ from recitara.desktop.model.margin import MarginNote, stack_notes
 from recitara.desktop.model.prose import TextRange, pieces_of
 from recitara.desktop.model.script_changes import add_cue, change_cue, change_line, change_scene
 from recitara.desktop.model.sounds import describe_atmosphere, whole_words
-from recitara.desktop.model.typeset import plain_offset, typeset
+from recitara.desktop.model.typeset import dress, typeset
 from recitara.domain.book import Chapter, Emphasis
 from recitara.domain.evidence import Basis
 from recitara.domain.script import Ambience, ChapterScript, Room, Scene, SoundCue
@@ -89,8 +89,19 @@ def test_selected_words_grow_to_whole_words(part, grown):
 
 
 def test_selected_words_are_found_behind_dashes_that_are_shown_shorter():
-    shown = typeset(SAID).index("that")
-    assert SAID[plain_offset(SAID, shown) :].startswith("that the old")
+    page = dress(SAID)
+    shown = page.text.index("that")
+    plain = page.plain(shown)
+    assert SAID[plain:].startswith("that the old")
+    assert page.shown(plain) == shown
+
+
+def test_the_end_of_the_page_is_the_end_of_the_file():
+    for text in ("", "Plain.", "--", 'He said "no"--', "A 🦉 hoots--twice."):
+        page = dress(text)
+        assert page.plain(len(page.text) + 9) == len(text)
+        # Qt counts letters outside of the basic plane twice.
+        assert page.shown(len(text)) == len(page.text.encode("utf-16-le")) // 2
 
 
 LEAVES = Chapter(

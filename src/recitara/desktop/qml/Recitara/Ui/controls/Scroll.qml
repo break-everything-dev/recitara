@@ -23,6 +23,11 @@ Flickable {
             wheel.glideTo(bottom - height);
     }
 
+    // Glides to a place in the content.
+    function goTo(top: real) {
+        wheel.glideTo(top);
+    }
+
     function toTop() {
         wheel.glide.stop();
         contentY = originY - topMargin;
