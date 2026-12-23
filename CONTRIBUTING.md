@@ -24,4 +24,8 @@ All of the above must pass. CI runs everything except the `models` and `network`
 - **Comments explain why.** The code should already say what.
 - Public functions have docstrings and full types. British spelling, in code and prose.
 - Commit messages: imperative subject under 72 characters, body for the why.
+- Pull requests are merged with a merge commit that carries their description, so that the reasons
+  stay with the code wherever it goes. `main` is only ever added to: a mistake is corrected with
+  a new commit, never by rewriting.
+- What users notice goes into `CHANGELOG.md`, under *Unreleased*.
 - No personal data, host names, local paths or keys in code, tests, docs or commits.

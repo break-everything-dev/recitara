@@ -1,0 +1,43 @@
+# Changelog
+
+What changed for people who use Recitara. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions
+[Semantic Versioning](https://semver.org/). The reasons behind a change are in the message of
+the merge that brought it (`git log --first-parent`), those behind a design in
+[docs/decisions](docs/decisions/).
+
+## [Unreleased]
+
+The first version.
+
+### Reading a book
+
+- Text files, folders of chapters, EPUB, HTML, Markdown, Word and PDF, and any book of Project
+  Gutenberg by its number. Chapters are found by themselves or with a pattern of yours.
+- A language model finds the characters, who says each line and how, the scenes and the sounds:
+  a hosted one, one on your own computer, any chat by hand, or none at all, with rules only. It
+  labels the text and can never change it.
+- Everything it says is marked as *from the book*, with the place, or *inferred*, with the reason.
+
+### Voices
+
+- A voice for each character, or one reader; acted or read calmly. Voices can change in the
+  course of a book, and a cast can be taken to the next book of a series.
+- Speech engines for every computer: Kokoro, Piper, eSpeak NG, Flite, Pico, the voices of the
+  system, Pocket TTS, Qwen3-TTS, Chatterbox, and as services OpenAI, compatible servers,
+  ElevenLabs and Gemini.
+
+### Sound
+
+- Ambience and effects from 170 free recordings and from synthesis, quiet under the voice and
+  louder where the text mentions them.
+- Every line is transcribed and compared with the page; what differs is recorded again.
+- MP3, M4B with chapter marks, M4A, Opus, FLAC and WAV.
+
+### Working with it
+
+- A window for Linux, Windows and macOS, and a command line that can do the same work.
+- Recording goes on in the background when the window is closed, and both the window and the
+  command line can follow and stop it.
+
+[Unreleased]: https://github.com/break-everything-dev/recitara/commits/main
