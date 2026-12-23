@@ -56,8 +56,10 @@ _WITHOUT_A_SCREEN = (
     "does not support raise()",
     "PulseAudio",
     "No audio device",
+    "Immediate exit requested",
 )
-"""What Qt says because there is no tray, no stack of windows, and no loudspeaker."""
+"""What Qt says because there is no tray, no stack of windows, and no loudspeaker. The last one is
+its word for a sound that was stopped before its file was open."""
 
 
 @pytest.fixture
