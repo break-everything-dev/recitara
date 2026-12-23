@@ -190,6 +190,16 @@ def test_a_column_of_another_width_moves_the_lines(opened):
     assert after.height() == before.height() > 20
 
 
+def test_the_words_in_view_stay_in_view_when_the_column_changes(opened):
+    scroll = opened.item("scroll")
+    scroll.setProperty("contentY", 4040)
+    offset = opened.text.page.offset_at(0, 4000)
+    opened.item("prose").setWidth(400)
+    wait_until(lambda: scroll.property("contentY") != 4040, "the page to follow")
+    top = scroll.property("contentY") - 40
+    assert abs(opened.text.placeOf(offset).y() - top) <= 33
+
+
 def test_every_dot_of_a_picture_is_one_of_the_screen(opened):
     for ratio in (1.0, 1.1, 1.25, 1.5, 1.75, 2.0):
         opened.text.fit(COLUMN, ratio)

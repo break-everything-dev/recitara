@@ -7,7 +7,7 @@ from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
 
 from recitara.desktop.model.prose import TextRange
-from recitara.desktop.press.layout import LETTERS, SetChapter, SetParagraph, Stretch
+from recitara.desktop.press.layout import SetChapter, SetParagraph, Stretch
 from recitara.domain.book import ParagraphKind
 
 
@@ -51,9 +51,12 @@ class Look:
 
 MARGIN = 8
 """Strokes and frames go beyond the column by a little, so pictures are wider on both sides."""
-_REACH = 0.14 * LETTERS
+_NEAR = 40
+"""Lines this close to a strip may reach into it with a stroke or a frame."""
+# In parts of the height of the letters:
+_REACH = 0.14
 """How far the stroke of a pen goes beyond the words."""
-_UNDER = 0.34 * LETTERS
+_UNDER = 0.34
 """Distance of an underline from the baseline."""
 
 
@@ -67,7 +70,7 @@ def paint(chapter: SetChapter, look: Look, top: float, height: float, ratio: flo
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.translate(MARGIN, -top)
     clip = QRectF(-MARGIN, top, chapter.width + 2 * MARGIN, height)
-    for paragraph in chapter.between(top - LETTERS, top + height + LETTERS):
+    for paragraph in chapter.between(top - _NEAR, top + height + _NEAR):
         if paragraph.paragraph.kind is ParagraphKind.BREAK:
             _paint_break(painter, chapter, paragraph, look)
         else:
@@ -94,7 +97,7 @@ def _paint_paragraph(painter: QPainter, paragraph: SetParagraph, look: Look, cli
             return ()
         end = min(where.end, paragraph.paragraph.end)
         found = paragraph.stretches(where.start, end)
-        return (s for s in found if s.bottom + LETTERS > clip.top() and s.top < clip.bottom())
+        return (s for s in found if s.bottom + _NEAR > clip.top() and s.top < clip.bottom())
 
     colours, lines = look.colours, look.lines.get(paragraph.paragraph.index, ())
     for line in lines:
@@ -142,17 +145,17 @@ def _block(piece: Stretch) -> QRectF:
 
 def _stroke(piece: Stretch) -> QRectF:
     """A stroke of a pen: a little lower than the letters, so that strokes never touch."""
-    height = piece.ascent + piece.descent
+    height, reach = piece.ascent + piece.descent, _REACH * piece.letters
     return QRectF(
-        piece.left - _REACH,
+        piece.left - reach,
         round(piece.top + 0.14 * height),
-        piece.right - piece.left + 2 * _REACH,
+        piece.right - piece.left + 2 * reach,
         round(0.78 * height),
     )
 
 
 def _underline(painter: QPainter, piece: Stretch, colour: QColor, kind: str, thick: float) -> None:
-    y = round(piece.baseline + _UNDER) + thick / 2
+    y = round(piece.baseline + _UNDER * piece.letters) + thick / 2
     pen = QPen(colour, thick)
     pen.setCapStyle(Qt.PenCapStyle.FlatCap)
     if kind == "dashed":
@@ -176,7 +179,7 @@ _WAVE = 3.5
 
 def _wave(painter: QPainter, piece: Stretch, colour: QColor) -> None:
     """Draw a wave under words that can be heard as a sound."""
-    x, y, up = piece.left, piece.baseline + 0.3 * LETTERS + 2, True
+    x, y, up = piece.left, piece.baseline + 0.3 * piece.letters + 2, True
     path = QPainterPath(QPointF(x, y))
     while x < piece.right:
         path.quadTo(QPointF(x + _WAVE / 2, y + (-3 if up else 3)), QPointF(x + _WAVE, y))

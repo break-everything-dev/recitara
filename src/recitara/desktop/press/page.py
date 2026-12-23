@@ -49,17 +49,30 @@ class PrintedPage:
         self._rows.clear()
 
     def dress(self, colours: Mapping[str, QColor], pens: Mapping[str, Pen]) -> None:
-        """Give everything its colour."""
+        """Give everything its colour. What looks as before is not painted again."""
         lines: dict[int, list[Line]] = defaultdict(list)
         for segment in self._script.segments:
             look = Line(segment.start, segment.end, pens.get(segment.speaker), needs_check(segment))
             lines[segment.paragraph].append(look)
         sounds = tuple(TextRange(cue.at, cue.until) for cue in self._script.cues)
-        self.look = replace(self.look, colours=colours, lines=lines, sounds=sounds)
-        self._edition += 1
+        before = self.look
+        self.look = replace(before, colours=colours, lines=lines, sounds=sounds)
+        if colours is not before.colours:
+            self._edition += 1
+            return
+        for paragraph in lines.keys() | before.lines.keys():
+            was, now = before.lines.get(paragraph, ()), lines.get(paragraph, ())
+            for line in (*was, *now):
+                if (line in was) != (line in now):
+                    self._touch(TextRange(line.start, line.end))
+        for sound in set(before.sounds) ^ set(sounds):
+            self._touch(sound)
 
-    def fit(self, width: int, ratio: float, scale: float = 1.0) -> bool:
-        """Fit the text into a column; return whether anything has changed."""
+    def fit(self, width: int, ratio: float, scale: float) -> bool:
+        """Fit the text into a column; return whether anything has changed.
+
+        ``ratio`` is how many dots of the screen make a pixel, ``scale`` how large letters are.
+        """
         if width <= 0 or (width, ratio, scale) == (self.width, self.ratio, self.scale):
             return False
         if (width, scale) != (self.width, self.scale):

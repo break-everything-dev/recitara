@@ -38,7 +38,8 @@ class Appearance(QObject):
         super().__init__(parent)
         self._preferences = preferences
         self._cloth = NO_BOOK
-        self._colours: Palette = {}
+        self._colours: dict[str, QColor] = {}
+        self._voices: dict[str, dict[str, QColor]] = {}
         app = QGuiApplication.instance()
         assert isinstance(app, QGuiApplication), "colours need an application"
         self._app = app
@@ -97,7 +98,13 @@ class Appearance(QObject):
     @Slot()
     def _refresh(self) -> None:
         self._tell_qt()
-        self._colours = palette(self.palette_name, self._cloth, self._desktop())
+        colours: Palette = palette(self.palette_name, self._cloth, self._desktop())
+        # Worked out once and not whenever QML asks: every name on a page asks for its pen.
+        self._colours = {name: _qcolor(value) for name, value in colours.items()}
+        self._voices = {
+            str(hue): {part: _qcolor(value) for part, value in pen.items()}
+            for hue, pen in voice_colours(colours).items()
+        }
         self.changed.emit()
 
     def _tell_qt(self) -> None:
@@ -133,16 +140,12 @@ class Appearance(QObject):
     @Property("QVariantMap", notify=changed)
     def colours(self) -> dict[str, QColor]:
         """Every colour, by name."""
-        return {name: _qcolor(value) for name, value in self._colours.items()}
+        return self._colours
 
     @Property("QVariantMap", notify=changed)
     def voices(self) -> dict[str, dict[str, QColor]]:
         """The highlighter pens, by hue."""
-        pens = voice_colours(self._colours)
-        return {
-            str(hue): {part: _qcolor(value) for part, value in pen.items()}
-            for hue, pen in pens.items()
-        }
+        return self._voices
 
     @Property(bool, notify=changed)
     def reducedMotion(self) -> bool:  # noqa: N802

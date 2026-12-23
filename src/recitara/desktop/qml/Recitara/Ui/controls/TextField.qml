@@ -71,6 +71,9 @@ FocusScope {
             onTextEdited: field.edited(text)
             onAccepted: field.accepted()
             onEditingFinished: field.settled(text)
+            // Words that are too long for the field begin at their beginning.
+            onTextChanged: if (!activeFocus)
+                cursorPosition = 0
             Keys.onEscapePressed: event => {
                 if (field.clearable && text !== "")
                     field.enter("");
