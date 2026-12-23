@@ -7,6 +7,7 @@ from recitara.project.details import Details
 from recitara.project.intake import Intake
 from recitara.project.listening import Listening
 from recitara.project.making import Making
+from recitara.project.newcomers import Newcomers
 from recitara.project.production import Production
 from recitara.project.publishing import Publishing
 from recitara.project.reading import Reading
@@ -40,6 +41,7 @@ class Studio:
         self.words = Words(self._workspace)
         self.reading = Reading(self._workspace, self.casts, self.words)
         self.scripts = Scripts(self._workspace)
+        self.newcomers = Newcomers(self._workspace, self.casts, self.scripts)
         self.sounds = Sounds(self._workspace)
         self.checks = Checks(self._workspace)
         self.production = Production(self._workspace, self.casts, self.words)

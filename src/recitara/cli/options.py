@@ -1,5 +1,6 @@
 """Options that several commands share, so they read the same everywhere."""
 
+import re
 from pathlib import Path
 from typing import Annotated
 
@@ -29,6 +30,14 @@ BackgroundOption = Annotated[
 FormatOption = Annotated[
     str | None, typer.Option("--format", help="Comma-separated: mp3, m4b, m4a, opus, flac, wav.")
 ]
+
+
+def chapter_of(part: str) -> int:
+    """Return the index of the chapter that a line, a sound or a scene is in."""
+    found = re.match(r"c(\d+)-", part)
+    if found is None:
+        raise typer.BadParameter(f"“{part}” is not an id from `recitara script show`.")
+    return int(found[1])
 
 
 def audio_formats(text: str) -> tuple[AudioFormat, ...]:

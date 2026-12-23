@@ -13,6 +13,7 @@ from recitara.contract.requests import (
     FileRequest,
     ImportFromRequest,
     MergeRequest,
+    NewCharacterRequest,
 )
 from recitara.domain.cast import Cast, Character
 from recitara.project.casts import require_character
@@ -38,6 +39,19 @@ def replace_cast(
     stored = studio.casts.replace(project_id, cast, expected=expected)
     tag(response, stored)
     return stored
+
+
+@router.post("", status_code=201)
+def add_character(
+    studio: StudioDep, response: Response, project_id: str, request: NewCharacterRequest
+) -> Character:
+    """Add somebody whom the reading missed, with a voice and, if named, their first line.
+
+    They count as decided by the user: a new analysis keeps them.
+    """
+    added = studio.newcomers.add(project_id, request)
+    tag(response, added)
+    return added
 
 
 @router.post("/merge")

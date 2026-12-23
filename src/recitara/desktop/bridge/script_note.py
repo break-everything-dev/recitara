@@ -13,6 +13,7 @@ from recitara.desktop.model import delivery as says
 from recitara.desktop.model.attribution import needs_check
 from recitara.desktop.model.format import capitalise
 from recitara.desktop.model.script_notes import (
+    NEWCOMER,
     NoteKind,
     OpenNote,
     background_words,
@@ -165,8 +166,10 @@ class ScriptNote(QObject):
 
     @Slot(str)
     def setSpeaker(self, speaker: str) -> None:  # noqa: N802
-        """Give the line to somebody else."""
-        if self.segment:
+        """Give the line to somebody else, or ask who it is if they are not in the cast."""
+        if self.segment and speaker == NEWCOMER:
+            self._page.ask_who(self.segment)
+        elif self.segment:
             self._page.edits.change_segment(self.segment, SegmentPatch(speaker=speaker))
 
     @Slot(str, "QVariant")

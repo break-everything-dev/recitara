@@ -269,6 +269,7 @@ The Script page is the largest user of it, and is split by what a part is about:
 | `script_margins.py` | names, scenes and sounds, each at the height of its line |
 | `script_note.py`, `script_sounds.py` | the one note that is open for writing |
 | `script_edits.py` | every change, sent as `model/script_changes.py` describes it |
+| `newcomer.py` | the form for somebody the reading missed; the Cast page has the same one |
 | `script_view.py` | text, script and cast that belong together |
 
 A long chapter has hundreds of names and notes, and QML makes only those in view. So their

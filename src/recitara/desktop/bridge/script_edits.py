@@ -5,11 +5,19 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, TypeVar
 
-from recitara.contract.requests import CuePatch, CueRequest, ScenePatch, SegmentPatch
+from recitara.contract.requests import (
+    CuePatch,
+    CueRequest,
+    LineRef,
+    NewCharacterRequest,
+    ScenePatch,
+    SegmentPatch,
+)
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.notices import Notices
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.model import script_changes as recipes
+from recitara.domain.cast import Character
 from recitara.domain.script import ChapterScript, Scene, Segment, SoundCue
 
 if TYPE_CHECKING:
@@ -60,6 +68,37 @@ class ScriptEdits:
             lambda client, book, chapter, version: client.update_segment(
                 book, chapter, segment.id, patch, based_on=version
             ),
+        )
+
+    def give_to_newcomer(
+        self,
+        request: NewCharacterRequest,
+        line: str,
+        joined: Callable[[Character], None],
+        refused: Callable[[str], None],
+    ) -> None:
+        """Let somebody new join the cast and say a line.
+
+        In line with the other changes to the script: the next one is based on this one.
+        """
+        book, whole = (
+            self._book,
+            request.model_copy(update={"line": LineRef(chapter=self._chapter(), segment=line)}),
+        )
+
+        def settled(character: Character) -> None:
+            if book.cast.known:
+                book.cast.put(book.cast.known.replace(character))
+            joined(character)
+
+        change = recipes.give_to_newcomer(line)
+        self._script.change(
+            # The version it names is that of the character, and not of the script.
+            lambda client, _: client.add_character(book.id, whole).value,
+            expect=change.expect,
+            settle=change.settle,
+            refused=refused,
+            settled=settled,
         )
 
     def change_scene(self, scene: Scene, patch: ScenePatch) -> None:

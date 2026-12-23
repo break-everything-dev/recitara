@@ -67,4 +67,8 @@ FocusScope {
         navigation: page.navigation
         loudspeaker: page.loudspeaker
     }
+
+    NewCharacterDialog {
+        bridge: page.bridge.newcomer
+    }
 }

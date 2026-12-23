@@ -31,6 +31,12 @@ Menu {
         onTriggered: choices.bridge.confirm()
     }
     MenuItem {
+        visible: choices.line
+        symbol: "users"
+        text: "Somebody new says this…"
+        onTriggered: choices.bridge.giveToNewcomer()
+    }
+    MenuItem {
         visible: choices.line || choices.marked
         symbol: "plus"
         text: "Add a sound here…"

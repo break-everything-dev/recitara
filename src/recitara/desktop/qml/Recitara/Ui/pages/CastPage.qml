@@ -125,6 +125,10 @@ FocusScope {
         }
     }
 
+    NewCharacterDialog {
+        bridge: page.bridge.newcomer
+    }
+
     BringVoicesDialog {
         id: bring
 

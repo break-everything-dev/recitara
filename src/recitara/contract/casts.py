@@ -1,8 +1,18 @@
-"""What a merge of two casts did."""
+"""Somebody new in a cast, and what a merge of two casts did."""
 
 from enum import StrEnum
 
 from recitara.domain.base import Model
+
+GROWN_UP = 18
+
+
+class VoiceKind(StrEnum):
+    """What anybody can say about a voice without thinking."""
+
+    MAN = "man"
+    WOMAN = "woman"
+    CHILD = "child"
 
 
 class MergeAction(StrEnum):

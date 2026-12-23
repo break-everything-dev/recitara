@@ -53,10 +53,11 @@ decided in the meantime stays.
 | `recitara new FILES…` | create a project; shows the chapters that were found |
 | `recitara analyse PROJECT` | find out who speaks, how, and what is heard |
 | `recitara cast show PROJECT` | the characters, with the source of every claim (below) |
+| `recitara cast add PROJECT NAME --voice KIND` | add somebody the reading missed (below) |
 | `recitara cast export PROJECT [FILE]` | write the cast to a file for the next book |
 | `recitara cast import PROJECT SOURCE` | bring in a cast from a file or another project |
 | `recitara words PROJECT` | names and unusual words: how they are said, heard and changed (below) |
-| `recitara script show PROJECT --chapter N` | speakers, direction, scenes and sounds, with reasons |
+| `recitara script show PROJECT --chapter N` | speakers, direction, scenes and sounds, with reasons; `--ids` names the lines |
 | `recitara script change-sound PROJECT SOUND` | `--to "owl hooting"`, `--level 30` (per cent) |
 | `recitara script remove-sound PROJECT SOUND` | take a sound out for good |
 | `recitara script scene PROJECT SCENE` | `--background "forest wind"`, `--silent`, `--room cave` |
@@ -112,6 +113,18 @@ Virginia E. Otis  virginia, main, 41 lines
 *documented* means the quotation was found in the book, at that line. *inferred* gives a
 reason you can disagree with. *yours* is what you decided; a new analysis does not touch it.
 Values that nobody chose are not listed.
+
+### Somebody the reading missed
+
+```
+$ recitara cast add canterville "Lady Agatha" --voice woman --age 71 --line c0-p5-s0
+Lady Agatha is in the cast now and says this line. Next: recitara cast show canterville
+```
+
+`--voice` is `man`, `woman` or `child`. Without `--age`, and for everything else about the voice,
+Recitara works out what fits. `--line` gives them a line at once. It takes the id that
+`recitara script show PROJECT --chapter N --ids` prints after each line. A new analysis keeps them,
+and their line.
 
 ## Speech engines and settings
 

@@ -115,14 +115,19 @@ def background_words(scene: Scene) -> str:
     return "; ".join(capitalise(bed.sound) for bed in scene.ambience) or "No background sound"
 
 
+NEWCOMER = "+"
+"""Stands for somebody who is not in the cast yet. No id can look like this."""
+
+
 def speakers_for(cast: Cast, script: ChapterScript, segment: Segment) -> list[tuple[str, str]]:
     """Return everybody who could say a line, as id and name.
 
-    People who speak in this chapter come first; in a cast of fifty that saves a search.
+    People who speak in this chapter come first; in a cast of fifty that saves a search. Whoever
+    has reached the end without finding them can add them there.
     """
     present = {s.speaker for s in script.segments}
     people = sorted(cast.characters, key=lambda c: (c.id not in present, c.name.casefold()))
-    known = [(c.id, c.name) for c in people]
+    known = [*((c.id, c.name) for c in people), (NEWCOMER, "Somebody new…")]
     return known if cast.get(segment.speaker) else [(segment.speaker, NOBODY), *known]
 
 

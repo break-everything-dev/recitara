@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Generic, TypeVar
 
 from recitara.contract.requests import BackgroundRequest, CuePatch, ScenePatch, SegmentPatch
+from recitara.domain.cast import Character
 from recitara.domain.evidence import Basis
 from recitara.domain.script import Ambience, ChapterScript, Scene, Segment, SoundCue
 
@@ -38,6 +39,20 @@ def _put_cue(script: ChapterScript, cue: SoundCue) -> ChapterScript:
 
 def _put_scene(script: ChapterScript, scene: Scene) -> ChapterScript:
     return script.model_copy(update={"scenes": _swap(script.scenes, scene), "sounds_edited": True})
+
+
+def give_to_newcomer(line: str) -> ScriptChange[Character]:
+    """Give a line to somebody who joins the cast with it.
+
+    Only the service can say what they are called there, so nothing shows before it has answered.
+    """
+
+    def put(script: ChapterScript, joined: Character) -> ChapterScript:
+        said = {"speaker": joined.id, "speaker_basis": Basis.USER, "speaker_confidence": 1.0}
+        segments = tuple(s.model_copy(update=said) if s.id == line else s for s in script.segments)
+        return script.model_copy(update={"segments": segments})
+
+    return ScriptChange(lambda script: script, put)
 
 
 def change_line(segment: Segment, patch: SegmentPatch) -> ScriptChange[Segment]:

@@ -258,6 +258,7 @@ def test_a_right_click_offers_what_fits_the_line(ghost):
         "Hear the line",
         "Change the line…",
         "Yes, Mr. Hiram B. Otis",
+        "Somebody new says this…",
         "Copy the line",
     } <= offered
     ghost.click(ghost.item("MenuItem", text="Copy the line"))

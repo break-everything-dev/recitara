@@ -23,6 +23,7 @@ The first version.
 
 - A voice for each character, or one reader; acted or read calmly. Voices can change in the
   course of a book, and a cast can be taken to the next book of a series.
+- Somebody the reading missed can be added, right at the line they say.
 - Speech engines for every computer: Kokoro, Piper, eSpeak NG, Flite, Pico, the voices of the
   system, Pocket TTS, Qwen3-TTS, Chatterbox, and as services OpenAI, compatible servers,
   ElevenLabs and Gemini.
