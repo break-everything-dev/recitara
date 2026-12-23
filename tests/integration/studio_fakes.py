@@ -283,6 +283,11 @@ class ToneEngine:
         hertz = next(h for h in range(165 + design.age.value + seed, 4000, 10) if h not in used)
         return EngineVoice(engine=self.info.id, params={"hz": hertz}, label=f"{hertz} Hz")
 
+    def foretell(self, words: Sequence[str]) -> dict[str, str]:
+        """It would name the letters of 'Zbx', and says 'Zorblax' in a way of its own."""
+        ways = {"Zorblax": "ˈzoʊrblæʃ", "Mbwetu": "ˌɛmˈbiːˈwɛtuː"}
+        return {word: ways[word] for word in words if word in ways}
+
     def synthesise(self, request: SpeechRequest) -> AudioClip:
         self.said.append(request)
         length = int(0.05 * RATE) * max(1, len(request.text.split()))

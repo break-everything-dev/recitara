@@ -47,8 +47,15 @@ than 45 % is a `WARN`. Then the word counts as said for the transcript check abo
 spelling. `ClipReport.words` keeps what was meant and what was heard.
 
 After a `FAIL` the next attempt goes the other way: the respelling in the text instead of
-phonemes, or, with a voice that takes no phonemes, the word as it is written. If no attempt passes, the best one is kept and the line is shown to the user with the
-word, how it should sound and what was heard.
+phonemes, or, with a voice that takes no phonemes, the word as it is written. If no attempt passes,
+the best one is kept and the line is shown to the user with the word, how it should sound and what
+was heard.
+
+**Letters that are meant as letters** are found in the line and in the transcript, and count as the
+same however they are written: "V, G, V, O, K" may come back as "VGVOK", "V.G.V.O.K." or
+"V-G-V-O-K", and "Ps" as "P's" or "peas" (`validation/on_purpose.py`). "PS" is wrong, because it is
+the name of another letter, and so is "cat" for "C-A-T". Of a **stammer** the word has to come out
+at last. "No, no, no", "N-n-no" and plain "no" are all right for "N-n-no"; "None on ill" is not.
 
 The limits are wide because the recogniser is no phonetician. Judged on the words of the
 [test set](pronunciation.md#how-well-it-works) as Kokoro says them, with and without being told:

@@ -16,6 +16,7 @@ from recitara.contract.words import WordInfo
 from recitara.domain.book import Book, BookMetadata, Chapter, Paragraph, SourceRef, Span
 from recitara.domain.cast import SeriesWord
 from recitara.domain.evidence import Attributed, Basis
+from recitara.domain.pronunciation import WordList
 from recitara.project.lexicon import lexicon_for
 from recitara.project.studio import Studio
 from recitara.project.words import sentence_at
@@ -65,6 +66,16 @@ def served(make_service, engine: ToneEngine) -> Served:
     return make_service(engine, list_words=list_words)
 
 
+def listed_as_left_to_the_voice(book, model, **options) -> WordList:
+    """The list, as if nobody had an idea about any word."""
+    found = list_words(book, model, **options)
+    left = [
+        word.model_copy(update={"said": word.said.model_copy(update={"basis": Basis.DEFAULT})})
+        for word in found.words
+    ]
+    return found.model_copy(update={"words": tuple(left)})
+
+
 def written(words: list[WordInfo]) -> list[str]:
     return [word.written for word in words]
 
@@ -106,6 +117,41 @@ def test_a_sentence_does_not_end_after_a_title_and_a_long_one_is_cut_between_cla
 
 def test_a_book_from_before_there_was_a_list_gets_one(studio: Studio, project: str) -> None:
     (studio.store.open(project).root / "words.json").unlink()
+    assert "Zorblax" in written(studio.words.all(project))
+
+
+def test_people_see_what_the_voice_will_say_and_not_our_guess(studio: Studio, project: str) -> None:
+    word = studio.words.get(project, "Zorblax")
+    assert word.basis is Basis.DEFAULT
+    assert (word.by_voice, word.ipa, word.sure) == (True, "ˈzoʊrblæʃ", False)
+
+
+def test_a_voice_that_would_name_letters_is_told_a_guess(
+    make_studio, engine: ToneEngine, tmp_path: Path
+) -> None:
+    studio = make_studio(engine, list_words=listed_as_left_to_the_voice)
+    file = tmp_path / "left.txt"
+    file.write_text(BOOK.replace("Przemyśl", "Mbwetu"), encoding="utf-8")
+    project = studio.intake.from_paths([file]).id
+    studio.reading.analyse(project)
+    studio.production.render(project)
+    folder = studio.store.open(project)
+    told = lexicon_for(folder.manifest(), folder.cast(), folder.words()).sounds
+    assert "Mbwetu" in told
+    assert "Zorblax" not in told, "that one it can say"
+    word = studio.words.get(project, "Mbwetu")
+    assert (word.basis, word.by_voice, word.sure) == (Basis.INFERRED, False, False)
+    assert "name its letters" in word.reason
+    assert not studio.details.get(project).stages.rendered.pending
+
+
+def test_a_list_from_an_older_version_is_made_again(studio: Studio, project: str) -> None:
+    folder = studio.store.open(project)
+    words = folder.words()
+    assert words is not None
+    old = words.model_copy(update={"schema_version": 1, "words": ()})
+    with folder.changing():
+        folder.save_words(old)
     assert "Zorblax" in written(studio.words.all(project))
 
 

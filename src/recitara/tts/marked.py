@@ -83,6 +83,14 @@ def has_fences(text: str) -> bool:
     return _OPEN in text
 
 
+def without_hyphens_at_fences(text: str) -> str:
+    """Put a blank for a hyphen that touches phonemes: 'nuh-nuh' and '-no'.
+
+    For engines that are given markup. Next to a tag, Pico says "hyphen".
+    """
+    return re.sub(f"(?<={_CLOSE})-|-(?={_OPEN})", " ", text)
+
+
 def without_fences(text: str, instead: Callable[[str], str]) -> str:
     """Put what ``instead`` returns in place of all fenced phonemes."""
     return _PRIVATE.sub(lambda match: instead(match[1]), text)

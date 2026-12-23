@@ -840,3 +840,34 @@ def test_a_name_that_is_spelt_out_is_said_again_in_the_other_way(
     (clip,) = done.report.clips
     assert (clip.verdict, clip.attempts) == (Verdict.PASS, 2)
     assert clip.words[0].heard in {"Kvaseer", "Kvasir"}
+
+
+@pytest.mark.parametrize("phonemes", [True, False])
+def test_a_stammer_that_went_wrong_is_left_out_the_second_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, phonemes: bool
+) -> None:
+    monkeypatch.setattr(validation, "check_clip", REAL_CHECK)
+
+    class MumblesAttempts(Ears):
+        def transcribe(self, clip: AudioClip, *, language: str = "en") -> list[HeardWord]:
+            text = self.engine.requests[-1].text.replace("N-n-no", "None on ill")
+            return [HeardWord(w, i * 0.2, i * 0.2 + 0.2) for i, w in enumerate(text.split())]
+
+    engine = VowelEngine(phonemes=phonemes)
+    done = render_chapter(
+        *build(f"N-n-no, said Wemyss, {LINE}."),
+        Cast(),
+        QUIET,
+        engine=engine,
+        sounds=None,
+        recogniser=MumblesAttempts(engine),
+        target=tmp_path / "one.flac",
+        cache_dir=tmp_path / "cache",
+        lexicon=Lexicon(sounds={"Wemyss": "wiːmz"}),
+    )
+    first, second = engine.requests
+    assert first.text.startswith("N-n-no, said Wemyss")
+    assert [first.text[s.start : s.end] for s in first.sounds] == ["N-n", "Wemyss"]
+    assert second.text.startswith("no, said Wemyss")
+    assert [second.text[s.start : s.end] for s in second.sounds] == ["Wemyss"] * phonemes
+    assert done.report.clips[0].attempts == 2

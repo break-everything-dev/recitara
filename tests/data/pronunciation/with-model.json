@@ -1,18 +1,18 @@
 {
- "schema_version": 1,
+ "schema_version": 2,
  "words": [
   {
    "written": "Aaargh",
    "kind": "noise",
    "said": {
-    "value": "ɑːr",
+    "value": "ɑːrɡ",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "a cry",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "ar",
-   "origin": "noise",
+   "respelling": "arg",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -29,12 +29,12 @@
    "said": {
     "value": "əˈtʃuː",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "a sneeze",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "uh-CHOO",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -337,12 +337,12 @@
    "said": {
     "value": "bɜːr",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "shivering",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "bur",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -843,12 +843,12 @@
    "said": {
     "value": "iːk",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "a squeal",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "eek",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -1195,12 +1195,12 @@
    "said": {
     "value": "ɡɜːr",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "a growl",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "gur",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -1283,12 +1283,12 @@
    "said": {
     "value": "həˈrʌmf",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "clearing the throat",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "huh-RUMF",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -1393,12 +1393,12 @@
    "said": {
     "value": "həm",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "thinking",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "huhm",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -1525,12 +1525,12 @@
    "said": {
     "value": "hɪst",
     "basis": "inferred",
-    "confidence": 0.75,
-    "reason": "a hiss for attention",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "hist",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -2119,12 +2119,12 @@
    "said": {
     "value": "əm",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "humming with pleasure",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "uhm",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -2535,14 +2535,14 @@
    "written": "Pfft",
    "kind": "noise",
    "said": {
-    "value": "pəft",
+    "value": "pʌft",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "dismissal",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "puhft",
-   "origin": "noise",
+   "respelling": "puft",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -2645,14 +2645,14 @@
    "written": "Psst",
    "kind": "noise",
    "said": {
-    "value": "psɪt",
+    "value": "pəst",
     "basis": "inferred",
-    "confidence": 0.75,
-    "reason": "to get attention",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "psit",
-   "origin": "noise",
+   "respelling": "puhst",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -3063,14 +3063,14 @@
    "written": "Shh",
    "kind": "noise",
    "said": {
-    "value": "ʃ",
+    "value": "ʃʌʃ",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "asks for silence",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "sh",
-   "origin": "noise",
+   "respelling": "shush",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -3483,12 +3483,12 @@
    "said": {
     "value": "tɪsk",
     "basis": "inferred",
-    "confidence": 0.95,
-    "reason": "disapproval",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "tisk",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -3505,12 +3505,12 @@
    "said": {
     "value": "ʌɡ",
     "basis": "inferred",
-    "confidence": 0.75,
-    "reason": "disgust",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "ug",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -3945,12 +3945,12 @@
    "said": {
     "value": "zəz",
     "basis": "inferred",
-    "confidence": 0.75,
-    "reason": "snoring",
+    "confidence": 0.7,
+    "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
    "respelling": "zuhz",
-   "origin": "noise",
+   "origin": "",
    "count": 1,
    "chapters": [
     0
@@ -4513,5 +4513,6 @@
    },
    "meaning": "female deer"
   }
- ]
+ ],
+ "voice": null
 }

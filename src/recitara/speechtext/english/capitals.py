@@ -7,10 +7,12 @@ from recitara.speechtext.rules import Rule, vocabulary
 
 # Said letter by letter, or as a word of their own, although they contain a vowel. Without a
 # vowel ('BBC', 'HMS') no list is needed.
-_ACRONYMS = vocabulary(
-    "AA AAA ABC AWOL BAFTA CEO CIA CIO DIY DNA EEC EU FAO FAQ FBI HIV IBM IOU IQ IRA ITV NAACP "
-    "NASA NATO NYU OBE OK RAF RSPCA SOS TNT UAE UCLA UFO UK UNESCO UNICEF USA USSR VIP YMCA YWCA"
+_SAID_AS_WORDS = vocabulary("AAA AWOL BAFTA NASA NATO OK UNESCO UNICEF")
+NAMED_BY_LETTER = vocabulary(
+    "AA ABC AGM CBE CEO CIA CIO DIY EEC EU FAO FAQ FBI GI HIV IBM IOU IQ IRA ITV MBE NAACP NYU "
+    "OBE POW QED RAF RSPCA SOS UAE UCLA UFO UK USA USSR VIP YMCA YWCA"
 )
+_ACRONYMS = _SAID_AS_WORDS | NAMED_BY_LETTER | {"DNA", "TNT"}
 _ALSO_WORDS = vocabulary("AC AD AI BA FA ID LA MA PA PE PIN RIP UN US")
 """Acronyms only if they stand out: 'the US', but not 'LET US GO' or 'he told US'."""
 _ARTICLES = vocabulary("a an the every")
@@ -39,6 +41,11 @@ def _stands_out(word: str, before: str, after: str) -> bool:
     if word not in _ALSO_WORDS or (after.isupper() and len(after) > 1):
         return False
     return not before or before[-1] in ".0123456789" or before.lower() in _ARTICLES
+
+
+def is_acronym(capitals: str) -> bool:
+    """Whether these letters are known to stand for something."""
+    return capitals in _ACRONYMS or capitals in _ALSO_WORDS
 
 
 def _is_initials(word: str) -> bool:

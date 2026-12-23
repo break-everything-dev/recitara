@@ -13,6 +13,7 @@ from recitara.domain.book import Chapter
 from recitara.domain.cast import Cast, SeriesWord
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.pronunciation import WordKind, WordList
+from recitara.project.foretold import needs_our_guess
 from recitara.project.manifest import Manifest
 from recitara.pronunciation.respelling import read_respelling
 from recitara.pronunciation.sounds import UnreadableSoundsError, is_readable, parse, to_ipa
@@ -84,7 +85,8 @@ def _known(manifest: Manifest, cast: Cast | None, words: WordList | None) -> Map
     listed = {
         word.written: word.said.value
         for word in (words.words if words else ())
-        if word.said.basis is not Basis.DEFAULT and is_readable(word.said.value)
+        if (word.said.basis is not Basis.DEFAULT and is_readable(word.said.value))
+        or needs_our_guess(word, words or WordList(), manifest.engine)
     }
     series = {
         word.written: word.said.value

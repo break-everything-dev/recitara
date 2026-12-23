@@ -1,8 +1,10 @@
 """People who stammer: “W-w-what?” is said with the sounds of the letters, not with their names."""
 
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
 
-from recitara.speechtext.rules import Rule, vocabulary
+from recitara.speechtext.rules import vocabulary
 
 _STAMMER = re.compile(
     r"(?<![\w-])(?<!\w['’])(?P<tries>(?:[A-Za-z]{1,3}-){1,8})(?P<word>[A-Za-z][a-z’']+)(?![\w-])"
@@ -25,13 +27,26 @@ _ONSETS = {
 }
 
 
-def _say(match: re.Match[str]) -> str:
-    if not (tries := _tries(match)):
-        return match[0]
-    word = match["word"]
-    plain = word.lower().replace("’", "'")
-    said = "-".join(_sound(beginning, plain) for beginning in tries)
-    return f"{said[0].upper() if match[0][0].isupper() else said[0]}{said[1:]}-{word}"
+@dataclass(frozen=True, slots=True)
+class Stammer:
+    """A word that somebody gets stuck on."""
+
+    start: int
+    end: int
+    tries: str
+    """How the beginnings sound, in plain letters: 'wuh-wuh'."""
+    word: str
+    """What they are trying to say."""
+
+
+def stammers(text: str) -> Iterator[Stammer]:
+    """Find “W-w-what?” and the like. How it sounds is for the voices, see ``pronunciation``."""
+    for match in _STAMMER.finditer(text):
+        if tries := _tries(match):
+            word = match["word"]
+            plain = word.lower().replace("’", "'")
+            said = "-".join(_sound(beginning, plain) for beginning in tries)
+            yield Stammer(match.start(), match.end(), said, word)
 
 
 def fluent(text: str) -> str:
@@ -66,6 +81,3 @@ def _sound(beginning: str, word: str) -> str:
         beginning += "h"  # Nobody who means "she" begins with the s of "see".
         return _sound(beginning, word)
     return _ONSETS.get(beginning) or f"{beginning}uh"
-
-
-RULES = (Rule("stammering", _STAMMER, _say),)

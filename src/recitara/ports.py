@@ -6,7 +6,7 @@ same pipeline run with a cloud model, a local one, or a fake in a unit test.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, TypeVar, runtime_checkable
@@ -132,6 +132,9 @@ class SaidAs:
     """In the International Phonetic Alphabet, as ``recitara.pronunciation.sounds`` writes it."""
     respelling: str = ""
     """For engines that take letters only: 'shivawn'. Empty if the word is best left alone."""
+    on_purpose: bool = False
+    """No word, but letters that the page names, or an attempt of somebody who stammers. An actor
+    who reads the line sees that without being told."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +180,13 @@ class SpeechEngine(Protocol):
 
     def synthesise(self, request: SpeechRequest) -> AudioClip:
         """Say it. Mono, at the engine's native rate, without applying ``shaping``."""
+        ...
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Say in phonetic script how it would read words by itself, those it can tell.
+
+        Quick, and without loading a model. Most engines cannot tell and return nothing.
+        """
         ...
 
     def close(self) -> None:

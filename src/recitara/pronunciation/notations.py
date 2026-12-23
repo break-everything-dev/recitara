@@ -40,7 +40,7 @@ _ARPABET = {
 def accented(phones: Phones, *, british: bool) -> Phones:
     """Drop what the accent drops: the British r at the end of a syllable, the American j."""
     result: list[Phone] = []
-    for word in words_of(phones):
+    for word in map(_without_weak_stress, words_of(phones)):
         said: list[Phone] = []
         for index, phone in enumerate(word):
             following = word[index + 1] if index + 1 < len(word) else None
@@ -60,6 +60,13 @@ def accented(phones: Phones, *, british: bool) -> Phones:
             said.append(phone)
         result += [Phone(SPACE), *said] if result else said
     return tuple(result)
+
+
+def _without_weak_stress(word: Sequence[Phone]) -> Sequence[Phone]:
+    """Leave 'nuh-nuh', the attempts of a stammer, without the stress that a word must have."""
+    if any(phone.is_vowel and phone.symbol != "ə" for phone in word) or word[-1].symbol != "ə":
+        return word
+    return [Phone(phone.symbol) for phone in word]
 
 
 def espeak_ipa(phones: Phones, *, british: bool) -> str:
@@ -121,6 +128,16 @@ def arpabet(phones: Phones) -> str:
             stress = str(int(phone.stress == 1)) if phone.is_vowel else ""
             names.append(_ARPABET.get(phone.symbol, phone.symbol) + stress)
     return " ".join(names)
+
+
+_FROM_ARPABET = {name: sound for sound, name in reversed(_ARPABET.items())} | {
+    "er": "ɜːr", "ih": "ɪ", "aa": "ɑː", "ah": "ʌ", "k": "k", "g": "ɡ",
+}  # fmt: skip
+
+
+def from_arpabet(names: Sequence[str]) -> str:
+    """Read the phone names that Flite prints. It does not say where the stress is."""
+    return "".join(_FROM_ARPABET.get(name, name) for name in names)
 
 
 def _ends_syllable(word: Sequence[Phone], at: int) -> bool:

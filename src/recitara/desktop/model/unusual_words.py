@@ -68,7 +68,7 @@ def row(word: WordInfo) -> dict[str, Any]:
 
 def spoken(word: WordInfo) -> str:
     """Return how a word is said, for reading aloud."""
-    if word.basis is Basis.DEFAULT and word.said != _LETTERS:
+    if word.basis is Basis.DEFAULT and not word.by_voice and word.said != _LETTERS:
         return f"probably {word.said}" if word.said else "as the voice reads it"
     return word.said
 
@@ -99,7 +99,11 @@ def _why(word: WordInfo) -> str:
         return "You decided."
     told = [f"The book says: “{word.quote}”"] if word.quote else []
     if word.basis is Basis.DEFAULT:
-        told.append("It looks regular, so the voice reads it by itself.")
+        told.append(
+            "This is how the voice reads it by itself."
+            if word.by_voice
+            else "It looks regular, so the voice reads it by itself."
+        )
     elif word.reason:
         told.append(word.reason[:1].upper() + word.reason[1:].rstrip(".") + ".")
     if word.origin:

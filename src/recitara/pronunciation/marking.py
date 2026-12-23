@@ -6,6 +6,7 @@ from dataclasses import replace
 from functools import lru_cache
 
 from recitara.ports import SaidAs
+from recitara.pronunciation.on_purpose import told_on_purpose
 from recitara.pronunciation.plain_spelling import plain_spelling
 from recitara.pronunciation.sounds import Phone, Phones, parse, to_ipa
 from recitara.speechtext import PlacedSound
@@ -19,8 +20,15 @@ _HISSING = ("s", "z", "ʃ", "ʒ", "tʃ", "dʒ")
 class Glossary:
     """The words of one production with their sounds, quick to look up."""
 
-    def __init__(self, sounds: Mapping[str, str], places: Sequence[PlacedSound] = ()) -> None:
+    def __init__(
+        self,
+        sounds: Mapping[str, str],
+        places: Sequence[PlacedSound] = (),
+        *,
+        language: str = "en",
+    ) -> None:
         self._places = places
+        self._is_english = language.lower().startswith("en")
         self._by_form: dict[str, str] = {}
         for written, ipa in sounds.items():
             for form in (written[:1].upper() + written[1:], written.upper(), written):
@@ -39,13 +47,25 @@ class Glossary:
                     marks.append(SaidAs(start, end, ipa, plain_spelling(ipa)))
         return tuple(marks)
 
+    def on_purpose(self, text: str) -> tuple[SaidAs, ...]:
+        """Return the known words, and what is spelt or stammered on purpose."""
+        words = self.in_text(text)
+        if not self._is_english:
+            return words
+        others = [
+            mark
+            for mark in told_on_purpose(text)
+            if all(mark.end <= word.start or word.end <= mark.start for word in words)
+        ]
+        return tuple(sorted((*words, *others), key=lambda mark: mark.start))
+
     def in_line(self, spoken: str, written: str, chapter: int, start: int) -> tuple[SaidAs, ...]:
         """Do the same for a line of the book, and mark the words with two readings as well.
 
         ``written`` is what the page has from ``start`` on, ``spoken`` what became of it. A word
         with two readings is found by counting: the second 'read' of one is the second of the other.
         """
-        marks = {said.start: said for said in self.in_text(spoken)}
+        marks = {said.start: said for said in self.on_purpose(spoken)}
         for place in self._places:
             at = place.start - start
             if place.chapter != chapter or not 0 <= at < len(written):

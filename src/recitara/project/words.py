@@ -1,15 +1,23 @@
 """The names and unusual words of a book: finding them, and what the user makes of them."""
 
 import re
+from contextlib import suppress
 from itertools import pairwise
 
 from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.contract.words import WordInfo
 from recitara.domain.book import Book, Span
 from recitara.domain.evidence import Attributed, Basis
-from recitara.domain.pronunciation import UnusualWord, WordKind, WordList
-from recitara.ports import LanguageModel, LanguageModelError, Progress
+from recitara.domain.pronunciation import WORDS_SCHEMA_VERSION, UnusualWord, WordKind, WordList
+from recitara.ports import (
+    EngineUnavailableError,
+    LanguageModel,
+    LanguageModelError,
+    Progress,
+    SpeechEngine,
+)
 from recitara.project.folder import Project
+from recitara.project.foretold import as_heard, ask_the_voice
 from recitara.project.lexicon import sounds_from_user
 from recitara.project.workspace import Workspace
 from recitara.pronunciation.respelling import respelling
@@ -47,10 +55,22 @@ class Words:
         return warnings
 
     def ensure(self, project: Project) -> WordList:
-        """Return the list; make it first if the book was read before there was one."""
-        if project.words() is None:
+        """Return the list; make it first if there is none, or one from an older version."""
+        words = project.words()
+        if words is None or words.schema_version < WORDS_SCHEMA_VERSION:
             self.look_for(project, None)
         return project.words() or WordList()
+
+    def ask_the_voice(self, project: Project, engine: SpeechEngine) -> WordList:
+        """Return the list, in which ``engine`` has noted how it reads what is left to it."""
+        before = self.ensure(project)
+        words = ask_the_voice(before, engine)
+        if words is not before:
+            with project.changing():
+                # Asking takes a moment, in which the book may have been read again.
+                if project.words() == before:
+                    project.save_words(words)
+        return words
 
     def _listed(
         self, project: Project, reader: LanguageModel | None, progress: Progress | None
@@ -68,18 +88,34 @@ class Words:
     def all(self, project_id: str) -> list[WordInfo]:
         """Return the list, what most deserves an ear first: doubtful words that occur often."""
         project = self._ws.store.open(project_id)
-        listed = {word.written: word for word in self.ensure(project).words}
+        words = self._with_the_voice(project)
+        listed, by_voice = {}, set()
+        for word in words.words:
+            listed[word.written], is_voice = as_heard(word, words, project.manifest().engine)
+            by_voice |= {word.written} if is_voice else set()
         book, cast = project.book(), project.cast()
-        for word in cast.words if cast else ():
-            known = listed.get(word.written)
-            if known is not None and (not word.said.value or is_readable(word.said.value)):
-                listed[word.written] = known.model_copy(
-                    update={"said": word.said, "respelling": _for_people(word.said.value)}
+        for entry in cast.words if cast else ():
+            known = listed.get(entry.written)
+            if known is not None and (not entry.said.value or is_readable(entry.said.value)):
+                listed[entry.written] = known.model_copy(
+                    update={"said": entry.said, "respelling": _for_people(entry.said.value)}
                 )
+                by_voice.discard(entry.written)
         chosen = project.manifest().pronunciations
         for written, said in chosen.items():
             listed[written] = _by_user(listed.get(written) or _counted(written, book), said)
-        return [_info(word, book) for word in sorted(listed.values(), key=_attention)]
+            by_voice.discard(written)
+        return [
+            _info(word, book, by_voice=word.written in by_voice)
+            for word in sorted(listed.values(), key=_attention)
+        ]
+
+    def _with_the_voice(self, project: Project) -> WordList:
+        """Return the list with what the voice makes of it, if there is a voice that can tell."""
+        if engine_id := project.manifest().engine:
+            with suppress(EngineUnavailableError), self._ws.borrow(engine_id) as engine:
+                return self.ask_the_voice(project, engine)
+        return self.ensure(project)
 
     def get(self, project_id: str, written: str) -> WordInfo:
         """Return one word."""
@@ -191,7 +227,7 @@ def _for_people(ipa: str) -> str:
     return respelling(parse(ipa)) if ipa else ""
 
 
-def _info(word: UnusualWord, book: Book) -> WordInfo:
+def _info(word: UnusualWord, book: Book, *, by_voice: bool) -> WordInfo:
     letters_named = not word.said.value and word.said.basis is not Basis.USER
     return WordInfo(
         written=word.written,
@@ -202,6 +238,7 @@ def _info(word: UnusualWord, book: Book) -> WordInfo:
         sure=word.said.confidence >= _SURE,
         reason=word.said.reason,
         quote=word.said.evidence[0].quote if word.said.evidence else "",
+        by_voice=by_voice,
         origin=word.origin,
         count=word.count,
         first=word.first,

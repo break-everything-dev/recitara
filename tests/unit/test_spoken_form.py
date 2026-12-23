@@ -21,11 +21,13 @@ from recitara.speechtext import Expansion, Lexicon, to_spoken
         ("a score of 5-3, pages 12–15", "a score of five three, pages twelve to fifteen"),
         ("50% at 98.6°F", "fifty per cent at ninety-eight point six degrees Fahrenheit"),
         ("221B Baker Street", "two twenty-one B Baker Street"),
-        # Stammering, which is not a row of initials
-        ("“W-w-what?” B-but n-no", "“Wuh-wuh-what?” Buh-but nuh-no"),
-        ("Th-that is th-thin, sh-she s-said", "The-that is thuh-thin, shuh-she suh-said"),
-        ("C-c-come to the c-city, y-you!", "Kuh-kuh-come to the suh-city, yuh-you!"),
-        ("Kr-r-rang! went the b-bell", "Kruh-ruh-rang! went the buh-bell"),
+        # Stammering, which is not a row of initials; its sound is told beside the text
+        ("“W-w-what?” B-but n-no", "“W-w-what?” B-but n-no"),
+        # Letters with full stops that make a word are kept apart
+        ("C.A.T. is no cat", "C, A, T is no cat"),
+        ("A. E. W. Mason wrote it", "A-E-W Mason wrote it"),
+        ("“W-R-I-G-H-T,” said he, I-I-I said", "“W, R, I, G, H, T,” said he, I-I-I said"),
+        ("He wrote Q.E.D. and left the U.S.A.", "He wrote QED and left the USA."),
         ("D-Day, S-shaped, a T-shirt, I-I am", "D-Day, S-shaped, a T-shirt, I-I am"),
         # Years
         ("in 1865, 1900 and 1905", "in eighteen sixty-five, nineteen hundred and nineteen oh five"),

@@ -1,5 +1,5 @@
 {
- "schema_version": 1,
+ "schema_version": 2,
  "words": [
   {
    "written": "Aaargh",
@@ -2535,13 +2535,13 @@
    "written": "Pfft",
    "kind": "noise",
    "said": {
-    "value": "pəft",
+    "value": "pʌft",
     "basis": "inferred",
     "confidence": 0.7,
     "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "puhft",
+   "respelling": "puft",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -2645,13 +2645,13 @@
    "written": "Psst",
    "kind": "noise",
    "said": {
-    "value": "psət",
+    "value": "pəst",
     "basis": "inferred",
     "confidence": 0.7,
     "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "psuht",
+   "respelling": "puhst",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -3063,13 +3063,13 @@
    "written": "Shh",
    "kind": "noise",
    "said": {
-    "value": "ʃʃʃ",
+    "value": "ʃʌʃ",
     "basis": "inferred",
     "confidence": 0.7,
     "reason": "A noise, written the way it sounds.",
     "evidence": []
    },
-   "respelling": "shshsh",
+   "respelling": "shush",
    "origin": "",
    "count": 1,
    "chapters": [
@@ -4369,5 +4369,6 @@
    },
    "meaning": "female deer"
   }
- ]
+ ],
+ "voice": null
 }

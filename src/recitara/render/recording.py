@@ -25,10 +25,12 @@ from recitara.ports import (
     EngineUnavailableError,
     RecitaraError,
     Recogniser,
+    SaidAs,
     SpeechEngine,
     SpeechRequest,
 )
 from recitara.pronunciation.marking import sounds_between
+from recitara.pronunciation.on_purpose import fluent
 from recitara.render.cache import TakeRecord
 from recitara.render.melody import draw_melody
 from recitara.render.nuance import Nuance
@@ -179,14 +181,13 @@ class Recorder:
         if attempt.pace != 1.0:
             slower = max(0.6, delivery.pace * attempt.pace)
             delivery = delivery.model_copy(update={"pace": slower})
-        sounds = request.sounds
-        if attempt.other_way and capabilities.phonemes:
-            sounds = tuple(replace(s, ipa="") if s.respelling else s for s in sounds)
-        elif attempt.other_way:
-            sounds = ()  # A respelling did not help. The voice may know the name itself.
+        texts, sounds = attempt.texts, request.sounds
+        if attempt.other_way:
+            text, sounds = told_otherwise(request, phonemes=capabilities.phonemes)
+            texts = (text,)
         parts: list[AudioClip] = []
         at = 0
-        for index, text in enumerate(attempt.texts):
+        for index, text in enumerate(texts):
             start = at + len(text) - len(text.lstrip())
             at += len(text)
             clip = self._engine.synthesise(
@@ -197,8 +198,8 @@ class Recorder:
                     delivery=delivery,
                     language=request.language,
                     seed=attempt.seed,
-                    previous_text=" ".join(attempt.texts[:index]) or request.previous_text,
-                    next_text=" ".join(attempt.texts[index + 1 :]) or request.next_text,
+                    previous_text=" ".join(texts[:index]) or request.previous_text,
+                    next_text=" ".join(texts[index + 1 :]) or request.next_text,
                 )
             )
             if len(clip.samples) == 0:
@@ -236,6 +237,18 @@ def _without_overs(clip: AudioClip) -> AudioClip:
     if peak <= ceiling:
         return clip
     return AudioClip(clip.samples * np.float32(ceiling / peak), clip.sample_rate)
+
+
+def told_otherwise(request: SpeechRequest, *, phonemes: bool) -> tuple[str, tuple[SaidAs, ...]]:
+    """Return a line whose unusual words went wrong, with other help for the voice.
+
+    After phonemes it gets respellings. After respellings it gets the words as they are written,
+    because it may know a name, which nobody can tell before. And nobody stammers any more.
+    """
+    text, sounds = fluent(request.text, request.sounds)
+    if phonemes:
+        return text, tuple(replace(s, ipa="") if s.respelling else s for s in sounds)
+    return text, tuple(s for s in sounds if s.on_purpose)
 
 
 def _quality(report: ClipReport) -> tuple[int, float]:

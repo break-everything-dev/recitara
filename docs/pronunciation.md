@@ -3,6 +3,10 @@
 How Recitara finds the words that a voice would stumble over, finds out how they are said, and
 tells the voice. The reasons are in [decision 6](decisions/0006-sounds-beside-the-text.md).
 
+The rule behind it: **a reader may say a word wrongly but never spells it out, unless the text
+itself has somebody go letter by letter.** Both halves count, so
+[letters meant as letters](#letters-meant-as-letters) are named with the same care.
+
 ```
 book ─► finding ─► what the book says ─► language model ─► rules ─► words.json
         (rules)                          (asked once)                   │
@@ -25,8 +29,8 @@ are full; those are never touched whatever happens. What remains is listed:
   "wind", "bow" and a dozen more. The words next to them settle three quarters of the places.
 
 A word that another rule turns into something else ("Mr", "XII") never reaches a voice and is not
-listed. Stammering is such a case: "W-w-what" is said "wuh-wuh-what", because voices name the
-letters ("double-u, double-u"), and the check compares the line without it. English books only: other languages have no list yet.
+listed. Neither are letters that are meant as letters, and the attempts of somebody who stammers.
+English books only: other languages have no list yet.
 
 ## How they are said
 
@@ -38,14 +42,21 @@ In this order; the first that knows decides.
 | An earlier book of the series, through its cast | as it was | `Cast.words` |
 | The book: "it rhymes with …", "Drem (DRAY-em)" | `documented`, with the quotation | `sayings.py` |
 | A language model, asked once per book | `inferred`, with a reason | `asking.py`, `prompts/words.md` |
-| Rules: noises, well-known names the dictionary has wrong, Polish, Russian, Chinese and Greek spelling, a guess for spellings that follow no pattern | `inferred` | `pronunciation/suggesting.py` |
-| Nobody: it looks regular, and the voice reads it by itself | `default` | |
+| Noises: tried with the voices, so no model is asked | `inferred` | `pronunciation/exclamations.py` |
+| Rules: well-known names the dictionary has wrong, Polish, Russian, Chinese and Greek spelling, a guess for spellings that follow no pattern | `inferred` | `pronunciation/suggesting.py` |
+| Nobody: it looks regular, and the voice reads it by itself | `default` | `project/foretold.py` |
 
 The guess comes from the dictionary: which sounds stand for which letters after which others
 (`guessing.py`). `sayable.py` puts a neutral vowel where nobody could do without, so that *every*
 string can be said. **Nothing that is not an abbreviation is ever spelt out**, and
 `tests/unit/pronunciation/test_never_spelt_out.py` holds that for the test set and for heaps of
 random letters.
+
+**What is left to the voice.** Kokoro, Piper, eSpeak NG and Flite can tell beforehand how they will
+read a word (`SpeechEngine.foretell`). People then see that reading in the list and not our guess:
+"KEE-vuh" for Caoimhe, where we would have guessed "KOW-im-huh". If the two agree, the word is no
+longer doubtful. If the voice would name letters, as Flite does with Nguyen, it is told our guess
+after all, and the list says so.
 
 **The language model** gets up to 240 words in two questions, those first where a mistake would be
 heard most: frequent, a name, an odd spelling, a weak guess. With each go the sentence, who the
@@ -163,6 +174,33 @@ eSpeak 53 %; that is why regular-looking names are left to the voice. On the nam
 rules for Polish, Russian, Chinese and Greek spelling got 58, 36, 48 and 56 % right where the guess
 had 37, 19, 24 and 20 %. German, French, Italian, Spanish and Welsh rules were no better than the
 guess and were thrown away.
+
+## Letters meant as letters
+
+`pronunciation/lettering.py` finds them in every line: "V, G, V", "S-i-o-b-h-á-n", "A B C", "Ps and
+Qs", "the MPs", "an A", "from A to Z", "the USA". It knows 'As he spoke', 'Ms Keller', 'NATO', 'à la
+carte', 'D-Day' and 'the 1920s' for what they are. Voices name most letters by themselves, so they
+are told only what they get wrong: plurals ("pee ess" for "Ps"), 'A' among other letters, letters
+with an accent, which lose it, and initials with a vowel, because eSpeak NG makes "ick" of IQ and
+"imka" of YMCA. Voices that take only text get "P's" for "Ps".
+
+**Stammering** is no spelling either. "N-n-no" is "nuh-nuh-no", with the sounds of the letters; the
+word itself is left as it is. If that does not come out well, the second attempt says "no".
+
+`scripts/measure_letters.py` says the 63 sentences of `letters.tsv` twice, as they stand on the page
+and with what a production adds, and counts those in which everything was heard as it should be:
+
+| Heard from | letters, alone | letters, told | words that look like letters | stammering, told | after a second attempt |
+|---|---|---|---|---|---|
+| Kokoro | 34 of 42 | 41 of 42 | 11 of 11 | 6 of 10 | 10 of 10 |
+| Piper | 28 of 42 | 37 of 42 | 11 of 11 | 7 of 10 | 10 of 10 |
+| Pico | 31 of 42 | 35 of 42 | 11 of 11 | 8 of 10 | 10 of 10 |
+| Flite | 26 of 42 | 33 of 42 | 11 of 11 | 6 of 10 | 10 of 10 |
+| eSpeak NG | 22 of 42 | 33 of 42 | 7 of 11 | 9 of 10 | 10 of 10 |
+
+No voice named the letters of a word. What is missing from the older voices are mostly letters that
+the recogniser misunderstood ("free hours" for "three Rs"). An attempt such as "wuh" is often heard
+as "will" or "well". Then the second attempt says the word without it, so some stammers get lost.
 
 ## Checked by ear
 

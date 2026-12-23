@@ -21,7 +21,7 @@ from recitara.ports import SpeechRequest
 from recitara.render.leftovers import remove_leftovers
 from recitara.render.nuance import Nuance
 
-PIPELINE_VERSION = 4
+PIPELINE_VERSION = 5
 """Raise it whenever a change to the code alters how takes sound. They are then recorded again."""
 
 

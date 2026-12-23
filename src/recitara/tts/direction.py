@@ -54,7 +54,11 @@ _STATES = {
 
 def describe_sounds(text: str, request: SpeechRequest) -> str:
     """Say how the unusual words in ``text`` sound: ``Pronounce “Siobhán” as shih-VAWN (…).``"""
-    known = {request.text[said.start : said.end]: said.ipa for said in request.sounds if said.ipa}
+    known = {
+        request.text[said.start : said.end]: said.ipa
+        for said in request.sounds
+        if said.ipa and not said.on_purpose
+    }
     notes = [
         f"“{word}” as {respelling(parse(ipa))} (/{ipa}/)"
         for word, ipa in known.items()
