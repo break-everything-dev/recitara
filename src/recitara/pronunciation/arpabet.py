@@ -46,7 +46,7 @@ def _taken_apart(sign: str) -> tuple[str, int]:
     return (sign[:-1], int(sign[-1])) if sign[-1].isdigit() else (sign, 0)
 
 
-def _vowel(  # noqa: PLR0913 - what a vowel depends on
+def _vowel(
     base: str, stress: int, letters: str, next_letters: str, before_r: bool, open_r: bool
 ) -> str:
     plain = _SOUNDS[base]

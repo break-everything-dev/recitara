@@ -12,9 +12,7 @@ from importlib.resources import files
 from recitara.pronunciation.dictionary import english
 from recitara.speechtext.english.spelling import comparable
 
-_CONTRACTIONS = re.compile(
-    r"(?:n't|'ll|'re|'ve|'d|'m|'s|s'|'t|'em|o'clock|ma'am|o'er|e'er|ne'er)$"
-)
+_CONTRACTIONS = re.compile(r"(?:n't|'ll|'re|'ve|'d|'m|'s|s'|'t|'em|o'clock|ma'am|o'er|e'er|ne'er)$")
 _APOSTROPHE = re.compile(r"['’ʼ]")
 _ENDINGS = tuple(
     (ending, stems.split("|"))

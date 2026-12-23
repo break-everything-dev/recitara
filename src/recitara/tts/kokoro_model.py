@@ -118,7 +118,9 @@ def phonemes_around(text: str, from_letters: Callable[[str], str]) -> str:
             if stretch.strip()
         ]
         return " ".join(spoken)
-    return parts[0] + "".join(sounds + after for sounds, after in zip(given, parts[1:], strict=True))
+    return parts[0] + "".join(
+        sounds + after for sounds, after in zip(given, parts[1:], strict=True)
+    )
 
 
 def cut_out(spoken: Spoken, first: int, last: int) -> Samples:

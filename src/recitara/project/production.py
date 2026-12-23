@@ -14,6 +14,7 @@ from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, Sp
 from recitara.project.casts import Casts, require_cast
 from recitara.project.checks import keep_acceptance
 from recitara.project.folder import Project
+from recitara.project.lexicon import lexicon_for
 from recitara.project.manifest import RenderRecord, now
 from recitara.project.progress import ChapterProgress
 from recitara.project.scripts import require_script
@@ -25,16 +26,17 @@ from recitara.project.stages import (
     speech_fingerprint,
 )
 from recitara.project.wording import chapters_text, duration_text
+from recitara.project.words import Words
 from recitara.project.workspace import Workspace
-from recitara.speechtext import Lexicon
 
 
 class Production:
     """The recording use cases."""
 
-    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+    def __init__(self, workspace: Workspace, casts: Casts, words: Words) -> None:
         self._ws = workspace
         self._casts = casts
+        self._words = words
 
     def check_ready(self, project_id: str) -> None:
         """Raise if the project's engine cannot be used. Better now than after the analysis."""
@@ -60,6 +62,7 @@ class Production:
             for chapter in wanted:
                 require_script(project, chapter.index)
             self._casts.complete(project, engine)
+            self._words.ensure(project)
             todo = [c for c in wanted if force or not self._up_to_date(project, c)]
             remix = [c.index for c in todo if not force and self._speech_is_current(project, c)]
             steps = ChapterProgress(progress or NullProgress(), todo, "render")
@@ -103,6 +106,7 @@ class Production:
             )
         chapter, script = project.chapter(index), require_script(project, index)
         cast = self._casts.complete(project, engine)
+        words = project.words()
         verify_coverage(chapter, script)
         settings = manifest.settings
         target = project.audio_path(index)
@@ -119,12 +123,12 @@ class Production:
                 recogniser=self._recogniser(settings),
                 target=draft,
                 cache_dir=speech_cache(project, index),
-                lexicon=Lexicon(entries=manifest.pronunciations),
+                lexicon=lexicon_for(manifest, cast, words),
                 progress=progress,
             )
             record = RenderRecord(
-                fingerprint=render_fingerprint(chapter, script, cast, manifest),
-                speech=speech_fingerprint(chapter, script, cast, manifest),
+                fingerprint=render_fingerprint(chapter, script, cast, manifest, words),
+                speech=speech_fingerprint(chapter, script, cast, manifest, words),
                 engine=engine.info.id,
                 duration_s=result.duration_s,
                 finished_at=now(),

@@ -1,5 +1,6 @@
 """Where one syllable ends and the next begins, and whether a mouth can say it at all."""
 
+import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -7,12 +8,74 @@ from recitara.pronunciation.sounds import Phone
 
 _ONSETS = frozenset(
     tuple(cluster.split())
-    for cluster in (
-        "p l,p r,p j,b l,b r,b j,t r,t w,t j,d r,d w,d j,k l,k r,k w,k j,ɡ l,ɡ r,ɡ w,ɡ j,"
-        "f l,f r,f j,v j,θ r,θ w,ʃ r,ʃ l,ʃ m,ʃ n,ʃ t,ʃ v,ʃ w,s p,s t,s k,s m,s n,s l,s w,s f,s j,"
-        "s p l,s p r,s p j,s t r,s t j,s k r,s k w,s k l,s k j,m j,n j,h j,l j,z w,z l,"
-        "t s,v l,v r,ʒ w,p w,b w,m w,n w,ʃ t r"
-    ).split(",")
+    for cluster in [
+        "p l",
+        "p r",
+        "p j",
+        "b l",
+        "b r",
+        "b j",
+        "t r",
+        "t w",
+        "t j",
+        "d r",
+        "d w",
+        "d j",
+        "k l",
+        "k r",
+        "k w",
+        "k j",
+        "ɡ l",
+        "ɡ r",
+        "ɡ w",
+        "ɡ j",
+        "f l",
+        "f r",
+        "f j",
+        "v j",
+        "θ r",
+        "θ w",
+        "ʃ r",
+        "ʃ l",
+        "ʃ m",
+        "ʃ n",
+        "ʃ t",
+        "ʃ v",
+        "ʃ w",
+        "s p",
+        "s t",
+        "s k",
+        "s m",
+        "s n",
+        "s l",
+        "s w",
+        "s f",
+        "s j",
+        "s p l",
+        "s p r",
+        "s p j",
+        "s t r",
+        "s t j",
+        "s k r",
+        "s k w",
+        "s k l",
+        "s k j",
+        "m j",
+        "n j",
+        "h j",
+        "l j",
+        "z w",
+        "z l",
+        "t s",
+        "v l",
+        "v r",
+        "ʒ w",
+        "p w",
+        "b w",
+        "m w",
+        "n w",
+        "ʃ t r",
+    ]
 )
 """What English readers say at the beginning of a syllable, common borrowings included."""
 _LOUDNESS = {
@@ -51,7 +114,7 @@ def syllables(word: Sequence[Phone]) -> list[Syllable]:
     if not vowels:
         return [Syllable(tuple(word))]
     starts = [0]
-    for before, vowel in zip(vowels, vowels[1:], strict=False):
+    for before, vowel in itertools.pairwise(vowels):
         between = [phone.symbol for phone in word[before + 1 : vowel]]
         starts.append(vowel - _onset_length(between, stressed_before=word[before].stress > 0))
     return [
@@ -90,4 +153,4 @@ def can_end(consonants: Sequence[str]) -> bool:
     if any(sound in ("h", "w", "j") for sound in rest):
         return False
     levels = [_LOUDNESS[sound] for sound in rest]
-    return all(a > b or (a == b == 1) for a, b in zip(levels, levels[1:], strict=False))
+    return all(a > b or (a == b == 1) for a, b in itertools.pairwise(levels))

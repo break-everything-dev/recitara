@@ -1,4 +1,4 @@
-"""The forms a language model fills in about words. Labels only: how they sound, not what is read."""
+"""The forms a language model fills in about words: how they sound, never what is read."""
 
 from enum import StrEnum
 from typing import Annotated

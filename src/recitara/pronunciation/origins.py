@@ -85,14 +85,16 @@ _ORIGINS = (
         "zhi ʒɜː, chi tʃɜː, shi ʃɜː, ri rɜː, zh dʒ, ch tʃ, sh ʃ, x ʃ, q tʃ, z dz, "
         "ci(?=$|[^aeiou]) tsɜː, si(?=$|[^aeiou]) sɜː, c ts, "
         "iang jæŋ, iong jʊŋ, uang wæŋ, iao jaʊ, ian jɛn, uai waɪ, uan wɑːn, ang æŋ, eng ʌŋ, "
-        "ing iːŋ, ong ʊŋ, iu joʊ, ui weɪ, uo wɔː, ue wɛ, üe wɛ, un wʊn, ai aɪ, ei eɪ, ao aʊ, ou oʊ, "
+        "ing iːŋ, ong ʊŋ, iu joʊ, ui weɪ, uo wɔː, ue wɛ, üe wɛ, un wʊn, ai aɪ, ei eɪ, "
+        "ao aʊ, ou oʊ, "
         "ia jɑː, ie jɛ, ua wɑː, an æn, en ʌn, in iːn, a ɑː, e ɜː, i iː, o ɔː, u uː, ü uː, y j, "
         f"w w, g ɡ, h h, j dʒ, s s, {_PLAIN}",
     ),
     _origin(
         "Russian",
         r"(?:[aeiouy](?:vich|vna|vsky|vskii|nsky|nskaya|vskaya|tsky|shchev|shkin|chev|zhny)$|"
-        r"zh(?=[aeiou].)|shch|^kh|(?<![ckt])kh(?=[aeior])(?!a?m$)|[^aeiou](?:nikov|nikova|nov|kov|kov[ai])$)",
+        r"zh(?=[aeiou].)|shch|^kh|(?<![ckt])kh(?=[aeior])(?!a?m$)|"
+        r"[^aeiou](?:nikov|nikova|nov|kov|kov[ai])$)",
         SECOND_LAST,
         "shch ʃtʃ, zh ʒ, kh k, ch tʃ, sh ʃ, ts ts, ya jɑː, yu juː, yo joʊ, ye jɛ, ky$ ki, iy$ i, "
         "ii$ i, y$ i, y i, a ɑː, e$ ə, e ɛ, ov$ ɒf, ev$ ɛf, i(?=[aeou]) i, i iː, o ɒ, u uː, "
@@ -105,7 +107,8 @@ _ORIGINS = (
         r"ys(?:tr|ch)|^ch(?:ae|ei|lo|lor)|^chr[aeoy]",
         THIRD_LAST,
         "^pt t, ^ps s, ^x z, ^cth θ, ^mn n, ^ct t, ae iː, oe iː, ei aɪ, eu(?=s$) iə, eu juː, au ɔː, "
-        "ai aɪ, sh ʃ, ch k, ph f, th θ, rrh r, rh r, y(?=[^aeiou][aeiouy]) ɪ, y ɪ, es$ iːz, e$ i, us$ əs, "
+        "ai aɪ, sh ʃ, ch k, ph f, th θ, rrh r, rh r, y(?=[^aeiou][aeiouy]) ɪ, y ɪ, "
+        "es$ iːz, e$ i, us$ əs, "
         "os$ ɒs, is$ ɪs, as$ əs, a$ ə, on$ ən, c(?=[eiy]) s, c k, g(?=[eiy]) dʒ, g ɡ, "
         "ia iə, io aɪə, i(?=[aeou]) i, a æ, e ɛ, i ɪ, o ɒ, u juː, h h, j dʒ, q k, s(?=$) s, s s, "
         f"ss s, v v, w w, x ks, z z, cc k, ll l, mm m, nn n, pp p, rr r, tt t, {_PLAIN}",

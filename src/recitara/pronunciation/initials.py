@@ -27,11 +27,12 @@ def are_initials(word: str) -> bool:
 
 
 def _could_be_a_word(word: str) -> bool:
-    """Four letters or more in which vowels and consonants take turns."""
+    """Whether at least four letters take turns between vowels and consonants: 'NATO', 'AWOL'."""
     shape = "".join("v" if letter in _VOWELS else "c" for letter in word)
-    return len(word) > 3 and "cv" in shape and "vv" not in shape and "ccc" not in shape and (
-        shape.startswith(("cvc", "vcv", "ccv")) and not shape.endswith("cc" if len(word) < 5 else "ccc")
-    )  # fmt: skip
+    if len(word) < 4 or "vv" in shape or "ccc" in shape:
+        return False
+    ends_well = not shape.endswith("cc") or len(word) > 4
+    return shape.startswith(("cvc", "vcv", "ccv")) and ends_well
 
 
 def spelt_out(word: str) -> Phones:

@@ -30,6 +30,7 @@ from recitara.domain.cast import Cast, Character, CharacterRole
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.evidence import Attributed, Basis, Evidence
+from recitara.domain.pronunciation import WordList
 from recitara.domain.report import (
     AudibilityCheck,
     ChapterReport,
@@ -466,6 +467,7 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
         "create_language_model": lambda config: FakeModel(),
         "list_models": lambda config: ["small", "smaller"],
         "analyse_book": analyse_book,
+        "list_words": lambda book, model, **_: WordList(),
         "design_voice": design_voice,
         "assign_voices": assign_voices,
         "export_cast": export_cast,

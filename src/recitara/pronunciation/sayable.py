@@ -55,7 +55,9 @@ def _loosened(run: Sequence[Phone], *, opens: bool, closes: bool) -> list[Phone]
     fewest = 1 if opens and closes else 0
     for count in range(fewest, len(run) + 2):
         # A vowel before everything is the last resort: 'muh-ksiz' is nearer to 'Mx…' than 'umk-siz'.
-        for places in sorted(combinations(range(len(run) + 1), count), key=lambda some: some[:1] == (0,)):
+        for places in sorted(
+            combinations(range(len(run) + 1), count), key=lambda some: some[:1] == (0,)
+        ):
             groups = [
                 [phone.symbol for phone in run[start:end]]
                 for start, end in zip((0, *places), (*places, len(run)), strict=True)
@@ -76,7 +78,8 @@ def _fit(groups: Sequence[Sequence[str]], *, opens: bool, closes: bool) -> bool:
         elif index == last and closes:
             good = can_end(group)
         else:
-            good = any(can_end(group[:cut]) and _can_open(group[cut:]) for cut in range(len(group) + 1))
+            cuts = range(len(group) + 1)
+            good = any(can_end(group[:cut]) and _can_open(group[cut:]) for cut in cuts)
         if not good:
             return False
     return True

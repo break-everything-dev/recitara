@@ -45,9 +45,9 @@ def accented(phones: Phones, *, british: bool) -> Phones:
         for index, phone in enumerate(word):
             following = word[index + 1] if index + 1 < len(word) else None
             before = said[-1] if said else None
-            if british and phone.symbol == "r" and before is not None and before.is_vowel:
-                if following is None or not following.is_vowel:
-                    continue
+            ends = following is None or not following.is_vowel
+            if british and phone.symbol == "r" and before is not None and before.is_vowel and ends:
+                continue
             if (
                 not british
                 and phone.symbol == "j"
@@ -69,9 +69,19 @@ def espeak_ipa(phones: Phones, *, british: bool) -> str:
     def sign(word: Sequence[Phone], at: int) -> str:
         phone = word[at]
         if not british:
-            if phone.symbol == "r" and at and word[at - 1].symbol == "ə" and _ends_syllable(word, at):
+            if (
+                phone.symbol == "r"
+                and at
+                and word[at - 1].symbol == "ə"
+                and _ends_syllable(word, at)
+            ):
                 return ""
-            if phone.symbol == "r" and at and word[at - 1].symbol == "ɜː" and _ends_syllable(word, at):
+            if (
+                phone.symbol == "r"
+                and at
+                and word[at - 1].symbol == "ɜː"
+                and _ends_syllable(word, at)
+            ):
                 return ""
             if phone.symbol == "ə" and word[at + 1 : at + 2] == [Phone("r")]:
                 return "ɚ"

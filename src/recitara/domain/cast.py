@@ -83,6 +83,13 @@ class Character(Model):
     line_count: int = 0
 
 
+class SeriesWord(Model):
+    """A name or an unusual word and its sound, which the next book of a series should keep."""
+
+    written: str
+    said: Attributed[str] = Field(description="In phonetic script; see ``domain.pronunciation``")
+
+
 class Cast(Model):
     """Everyone who speaks in a book, or in a series."""
 
@@ -90,6 +97,9 @@ class Cast(Model):
     title: str = ""
     series: str = ""
     characters: tuple[Character, ...] = ()
+    words: tuple[SeriesWord, ...] = Field(
+        default=(), description="How words are said that came with the cast of an earlier book"
+    )
     narrator_is: str | None = Field(
         default=None,
         description="Id of the character telling the story, when it is told in the first "

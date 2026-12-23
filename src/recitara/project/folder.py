@@ -11,6 +11,7 @@ from recitara.casting import with_located_recordings, with_portable_recordings
 from recitara.contract.errors import BrokenProjectError, InvalidChangeError, NotFoundError
 from recitara.domain.book import Book, Chapter
 from recitara.domain.cast import Cast
+from recitara.domain.pronunciation import WordList
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript
 from recitara.project.files import exclusive, write_atomically
@@ -181,6 +182,10 @@ class Project:
         """Return a chapter's script, or ``None`` before the analysis."""
         return self._read_optional(self._script_path(chapter), ChapterScript)
 
+    def words(self) -> WordList | None:
+        """Return the names and unusual words, or ``None`` if nobody has looked for them."""
+        return self._read_optional(self.root / "words.json", WordList)
+
     def report(self, chapter: int) -> ChapterReport | None:
         """Return what the checks found, or ``None`` before the chapter is recorded."""
         return self._read_optional(
@@ -235,6 +240,10 @@ class Project:
     def save_cast(self, cast: Cast) -> None:
         """Store the cast."""
         self._write(self.root / "cast.json", with_portable_recordings(cast, self.root))
+
+    def save_words(self, words: WordList) -> None:
+        """Store the names and unusual words."""
+        self._write(self.root / "words.json", words)
 
     def save_script(self, script: ChapterScript) -> None:
         """Store a script. Callers verify its coverage first; see ``scripts.checked``."""

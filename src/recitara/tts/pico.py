@@ -89,9 +89,7 @@ class PicoEngine(CastFromCards):
         # Pico only takes text as an argument, where markup also protects a leading dash. It
         # reads entities such as &amp; aloud, so angle brackets have to go instead.
         plain = text.translate({ord("<"): " ", ord(">"): " "})
-        plain = without_fences(
-            plain, lambda sounds: f'<phoneme alphabet="xsampa" ph="{sounds}"/>'
-        )
+        plain = without_fences(plain, lambda sounds: f'<phoneme alphabet="xsampa" ph="{sounds}"/>')
         marked_up = f'<speed level="{round(speed * 100)}">{plain}</speed>'
 
         def command(_script: Path, sound: Path) -> Command:

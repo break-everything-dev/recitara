@@ -1,0 +1,387 @@
+# Words with one spelling and two readings, and what stands around them when each is meant.
+#
+# The cues are regular expressions for the words before and after, in small letters, within one
+# sentence. @ is the word itself. These stand for longer ones, which are in readings.py:
+#   {do}    'to', 'will', 'did' and the like, and an adverb   {have}  'had', 'was', and an adverb
+#   {the}   'the', 'his', 'every', and an adjective           {it}    'it', 'the', 'up', 'round'
+#   {ship}  'deck', 'boat', 'mast' and the like
+#
+# The first reading is `a` in the question to a language model, the second `b`.
+
+[[read]]
+ipa = "riːd"
+meaning = "now: to read"
+cues = [
+  '''{do}@''',
+  '''(?:^|[“\"‘(—] ?)@(?! by| in |,)''',
+  '''\b(?:able|like|learn(?:ed|t)?|taught|beg\w*|want\w*|try|tried|used|going|how|made|make|heard|hear|hearing|helped?) (?:\w+ )?(?:to )?@''',
+]
+
+[[read]]
+ipa = "rɛd"
+meaning = "then: has read"
+cues = [
+  '''{have}@''',
+  '''(?<!did )(?<!will )(?<!does )\b(?:he|she|who|it) @''',
+  '''\b(?:well|widely|deeply|little)[- ]@''',
+  '''\b(?:i|we|they|you|and) @.*\b(?:yesterday|ago|last night)\b''',
+  '''@ (?:aloud|out|as follows)?:''',
+  '''\b(?:which|that) @[:,]? ?[“\"‘]''',
+]
+
+[[lead]]
+ipa = "lɛd"
+meaning = "the metal"
+cues = [
+  '''\b(?:of|as|like|with|molten|white|red|black|into) (?:molten )?@(?! to| the| a\b)''',
+  '''@ (?:pipe|roof|pencil|poisoning|weight|coffin|bullet|mine|soldier|sheet|sky|seal|colou?r)''',
+  '''\b(?:tin|iron|copper|zinc|silver|gold|brass|stone) (?:and|or) @''',
+  '''@ (?:and|or) (?:tin|iron|copper|zinc)''',
+]
+
+[[lead]]
+ipa = "liːd"
+meaning = "to guide"
+cues = [
+  '''{do}@''',
+  '''@s? (?:the way|to|into|him|her|them|us|me|you|on|in)\b''',
+  '''\b(?:the|his|her|a|in the|take|took|taking|my|your) @(?:[,.;]| (?:of|in|over|and|at)\b)''',
+]
+
+[[wind]]
+ipa = "waɪnd"
+meaning = "to turn"
+cues = [
+  '''{do}@(?:{it}|ing)''',
+  '''\b(?:to|and) @ (?:up|the clock|his watch|her)''',
+]
+
+[[wind]]
+ipa = "wɪnd"
+meaning = "moving air"
+cues = [
+  '''{the}@''',
+  '''\b(?:of|by|against|with|north|south|east|west|and|high) @''',
+]
+
+[[winds]]
+ipa = "waɪndz"
+meaning = "turns"
+cues = [
+  '''@ (?:its|up|down|along|through|round|around|away|between|among|off)\b''',
+]
+
+[[winds]]
+ipa = "wɪndz"
+meaning = "moving air"
+cues = [
+  '''{the}@''',
+  '''\b(?:of|by|the four|and|high|strong) @''',
+]
+
+[[wound]]
+ipa = "waʊnd"
+meaning = "turned"
+cues = [
+  '''@{it}''',
+  '''@ (?:about|through|along|in and out|like|between|among|on (?:his|her) )''',
+  '''\b(?:road|path|river|stream|procession|lane|track|stair\w*|street|valley|stream|brook|trail) @''',
+]
+
+[[wound]]
+ipa = "wuːnd"
+meaning = "an injury"
+cues = [
+  '''{the}@''',
+  '''@ (?:in|of|was|had|is|has|that|which|on the)\b''',
+  '''\b(?:to|or|not) @''',
+]
+
+[[tear]]
+ipa = "tɛər"
+meaning = "to rip"
+cues = [
+  '''{do}@''',
+  '''@{it}''',
+  '''\b(?:wear and|and) @\b''',
+  '''@ (?:in|into) (?:the|his|her|two|pieces)''',
+]
+
+[[tear]]
+ipa = "tɪər"
+meaning = "from the eye"
+cues = [
+  '''{the}@''',
+  '''\b(?:single|without a|not a) @''',
+  '''@ (?:ran|rolled|fell|stood|dropped|in (?:his|her|my) eye)''',
+]
+
+[[tears]]
+ipa = "tɛərz"
+meaning = "rips"
+cues = [
+  '''\b(?:he|she|it|who|which) @''',
+  '''@ (?:him|it|them|up|off|away|open)\b''',
+]
+
+[[tears]]
+ipa = "tɪərz"
+meaning = "from the eyes"
+cues = [
+  '''\b(?:in|into|of|with|to|the|her|his|my|your|their|and|bitter|hot|shed|no|burst\w*|through|from|by|for|salt) @''',
+  '''@ (?:in|of|ran|rolled|came|streamed|stood|were|fell|from|filled|and)\b''',
+]
+
+[[bow]]
+ipa = "baʊ"
+meaning = "to bend; the front of a ship"
+cues = [
+  '''{do}@''',
+  '''\b(?:low|deep|polite|slight|stiff|formal|profound|graceful|little|made|with) (?:a )?(?:\w+ )?@''',
+  '''{ship}.*@''',
+  '''@(?!-window| window).*{ship}''',
+  '''@ (?:to|before|low|down)\b''',
+  '''\bmade (?:him|her|them|me|us) (?:a|his|her) (?:\w+ )?@''',
+]
+
+[[bow]]
+ipa = "boʊ"
+meaning = "with arrows or ribbons"
+cues = [
+  '''@.*\b(?:arrow|string|ribbon|tie|quiver|violin|fiddle|hair|knot)''',
+  '''(?:arrow|string|ribbon|tied|quiver|violin|fiddle|knot).*@''',
+  '''@[- ](?:and[- ]arrow|window|tie|legs?|on it)''',
+]
+
+[[bows]]
+ipa = "baʊz"
+meaning = "bends; the front of a ship"
+cues = [
+  '''{ship}.*@''',
+  '''@.*{ship}''',
+  '''\b(?:he|she|with|many|made|low|exchanged) (?:\w+ )?@''',
+  '''@ (?:to|before|low)\b''',
+]
+
+[[bows]]
+ipa = "boʊz"
+meaning = "with arrows or ribbons"
+cues = [
+  '''@.*\b(?:arrow|string|ribbon|hair)''',
+  '''(?:arrow|string|ribbon|tied).*@''',
+]
+
+[[row]]
+ipa = "raʊ"
+meaning = "a quarrel or a noise"
+cues = [
+  '''\b(?:terrible|awful|dreadful|blazing|fearful|jolly|horrid|infernal|frightful|such a|what a|the devil of a|hell of a|kick\w* up a) (?:old )?@''',
+  '''@ (?:with|about)\b''',
+  '''\bmak\w+ (?:a|such a|that) @''',
+]
+
+[[row]]
+ipa = "roʊ"
+meaning = "a line; to move a boat"
+cues = [
+  '''\b(?:front|back|long|first|second|third|last|double|same|next|neat|single|top) @''',
+  '''@ of\b''',
+  '''\b(?:in a|to|and) @''',
+  '''@ (?:upon @|the boat|us|me|him|ashore|back|across|away)''',
+]
+
+[[sow]]
+ipa = "saʊ"
+meaning = "a pig"
+cues = [
+  '''\b(?:old|fat|black|white|spotted|the|a) @(?! the| his| wheat| corn)''',
+  '''\bpig.*@''',
+  '''@.*\b(?:pig|litter|sty|boar)''',
+]
+
+[[sow]]
+ipa = "soʊ"
+meaning = "to put seeds into the ground"
+cues = [
+  '''{do}@''',
+  '''@ (?:the|his|their|your|our|wheat|corn|seeds?|it|them|and reap)\b''',
+  '''\b(?:reap|you|they|we) .*@''',
+]
+
+[[close]]
+ipa = "kloʊz"
+meaning = "to shut; the end"
+cues = [
+  '''\b(?:to|will|shall|would|could|did|didn't|must|please|and|not|'ll|can|cannot) @{it}''',
+  '''\b(?:the|a|its) @ of\b''',
+  '''(?:^|[“\"‘] ?)@ (?:the|your|that)\b''',
+  '''\bto a @''',
+]
+
+[[close]]
+ipa = "kloʊs"
+meaning = "near"
+cues = [
+  '''@ (?:to|by|beside|behind|at|upon|on|together|against|round|under|in|up|enough|friend|attention|air|examination)\b''',
+  '''\b(?:so|very|too|as|quite|came|come|drew|draw|sat|stood|keep|kept|was|were|is|hot and) @''',
+]
+
+[[minute]]
+ipa = "maɪˈnjuːt"
+meaning = "very small"
+cues = [
+  '''\b(?:most|very|so|too|more) @\b''',
+  '''@ (?:detail|particle|description|examination|inspection|particular|portion|quantit|speck|insect|creature|object|account|scrutiny|differen|fragment|and)''',
+]
+
+[[minute]]
+ipa = "ˈmɪnɪt"
+meaning = "sixty seconds"
+cues = [
+  '''\b(?:a|one|this|that|the|every|last|half a|another|any|each|per|next|first|in a|for a) @''',
+]
+
+[[live]]
+ipa = "laɪv"
+meaning = "alive"
+cues = [
+  '''\b(?:a|the|of|real|some|two|three) @(?! in\b| with\b| there| here| to\b| on\b| at\b| for\b|[.,;!?])''',
+  '''@ (?:coals?|wire|bait|animals?|broadcast|embers?|cattle|stock|ammunition|shells?)''',
+]
+
+[[live]]
+ipa = "lɪv"
+meaning = "to be alive, to dwell"
+cues = [
+  '''{do}@''',
+  '''\b(?:i|we|you|they|who|people|and|that|where) @''',
+  '''@ (?:in|with|on|at|there|here|to|for|by|alone|together|near|under|among)\b''',
+]
+
+[[refuse]]
+ipa = "ˈrɛfjuːs"
+meaning = "rubbish"
+cues = [
+  '''\b(?:of|the|with|and|all|their|any|such) @(?! (?:to|him|her|it|them|me|you|the|a|an|his|my|your)\b)''',
+  '''@ (?:heap|of (?:the )?(?:kitchen|city|street|town|house))''',
+]
+
+[[refuse]]
+ipa = "rɪˈfjuːz"
+meaning = "to say no"
+cues = [
+  '''{do}@''',
+  '''\b(?:i|we|you|they|who) @''',
+  '''@ (?:to|him|her|it|them|me|you|the|a|an|his|my|your)\b''',
+]
+
+[[invalid]]
+ipa = "ˈɪnvəliːd"
+meaning = "somebody ill"
+cues = [
+  '''\b(?:the|an|old|poor|confirmed|chronic|her|his|my|dear|helpless|hopeless|little|young) @(?! (?:will|contract|argument|claim|marriage|passport))''',
+  '''@ (?:chair|aunt|wife|mother|sister|father|husband|lady)''',
+]
+
+[[invalid]]
+ipa = "ɪnˈvælɪd"
+meaning = "not valid"
+cues = [
+  '''\b(?:is|was|are|were|declared|null and|therefore|legally) @''',
+]
+
+[[does]]
+ipa = "doʊz"
+meaning = "female deer"
+cues = [
+  '''\b(?:the|two|three|four|and|of|some|several|young|white) @ (?:and|fled|ran|were|had|grazed|stood|with|lay|leapt|leaped)\b''',
+  '''\b(?:stags?|bucks?|fawns?|deer)\b.*@''',
+  '''@.*\b(?:stags?|bucks?|fawns?)\b''',
+]
+
+[[does]]
+ipa = "dʌz"
+meaning = "a form of 'do'"
+cues = [
+  '''\b(?:he|she|it|that|what|how|who|why|when|where|this|which|and|so|nor|as|than|nobody|one) @''',
+  '''@ (?:not|it|he|she|that|this|the|anybody|your|his|her)\b''',
+]
+
+[[august]]
+ipa = "ɔːˈɡʌst"
+meaning = "venerable"
+cues = [
+  '''\b(?:an|his|her|your|their|most|so|the) @ (?![0-9])\w''',
+]
+
+[[aged]]
+ipa = "ˈeɪdʒɪd"
+meaning = "very old"
+cues = [
+  '''\b(?:the|an|his|her|my|their|poor|those|these|some|two|this|that|your) @(?! (?:in|by|well|[0-9]|about|from))''',
+  '''@ (?:man|woman|father|mother|parents?|servant|aunt|priest|king|person|lady|gentleman)''',
+]
+
+[[aged]]
+ipa = "eɪdʒd"
+meaning = "so many years old"
+cues = [
+  '''@ (?:[0-9]|about|from|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen)\b)''',
+  '''\b(?:had|has|have) (?:\w+ )?@''',
+]
+
+[[learned]]
+ipa = "ˈlɜːrnɪd"
+meaning = "knowing much"
+cues = [
+  '''\b(?:a|the|most|very|his|her|my|your|this|these|those|some|many|so|more|and|of) @ (?!(?:to|that|the|from|it|how|by|in|at|a|my|his|her|of|something|nothing)\b)''',
+  '''@ (?:man|men|judge|friend|gentle\w+|doctor|professor|society|counsel|works?|books?)''',
+]
+
+[[learned]]
+ipa = "lɜːrnd"
+meaning = "past of 'learn'"
+cues = [
+  '''{have}@''',
+  '''\b(?:i|he|she|we|they|you|who|never|soon|and) @''',
+  '''@ (?:to|that|the|from|it|how|by|a)\b''',
+]
+
+[[polish]]
+ipa = "ˈpoʊlɪʃ"
+meaning = "from Poland"
+cues = [
+]
+
+[[polish]]
+ipa = "ˈpɒlɪʃ"
+meaning = "to make shiny"
+cues = [
+  '''{do}@''',
+  '''@ (?:the|his|her|my|your|it|up|off|them)\b''',
+  '''\b(?:french|boot|shoe|high|floor|a|of|nail|with) @''',
+]
+
+[[moped]]
+ipa = "moʊpt"
+meaning = "was sad"
+cues = [
+  '''\b(?:he|she|they|i|we|who|and|had|have) (?:\w+ )?@''',
+  '''@ (?:about|around|in|and)\b''',
+]
+
+[[slough]]
+ipa = "slʌf"
+meaning = "to shed"
+cues = [
+  '''{do}@ off''',
+  '''@(?:ed|ing)? off\b''',
+]
+
+[[slough]]
+ipa = "slaʊ"
+meaning = "a swamp"
+cues = [
+  '''{the}@''',
+  '''@ of\b''',
+]

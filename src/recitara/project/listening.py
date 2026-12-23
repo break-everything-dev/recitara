@@ -15,10 +15,10 @@ from recitara.domain.script import ChapterScript, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.project.casts import Casts, require_character
 from recitara.project.folder import Project
+from recitara.project.lexicon import lexicon_for
 from recitara.project.production import speech_cache
 from recitara.project.scripts import require_script, require_segment
 from recitara.project.workspace import Workspace
-from recitara.speechtext import Lexicon
 
 _GOOD_LENGTH = range(40, 200)
 _LONGEST = 600
@@ -72,7 +72,7 @@ class Listening:
                 manifest.settings.model_copy(update={"cast_mode": CastMode.FULL_CAST}),
                 engine=engine,
                 cache_dir=project.cache_dir / "auditions",
-                lexicon=Lexicon(entries=manifest.pronunciations),
+                lexicon=lexicon_for(manifest, cast, project.words()),
             )
         return Audition(line, clip)
 
@@ -83,15 +83,16 @@ class Listening:
         require_segment(script, segment_id)
         with self._ws.engine_for(project) as engine:
             manifest = project.manifest()
+            cast = self._casts.complete(project, engine)
             return self._ws.tools.render_segment(
                 project.chapter(chapter),
                 script,
                 segment_id,
-                self._casts.complete(project, engine),
+                cast,
                 manifest.settings,
                 engine=engine,
                 cache_dir=speech_cache(project, chapter),
-                lexicon=Lexicon(entries=manifest.pronunciations),
+                lexicon=lexicon_for(manifest, cast, project.words()),
             )
 
 

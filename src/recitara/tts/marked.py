@@ -5,10 +5,11 @@ are known are kept apart until the last moment, when each engine writes them in 
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from recitara.ports import SaidAs
+from recitara.pronunciation.marking import sounds_between
 from recitara.tts.text import split_text, with_ending
 
 
@@ -57,22 +58,15 @@ class MarkedText:
         return text + self.text[at:]
 
 
-def sounds_between(sounds: Sequence[SaidAs], start: int, end: int) -> tuple[SaidAs, ...]:
-    """Return the marks between two places of a text, counted from the first."""
-    return tuple(
-        replace(said, start=said.start - start, end=said.end - start)
-        for said in sounds
-        if start <= said.start and said.end <= end
-    )
-
-
 def respelt(said: SaidAs, word: str) -> str:
     """Return the respelling as the word was written: with a capital, or all in capitals."""
     if not said.respelling:
         return ""
     if len(word) > 1 and word.isupper():
         return said.respelling.upper()
-    return said.respelling[:1].upper() + said.respelling[1:] if word[:1].isupper() else said.respelling
+    return (
+        said.respelling[:1].upper() + said.respelling[1:] if word[:1].isupper() else said.respelling
+    )
 
 
 _OPEN, _CLOSE = "\ue000", "\ue001"

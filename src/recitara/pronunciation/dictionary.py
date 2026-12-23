@@ -15,6 +15,7 @@ import numpy as np
 from recitara.pronunciation.arpabet import Unit, from_units
 from recitara.pronunciation.sounds import Phones
 
+
 class Dictionary:
     """The words, each as groups of letters with the sounds they stand for."""
 

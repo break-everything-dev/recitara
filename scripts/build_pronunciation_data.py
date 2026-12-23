@@ -58,7 +58,8 @@ def main() -> None:
     (TARGET / "english.xz").write_bytes(packed(kept, odd))
     if not given:
         (TARGET / "LICENSE-CMUdict.txt").write_text(fetched("LICENSE"), encoding="utf-8")
-    print(f"{len(kept)} regular and {len(odd)} odd entries, {(TARGET / 'english.xz').stat().st_size} bytes")
+    size = (TARGET / "english.xz").stat().st_size
+    print(f"{len(kept)} regular and {len(odd)} odd entries, {size} bytes")
 
 
 def fetched(name: str) -> str:

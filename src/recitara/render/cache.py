@@ -123,6 +123,8 @@ def take_key(request: SpeechRequest, nuance: Nuance, written: str) -> str:
         "language": request.language,
         "seed": request.seed,
     }
+    if request.sounds:  # Lines without any keep the names they had before there were some.
+        facts["sounds"] = [[*astuple(said)] for said in request.sounds]
     text = json.dumps(facts, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode()).hexdigest()
 

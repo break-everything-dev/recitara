@@ -183,7 +183,8 @@ def to_ipa(phones: Phones) -> str:
         parts = syllables(word)
         written.append(
             "".join(
-                (marks[part.stress] if len(parts) > 1 else "") + "".join(p.symbol for p in part.phones)
+                (marks[part.stress] if len(parts) > 1 else "")
+                + "".join(p.symbol for p in part.phones)
                 for part in parts
             )
         )

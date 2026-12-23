@@ -114,9 +114,7 @@ def _nothing(_words: list[Found], _error: UnusableAnswerError) -> dict[str, Told
     return {}
 
 
-def _line(
-    entry: Found, saying: Saying | None, people: Mapping[str, str], index: BookIndex
-) -> str:
+def _line(entry: Found, saying: Saying | None, people: Mapping[str, str], index: BookIndex) -> str:
     parts = [f"{entry.written} ×{entry.count}"]
     who = people.get(entry.key)
     if who:

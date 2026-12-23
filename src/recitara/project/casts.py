@@ -11,6 +11,7 @@ from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID, Cast, Character
 from recitara.ports import EngineUnavailableError, SpeechEngine
 from recitara.project.decisions import decided_character, without_outdated_voices
 from recitara.project.folder import Project
+from recitara.project.lexicon import for_the_next_book
 from recitara.project.stages import has_voices
 from recitara.project.versions import Expected, require_unchanged
 from recitara.project.workspace import Workspace
@@ -176,6 +177,9 @@ class Casts:
         """Write the cast to a file that another project can import."""
         project = self._ws.store.open(project_id)
         cast = require_cast(project)
+        cast = cast.model_copy(
+            update={"words": for_the_next_book(project.manifest(), cast, project.words())}
+        )
         file = target or project.cache_dir / f"{project.id}.cast.zip"
         file.parent.mkdir(parents=True, exist_ok=True)
         return self._ws.tools.export_cast(cast, file)

@@ -17,13 +17,13 @@ from recitara.contract.projects import Stages, StageState
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
 from recitara.domain.evidence import Basis
+from recitara.domain.pronunciation import WordList
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import CastMode, OutputSettings, ProductionSettings
 from recitara.domain.voice import EngineVoice
+from recitara.project.lexicon import audible_in
 from recitara.project.manifest import Manifest, RenderRecord
 from recitara.render import SOUND_VERSION
-from recitara.speechtext.pronunciation import respell
-from recitara.speechtext.typography import tidy
 
 if TYPE_CHECKING:
     from recitara.project.folder import Project
@@ -130,7 +130,7 @@ def is_current(
     """Tell whether recording ``chapter`` again would give the same result."""
     script = project.script(chapter.index)
     return script is not None and record.fingerprint == render_fingerprint(
-        chapter, script, cast, manifest
+        chapter, script, cast, manifest, project.words()
     )
 
 
@@ -140,7 +140,7 @@ def has_current_speech(
     """Tell whether every line can stay, and only what is around the voices changed."""
     script = project.script(chapter.index)
     return script is not None and record.speech == speech_fingerprint(
-        chapter, script, cast, manifest
+        chapter, script, cast, manifest, project.words()
     )
 
 
@@ -167,7 +167,11 @@ _PROVENANCE: dict[str, Any] = {
 
 
 def render_fingerprint(
-    chapter: Chapter, script: ChapterScript, cast: Cast, manifest: Manifest
+    chapter: Chapter,
+    script: ChapterScript,
+    cast: Cast,
+    manifest: Manifest,
+    words: WordList | None = None,
 ) -> str:
     """Digest everything that shapes how one chapter sounds, and nothing else.
 
@@ -188,24 +192,10 @@ def render_fingerprint(
             "cast": [_audible(c, manifest.engine) for c in cast.characters if c.id in speakers],
             "settings": _audible_settings(settings),
             "engine": manifest.engine,
-            "pronunciations": _pronunciations_in(chapter, manifest),
+            **audible_in(chapter, manifest, cast, words),
             "sound": SOUND_VERSION,
         }
     )
-
-
-def _pronunciations_in(chapter: Chapter, manifest: Manifest) -> dict[str, JsonValue]:
-    """Return the user's pronunciations that change how this chapter is read."""
-    if not manifest.pronunciations:
-        return {}
-    text = tidy(chapter.text)
-    lowered = text.lower()
-    return {
-        written: said
-        for written, said in manifest.pronunciations.items()
-        # The first test is quick and rules out nearly all of them.
-        if written.lower() in lowered and respell(text, {written: said}) != text
-    }
 
 
 def _audible(character: Character, engine: str) -> JsonValue:
@@ -231,7 +221,11 @@ def _audible_settings(settings: ProductionSettings) -> JsonValue:
 
 
 def speech_fingerprint(
-    chapter: Chapter, script: ChapterScript, cast: Cast, manifest: Manifest
+    chapter: Chapter,
+    script: ChapterScript,
+    cast: Cast,
+    manifest: Manifest,
+    words: WordList | None = None,
 ) -> str:
     """Digest only what shapes the voices: no sounds, no pauses, no mastering."""
     usual = ProductionSettings()
@@ -242,6 +236,7 @@ def speech_fingerprint(
         script.model_copy(update={"scenes": (), "cues": ()}),
         cast,
         manifest.model_copy(update={"settings": settings}),
+        words,
     )
 
 

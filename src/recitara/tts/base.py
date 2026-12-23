@@ -90,7 +90,7 @@ class Engine(ABC):
             raise SpeechError(f"{self.info.name} produced no sound for: {request.text[:80]!r}")
         return join(clips)
 
-    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:  # noqa: ARG002
+    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
         """Write the words whose sounds are known the way ``_speak`` wants them.
 
         Engines that take phonemes override this and say so in their capabilities.
