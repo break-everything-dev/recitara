@@ -28,8 +28,8 @@ _MOST_WORDS = 5
 """A single word is hardly ever heard as more than this many."""
 _WRONG = 0.6
 _ODD = 0.45
-"""Shares of the sounds that differ. Of 142 difficult words that Kokoro was told how to say, two
-were heard with more than 0.6 wrong and four with more than 0.45: the recogniser is no phonetician.
+"""Shares of the sounds that differ. Of 160 difficult words that Kokoro was told how to say, two
+were heard with more than 0.6 wrong and three with more than 0.45: the recogniser is no phonetician.
 A word said by the wrong rules is seldom further away than that either, so this finds letters that
 were named and words that were garbled, but no wrong vowel."""
 _ENOUGH = 3

@@ -96,8 +96,8 @@ does not end by itself.
 
 ## Sound
 
-`…/audition`, `…/preview` and `/api/sounds/preview` answer with WAV. Text in headers is
-percent-encoded UTF-8: `X-Recitara-Text` is what an audition says, and `X-Sound-Title`,
+`…/audition`, `…/words/hear`, `…/preview` and `/api/sounds/preview` answer with WAV. Text in
+headers is percent-encoded UTF-8: `X-Recitara-Text` is what an audition says, and `X-Sound-Title`,
 `X-Sound-Author`, `X-Sound-Licence`, `X-Sound-Source` tell where a sound comes from.
 
 ## Keys
