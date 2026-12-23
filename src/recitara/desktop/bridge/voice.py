@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -45,7 +46,7 @@ class VoiceBridge(QObject):
         self._person = person
         self._who = ""
         self._opened = ""
-        self._searches = 0
+        self._searches: Counter[str] = Counter()
         self._outcome = Outcome.NONE
         self._attributes = Rows(_FIELDS, key="attribute", parent=self)
         person.changed.connect(self._renew)
@@ -149,12 +150,12 @@ class VoiceBridge(QObject):
     @Property(bool, notify=changed)
     def searching(self) -> bool:
         """Whether a voice is being looked for."""
-        return self._searches > 0
+        return self._searches[self._person.id] > 0
 
     @Property(bool, notify=changed)
     def foundNew(self) -> bool:  # noqa: N802
         """Whether the last change of the description can be heard."""
-        return self._outcome in {Outcome.NEW, Outcome.ADJUSTED} and not self._searches
+        return self._outcome in {Outcome.NEW, Outcome.ADJUSTED} and not self.searching
 
     @Property(str, notify=changed)
     def searchWords(self) -> str:  # noqa: N802
@@ -164,7 +165,7 @@ class VoiceBridge(QObject):
                 "This voice is locked, so it stays the same whatever the description says. "
                 "Unlock it below to find another."
             )
-        if self._searches:
+        if self.searching:
             return "Finding a voice that fits…"
         return self._outcome.value or "Change the description, and the voice changes with it."
 
@@ -189,11 +190,11 @@ class VoiceBridge(QObject):
     ) -> tuple[Callable[[], None], Callable[[], None]]:
         """Say that a voice is being looked for. Returns what to call when that is over."""
         who, before = self._person.id, self._voice()
-        self._searches += 1
+        self._searches[who] += 1
         self._outcome = Outcome.NONE
 
         def done() -> None:
-            self._searches -= 1
+            self._searches[who] -= 1
             if self._person.id == who:
                 self._outcome = outcome(before, self._voice())
             self.changed.emit()
@@ -201,7 +202,7 @@ class VoiceBridge(QObject):
                 then()
 
         def refused() -> None:
-            self._searches -= 1
+            self._searches[who] -= 1
             self.changed.emit()
 
         return done, refused

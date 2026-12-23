@@ -61,6 +61,10 @@ _WITHOUT_A_SCREEN = (
 """What Qt says because there is no tray, no stack of windows, and no loudspeaker. The last one is
 its word for a sound that was stopped before its file was open."""
 
+_NOT_ABOUT_US = ("QUnifiedTimer::stopAnimationDriver",)
+"""Qt about its own clock for animations, which nothing of ours touches. It comes now and then on a
+busy machine, with no test in particular, and nothing is amiss afterwards."""
+
 
 @pytest.fixture
 def qt_messages() -> Iterator[list[str]]:
@@ -68,7 +72,7 @@ def qt_messages() -> Iterator[list[str]]:
     said: list[str] = []
 
     def hear(kind: QtMsgType, _: object, words: str) -> None:
-        harmless = any(part in words for part in _WITHOUT_A_SCREEN)
+        harmless = any(part in words for part in (*_WITHOUT_A_SCREEN, *_NOT_ABOUT_US))
         if kind not in {QtMsgType.QtDebugMsg, QtMsgType.QtInfoMsg} and not harmless:
             said.append(words)
 

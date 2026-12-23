@@ -121,14 +121,17 @@ class CastTransferBridge(Bridge):
     # ---- handing it on ----
 
     @Property(QUrl, constant=True)
-    def suggested(self) -> QUrl:
+    def folder(self) -> QUrl:
         """Where to save the cast, unless the user knows better."""
+        return QUrl.fromLocalFile(_documents())
+
+    @Property(QUrl, constant=True)
+    def suggested(self) -> QUrl:
+        """The file there, called like the book."""
         project = self._book.project.value
         title = project.metadata.title if project else self._book.id
         name = "".join(" " if letter in '<>:"/\\|?*' else letter for letter in title).strip()
-        places = QStandardPaths.StandardLocation
-        folder = QStandardPaths.writableLocation(places.DocumentsLocation)
-        return QUrl.fromLocalFile(str(Path(folder) / f"{name}{_ENDING}"))
+        return QUrl.fromLocalFile(str(Path(_documents()) / f"{name}{_ENDING}"))
 
     @Slot(str)
     def save(self, address: str) -> None:
@@ -148,3 +151,7 @@ class CastTransferBridge(Bridge):
             )
 
         self._do("save", lambda client: client.export_cast(self._book.id, path), tell)
+
+
+def _documents() -> str:
+    return QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
