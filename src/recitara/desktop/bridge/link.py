@@ -125,6 +125,8 @@ class Link(QObject):
         if self._closed:
             answer.close()
             return
+        if self._client:
+            self._client.close()  # Or its listener would go on for ever.
         self._client = answer
         threading.Thread(target=self._listen, args=(answer,), name="events", daemon=True).start()
         self._set(LinkState.READY)

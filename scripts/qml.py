@@ -9,6 +9,7 @@ The check knows the types that Python gives to QML (``Recitara.Bridge``): it rea
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -25,7 +26,11 @@ FOLDERS = ("controls", "shell", "pages")
 
 def tool(name: str) -> str:
     """Return the path of a program that comes with Qt for Python."""
-    return str(Path(sysconfig.get_path("scripts")) / f"pyside6-{name}")
+    # Looked up, because on Windows it has an ending.
+    found = shutil.which(f"pyside6-{name}", path=sysconfig.get_path("scripts"))
+    if found is None:
+        raise SystemExit("Qt for Python is not installed. Run: uv sync")
+    return found
 
 
 def run(*command: str) -> subprocess.CompletedProcess[str]:
@@ -69,10 +74,11 @@ def check_format(files: list[Path], *, fix: bool) -> list[str]:
     for file in files:
         if file.name == "Icons.qml":  # Made by a script, one icon to a line.
             continue
-        answer = run(tool("qmlformat"), str(file))
+        # Line ends as in git. Left to itself on Windows, it doubles half of them on their way here.
+        answer = run(tool("qmlformat"), "--newline", "unix", str(file))
         if answer.returncode:
             wrong.append(f"{file.relative_to(ROOT)}: {answer.stderr.strip()}")
-        elif answer.stdout.replace("\r\n", "\n") != file.read_text("utf-8"):
+        elif answer.stdout != file.read_text("utf-8"):
             if fix:
                 file.write_text(answer.stdout, "utf-8", newline="\n")
             else:

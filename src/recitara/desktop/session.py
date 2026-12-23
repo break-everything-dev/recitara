@@ -20,6 +20,7 @@ class Session(QObject):
         super().__init__(app)
         self._ending = False
         self._on_end = on_end
+        self._sockets: tuple[socket.socket, ...] = ()
         app.commitDataRequest.connect(self._announced)
         self._listen_to_signals()
 
@@ -57,8 +58,8 @@ class Session(QObject):
             signal.set_wakeup_fd(-1)
             for name in _SIGNALS:
                 signal.signal(getattr(signal, name), signal.SIG_DFL)
-            for end in self._sockets:
-                end.close()
+        for end in self._sockets:
+            end.close()
 
 
 def _plasma_is_ending() -> bool:
