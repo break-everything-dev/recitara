@@ -40,6 +40,7 @@ QtObject {
     readonly property color focus: Appearance.colours.focus
     readonly property color selection: Appearance.colours.selection
     readonly property color heard: Appearance.colours.heard     // words that are being spoken
+    readonly property color sound: Appearance.colours.sound     // what is heard behind the voices
     readonly property color notice: Appearance.colours.notice
     readonly property color noticeWords: Appearance.colours.noticeWords
     readonly property color shade: Appearance.colours.shade     // behind a dialog
@@ -87,6 +88,15 @@ QtObject {
     readonly property font body: Qt.font({
         family: uiFamily,
         pixelSize: textM
+    })
+    // Figures of the same width, for numbers that change while somebody looks. Words take a whole
+    // font: setting `font.features` alone would lose the typeface.
+    readonly property font numbers: Qt.font({
+        family: uiFamily,
+        pixelSize: textM,
+        features: {
+            "tnum": 1
+        }
     })
     readonly property font strong: Qt.font({
         family: uiFamily,

@@ -1,6 +1,5 @@
 """The shelf. Also the example of how a page is built: see ``docs/window.md``."""
 
-from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, QUrl, Signal, Slot
@@ -11,6 +10,7 @@ from recitara.contract.projects import ProjectSummary
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.books import binding_of
 from recitara.desktop.bridge.document import Document
+from recitara.desktop.bridge.folders import open_folder
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.jobs import now
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
@@ -179,12 +179,7 @@ class LibraryBridge(Bridge):
         """Show the finished files of a book in the file manager."""
 
         def show(folder: str) -> None:
-            from PySide6.QtGui import QDesktopServices
-
-            if not Path(folder).is_dir():
-                self.hub.notices.tell("There are no finished files of this book yet.")
-            elif not QDesktopServices.openUrl(QUrl.fromLocalFile(folder)):
-                self.hub.notices.problem(f"The folder could not be shown. It is {folder}")
+            open_folder(self.hub.notices, folder, "There are no finished files of this book yet.")
 
         self._do("folder", lambda client: client.project(book).output_folder, show)
 

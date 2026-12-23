@@ -39,9 +39,7 @@ ColumnLayout {
             text: field.words
             color: Theme.soft
             wrapMode: Text.NoWrap
-            font.features: {
-                "tnum": 1
-            }
+            font: Theme.numbers
             Accessible.ignored: true
         }
     }

@@ -9,6 +9,8 @@ T.CheckBox {
 
     property string hint: ""
     property bool on: false
+    // Cannot be changed now, but still says something that counts: only the box fades.
+    property bool fixed: false
 
     // The user wants it so; the page decides what `on` becomes.
     signal chosen(bool on)
@@ -17,7 +19,8 @@ T.CheckBox {
     implicitHeight: Math.max(24, implicitContentHeight)
     checked: on
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.5
+    enabled: !fixed
+    opacity: enabled || fixed ? 1 : 0.5
     font: Theme.body
     Accessible.name: text
     Accessible.description: hint
@@ -36,6 +39,7 @@ T.CheckBox {
         width: 20
         height: 20
         radius: 4
+        opacity: control.fixed ? 0.5 : 1
         color: control.checked ? Theme.solid : Theme.page
         border.width: Theme.line
         border.color: control.checked ? Theme.solid : control.hovered ? Theme.ink : Theme.edge
