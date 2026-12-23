@@ -1,6 +1,7 @@
 """The names and unusual words of a book: finding them, and what the user makes of them."""
 
 import re
+from itertools import pairwise
 
 from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.contract.words import WordInfo
@@ -13,11 +14,10 @@ from recitara.project.lexicon import sounds_from_user
 from recitara.project.workspace import Workspace
 from recitara.pronunciation.respelling import respelling
 from recitara.pronunciation.sounds import parse
+from recitara.render.sentences import sentence_cuts, split_long
 
 _SURE = 0.6
-_FAR = 160
-"""How many characters of a very long sentence are given on either side of a word."""
-_SENTENCE_END = re.compile(r"(?<=[.!?…])[”’\"')\]]*\s+|\n\s*\n")
+_LONGEST_SENTENCE = 240
 
 
 class Words:
@@ -112,21 +112,18 @@ class Words:
 
 
 def sentence_at(book: Book, place: Span) -> str:
-    """Return the sentence that contains ``place``, or the part of a long one around it."""
-    text = next(chapter.text for chapter in book.chapters if chapter.index == place.chapter)
-    # Only the neighbourhood is searched: the list asks for hundreds of places at once.
-    far = max(0, place.start - _FAR)
-    start = max((m.end() for m in _SENTENCE_END.finditer(text, far, place.start)), default=None)
-    if start is None:
-        start = far and text.find(" ", far, place.start) + 1
-    ending = _SENTENCE_END.search(text, place.end, place.end + _FAR)
-    if ending:
-        end = ending.end()
-    elif len(text) <= place.end + _FAR:
-        end = len(text)
-    else:
-        end = text.rfind(" ", place.end, place.end + _FAR)
-    return " ".join(text[start : max(end, place.end)].split())
+    """Return the sentence that contains ``place``, or of a very long one the clauses around it."""
+    chapter = next(chapter for chapter in book.chapters if chapter.index == place.chapter)
+    paragraph = next(p for p in chapter.paragraphs if p.start <= place.start < p.end)
+    text = chapter.text[paragraph.start : paragraph.end]
+    at = place.start - paragraph.start
+    for begin, end in pairwise([0, *sentence_cuts(text), len(text)]):
+        if begin <= at < end:
+            for piece in split_long(text[begin:end], _LONGEST_SENTENCE):
+                if begin <= at < begin + len(piece):
+                    return " ".join(piece.split())
+                begin += len(piece)
+    return text[at:]
 
 
 def _kept(before: WordList | None, found: WordList, *, asked: bool) -> WordList:
@@ -150,10 +147,11 @@ def _kept(before: WordList | None, found: WordList, *, asked: bool) -> WordList:
     )
 
 
-def _attention(word: UnusualWord) -> tuple[bool, float, str]:
-    """What the user decided comes last, and before it what is sure or rare."""
-    decided = word.said.basis is Basis.USER
-    return decided, -(1 - word.said.confidence) * word.count, word.written.lower()
+def _attention(word: UnusualWord) -> tuple[bool, bool, float, str]:
+    """Doubtful words first, and of those the frequent ones. What the user decided comes last."""
+    said = word.said
+    weight = (1 - said.confidence) * word.count
+    return said.basis is Basis.USER, said.confidence >= _SURE, -weight, word.written.lower()
 
 
 def _by_user(word: UnusualWord, said: str) -> UnusualWord:

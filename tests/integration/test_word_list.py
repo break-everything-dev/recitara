@@ -13,8 +13,10 @@ from recitara.cli.main import app
 from recitara.cli.session import Session
 from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.contract.words import WordInfo
+from recitara.domain.book import Book, BookMetadata, Chapter, Paragraph, SourceRef, Span
 from recitara.domain.evidence import Basis
 from recitara.project.studio import Studio
+from recitara.project.words import sentence_at
 
 BOOK = """The Door
 
@@ -76,6 +78,28 @@ def test_what_most_deserves_an_ear_comes_first(studio: Studio, project: str) -> 
     assert first.sentence == '"I am looking for Zorblax," she told them.'
     assert first.reason
     assert not {"garden", "Alice", "Tom", "nurse"} & set(written(listed))
+
+
+def test_a_sentence_does_not_end_after_a_title_and_a_long_one_is_cut_between_clauses() -> None:
+    text = (
+        "He went home. When Mr. Otis, the American Minister, bought the house, every one told him "
+        "he was doing a very foolish thing, as there was no doubt at all that the place was "
+        "haunted; indeed Lord Canterville himself, who was a man of honour, had felt it his duty "
+        "to mention the fact when they came to discuss terms."
+    )
+    chapter = Chapter(
+        index=0,
+        title="I",
+        text=text,
+        paragraphs=(
+            Paragraph(index=0, start=0, end=len(text), source=SourceRef(file="x", line=1)),
+        ),
+    )
+    book = Book(metadata=BookMetadata(title="x"), chapters=(chapter,))
+    at = text.index("Otis")
+    found = sentence_at(book, Span(chapter=0, start=at, end=at + 4))
+    assert found.startswith("When Mr. Otis")
+    assert found.endswith((",", ";"))
 
 
 def test_a_book_from_before_there_was_a_list_gets_one(studio: Studio, project: str) -> None:
