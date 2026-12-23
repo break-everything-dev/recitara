@@ -8,23 +8,27 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QObject, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.desktop.bridge.link import Link
+from recitara.desktop.bridge.player import Player
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.preferences import PreferenceStore
 from recitara.ports import RecitaraError
 
 if TYPE_CHECKING:
-    from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
-
     from recitara.client import Client
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
 
 _UNPLAYABLE = "This sound could not be played. {}"
+_DEAF = (
+    "No sound device was found, so there is nothing to hear. Connect or switch on a loudspeaker "
+    "or headphones, and it goes on there."
+)
+_SAVE_MS = 800
 
 
 @dataclass(frozen=True)
@@ -38,6 +42,12 @@ class Track:
     """Set for sounds that go on for a while: their name in the small player."""
     on_end: Callable[[], None] | None = None
     """What to do when the sound has been heard to its end."""
+    book: str = ""
+    """Id of the book this is a chapter of."""
+    of: str = ""
+    """Title of that book."""
+    version: str = ""
+    """Another one means that there is a newer recording behind the same id."""
 
 
 @QmlElement
@@ -58,9 +68,20 @@ class Loudspeaker(QObject):
         self._track: Track | None = None
         self._state = "idle"
         self._start = 0.0
-        self._player: QMediaPlayer | None = None
-        self._output: QAudioOutput | None = None
         self._file: Path | None = None
+        self._muted = False
+        self._said_deaf = False
+        self._volume = preferences.value.volume
+        self._keep_volume = QTimer(self, singleShot=True, interval=_SAVE_MS)
+        self._keep_volume.timeout.connect(self._save_volume)
+        self._player = Player(self)
+        self._player.set_rate(preferences.value.playback_rate)
+        self._player.playing.connect(self._began)
+        self._player.paused.connect(lambda: self._set("paused"))
+        self._player.ended.connect(self._ended)
+        self._player.failed.connect(self._broken)
+        self._player.moved.connect(self.moved)
+        self._player.devices_changed.connect(self.changed)
 
     # ---- for pages ----
 
@@ -75,6 +96,21 @@ class Loudspeaker(QObject):
         return self._track.title if self._track else ""
 
     @Property(str, notify=changed)
+    def book(self) -> str:
+        """Id of the book it is a chapter of, if it is one."""
+        return self._track.book if self._track else ""
+
+    @Property(str, notify=changed)
+    def of(self) -> str:
+        """Title of that book."""
+        return self._track.of if self._track else ""
+
+    @property
+    def version(self) -> str:
+        """Which recording it is, of those that had the same id."""
+        return self._track.version if self._track else ""
+
+    @Property(str, notify=changed)
     def state(self) -> str:
         """``idle``, ``loading``, ``playing`` or ``paused``."""
         return self._state
@@ -82,17 +118,35 @@ class Loudspeaker(QObject):
     @Property(float, notify=moved)
     def position(self) -> float:
         """Seconds since the beginning."""
-        return self._player.position() / 1000 if self._player and self._track else 0.0
+        if self._track is None:
+            return 0.0
+        return self._start if self._state == "loading" else self._player.position
 
     @Property(float, notify=moved)
     def duration(self) -> float:
         """Length in seconds, or 0 while it is not known."""
-        return self._player.duration() / 1000 if self._player and self._track else 0.0
+        known = self._track is not None and self._state != "loading"
+        return self._player.duration if known else 0.0
 
     @Property(float, notify=changed)
     def rate(self) -> float:
         """How fast it plays, 1 being the pace of the recording."""
         return self._preferences.value.playback_rate
+
+    @Property(float, notify=changed)
+    def volume(self) -> float:
+        """How loud it is, from 0 to 1."""
+        return self._volume
+
+    @Property(bool, notify=changed)
+    def muted(self) -> bool:
+        """Whether it is silent for a moment, without forgetting how loud it was."""
+        return self._muted
+
+    @Property(str, notify=changed)
+    def warning(self) -> str:
+        """Why there is nothing to hear although something plays."""
+        return _DEAF if self._player.mute else ""
 
     @Slot(str, result=str)
     def stateOf(self, track: str) -> str:  # noqa: N802
@@ -114,7 +168,7 @@ class Loudspeaker(QObject):
 
         def ready(sound: Path | bytes) -> None:
             if self._track is track:
-                self._load(sound)
+                self._player.play(self._as_file(sound), self._start)
 
         def refused(error: RecitaraError) -> None:
             if self._track is track:
@@ -126,10 +180,10 @@ class Loudspeaker(QObject):
     @Slot()
     def playOrPause(self) -> None:  # noqa: N802
         """Pause, or play on."""
-        if self._player and self._state == "playing":
+        if self._state == "playing":
             self._player.pause()
-        elif self._player and self._state == "paused":
-            self._player.play()
+        elif self._state == "paused":
+            self._player.resume()
         else:
             self.stop()
 
@@ -144,9 +198,12 @@ class Loudspeaker(QObject):
     @Slot(float)
     def seek(self, seconds: float) -> None:
         """Go to a place in the sound."""
-        if self._player and self._track:
-            end = self._player.duration() or seconds * 1000
-            self._player.setPosition(int(max(0, min(seconds * 1000, end))))
+        if self._track is None:
+            return
+        if self._state == "loading":
+            self._start = max(0.0, seconds)
+        self._player.seek(seconds)
+        self.moved.emit()
 
     @Slot(float)
     def skip(self, seconds: float) -> None:
@@ -157,76 +214,65 @@ class Loudspeaker(QObject):
     def setRate(self, rate: float) -> None:  # noqa: N802
         """Play faster or slower, now and from now on."""
         self._preferences.change(playback_rate=rate)
-        if self._player:
-            self._player.setPlaybackRate(rate)
+        self._player.set_rate(rate)
+        self.changed.emit()
+
+    @Slot(float)
+    def setVolume(self, volume: float) -> None:  # noqa: N802
+        """Play louder or softer. Remembered once nobody moves it any more."""
+        self._volume, self._muted = max(0.0, min(1.0, volume)), False
+        self._player.set_volume(self._volume)
+        self._keep_volume.start()
+        self.changed.emit()
+
+    @Slot()
+    def toggleMuted(self) -> None:  # noqa: N802
+        """Be silent, or be heard again. It goes on playing."""
+        self._muted = not self._muted
+        self._player.set_volume(0.0 if self._muted else self._volume)
         self.changed.emit()
 
     # ---- inside ----
 
     def _set(self, state: str) -> None:
+        if state == "paused" and self._track is None:
+            return
         self._state = state
         self.changed.emit()
 
-    def _ensure_player(self) -> QMediaPlayer:
-        """Build the player when it is first needed: its libraries are large."""
-        if self._player is None:
-            from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+    def _save_volume(self) -> None:
+        self._preferences.change(volume=self._volume)
 
-            self._output = QAudioOutput(self)
-            self._player = QMediaPlayer(self)
-            self._player.setAudioOutput(self._output)
-            self._player.playbackStateChanged.connect(self._playback_changed)
-            self._player.mediaStatusChanged.connect(self._status_changed)
-            self._player.errorOccurred.connect(self._error)
-            self._player.positionChanged.connect(lambda _: self.moved.emit())
-            self._player.durationChanged.connect(lambda _: self.moved.emit())
-        return self._player
-
-    def _load(self, sound: Path | bytes) -> None:
+    def _as_file(self, sound: Path | bytes) -> Path:
         if isinstance(sound, bytes):
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as file:
                 file.write(sound)
             self._file = sound = Path(file.name)
-        player = self._ensure_player()
-        player.setSource(QUrl.fromLocalFile(str(sound)))
-        player.setPlaybackRate(self.rate)
-        player.play()
+        return sound
 
-    def _playback_changed(self) -> None:
-        from PySide6.QtMultimedia import QMediaPlayer
-
-        assert self._player is not None
-        state, kinds = self._player.playbackState(), QMediaPlayer.PlaybackState
-        if not self._track:
+    def _began(self) -> None:
+        if self._track is None:
             return
-        if state == kinds.PlayingState:
-            if self._start:
-                self.seek(self._start)
-                self._start = 0.0
-            self._set("playing")
-        elif state == kinds.PausedState:
-            self._set("paused")
+        self._set("playing")
+        if self._player.mute and not self._said_deaf:
+            self._said_deaf = True
+            self.failed.emit(_DEAF)
 
-    def _status_changed(self) -> None:
-        from PySide6.QtMultimedia import QMediaPlayer
-
-        assert self._player is not None
-        if self._track and self._player.mediaStatus() == QMediaPlayer.MediaStatus.EndOfMedia:
+    def _ended(self) -> None:
+        if self._track:
             on_end = self._track.on_end
             self.stop()
             if on_end:
                 on_end()
 
-    def _error(self, _: object, words: str) -> None:
+    def _broken(self, words: str) -> None:
         if self._track:
             self.stop()
             self.failed.emit(_UNPLAYABLE.format(words).strip())
 
     def _release(self) -> None:
-        track, self._track = self._track, None
-        if self._player:
-            self._player.stop()
-            self._player.setSource(QUrl())
+        track, self._track = self._track, None  # What the player says now is no news.
+        self._player.stop()
         self._track = track
         if self._file:
             self._file.unlink(missing_ok=True)

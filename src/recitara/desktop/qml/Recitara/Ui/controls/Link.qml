@@ -27,7 +27,8 @@ T.Button {
         font.pixelSize: control.font.pixelSize
         font.weight: control.font.weight
         // The font's own line runs through the feet of the letters; ours keeps clear of most.
-        font.underline: lineCount > 1
+        // Set and not bound: the number of lines depends on the font, for all Qt knows.
+        onLineCountChanged: font.underline = lineCount > 1
         color: control.color
         opacity: control.down ? 0.7 : 1
         Accessible.ignored: true

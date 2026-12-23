@@ -9,6 +9,8 @@ OpenPage {
     id: page
 
     required property LibraryBridge bridge
+    // Books can be dropped on the shelf as well.
+    required property NewBookBridge newBook
 
     function asked(book: var) {
         trash.book = book;
@@ -120,5 +122,10 @@ OpenPage {
         yes: "Move to the trash"
         no: "Keep it"
         onAgreed: page.bridge.trash(book.book, book.title)
+    }
+
+    BookDrop {
+        parent: page
+        bridge: page.newBook
     }
 }

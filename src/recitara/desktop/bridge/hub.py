@@ -3,11 +3,13 @@
 from dataclasses import dataclass, field
 
 from recitara.desktop.bridge.appearance import Appearance
+from recitara.desktop.bridge.audiobook import Audiobook
 from recitara.desktop.bridge.jobs import Jobs
 from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.loudspeaker import Loudspeaker
 from recitara.desktop.bridge.navigation import Navigation
 from recitara.desktop.bridge.notices import Notices
+from recitara.desktop.places import PlaceStore
 from recitara.desktop.preferences import PreferenceStore
 
 
@@ -22,14 +24,18 @@ class Hub:
     notices: Notices = field(init=False)
     navigation: Navigation = field(init=False)
     loudspeaker: Loudspeaker = field(init=False)
+    audiobook: Audiobook = field(init=False)
 
     def __post_init__(self) -> None:
         """Make what belongs to the link."""
+        loudspeaker = Loudspeaker(self.link, self.preferences)
+        places = PlaceStore(self.preferences.folder)
         made = {
             "jobs": Jobs(self.link),
             "notices": Notices(),
             "navigation": Navigation(),
-            "loudspeaker": Loudspeaker(self.link, self.preferences),
+            "loudspeaker": loudspeaker,
+            "audiobook": Audiobook(self.link, loudspeaker, places),
         }
         for name, value in made.items():
             object.__setattr__(self, name, value)

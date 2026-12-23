@@ -68,6 +68,7 @@ class WindowPreferences(Model):
         default=False, description="Whether we have said where a closed window goes"
     )
     playback_rate: float = Field(default=1.0, ge=0.5, le=2.0)
+    volume: float = Field(default=1.0, ge=0, le=1)
     place: Place | None = None
 
 
@@ -81,6 +82,11 @@ class PreferenceStore:
         self._path = path or home_dir() / "window.json"
         self._watchers: list[Callable[[], None]] = []
         self.value = self._read()
+
+    @property
+    def folder(self) -> Path:
+        """Where they are kept."""
+        return self._path.parent
 
     def _read(self) -> WindowPreferences:
         try:

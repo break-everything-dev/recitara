@@ -12,6 +12,8 @@ WheelHandler {
     property real goal: view.contentY
     readonly property real step: 40 * Application.styleHints.wheelScrollLines
 
+    signal scrolled
+
     function bounded(y: real): real {
         const top = view.originY - view.topMargin;
         const bottom = view.originY + view.contentHeight + view.bottomMargin - view.height;
@@ -42,6 +44,8 @@ WheelHandler {
         const to = bounded(from - (exact ? event.pixelDelta.y : event.angleDelta.y / 120 * step));
         // At the end, whatever is around this view may go on.
         event.accepted = to !== from || glide.running;
+        if (event.accepted)
+            scrolled();
         if (exact) {
             glide.stop();
             view.contentY = to;

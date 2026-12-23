@@ -105,10 +105,12 @@ class Bridge(QObject):
         then: Callable[[A], None] | None = None,
         *,
         said: str = "",
+        refused: Callable[[RecitaraError], None] | None = None,
     ) -> None:
         """Ask for something once, with a button that shows ``name`` as busy meanwhile.
 
-        ``said`` confirms it afterwards. If it is refused, the user reads why.
+        ``said`` confirms it afterwards. If it is refused, the user reads why: in a message, or
+        wherever ``refused`` puts it.
         """
         if self._busy == name:
             return
@@ -121,15 +123,22 @@ class Bridge(QObject):
             if then:
                 then(answer)
 
-        def refused(error: RecitaraError) -> None:
+        def failed(error: RecitaraError) -> None:
             self._set_busy("")
-            self.hub.notices.problem(error)
+            (refused or self.hub.notices.problem)(error)
 
-        self.hub.link.ask(work, done, refused)
+        self.hub.link.ask(work, done, failed)
 
-    def _start(self, name: str, work: Callable[[Client], Job]) -> None:
+    def _start(
+        self,
+        name: str,
+        work: Callable[[Client], Job],
+        *,
+        said: str = "",
+        refused: Callable[[RecitaraError], None] | None = None,
+    ) -> None:
         """Set work going. Its job shows at once, before the news brings it."""
-        self._do(name, work, self.hub.jobs.remember)
+        self._do(name, work, self.hub.jobs.remember, said=said, refused=refused)
 
     def _set_busy(self, name: str) -> None:
         self._busy = name

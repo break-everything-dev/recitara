@@ -102,9 +102,10 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.gap4
                 Layout.leftMargin: spine.inset - Theme.gap3
-                visible: spine.loudspeaker.title !== "" && spine.navigation.section !== "listen"
+                visible: spine.loudspeaker.title !== "" && (spine.navigation.section !== "listen" || spine.loudspeaker.book !== spine.navigation.book)
                 loudspeaker: spine.loudspeaker
-                onOpened: spine.navigation.openSection("listen")
+                openBook: spine.navigation.book
+                onOpened: spine.navigation.openBook(spine.loudspeaker.book, "listen")
             }
 
             Item {

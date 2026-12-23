@@ -38,6 +38,7 @@ def test_every_file_is_listed_so_that_others_can_use_it() -> None:
 
 def test_only_modules_we_may_use_are_imported() -> None:
     allowed = {
+        "QtCore",
         "QtQuick",
         "QtQuick.Layouts",
         "QtQuick.Templates",

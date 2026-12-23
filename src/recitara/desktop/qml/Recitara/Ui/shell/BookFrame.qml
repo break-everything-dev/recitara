@@ -81,6 +81,7 @@ FocusScope {
                 sourceComponent: MakePage {
                     bridge: frame.book.make
                     navigation: frame.navigation
+                    loudspeaker: frame.loudspeaker
                 }
             }
 

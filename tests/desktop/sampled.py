@@ -37,6 +37,11 @@ def wait_until(happened: Callable[[], object], what: str = "it", patience: float
     return result
 
 
+def is_kind(item: QQuickItem, kind: str) -> bool:
+    """Whether something on the page is made by a certain QML file."""
+    return item.metaObject().className().split("_QML")[0] == kind
+
+
 class SampledWindow:
     """A window, its service, and a hand to steer both."""
 
@@ -52,6 +57,7 @@ class SampledWindow:
         self.home = home
         self.state = state
         self.has_tray = has_tray
+        self._closed = False
         self.app = make_application(["recitara-window"])
         if state != "empty" and not (home / "projects").exists():
             build_shelf(home, damaged=state == "damaged", true_sizes=True)
@@ -131,8 +137,7 @@ class SampledWindow:
                     yield from walk(child)
 
         def fits(item: QQuickItem) -> bool:
-            name = item.metaObject().className().split("_QML")[0]
-            return (not kind or name == kind) and all(
+            return (not kind or is_kind(item, kind)) and all(
                 item.property(key) == value for key, value in properties.items()
             )
 
@@ -169,7 +174,8 @@ class SampledWindow:
 
     def words(self) -> str:
         """Everything that can be read on the page."""
-        texts = (item.property("text") for item in self.items())
+        # The page of a book has a `text`, too, which is not a string.
+        texts = (item.property("text") for item in self.items() if not is_kind(item, "Prose"))
         return "\n".join(text for text in texts if isinstance(text, str) and text)
 
     def scroll(self, distance: float) -> None:
@@ -186,6 +192,9 @@ class SampledWindow:
         assert image.save(str(target))
 
     def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
         self.recitara.close()
         self.served.stop()
         self.recitara.deleteLater()

@@ -45,10 +45,11 @@ kokoro = ["kokoro-onnx>=0.5"]
 piper = ["piper-tts>=1.9"]
 asr = ["faster-whisper>=1.1"]
 # The window. Essentials and Addons only: both are under the LGPL.
+# 6.10 is the first in which voices keep their pitch when they are played faster.
 # jeepney speaks D-Bus: Qt for Python cannot send the numbers a desktop notification needs.
 desktop = [
-  "PySide6-Essentials>=6.8",
-  "PySide6-Addons>=6.8",
+  "PySide6-Essentials>=6.10",
+  "PySide6-Addons>=6.10",
   "jeepney>=0.8; sys_platform == 'linux'",
 ]
 recommended = ["recitara[kokoro,asr,desktop]"]

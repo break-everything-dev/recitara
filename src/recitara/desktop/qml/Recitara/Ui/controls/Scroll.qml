@@ -13,6 +13,10 @@ Flickable {
     // Room for the scroll bar, so that it lies next to the page and not on it.
     property alias bar: bar
 
+    // Somebody scrolls: with the wheel, the bar or the keyboard. Whatever scrolls by itself, such as
+    // text that follows a voice, should leave the page alone for a while.
+    signal touched
+
     // Brings an item inside of the content into view, with a little air around it.
     function reveal(item: Item) {
         const top = item.mapToItem(contentItem, 0, 0).y - Theme.gap4;
@@ -59,6 +63,7 @@ Flickable {
         id: wheel
 
         view: scroll
+        onScrolled: scroll.touched()
     }
 
     ScrollBar {
@@ -72,8 +77,12 @@ Flickable {
         size: scroll.visibleArea.heightRatio
         position: scroll.visibleArea.yPosition
         active: scroll.moving || wheel.glide.running
-        onPositionChanged: if (pressed)
-            scroll.contentY = position * scroll.contentHeight
+        onPositionChanged: {
+            if (!pressed)
+                return;
+            scroll.contentY = position * scroll.contentHeight;
+            scroll.touched();
+        }
     }
 
     Connections {
@@ -101,6 +110,7 @@ Flickable {
         };
         if (event.key in goals) {
             wheel.glideTo(goals[event.key]);
+            touched();
             event.accepted = true;
         }
     }

@@ -9,6 +9,8 @@ ColumnLayout {
     id: field
 
     required property string label
+    // For a slider that a symbol beside it explains.
+    property bool labelHidden: false
     property string words: ""
     property string hint: ""
     property real value: 0
@@ -29,6 +31,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        visible: !field.labelHidden
         spacing: Theme.gap3
 
         FieldLabel {
@@ -39,9 +42,7 @@ ColumnLayout {
             text: field.words
             color: Theme.soft
             wrapMode: Text.NoWrap
-            font.features: {
-                "tnum": 1
-            }
+            font: Theme.numbers
             Accessible.ignored: true
         }
     }

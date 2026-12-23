@@ -78,7 +78,7 @@ USED_PAIRS: tuple[tuple[str, str, float], ...] = (
     ("clothWords", "clothHover", 4.5), ("clothSoft", "clothHover", 4.5),
     *(("solid", ground, 3.0) for ground in ("page", "well", "desk")),
     *(("focus", ground, 3.0) for ground in ("page", "well", "desk")),
-    ("edge", "page", 3.0),
+    ("edge", "page", 3.0), ("sound", "well", 3.0),
 )  # fmt: skip
 """Which colour is used on which, and the contrast that needs: 4.5 for words, 3 for shapes."""
 
@@ -91,7 +91,10 @@ def palette(name: str, cloth: Cloth = NO_BOOK, desktop: DesktopColours | None = 
         base = dict(DARK if name == "dark" else LIGHT)
         base["desk"] = mix(cloth.ground, base["desk"], CLOTH_IN_DESK)
         base |= {"solid": base["ink"], "solidWords": base["page"], "focus": base["ink"]}
-    return {**base, **_derived(base), **_binding(cloth)}
+    # What stands for background sounds is in the colour of the binding, whichever half shows.
+    cloth_seen = cloth.second if is_dark(base["page"]) else cloth.ground
+    sound = readable(cloth_seen, [base["well"]], 3)
+    return {**base, **_derived(base), **_binding(cloth), "sound": sound}
 
 
 def _derived(base: Palette) -> dict[str, Colour]:

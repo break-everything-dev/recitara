@@ -78,6 +78,7 @@ Window {
                 visible: window.app.navigation.page === "library"
                 sourceComponent: LibraryPage {
                     bridge: window.app.library
+                    newBook: window.app.newBook
                     navigation: window.app.navigation
                 }
             }
@@ -127,12 +128,40 @@ Window {
         }
     }
 
+    // Where there is no spine to show what plays.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.gap4
+        width: Math.min(360, nowPlaying.implicitWidth + 2 * Theme.gap2 + Theme.gap3)
+        height: Theme.controlLarge
+        visible: !window.inBook && window.app.loudspeaker.title !== ""
+        radius: Theme.round
+        color: Theme.page
+        border.width: 1
+        border.color: Theme.edge
+
+        NowPlaying {
+            id: nowPlaying
+
+            anchors.fill: parent
+            anchors.leftMargin: Theme.gap2
+            anchors.rightMargin: Theme.gap3
+            color: Theme.ink
+            loudspeaker: window.app.loudspeaker
+            onOpened: window.app.navigation.openBook(window.app.loudspeaker.book, "listen")
+        }
+    }
+
     NoticeStack {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: Theme.gap4
-        // Some pages have controls along the lower edge that a notice must not cover.
-        anchors.bottomMargin: Theme.gap4 + (window.inBook && window.app.navigation.section === "listen" ? 84 : 0)
+        // Some pages have controls along the lower edge that a notice must not cover. Make has them
+        // while the window is too small for two columns.
+        readonly property string part: window.inBook ? window.app.navigation.section : ""
+        readonly property bool barBelow: part === "listen" || (part === "make" && window.width < 1108)
+        anchors.bottomMargin: Theme.gap4 + (barBelow ? 84 : 0)
         notices: window.app.notices
     }
 

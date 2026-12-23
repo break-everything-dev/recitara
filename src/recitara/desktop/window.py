@@ -73,6 +73,7 @@ class WindowKeeper(QObject):
         hub.jobs.tick.connect(self.refresh)
         hub.jobs.ended.connect(self._announce)
         hub.jobs.asked.connect(self._announce)
+        hub.loudspeaker.changed.connect(self.refresh)
         hub.preferences.watch(self.refresh)
         # A tray can vanish with a restart of the panel, and nobody tells us.
         self._watch = QTimer(self, interval=_TRAY_CHECK_MS)
@@ -257,7 +258,8 @@ class WindowKeeper(QObject):
     def _leave_when_done(self) -> None:
         """Go some time after the last work, if we are only here because of it."""
         only_for_work = self._hub.preferences.value.on_close is OnClose.KEEP_WHILE_WORKING
-        done = self.hidden and self.tray.icon.isVisible() and only_for_work and not self._working
+        busy = self._working or self._hub.loudspeaker.state == "playing"
+        done = self.hidden and self.tray.icon.isVisible() and only_for_work and not busy
         if done != self._linger.isActive():
             if done:
                 self._linger.start()

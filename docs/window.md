@@ -20,6 +20,7 @@ uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 | `qml/Recitara/Ui/controls` | buttons, fields, dialogs, covers | `Theme`, `Icons` |
 | `qml/Recitara/Ui/pages`, `shell` | the pages, and what surrounds them | controls, one bridge each |
 | `app.py`, `main.py` | puts it together, starts it | everything |
+| `portal.py`, `media_panel.py` | file dialogs, media keys and media panel of the desktop | `bridge` |
 | `window.py`, `tray.py`, `notifications.py`, `single.py`, `session.py` | closing, tray, coming back, logging out | `model`, `bridge` |
 
 If you want to change a sentence or a rule, look in `model/` first. **QML decides nothing about
@@ -177,6 +178,27 @@ Scroll {
 - Marking words with the mouse, Ctrl+C and Esc work by themselves. Copies have the words as they
   are in the file.
 
+Files and folders are chosen with `FileDialog` and `FolderDialog` from `QtQuick.Dialogs`. On Linux
+Qt for Python would draw them itself; `portal.py` has it use those of the desktop. What may take a
+while with files, such as looking into a folder, runs in a worker: `hub.link.ask` serves for that,
+too.
+
+### Sound
+
+`hub.loudspeaker` plays one `Track` at a time: a file, or sound that has to be made first.
+`PlayButton` shows what it does. Underneath, `bridge/player.py` is the only place that knows Qt's
+own player. Voices keep their pitch at every speed. Without a sound device a recording goes on in
+silence, so that the text can still be followed, and the user is told; when a device appears, the
+sound goes there.
+
+Chapters are played through `hub.audiobook`. It goes on to the next chapter whatever page is
+open, asks for the newest recording, and remembers in `listening.json` where somebody stopped in
+each book. On Linux `media_panel.py` shows the chapter in the panel of the desktop and answers
+media keys (MPRIS), also while the window is hidden.
+
+The text follows the voice clip by clip (`model/following.py`): the report of the check knows
+when each of them begins, which is finer than the lines of the script.
+
 ### Tests
 
 `tests/desktop` runs the real window without a screen against the real service, on a sample
@@ -241,7 +263,8 @@ tray vanishes later, the window comes back minimised.
 - If the service goes away, a banner says so. The client starts it again after a crash; after
   somebody has ended it on purpose, a button does.
 
-`window.json` in the data folder keeps the theme, these choices and the place of the window.
+`window.json` in the data folder keeps the theme, these choices, the volume and the place of the
+window. While a chapter plays, a hidden window does not leave.
 
 ## How fast
 
