@@ -121,7 +121,8 @@ def _needed_by(name: str, *, extras: bool = False) -> list[str]:
 
 def _component(key: str, found: Distribution) -> Component:
     about = found.metadata
-    stated = about.get("License-Expression") or about.get("License") or ""
+    named = (about[field] for field in ("License-Expression", "License") if field in about)
+    stated = next(filter(None, named), "")
     classes = [c for c in about.get_all("Classifier") or [] if c.startswith("License ::")]
     # Some put the whole text where its name belongs.
     if not stated or len(stated) > 80 or "\n" in stated:
