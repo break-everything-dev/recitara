@@ -52,15 +52,23 @@ QtObject {
     readonly property color clothWords: Appearance.colours.clothWords
     readonly property color clothSoft: Appearance.colours.clothSoft
 
-    // The highlighter pen of a voice. The narrator has none: hue < 0.
+    // The highlighter pen of a voice. The narrator has none: hue < 0. All pens are kept here,
+    // because fetching them from Python for every line of a script would take too long.
+    readonly property var pens: Appearance.voices
     function voiceTint(hue: int): color {
-        return hue < 0 ? "transparent" : Appearance.voices[hue].tint;
+        return hue < 0 ? "transparent" : pens[hue].tint;
     }
     function voiceInk(hue: int): color {
-        return hue < 0 ? ink : Appearance.voices[hue].ink;
+        return hue < 0 ? ink : pens[hue].ink;
     }
     function voiceEdge(hue: int): color {
-        return hue < 0 ? edge : Appearance.voices[hue].edge;
+        return hue < 0 ? edge : pens[hue].edge;
+    }
+
+    // A colour between two others; `share` is how much of the second there is in it.
+    function mix(one: color, other: color, share: real): color {
+        const part = (a, b) => a + (b - a) * share;
+        return Qt.rgba(part(one.r, other.r), part(one.g, other.g), part(one.b, other.b), 1);
     }
 
     // ---- type ----

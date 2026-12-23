@@ -28,7 +28,7 @@ ColumnLayout {
 
         // Only the chosen one can be reached with Tab; the arrows do the rest.
         focusPolicy: Qt.ClickFocus
-        activeFocusOnTab: index === Math.max(0, field.chosen)
+        activeFocusOnTab: index === Math.max(0, field.chosen) || activeFocus
         implicitWidth: field.stacked ? field.optionWidth : implicitContentWidth + leftPadding + rightPadding
         implicitHeight: Math.max(Theme.control, implicitContentHeight + topPadding + bottomPadding)
         horizontalPadding: field.stacked ? Theme.gap4 : 14
