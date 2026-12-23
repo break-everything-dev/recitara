@@ -74,10 +74,11 @@ def check_format(files: list[Path], *, fix: bool) -> list[str]:
     for file in files:
         if file.name == "Icons.qml":  # Made by a script, one icon to a line.
             continue
-        answer = run(tool("qmlformat"), str(file))
+        # Line ends as in git. Left to itself on Windows, it doubles half of them on their way here.
+        answer = run(tool("qmlformat"), "--newline", "unix", str(file))
         if answer.returncode:
             wrong.append(f"{file.relative_to(ROOT)}: {answer.stderr.strip()}")
-        elif answer.stdout.replace("\r\n", "\n") != file.read_text("utf-8"):
+        elif answer.stdout != file.read_text("utf-8"):
             if fix:
                 file.write_text(answer.stdout, "utf-8", newline="\n")
             else:
