@@ -13,6 +13,7 @@ from pathlib import Path
 
 from recitara.desktop.engine import UI_FOLDER
 
+_CMUDICT = Path(__file__).parents[1] / "pronunciation/data/LICENSE-CMUdict.txt"
 _LONGEST = 100_000
 """Somebody who wants to read more than a book of licences is better served by the file."""
 
@@ -92,6 +93,9 @@ def _own_parts() -> Iterator[Component]:
     ):
         yield Component(name, "", "OFL-1.1", use, (fonts / f"LICENSE-{name}-OFL.txt",))
     yield Component("Lucide", "", "ISC", "The symbols", (UI_FOLDER / "LICENSE-Lucide-ISC.txt",))
+    yield Component(
+        "CMU Pronouncing Dictionary", "", "BSD-2-Clause", "How English words sound", (_CMUDICT,)
+    )
 
 
 def _distribution(name: str) -> Distribution | None:
