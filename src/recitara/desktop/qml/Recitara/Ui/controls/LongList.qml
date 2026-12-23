@@ -100,7 +100,12 @@ Item {
 
     // Finds out what is in view and makes it.
     function _look() {
-        if (count === 0 || rows.itemAt(count - 1) === null)
+        if (count === 0) {
+            // Nobody knows where the next ones will be looked at.
+            first = topmost = _firstWanted = 0;
+            last = lowest = _lastWanted = -1;
+        }
+        if (rows.itemAt(count - 1) === null)
             return;
         const top = view.contentY - _top(), bottom = top + view.height;
         topmost = _at(top);
@@ -150,7 +155,8 @@ Item {
         for (let i = first; i <= Math.min(last, count - 1); ++i) {
             // Not when they are made: Qt has not laid out yet what is in them.
             const row = rows.itemAt(i) as LongListRow;
-            row.known = row.implicitHeight;
+            if (row)
+                row.known = row.implicitHeight;
         }
         implicitHeight = column.implicitHeight;
         if (toTheEnd)

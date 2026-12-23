@@ -26,9 +26,9 @@ Flickable {
         const bottom = top + item.height + 2 * Theme.gap4;
         if (Math.abs(top - contentY) > 2 * height)
             jumpTo(top - height / 3);
-        else if (bottom - top > height || top < wheel.goal)
+        else if (bottom - top > height || top < wheel.goal - 1)
             wheel.glideTo(top);
-        else if (bottom > wheel.goal + height)
+        else if (bottom > wheel.goal + height + 1)
             wheel.glideTo(bottom - height);
         revealed = item;
     }
