@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import time
+from collections.abc import Mapping
 from contextlib import suppress
 from pathlib import Path
 
@@ -77,6 +78,17 @@ def _line_from(line: QLocalSocket) -> bytes:
     return bytes(line.readLine().data())
 
 
+def _message_in(said: bytes) -> tuple[str, dict[str, str]] | None:
+    """Return the book and the activation tokens somebody sent, or ``None`` if it is not that."""
+    try:
+        message = json.loads(said)
+        tokens = {str(name): str(token) for name, token in dict(message["tokens"]).items()}
+        return str(message["book"]), tokens
+    except (ValueError, KeyError, TypeError):
+        log.warning("somebody knocked and said something we do not understand")
+        return None
+
+
 class Doorbell(QObject):
     """Hears when somebody starts the window a second time."""
 
@@ -99,23 +111,20 @@ class Doorbell(QObject):
 
     def _open(self) -> None:
         while line := self._server.nextPendingConnection():
-            said = _line_from(line)
-            line.write(_ANSWER)
-            line.waitForBytesWritten(_PATIENCE_MS)
+            heard = _message_in(_line_from(line))
+            if heard is not None:
+                line.write(_ANSWER)
+                line.waitForBytesWritten(_PATIENCE_MS)
+            # Without an answer the other one knocks again, so words that came late are not lost.
             line.disconnectFromServer()
             line.deleteLater()
-            self._heard(said)
+            if heard is not None:
+                self._come(*heard)
 
-    def _heard(self, said: bytes) -> None:
-        try:
-            message = json.loads(said)
-            book, tokens = str(message["book"]), dict(message["tokens"])
-        except (ValueError, KeyError, TypeError):
-            log.warning("somebody knocked and said something we do not understand")
-            return
+    def _come(self, book: str, tokens: Mapping[str, str]) -> None:
         for name in ACTIVATION_VARIABLES:
             if name in tokens:
-                os.environ[name] = str(tokens[name])  # Qt looks here when it comes forward.
+                os.environ[name] = tokens[name]  # Qt looks here when it comes forward.
         self.rung.emit(book)
 
     def close(self) -> None:

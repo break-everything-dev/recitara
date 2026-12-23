@@ -38,6 +38,24 @@ def test_a_second_start_finds_the_first_and_says_which_book(app, tmp_path, monke
     bell.close()
 
 
+@pytest.mark.parametrize("words", [b"", b"what?\n", b'{"book": "emma"}\n'])
+def test_the_window_says_it_is_coming_only_when_it_has_understood(app, tmp_path, words) -> None:
+    bell = Doorbell(tmp_path)
+    rung: list[str] = []
+    bell.rung.connect(rung.append)
+    script = (
+        "import sys; from pathlib import Path; from PySide6.QtNetwork import QLocalSocket; "
+        "from recitara.desktop import single; line = QLocalSocket(); "
+        "line.connectToServer(single._name(Path(sys.argv[1]))); line.waitForConnected(5000); "
+        f"line.write({words!r}); line.waitForBytesWritten(1000); "
+        "sys.exit(3 if single._line_from(line) else 0)"
+    )
+    other = subprocess.Popen([sys.executable, "-c", script, str(tmp_path)])
+    wait_until(lambda: other.poll() is not None, "the one who mumbles")
+    assert (rung, other.returncode) == ([], 0)
+    bell.close()
+
+
 def starts(home: Path) -> subprocess.Popen:
     """Start what decides whether there will be a window, and say 1 if there will."""
     script = (
