@@ -123,7 +123,14 @@ def book(*, analysed: bool = False, pending: tuple[int, ...] = (0, 1, 2), **chan
 
 
 def engine(
-    engine_id: str, *, tier=EngineTier.LOCAL, available=True, fix="", can_install=False, **changes
+    engine_id: str,
+    *,
+    tier=EngineTier.LOCAL,
+    available=True,
+    fix="",
+    can_install=False,
+    fetched_when_needed=False,
+    **changes,
 ) -> EngineEntry:
     info = EngineInfo(
         id=engine_id,
@@ -135,7 +142,13 @@ def engine(
         **changes,
     )
     reason = "" if available else "It is not there."
-    status = EngineStatus(available=available, reason=reason, fix=fix, can_install=can_install)
+    status = EngineStatus(
+        available=available,
+        reason=reason,
+        fix=fix,
+        can_install=can_install,
+        fetched_when_needed=fetched_when_needed,
+    )
     return EngineEntry(info=info, status=status)
 
 

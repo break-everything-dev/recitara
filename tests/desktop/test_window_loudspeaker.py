@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 from sampled import SampledWindow, wait_until
 
+from recitara.client import Client
+from recitara.contract.services import EngineEntry
 from recitara.desktop.bridge.loudspeaker import Track
+from recitara.domain.engine import EngineStatus
+from recitara.ports import EngineUnavailableError
 
 GHOST = "the-canterville-ghost"
 pytestmark = pytest.mark.skipif(
@@ -65,6 +69,34 @@ def test_a_sound_that_cannot_be_made_says_why(window: SampledWindow) -> None:
     window.hub.loudspeaker.play(Track("none", lambda client: client.preview(GHOST, 0, "nobody")))
     wait_until(lambda: window.hub.notices.rows.rows, "the reason")
     assert window.hub.loudspeaker.state == "idle"
+
+
+def test_voices_that_are_missing_can_be_fetched_with_one_click(
+    window: SampledWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def say(_: object) -> bytes:
+        raise EngineUnavailableError("The voices of Pocket TTS are not on this computer yet.")
+
+    def engines(client: Client) -> list[EngineEntry]:
+        coming = EngineStatus(available=False, fetched_when_needed=True)
+        return [
+            e.model_copy(update={"status": coming}) if e.info.id == "pocket" else e
+            for e in listed(client)
+        ]
+
+    listed = Client.engines
+    monkeypatch.setattr(Client, "engines", engines)
+    notices = window.hub.notices
+    window.hub.loudspeaker.play(Track("a voice", say))
+    wait_until(lambda: notices.rows.rows, "the offer")
+    offer = notices.rows.rows[0]
+    assert (offer["action"], offer["problem"]) == ("Download them now", False)
+
+    window.click(window.item("Link", text="Download them now"))
+    wait_until(lambda: "You can hear them now." in window.words(), "the voices")
+    monkeypatch.undo()
+    ready = {e.info.id for e in window.served.client.engines() if e.status.available}
+    assert "pocket" in ready
 
 
 def test_a_sound_goes_on_when_its_device_is_pulled_out(window: SampledWindow, chapter) -> None:

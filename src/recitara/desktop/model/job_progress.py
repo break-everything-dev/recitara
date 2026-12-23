@@ -21,6 +21,14 @@ DONE = {
 }
 
 
+_FETCHING = "Fetching the voices"
+"""An engine that only lacks its files gets them before the first recording."""
+
+
+def _is_fetching(job: Job) -> bool:
+    return job.stage == "download" and current_kind(job) in {JobKind.RENDER, JobKind.MAKE}
+
+
 def current_kind(job: Job) -> JobKind:
     """Return what is being done now, in a job that does several things."""
     return job.step.kind if job.step else job.kind
@@ -50,7 +58,9 @@ def describe_job(job: Job) -> str:
         case JobState.QUEUED:
             return "Waiting for another job to finish"
         case JobState.RUNNING:
-            return "Waiting for your answer" if job.question else DOING[current_kind(job)]
+            if job.question:
+                return "Waiting for your answer"
+            return _FETCHING if _is_fetching(job) else DOING[current_kind(job)]
         case JobState.SUCCEEDED:
             return DONE[job.kind]
         case JobState.CANCELLED:

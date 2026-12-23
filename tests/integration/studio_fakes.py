@@ -257,6 +257,7 @@ class ToneEngine:
             capabilities=EngineCapabilities(deterministic=True, languages=languages),
         )
         self.available = True
+        self.is_only_a_download_away = False
         self.closed = 0
         self.said: list[SpeechRequest] = []
 
@@ -268,7 +269,10 @@ class ToneEngine:
         if self.available:
             return EngineStatus(available=True)
         return EngineStatus(
-            available=False, reason="It is not installed.", fix="Run: recitara engines install"
+            available=False,
+            reason="It is not installed.",
+            fix="Run: recitara engines install",
+            fetched_when_needed=self.is_only_a_download_away,
         )
 
     def voices(self, language: str = "en") -> list[VoiceCard]:
@@ -445,10 +449,15 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
             if language and known[engine_id] not in able:
                 raise EngineUnavailableError(f"{engine_id} cannot read this language.")
             return known[engine_id]
-        found = next((e for e in able if e.available), None)
+        found = next((e for e in able if e.status().is_at_hand), None)
         if found is None:
             raise EngineUnavailableError("No speech engine is installed.")
         return found
+
+    def install_engine(engine_id: str, progress=None) -> None:
+        if progress:
+            progress.update("download", 1, 2, "voices.bin")
+        known[engine_id].available = True
 
     tools: dict[str, object] = {
         "load_book": load_book,
@@ -475,7 +484,7 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
         "merge_cast": merge_cast,
         "list_engines": lambda: [engine.info for engine in known.values()],
         "get_engine": get_engine,
-        "install_engine": lambda engine_id, progress=None: None,
+        "install_engine": install_engine,
         "remove_engine": lambda engine_id: None,
         "set_speech_keys": keys.__setitem__,
         "create_recogniser": lambda name: PerfectEars(),

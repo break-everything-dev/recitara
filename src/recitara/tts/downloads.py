@@ -49,6 +49,7 @@ class DownloadedEngine(Engine):
                 f"({self.info.download_mb} MB).",
                 fix=self._download_command,
                 can_install=True,
+                fetched_when_needed=True,
             )
         return EngineStatus(available=True, can_remove=True)
 

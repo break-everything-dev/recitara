@@ -89,6 +89,15 @@ class EngineStatus(Model):
     reason: str = ""
     fix: str = Field(default="", description="A command or an instruction for the user")
     can_install: bool = Field(default=False, description="Recitara can do that by itself")
+    fetched_when_needed: bool = Field(
+        default=False,
+        description="Only files are missing, and the first recording downloads them",
+    )
     can_remove: bool = Field(
         default=False, description="Recitara installed it, and can free the space again"
     )
+
+    @property
+    def is_at_hand(self) -> bool:
+        """Whether a recording can begin without the user doing anything first."""
+        return self.available or self.fetched_when_needed

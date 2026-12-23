@@ -60,13 +60,13 @@ def recommended_engine(engines: Sequence[EngineEntry]) -> EngineEntry | None:
 def engines_of(engines: Sequence[EngineEntry], tier: EngineTier) -> list[EngineEntry]:
     """Return a family, those that are ready first, otherwise in the service's order."""
     family = [e for e in engines if e.info.tier is tier]
-    return sorted(family, key=lambda e: not e.status.available)
+    return sorted(family, key=lambda e: not e.status.is_at_hand)
 
 
 def automatic_engine(engines: Sequence[EngineEntry], language: str = "") -> EngineEntry | None:
     """Return the engine "auto" stands for: the first that is ready and reads the language."""
     able = (e for e in engines if e.info.automatic and reads(e.info, language))
-    return next((e for e in able if e.status.available), None)
+    return next((e for e in able if e.status.is_at_hand), None)
 
 
 def reads(info: EngineInfo, language: str) -> bool:
@@ -105,7 +105,7 @@ def obstacle(engine: EngineEntry, language: str = "") -> str:
     info, status = engine.info, engine.status
     if not reads(info, language):
         return "It cannot read the language of this book."
-    if status.available:
+    if status.is_at_hand:
         return ""
     if status.can_install or info.tier is EngineTier.REMOTE:
         return status.reason

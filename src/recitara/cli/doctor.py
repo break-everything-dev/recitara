@@ -78,9 +78,15 @@ def _ffmpeg(_: "Studio") -> Verdict:
 
 
 def _engines(studio: "Studio") -> Verdict:
-    ready = [e.info.name for e in studio.services.engines() if e.status.available]
-    if ready:
-        return Health.OK, f"ready: {', '.join(ready)}"
+    engines = studio.services.engines()
+    ready = [e.info.name for e in engines if e.status.available]
+    coming = [
+        f"{e.info.name} (the first recording downloads {e.info.download_mb} MB)"
+        for e in engines
+        if e.status.fetched_when_needed
+    ]
+    if ready or coming:
+        return Health.OK, f"ready: {', '.join([*coming, *ready])}"
     return Health.PROBLEM, "No speech engine is ready. See: recitara engines"
 
 

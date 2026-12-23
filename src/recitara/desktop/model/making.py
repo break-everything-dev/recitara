@@ -94,15 +94,20 @@ def summary(
     return f"{chapters}, about {long}, {choices_in_words(settings, engines, language)}."
 
 
+def chosen_engine(
+    settings: ProductionSettings, engines: Sequence[EngineEntry], language: str = ""
+) -> EngineEntry | None:
+    """Return the engine that will speak, as far as the window knows it yet."""
+    if settings.engine == "auto":
+        return automatic_engine(engines, language)
+    return next((e for e in engines if e.info.id == settings.engine), None)
+
+
 def choices_in_words(
     settings: ProductionSettings, engines: Sequence[EngineEntry], language: str = ""
 ) -> str:
     """Return "full cast, dramatic, with background sounds, spoken by Kokoro"."""
-    engine = (
-        automatic_engine(engines, language)
-        if settings.engine == "auto"
-        else next((e for e in engines if e.info.id == settings.engine), None)
-    )
+    engine = chosen_engine(settings, engines, language)
     parts = [
         "full cast" if settings.cast_mode is CastMode.FULL_CAST else "single reader",
         settings.reading_style.value,
@@ -112,16 +117,25 @@ def choices_in_words(
     return ", ".join(part for part in parts if part)
 
 
-def way(plan: Plan, formats: Sequence[AudioFormat]) -> str:
+def way(plan: Plan, formats: Sequence[AudioFormat], engine: EngineEntry | None = None) -> str:
     """Say which steps the button takes, so that nobody is surprised by the first or the last."""
+    fetching = ""
+    if engine and engine.status.fetched_when_needed:
+        info = engine.info
+        fetching = (
+            f"The voices of {info.name} are downloaded before the recording, "
+            f"{size(info.download_mb * 1_000_000)}. "
+        )
     files = f"{join([f.value.upper() for f in formats])} files"
     match plan.need:
         case Need.READING:
             return (
                 "First the book is read, to find out who speaks and how. Then it is recorded, "
-                f"and written as {files}."
-            )
-        case Need.RECORDING | Need.MIXING:
+                f"and written as {files}. {fetching}"
+            ).strip()
+        case Need.RECORDING:
+            return f"{fetching}After that it is written as {files}."
+        case Need.MIXING:
             return f"After that it is written as {files}."
     return ""
 

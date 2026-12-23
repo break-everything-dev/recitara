@@ -40,7 +40,7 @@ class Production:
 
     def check_ready(self, project_id: str) -> None:
         """Raise if the project's engine cannot be used. Better now than after the analysis."""
-        with self._ws.engine_for(self._ws.store.open(project_id)):
+        with self._ws.engine_for(self._ws.store.open(project_id), speaks=False):
             return
 
     def render(
@@ -57,7 +57,10 @@ class Production:
         Finished chapters are kept whatever happens to the ones after them.
         """
         project = self._ws.store.open(project_id)
-        with project.working(), self._ws.engine_for(project) as engine:
+        with (
+            project.working(),
+            self._ws.engine_for(project, progress=progress or NullProgress()) as engine,
+        ):
             wanted = self._wanted(project, chapters)
             for chapter in wanted:
                 require_script(project, chapter.index)

@@ -10,6 +10,7 @@ from recitara.contract.projects import (
     StageState,
 )
 from recitara.desktop.model.changes import merged
+from recitara.desktop.model.engines import obstacle
 from recitara.desktop.model.making import (
     Need,
     button,
@@ -64,6 +65,20 @@ def test_a_book_nobody_has_read_is_read_recorded_and_written() -> None:
     assert way(plan, (AudioFormat.MP3, AudioFormat.M4B)) == (
         "First the book is read, to find out who speaks and how. Then it is recorded, and "
         "written as MP3 and M4B files."
+    )
+
+
+def test_voices_that_are_downloaded_first_are_announced() -> None:
+    good = engine(
+        "kokoro", available=False, fetched_when_needed=True, automatic=True, download_mb=354
+    )
+    engines = [good, engine("flite", automatic=True)]
+    plan = plan_of(project(), [chapter(0)])
+    assert "spoken by Kokoro" in summary(plan, ProductionSettings(), engines)
+    assert obstacle(good) == ""
+    assert way(plan, (AudioFormat.MP3,), good) == (
+        "The voices of Kokoro are downloaded before the recording, 354 MB. After that it is "
+        "written as MP3 files."
     )
 
 
