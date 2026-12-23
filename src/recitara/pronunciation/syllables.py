@@ -47,15 +47,27 @@ class Syllable:
         return next((i for i, phone in enumerate(self.phones) if phone.is_vowel), -1)
 
 
-def syllables(word: Sequence[Phone]) -> list[Syllable]:
-    """Divide one word, giving each vowel as many of the consonants before it as can be said."""
+_SHORT = frozenset(("ɪ", "ɛ", "æ", "ɒ", "ʌ", "ʊ"))
+"""Vowels that never end a stressed English syllable."""
+
+
+def syllables(word: Sequence[Phone], *, closed: bool = False) -> list[Syllable]:
+    """Divide one word, giving each vowel as many of the consonants before it as can be said.
+
+    ``closed`` divides as people do when they spell a word out for others: 'PIK-uh-DIL-ee', where
+    a short stressed vowel keeps a consonant, and not 'PIH-kuh-DIH-lee'.
+    """
     vowels = [index for index, phone in enumerate(word) if phone.is_vowel]
     if not vowels:
         return [Syllable(tuple(word))]
     starts = [0]
     for before, vowel in itertools.pairwise(vowels):
         between = [phone.symbol for phone in word[before + 1 : vowel]]
-        starts.append(vowel - _onset_length(between, stressed_before=word[before].stress > 0))
+        length = _onset_length(between, stressed_before=word[before].stress > 0)
+        keeps_one = closed and word[before].stress and word[before].symbol in _SHORT
+        if keeps_one and length == len(between) and between and between[0] != "r":
+            length -= 1
+        starts.append(vowel - length)
     return [
         Syllable(tuple(word[start:end]))
         for start, end in zip(starts, [*starts[1:], len(word)], strict=True)

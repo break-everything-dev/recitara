@@ -38,10 +38,11 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `ports` | Protocols: `LanguageModel`, `SpeechEngine`, `Recogniser`, `SoundLibrary`, `Progress` | everything |
 | `contract` | What the service and its clients say to each other: jobs, summaries, requests, errors | everything |
 | `speechtext` | Written to spoken form: numbers, abbreviations, pronunciations | `to_spoken(text, *, language, lexicon) -> SpokenText` |
+| `pronunciation` | How words sound: dictionary, guesses, notations of the engines; see [pronunciation.md](pronunciation.md) | `suggest(word)`, `Glossary.in_line(...) -> tuple[SaidAs, ...]` |
 | `audio` | Signal processing on `AudioClip` | `shaping`, `effects`, `loudness`, `resample`, `treatment` |
 | `ingest` | Readers for txt, folders, epub, html, md, docx, pdf; chapter detection; Gutenberg client | `load_book(paths, *, options) -> Book`, `gutenberg.search`, `gutenberg.download` |
 | `llm` | Anthropic, OpenAI-compatible (OpenAI, Ollama, LM Studio, vLLM, …), relay | `create_language_model(config) -> LanguageModel`, `list_providers()` |
-| `analysis` | Quote segmentation, characters, attribution, direction, scenes, cues | `analyse_book(book, model, *, progress, cache_dir) -> Analysis` |
+| `analysis` | Quote segmentation, characters, attribution, direction, scenes, cues | `analyse_book(book, model, *, progress, cache_dir) -> Analysis`, `words.list_words(book, model) -> WordList` |
 | `casting` | Voice design, engine voices, phases, hand-over between books | `design_voice`, `assign_voices`, `voice_for`, `export_cast`, `import_cast`, `merge_cast` |
 | `tts` | One module per speech engine, registry, isolated workers | `registry.list_engines()`, `registry.get_engine(id)` |
 | `soundscape` | Sound catalogue, download, synthesis | `create_library(config) -> SoundLibrary` |
@@ -64,6 +65,7 @@ my-book/
   book.json                 domain.book.Book
   cast.json                 domain.cast.Cast
   script/ch-001.json        domain.script.ChapterScript (file numbers are 1-based)
+  words.json                domain.pronunciation.WordList: names and unusual words, how they are said
   reports/ch-001.json       domain.report.ChapterReport
   audio/ch-001.flac         mastered chapter, lossless
   audio/ch-001.json         how it came about: fingerprint, engine, timeline, sound credits

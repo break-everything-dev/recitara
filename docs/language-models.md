@@ -62,7 +62,7 @@ for plain JSON, then for text it can find JSON in, and remembers what worked. Se
 folder given as the address (default: `relay` in Recitara's home). Paste it into a chat
 window and save the reply next to it as `0003-1f2e3d4c.answer.json`; text around the JSON
 does no harm. Answers are kept, so you can stop at any time. A short story takes about three
-questions plus two per chapter.
+questions, two per chapter, and two or three about names and unusual words.
 
 The progress message names the waiting file at once. A question waits for a day unless you
 set a time limit, cancelling takes effect within about a second, and a file that is still

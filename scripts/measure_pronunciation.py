@@ -260,6 +260,48 @@ def _ipa(marks: tuple[SaidAs, ...]) -> str:
     return marks[0].ipa if marks else ""
 
 
+def readings(engine: str) -> list[tuple[str, ...]]:
+    """Count for how many of the words with two readings the right one is chosen."""
+    tell = phonemes_of(engine)
+    with (DATA / "readings.tsv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
+    listed = {
+        way: {
+            one.span.start: one.said.value
+            for one in WordList.model_validate_json((DATA / f"{name}.json").read_bytes()).readings
+            if one.span.chapter == 1
+        }
+        for way, name in (("rules", "by-rule"), ("model", "with-model"))
+    }
+    right: dict[str, int] = dict.fromkeys(WAYS, 0)
+    at = len("CHAPTER II\n\n")
+    for row in rows:
+        before, word, after = row["sentence"].split("*")
+        place, at = at + len(before), at + len(before + word + after) + 2
+        meant, other = parse(row["sounds"]), parse(row["other"])
+        spoken = [] if tell is None else tell(before + word + after, ()).split()
+        near = spoken[max(0, len(before.split()) - 1) : len(before.split()) + 2]
+        sounds = [one for one in map(_readable, near) if one]
+        alone = min((distance(one, meant) for one in sounds), default=9) < min(
+            (distance(one, other) for one in sounds), default=0
+        )
+        right["alone"] += alone
+        for way in ("rules", "model"):
+            chosen = listed[way].get(place)
+            right[way] += alone if chosen is None else chosen == row["sounds"]
+    return [
+        ("words with two readings", *WAYS),
+        (engine, *(f"{right[w]} of {len(rows)}" for w in WAYS)),
+    ]
+
+
+def _readable(ipa: str) -> Phones:
+    try:
+        return parse(re.sub(r"[^\w\sˈˌː]", "", ipa))
+    except UnreadableSoundsError:
+        return ()
+
+
 def table(title: str, rows: Iterable[tuple[str, ...]]) -> None:
     """Print a Markdown table."""
     header, *body = rows
@@ -306,6 +348,8 @@ def main() -> None:
                     ]
                 rows.append((group, *cells))
             table(f"{name}: what is meant", rows)
+            if name != "flite":  # It runs the phonemes of a sentence together.
+                table(f"{name}: which reading", readings(name))
             if given.details:
                 for key, score in scores.items():
                     print(*key, *score.lines, sep="\n  ")

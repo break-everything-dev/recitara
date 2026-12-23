@@ -28,3 +28,10 @@ three are published under the Creative Commons Attribution 4.0 licence
   https://www.openslr.org/60/
 - FSD50K, E. Fonseca, X. Favory, J. Pons, F. Font and X. Serra, Universitat Pompeu Fabra.
   https://zenodo.org/records/4060432
+
+The pronunciation data (src/recitara/pronunciation/data/english.xz) is made from the CMU
+Pronouncing Dictionary, Copyright 1993-2015 Carnegie Mellon University, under a BSD-style licence.
+The licence text is next to it, in LICENSE-CMUdict.txt.
+
+The reference pronunciations of the test set (tests/data/pronunciation, not part of the package)
+are facts looked up in Wiktionary, through the WikiPron project, and in Wikipedia.

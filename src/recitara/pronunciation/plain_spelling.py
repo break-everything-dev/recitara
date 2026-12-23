@@ -17,6 +17,6 @@ from recitara.pronunciation.syllables import syllables
 def plain_spelling(ipa: str) -> str:
     """Return the sounds in plain small letters, syllable by syllable."""
     return SPACE.join(
-        "-".join(syllable_letters(part) for part in syllables(word))
+        "-".join(syllable_letters(part) for part in syllables(word, closed=True))
         for word in words_of(parse(ipa))
     )

@@ -48,6 +48,9 @@ changes halfway.
 | 2 | `lines.py`, `deciding.py` | `lines.md` | once per ~6,000 tokens | numbered pieces and the cast | speaker and delivery per piece |
 | 3 | `scenes.py` | `scenes.md` | once per chapter | numbered paragraphs | scenes, backgrounds, cues |
 
+Afterwards, two or three more questions ask how names and unusual words are said (`words/`): that
+is described in [pronunciation.md](pronunciation.md).
+
 Parts shrink to fit smaller models: the window is shared between instructions, text and
 answer by `share_context`.
 
@@ -104,7 +107,8 @@ instructions.
 | People, merging, voices | 15 | 203,000 | 52,000 |
 | Lines | 65 | 341,000 | 90,000 |
 | Scenes | 61 | 220,000 | 19,000 |
-| **Whole novel** | **141** | **764,000** | **162,000** |
+| Names and unusual words | 3 | 16,000 | 14,000 |
+| **Whole novel** | **144** | **780,000** | **176,000** |
 
 That is about $0.20 with Claude Haiku 5.5, $3 to $4 with Claude Sonnet 5.6 and $6 to $8 with
 Claude Opus 5.6. The upper ends allow for the model's own thinking.

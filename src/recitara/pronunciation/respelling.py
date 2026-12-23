@@ -31,7 +31,7 @@ _CONSONANTS = {
 
 def respelling(phones: Phones) -> str:
     """Write the sounds for people, the stressed syllable in capitals."""
-    return SPACE.join(_word(syllables(word)) for word in words_of(phones))
+    return SPACE.join(_word(syllables(word, closed=True)) for word in words_of(phones))
 
 
 def _word(parts: Sequence[Syllable]) -> str:
