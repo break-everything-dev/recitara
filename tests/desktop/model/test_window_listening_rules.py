@@ -64,6 +64,12 @@ def test_a_long_line_is_followed_clip_by_clip_as_it_was_recorded() -> None:
     assert STORM[slice(*heard_at(heard, STORM, 13))].startswith("Nothing")
 
 
+def test_a_clip_is_found_although_the_book_breaks_its_lines_elsewhere() -> None:
+    whole = "The storm raged all night long. Nothing was seen of the ghost in the house, though."
+    (passage,) = passages([LINE], [WHOLE], STORM, [said(whole, 10.5, 9)])
+    assert (passage.start_s, passage.words) == (10.5, TextRange(0, len(STORM)))
+
+
 def test_clips_that_do_not_fit_the_text_are_no_guide() -> None:
     clips = [said("The storm raged all night long.", 10, 2), said("Something else.", 13, 7)]
     assert passages([LINE], [WHOLE], STORM, clips) == [Passage(10, 20, TextRange(0, len(STORM)))]

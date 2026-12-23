@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Recitara.Ui
 
 // Shows what the two sliders do: the sound swells at its word and settles again.
@@ -57,7 +56,7 @@ Rectangle {
                 x: line.middle - implicitWidth / 2
                 text: "the leaves rustled"
                 font.family: Theme.bookFamily
-                font.pixelSize: line.width < 440 ? 14 : 17
+                font.pixelSize: line.width < Theme.sized(440) ? Theme.sized(14) : Theme.sized(17)
                 font.weight: Font.Normal
                 wrapMode: Text.NoWrap
                 Accessible.ignored: true
@@ -72,29 +71,23 @@ Rectangle {
                 Accessible.ignored: true
             }
 
-            Shape {
+            Drawing {
+                readonly property list<string> points: Array.from({
+                    length: Math.ceil(swell.implicitWidth)
+                }, (_, x) => `${x} ${(2 + 1.6 * Math.sin(x * Math.PI / 4)).toFixed(2)}`)
+
                 x: swell.x
                 y: swell.baselineOffset + 5
                 width: swell.implicitWidth
                 height: 5
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                    strokeColor: Theme.ink
-                    strokeWidth: 1.5
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-
-                    PathPolyline {
-                        path: Array.from({
-                            length: Math.ceil(swell.implicitWidth)
-                        }, (_, x) => Qt.point(x, 2 + 1.6 * Math.sin(x * Math.PI / 4)))
-                    }
-                }
+                path: "M" + points.join("L")
+                stroke: Theme.ink
+                thickness: 1.5
+                rounded: true
             }
         }
 
-        Shape {
+        Drawing {
             id: curve
 
             readonly property real low: diagram.base - diagram.heightOf(diagram.bed)
@@ -102,51 +95,15 @@ Rectangle {
 
             Layout.fillWidth: true
             implicitHeight: diagram.base
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeWidth: -1
-                fillColor: Theme.sound
-                startX: 0
-                startY: diagram.base
-
-                PathLine {
-                    x: 0
-                    y: curve.low
-                }
-                PathLine {
-                    x: curve.width * 0.358
-                    y: curve.low
-                }
-                PathCubic {
-                    control1X: curve.width * 0.433
-                    control1Y: curve.low
-                    control2X: curve.width * 0.425
-                    control2Y: curve.high
-                    x: curve.width * 0.5
-                    y: curve.high
-                }
-                PathLine {
-                    x: curve.width * 0.575
-                    y: curve.high
-                }
-                PathCubic {
-                    control1X: curve.width * 0.675
-                    control1Y: curve.high
-                    control2X: curve.width * 0.667
-                    control2Y: curve.low
-                    x: curve.width * 0.783
-                    y: curve.low
-                }
-                PathLine {
-                    x: curve.width
-                    y: curve.low
-                }
-                PathLine {
-                    x: curve.width
-                    y: diagram.base
-                }
+            path: {
+                // A point that lies a share of the width further on.
+                const at = (share, y) => `${width * share} ${y} `;
+                const up = `C${at(0.433, low)}${at(0.425, high)}${at(0.5, high)}`;
+                const down = `C${at(0.675, high)}${at(0.667, low)}${at(0.783, low)}`;
+                const line = `L${at(0.358, low)}${up}L${at(0.575, high)}${down}L${at(1, low)}`;
+                return `M0 ${diagram.base}V${low}${line}V${diagram.base}Z`;
             }
+            fill: Theme.sound
 
             // The voice: always as loud, and always above.
             Rectangle {

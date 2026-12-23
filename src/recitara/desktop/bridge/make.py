@@ -8,13 +8,13 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job, JobKind, JobState
 from recitara.contract.projects import ChapterInfo
-from recitara.contract.services import EngineEntry
 from recitara.desktop.bridge.audiobook import Recording, chapter_track_id
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.choices import ChoicesBridge
-from recitara.desktop.bridge.document import Document
+from recitara.desktop.bridge.engine_choice import EngineChoice
 from recitara.desktop.bridge.folders import open_folder
 from recitara.desktop.bridge.hub import Hub
+from recitara.desktop.bridge.model_choice import ModelChoice
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
@@ -64,16 +64,25 @@ class MakeBridge(Bridge):
             key="chapter",
             parent=self,
         )
-        self._engines: Document[list[EngineEntry]] = Document(
-            hub.link, "engines", lambda client: client.engines(), self
+        self._reader: tuple[str, str] | None = None
+        """Who shall read this book, if that is somebody else than usual."""
+        self._engine = EngineChoice(
+            hub,
+            lambda: self._settings.engine,
+            lambda engine: self._choices.choose("engine", engine),
+            language=self._language,
+            parent=self,
         )
+        self._model = ModelChoice(hub, self._who_reads, self._let_read, self)
         self._needs(book.project, book.chapters)
-        self._likes(book.output, self._engines)
+        self._likes(book.output, hub.services.engines, hub.services.config)
         book.job_changed.connect(self._update)
         self._studio.changed.connect(self._show_chapters)
 
     def _update(self) -> None:
         self._show_chapters()
+        self._engine.renew()
+        self._model.renew()
         super()._update()
 
     @property
@@ -90,10 +99,39 @@ class MakeBridge(Bridge):
         """Who reads, how, what is heard around it, and which files come out."""
         return self._choices
 
+    @Property(EngineChoice, constant=True)
+    def engine(self) -> QObject:
+        """Where the voices come from."""
+        return self._engine
+
+    @Property(ModelChoice, constant=True)
+    def model(self) -> QObject:
+        """Who reads the book first, to find out who speaks and how."""
+        return self._model
+
     @Property(StudioBridge, constant=True)
     def studio(self) -> QObject:
         """The work that is going on."""
         return self._studio
+
+    def _language(self) -> str:
+        project = self.book.project.value
+        return project.metadata.language if project else ""
+
+    def _who_reads(self) -> tuple[str, str]:
+        config = self.hub.services.config.value
+        usual = (config.llm_provider, config.llm_model) if config else ("", "")
+        return self._reader or usual
+
+    def _let_read(self, provider: str, model: str) -> None:
+        self._reader = (provider, model)
+        self._update()
+
+    @Property(bool, notify=changed)
+    def unread(self) -> bool:
+        """Whether the button begins with reading the book."""
+        plan = self._plan
+        return plan is not None and plan.need is Need.READING
 
     # ---- what will happen ----
 
@@ -101,7 +139,10 @@ class MakeBridge(Bridge):
     def summary(self) -> str:
         """What the button leads to, in one breath."""
         plan = self._plan
-        return summary(plan, self._settings, self._engines.value or []) if plan else ""
+        if plan is None:
+            return ""
+        engines = self.hub.services.engines.value or []
+        return summary(plan, self._settings, engines, self._language())
 
     @Property(str, notify=changed)
     def way(self) -> str:
@@ -192,7 +233,10 @@ class MakeBridge(Bridge):
     @Slot()
     def start(self) -> None:
         """Go the whole way, as far as it is still missing."""
-        self._begin("make", lambda client: client.make(self.book.id))
+        provider, model = self._reader or ("", "")
+        self._begin(
+            "make", lambda client: client.make(self.book.id, provider=provider, model=model)
+        )
 
     @Property("QVariantList", notify=changed)
     def steps(self) -> list[dict[str, str]]:

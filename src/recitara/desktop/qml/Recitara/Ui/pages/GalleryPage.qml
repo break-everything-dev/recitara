@@ -388,6 +388,11 @@ Rectangle {
                 CheckBox {
                     text: "FLAC, without any loss"
                 }
+                CheckBox {
+                    text: "The last one that is ticked has to stay"
+                    on: true
+                    fixed: true
+                }
                 Slider {
                     Layout.fillWidth: true
                     label: "How loud"
@@ -500,6 +505,41 @@ Rectangle {
                     detail: "Chapter II: “I have no wish to be told”"
                     timeLeft: "42 %, about 5 min left"
                     share: 0.42
+                }
+                SeekBar {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.gap3
+                    label: "Position in the chapter"
+                    at: gallery.level * 600
+                    duration: 600
+                    flags: [120, 431]
+                    clock: moment => Math.floor(moment / 60) + " min of 10"
+                    onSought: moment => gallery.level = moment / 600
+                }
+                Lines {
+                    Layout.fillWidth: true
+                    label: "Files"
+                    most: 90
+                    rows: ["Chapter 1.txt", "Chapter 2.txt", "Chapter 3.txt"]
+                    delegate: LineOfTwo {
+                        required property string modelData
+
+                        text: modelData
+                        aside: "12 kB"
+                    }
+                }
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 56
+
+                    DashedFrame {
+                        anchors.fill: parent
+                    }
+
+                    Words {
+                        anchors.centerIn: parent
+                        text: "Something can be put here"
+                    }
                 }
                 Progress {
                     Layout.fillWidth: true

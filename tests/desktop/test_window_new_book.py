@@ -74,6 +74,28 @@ def test_a_chapter_pattern_shows_what_it_finds_while_it_is_typed(window, letters
     wait_until(lambda: "Finds 1 chapter in this file" in window.words(), "the only one")
 
 
+def test_other_files_begin_with_other_choices(window, letters: Path, tmp_path: Path) -> None:
+    drop(window, letters)
+    window.click(window.item("TextField", label="Title"))
+    window.type("Rain")
+    (tmp_path / "snow.txt").write_text("It snows.", encoding="utf-8")
+    drop(window, tmp_path / "snow.txt")
+    wait_until(lambda: "snow.txt" in window.words(), "the other file")
+    assert window.item("TextField", label="Title").property("text") == ""
+    assert "Letters/" not in window.words()
+
+
+def test_a_search_is_still_there_after_a_look_at_another_page(window) -> None:
+    window.show("new")
+    window.click(window.item("SearchField", label="Title or author"))
+    window.type("austen")
+    wait_until(lambda: "Emma" in window.words(), "the books")
+    window.show("settings")
+    window.show("new")
+    assert window.item("SearchField", label="Title or author").property("text") == "austen"
+    assert "Emma" in window.words()
+
+
 def test_the_same_files_lead_to_the_same_book_unless_somebody_insists(window, letters) -> None:
     library = window.recitara.bridge.library_bridge
     books = library.count

@@ -12,7 +12,7 @@ from PySide6.QtQuickTest import QUICK_TEST_MAIN_WITH_SETUP
 
 from recitara.desktop import gallery  # noqa: F401 -- gives QML the types of Recitara.Bridge
 from recitara.desktop.bridge.appearance import Appearance
-from recitara.desktop.engine import QML_FOLDER, load_fonts
+from recitara.desktop.engine import furnish, load_fonts
 from recitara.desktop.preferences import PreferenceStore
 
 kept: list[object] = []
@@ -27,7 +27,7 @@ class Setup(QObject):
             load_fonts()
             # There is no such file, so these are the preferences of a new user.
             kept.append(Appearance(PreferenceStore(Path(__file__).parent / "window.json")))
-        engine.addImportPath(str(QML_FOLDER))
+        furnish(engine)
 
 
 sys.exit(QUICK_TEST_MAIN_WITH_SETUP("recitara", Setup, sys.argv))

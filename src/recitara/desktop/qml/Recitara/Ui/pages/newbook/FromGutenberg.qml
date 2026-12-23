@@ -36,10 +36,13 @@ Rectangle {
         }
 
         SearchField {
+            id: search
+
             Layout.fillWidth: true
             label: "Title or author"
-            text: way.bridge.query
             onEdited: text => way.bridge.search(text)
+            // What was searched for is still there after a look at another page.
+            Component.onCompleted: text = way.bridge.query
         }
 
         Problem {

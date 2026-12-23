@@ -70,15 +70,23 @@ def _clips(clips: list[ClipReport], line: TextRange, text: str) -> list[Passage]
     """Find the words of each clip in its line, or nothing unless all of them are there."""
     found, at = [], line.start
     for clip in sorted(clips, key=lambda c: c.start_s):
-        words = re.compile(r"\s+".join(re.escape(word) for word in clip.expected.split()))
-        match = words.search(text, at, line.end)
-        if match is None or match.end() == match.start():
+        words = _find(clip.expected, text, at, line.end)
+        if words is None:
             return []
-        at = match.end()
-        found.append(
-            Passage(clip.start_s, clip.start_s + clip.duration_s, TextRange(match.start(), at))
-        )
+        at = words.end
+        found.append(Passage(clip.start_s, clip.start_s + clip.duration_s, words))
     return found
+
+
+def _find(words: str, text: str, start: int, end: int) -> TextRange | None:
+    """Find words that may be broken into lines in another way."""
+    if not words.strip():
+        return None
+    at = text.find(words, start, end)
+    if at >= 0:  # Nearly always, and a hundred times as fast.
+        return TextRange(at, at + len(words))
+    match = re.compile(r"\s+".join(map(re.escape, words.split()))).search(text, start, end)
+    return TextRange(*match.span()) if match else None
 
 
 def heard_at(heard: Sequence[Passage], text: str, time: float) -> TextRange | None:

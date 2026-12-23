@@ -14,10 +14,10 @@ FocusScope {
 
     readonly property int side: width < 1000 ? Theme.gap5 : Theme.gap6
     // Three columns, or the chapters in a list to pull down, or all below one another.
-    readonly property bool wide: width >= 1030
-    readonly property bool narrow: width < 740
-    readonly property int leftWidth: wide ? 208 : 0
-    readonly property int rightWidth: narrow ? 0 : Math.max(272, Math.min(336, Math.round(width * 0.27)))
+    readonly property bool wide: width >= Theme.sized(1030)
+    readonly property bool narrow: width < Theme.sized(740)
+    readonly property int leftWidth: wide ? Theme.sized(208) : 0
+    readonly property int rightWidth: narrow ? 0 : Math.max(Theme.sized(272), Math.min(Theme.sized(336), Math.round(width * 0.27)))
     readonly property int sheetWidth: Math.min(672, width - 2 * side - (wide ? leftWidth + side : 0) - (narrow ? 0 : rightWidth + side))
     readonly property int start: Math.round((width - sheetWidth - (wide ? leftWidth + side : 0) - (narrow ? 0 : rightWidth + side)) / 2)
 
@@ -146,6 +146,7 @@ FocusScope {
 
                         Select {
                             Layout.fillWidth: true
+                            Layout.leftMargin: page.start - page.side
                             Layout.maximumWidth: page.sheetWidth
                             visible: !page.wide
                             label: "Chapter"

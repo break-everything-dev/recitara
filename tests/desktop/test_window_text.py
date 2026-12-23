@@ -1,5 +1,7 @@
 """The text page: what is read, what is not, and the first reading."""
 
+from threading import Event
+
 import pytest
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QGuiApplication, QImage
@@ -10,6 +12,7 @@ from recitara.contract.jobs import JobState
 from recitara.contract.projects import AnalysisRecord
 from recitara.desktop.bridge.text import TextBridge
 from recitara.desktop.model.text_page import promise, stopped_because, who_read
+from recitara.llm.relay import RelayModel
 from recitara.ports import RecitaraError
 
 GHOST = "the-canterville-ghost"
@@ -176,7 +179,14 @@ def test_a_reading_that_cannot_begin_says_why_next_to_the_button(unread, monkeyp
     assert unread.item("Button", text="Read the book").property("enabled") is True
 
 
-def test_questions_are_carried_to_a_chat_and_back(unread):
+def test_questions_are_carried_to_a_chat_and_back(unread, monkeypatch):
+    seen_on_screen = Event()
+    find = RelayModel._read_answer
+
+    def not_before_we_have_looked(self, stem: str) -> str | None:
+        return find(self, stem) if seen_on_screen.is_set() else None
+
+    monkeypatch.setattr(RelayModel, "_read_answer", not_before_we_have_looked)
     reading = page(unread).reading
     reading.models.chooseReader("relay")
     unread.settle()
@@ -188,7 +198,8 @@ def test_questions_are_carried_to_a_chat_and_back(unread):
     # The keyboard is where the answer goes.
     unread.type('{"names": ["Ogilvy"]}')
     unread.click(unread.item("Button", text="Hand in the answer"))
-    assert "Checking the answer…" in unread.words()
+    wait_until(lambda: "Checking the answer…" in unread.words(), "the note")
+    seen_on_screen.set()
     wait_until(lambda: "Question 2 is ready for you" in unread.words(), "the next question")
     assert unread.item("TextArea", label="Paste the answer here").property("text") == ""
     reading.answer('{"names": ["Ogilvy"]}')

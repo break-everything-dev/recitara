@@ -13,6 +13,8 @@ T.ItemDelegate {
     property bool reachable: true
     // The hair line below; the last row of a list may do without.
     property bool ruled: true
+    // It lies on the desk and not on paper, so the open row is a piece of paper.
+    property bool onDesk: false
     default property alias content: holder.data
 
     // An arrow key has led here.
@@ -62,7 +64,7 @@ T.ItemDelegate {
     }
 
     background: Rectangle {
-        color: row.current ? Theme.chosen : row.down || row.hovered ? Theme.hover : "transparent"
+        color: row.current ? (row.onDesk ? Theme.page : Theme.chosen) : row.down || row.hovered ? Theme.hover : "transparent"
 
         Rectangle {
             visible: row.current
@@ -76,7 +78,7 @@ T.ItemDelegate {
             anchors.bottom: parent.bottom
             width: parent.width
             height: 1
-            color: Theme.hair
+            color: row.onDesk ? Qt.alpha(Theme.ink, 0.14) : Theme.hair
         }
     }
 

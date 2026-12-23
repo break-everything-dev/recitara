@@ -16,9 +16,9 @@ FocusScope {
     readonly property bool working: bridge.studio.working
     // Below this width there is no room beside the choices. The button would be screens away, so
     // it goes into a bar along the lower edge.
-    readonly property bool narrow: width < 860
+    readonly property bool narrow: width < Theme.sized(860)
     readonly property int side: width < 1000 ? Theme.gap5 : Theme.gap6
-    readonly property int panelWidth: Math.max(288, Math.min(368, Math.round(width * 0.31)))
+    readonly property int panelWidth: Math.max(Theme.sized(288), Math.min(Theme.sized(368), Math.round(width * 0.31)))
     readonly property int sheetWidth: Math.min(736, width - 2 * side - (narrow ? 0 : panelWidth + side))
     // Both columns together stand in the middle of a wide window.
     readonly property int start: Math.max(side, Math.round((width - sheetWidth - (narrow ? 0 : panelWidth + side)) / 2))
@@ -70,9 +70,42 @@ FocusScope {
     component Choices: ColumnLayout {
         spacing: Theme.gap7
 
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: page.bridge.unread
+            spacing: Theme.gap3
+
+            Heading {
+                Layout.fillWidth: true
+                text: "The first reading"
+            }
+
+            ModelPicker {
+                Layout.fillWidth: true
+                bridge: page.bridge.model
+                navigation: page.navigation
+            }
+        }
+
         MakeChoices {
             Layout.fillWidth: true
             bridge: page.bridge.choices
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.gap3
+
+            Heading {
+                Layout.fillWidth: true
+                text: "Where the voices come from"
+            }
+
+            EnginePicker {
+                Layout.fillWidth: true
+                bridge: page.bridge.engine
+                navigation: page.navigation
+            }
         }
 
         MakeFiles {

@@ -56,6 +56,40 @@ Item {
         }
     }
 
+    // Two icons in frames that cut off what is outside: one stands in its frame, one below it.
+    Component {
+        id: framed
+
+        Row {
+            Repeater {
+                model: [0, 60]
+
+                Item {
+                    id: frame
+
+                    required property int modelData
+
+                    width: 40
+                    height: 100
+
+                    Item {
+                        width: 40
+                        height: 40
+                        clip: true
+
+                        Icon {
+                            y: frame.modelData
+                            size: 40
+                            thickness: 12
+                            name: "check"
+                            color: "#ff0000"
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Component {
         id: field
 
@@ -195,6 +229,15 @@ Item {
             spy.signalName = name;
             spy.target = target;
             spy.clear();
+        }
+
+        // The lowest point of the tick is at 9, 17 of 24.
+        function test_an_icon_that_is_scrolled_out_of_its_frame_is_not_drawn() {
+            made(framed);
+            const picture = grabImage(root);
+            const at = Qt.point(9 / 24 * 40, 17 / 24 * 40 - 1);
+            compare(picture.pixel(at.x, at.y).toString(), "#ff0000");
+            verify(picture.pixel(40 + at.x, 60 + at.y).toString() !== "#ff0000");
         }
 
         function test_arrows_move_a_choice_and_skip_what_is_not_possible() {

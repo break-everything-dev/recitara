@@ -39,8 +39,8 @@ uv run python tests/desktop/sample_service.py /tmp/shelf  # the real service wit
 RECITARA_HOME=/tmp/shelf uv run recitara-window           # … and the window on it
 ```
 
-Where Qt draws the pictures itself, symbols that are scrolled out of sight stay visible beyond the
-edge. That is a weakness of its software renderer; `--driver` shows them cut off as they should be.
+Without a driver, Qt paints a `Shape` even where it has been scrolled out of view. So whatever is
+drawn with lines and curves is a `Drawing` or an `Icon`, never a `Shape`: it is a picture there.
 
 A page that nobody has looked at is not done: 1440×900 and 960×640, light and dark, 100 % and
 150 %. Qt draws the pictures itself when there is no screen. `--driver` under `xvfb-run` shows
@@ -54,6 +54,8 @@ a misspelt property is found there.
 
 Every page has a file for its bridge and one for its QML, and both are wired up already. Fill
 them in. **The library is the example**: `bridge/library.py` and `pages/LibraryPage.qml`.
+A page that grows is taken apart into a folder of its name, such as `pages/make/`; what several
+pages use is in `parts/`, and what knows nothing of books in `controls/`.
 
 ### The bridge
 
@@ -74,7 +76,7 @@ class CastBridge(Bridge):
 ```
 
 - **`hub`** has one of each for the whole window: `link` (asks the service), `jobs`, `notices`,
-  `navigation`, `loudspeaker`, `preferences`.
+  `navigation`, `loudspeaker`, `audiobook`, `services`, `preferences`.
 - **`book`** (`OpenBook`) has a `Document` for everything the service knows about the book:
   `project`, `chapters`, `cast`, `omissions`, `pronunciations`, `output`, and by chapter
   `chapter(n)`, `script(n)`, `report(n)`, `timeline(n)`. It reads one when somebody first wants

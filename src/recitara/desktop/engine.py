@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickWindow
 
 from recitara.desktop.bridge import known  # noqa: F401 -- gives QML the words it knows
+from recitara.desktop.bridge.drawing import Drawings
 from recitara.desktop.bridge.prose import Pictures
 
 QML_FOLDER = Path(__file__).parent / "qml"
@@ -45,9 +46,15 @@ def log_qt_messages() -> None:
 def make_engine() -> QQmlEngine:
     """Return an engine that knows ``Recitara.Ui`` and ``Recitara.Bridge``."""
     engine = QQmlEngine()
+    furnish(engine)
+    return engine
+
+
+def furnish(engine: QQmlEngine) -> None:
+    """Tell an engine where our QML is, and where its pictures come from."""
     engine.addImportPath(str(QML_FOLDER))
     engine.addImageProvider("prose", Pictures())
-    return engine
+    engine.addImageProvider("drawing", Drawings())
 
 
 class BrokenQmlError(Exception):

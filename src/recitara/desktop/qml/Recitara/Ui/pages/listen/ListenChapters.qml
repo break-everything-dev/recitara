@@ -42,6 +42,8 @@ Column {
 
             width: list.width
             verticalPadding: Theme.gap2
+            onDesk: true
+            reachable: current
             label: name + ", " + note + (playing ? ", playing" : "")
             onClicked: list.bridge.open(chapter)
 

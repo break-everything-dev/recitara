@@ -57,7 +57,6 @@ Rectangle {
             Layout.fillWidth: true
             text: finding.words
             font: Theme.bookSmall
-            lineHeight: Theme.bookLine
             maximumLineCount: 4
             elide: Text.ElideRight
         }
