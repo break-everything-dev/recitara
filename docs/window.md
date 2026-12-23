@@ -39,8 +39,8 @@ uv run python tests/desktop/sample_service.py /tmp/shelf  # the real service wit
 RECITARA_HOME=/tmp/shelf uv run recitara-window           # … and the window on it
 ```
 
-Where Qt draws the pictures itself, symbols that are scrolled out of sight stay visible beyond the
-edge. That is a weakness of its software renderer; `--driver` shows them cut off as they should be.
+Without a driver, Qt paints a `Shape` even where it has been scrolled out of view. So whatever is
+drawn with lines and curves is a `Drawing` or an `Icon`, never a `Shape`: it is a picture there.
 
 A page that nobody has looked at is not done: 1440×900 and 960×640, light and dark, 100 % and
 150 %. Qt draws the pictures itself when there is no screen. `--driver` under `xvfb-run` shows

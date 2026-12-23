@@ -14,6 +14,7 @@ Cover 1.0 controls/Cover.qml
 DashedFrame 1.0 controls/DashedFrame.qml
 Dialog 1.0 controls/Dialog.qml
 Disclosure 1.0 controls/Disclosure.qml
+Drawing 1.0 controls/Drawing.qml
 EditMenu 1.0 controls/EditMenu.qml
 Empty 1.0 controls/Empty.qml
 Evidence 1.0 controls/Evidence.qml

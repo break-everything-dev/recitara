@@ -1,6 +1,7 @@
 """The QML of the window: its own tests, its listing, and every control in every theme."""
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -51,6 +52,13 @@ def test_only_modules_we_may_use_are_imported() -> None:
         lines = file.read_text("utf-8").splitlines()
         used = {line.split()[1] for line in lines if line.startswith("import ")}
         assert used <= allowed, file.name
+
+
+def test_whatever_is_drawn_begins_with_our_own_drawing() -> None:
+    """A ``Shape`` of Qt's is painted even where it is out of view; see ``Drawing.qml``."""
+    bare = re.compile(r"^\s*(component \w+: )?Shape \{", re.MULTILINE)
+    found = {file.name for file in UI_FOLDER.rglob("*.qml") if bare.search(file.read_text("utf-8"))}
+    assert found == {"Drawing.qml"}
 
 
 @pytest.mark.parametrize("theme", ["light", "dark", "desktop"])

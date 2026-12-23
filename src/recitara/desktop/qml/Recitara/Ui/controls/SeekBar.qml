@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Templates as T
 import Recitara.Ui
 
@@ -61,21 +60,15 @@ T.Slider {
         Repeater {
             model: control.flags
 
-            Shape {
+            Drawing {
                 required property real modelData
 
                 x: modelData / control.to * control.width - 6
                 y: -12
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                    strokeWidth: -1
-                    fillColor: Theme.wait
-
-                    PathPolyline {
-                        path: [Qt.point(0, 0), Qt.point(12, 0), Qt.point(6, 9), Qt.point(0, 0)]
-                    }
-                }
+                width: 12
+                height: 9
+                path: "M0 0H12L6 9Z"
+                fill: Theme.wait
             }
         }
     }

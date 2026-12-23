@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import Recitara.Bridge
 import Recitara.Ui
 
@@ -81,26 +80,13 @@ Item {
     Component {
         id: dots
 
-        Shape {
+        Drawing {
             width: words.implicitWidth
             height: 2
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeColor: Theme.mark
-                strokeWidth: 2
-                fillColor: "transparent"
-                strokeStyle: ShapePath.DashLine
-                dashPattern: [1, 1]
-                capStyle: ShapePath.FlatCap
-                startX: 0
-                startY: 1
-
-                PathLine {
-                    x: words.implicitWidth
-                    y: 1
-                }
-            }
+            path: `M0 1H${width}`
+            stroke: Theme.mark
+            thickness: 2
+            dashes: [1, 1]
         }
     }
 }
