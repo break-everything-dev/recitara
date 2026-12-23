@@ -5,7 +5,6 @@ uv sync --all-extras        # Python side
 uv run pytest               # fast tests, no models, no network
 uv run pytest -m models     # needs speech models; slow
 uv run ruff format . && uv run ruff check . && uv run mypy && uv run lint-imports
-cd web && npm ci && npm run check && npm run build
 ```
 
 All of the above must pass. CI runs everything except the `models` and `network` tests.

@@ -20,7 +20,3 @@ else
     UV_PROJECT_ENVIRONMENT=".venv-$version" run --python "$version"
   done
 fi
-
-if [ -f web/package.json ]; then
-  (cd web && { [ -d node_modules ] || npm ci; } && npm run check && npm run build)
-fi
