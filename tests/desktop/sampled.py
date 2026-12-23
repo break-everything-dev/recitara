@@ -103,7 +103,14 @@ class SampledWindow:
     def show(self, page: str, book: str = "", part: str = "", detail: str = "") -> None:
         """Open a page and wait until everything on it is there."""
         library = self.recitara.bridge.library_bridge
-        wait_until(lambda: library.ready, "the shelf")
+        try:
+            wait_until(lambda: library.ready, "the shelf")
+        except AssertionError as error:
+            # It happens once in thousands of times. This is to find out why.
+            link = self.hub.link
+            asked = f"{len(link._waiting)} waiting, {link._flying} on their way"
+            said = f"{link.state} {link.problem!r}, {asked}, {library.problem!r}"
+            raise AssertionError(f"{error}: {said}") from None
         if page in {"library", "new", "settings"}:
             self.hub.navigation.go(Place(page, part=part))
         elif page == "gallery":
