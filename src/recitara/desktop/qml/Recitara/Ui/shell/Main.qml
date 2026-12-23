@@ -132,8 +132,11 @@ Window {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: Theme.gap4
-        // Some pages have controls along the lower edge that a notice must not cover.
-        anchors.bottomMargin: Theme.gap4 + (window.inBook && window.app.navigation.section === "listen" ? 84 : 0)
+        // Some pages have controls along the lower edge that a notice must not cover. Make has them
+        // while the window is too small for two columns.
+        readonly property string part: window.inBook ? window.app.navigation.section : ""
+        readonly property bool barBelow: part === "listen" || (part === "make" && window.width < 1108)
+        anchors.bottomMargin: Theme.gap4 + (barBelow ? 84 : 0)
         notices: window.app.notices
     }
 
