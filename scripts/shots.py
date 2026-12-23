@@ -1,7 +1,7 @@
 """Takes pictures of the window with the sample shelf, without a screen.
 
     uv run python scripts/shots.py library
-    uv run python scripts/shots.py script --book canterville --part 0 --dark --size 960x640
+    uv run python scripts/shots.py script --book the-canterville --part 0 --dark --size 960x640
     uv run python scripts/shots.py cast --scale 1.5 --out /tmp/cast.png
     uv run python scripts/shots.py library --state recording
     uv run python scripts/shots.py gallery --theme desktop
