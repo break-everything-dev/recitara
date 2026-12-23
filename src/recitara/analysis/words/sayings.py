@@ -13,8 +13,8 @@ from recitara.pronunciation.sounds import Phones
 from recitara.pronunciation.suggesting import plain_letters, suggest
 
 _TALK = re.compile(
-    r"\b(?:pronounc\w+|pronunciation|rhym\w+ (?:with|to)|sounds? like|spel(?:t|led|ling)|"
-    r"accent on|syllables?|is said|are said|say it)\b",
+    r"\b(?:pronounc\w+|pronunciation|rhym\w+ (?:with|to)|sound(?:s|ed) like|spelt|spelled|"
+    r"accent on|syllables?)\b",
     re.IGNORECASE,
 )
 _BRACKETED = r"\s*[(\[](?P<said>[A-Za-z]+(?:-[A-Za-z]+)+)[)\]]"

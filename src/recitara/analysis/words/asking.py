@@ -29,6 +29,7 @@ from recitara.pronunciation.readings import Occurrence
 from recitara.pronunciation.respelling import read_respelling
 from recitara.pronunciation.sounds import Phones, UnreadableSoundsError, parse
 from recitara.pronunciation.spelling import is_odd
+from recitara.pronunciation.suggesting import suggest
 
 MOST_WORDS = 240
 """Two questions with a large model. What is left is rare and read by rule."""
@@ -61,7 +62,7 @@ def in_order_of_need(words: Sequence[Found]) -> list[Found]:
     """Sort words by how much is lost if they are said wrong."""
 
     def need(entry: Found) -> float:
-        weight = 0.6 if entry.is_known else 1.0
+        weight = 1.05 - suggest(entry.written).confidence
         if entry.is_name:
             weight *= 2
         if is_odd(entry.written):

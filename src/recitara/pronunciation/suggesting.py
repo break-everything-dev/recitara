@@ -7,6 +7,7 @@ letter by letter ever is.
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 
 from recitara.pronunciation.dictionary import english
 from recitara.pronunciation.exclamations import drawn_out, noise
@@ -40,6 +41,7 @@ class Suggestion:
     origin: str = ""
 
 
+@lru_cache(maxsize=16384)
 def suggest(word: str) -> Suggestion:
     """Say how ``word`` probably sounds. Every word gets an answer."""
     if (sound := noise(word)) is not None:
