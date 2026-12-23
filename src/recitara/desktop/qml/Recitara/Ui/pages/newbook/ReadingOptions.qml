@@ -51,19 +51,29 @@ ColumnLayout {
             focus: true
             label: "Title"
             placeholder: "Taken from the book"
-            text: form.bridge.options.title
             onEdited: text => form.bridge.setOption("title", text)
             onAccepted: form.bridge.add()
+
+            FieldValue {
+                into: title
+                value: form.bridge.options.title
+            }
         }
 
         TextField {
+            id: author
+
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             label: "Author"
             placeholder: "Taken from the book"
-            text: form.bridge.options.author
             onEdited: text => form.bridge.setOption("author", text)
             onAccepted: form.bridge.add()
+
+            FieldValue {
+                into: author
+                value: form.bridge.options.author
+            }
         }
     }
 
@@ -72,15 +82,21 @@ ColumnLayout {
         label: "Chapters, footnotes and captions"
 
         TextField {
+            id: pattern
+
             Layout.fillWidth: true
             label: "Chapters begin with"
             placeholder: "Found automatically"
             hint: "Only for books whose chapters are not recognised. A regular expression for the heading line, such as ^Letter \\d+ or ^[IVX]+\\."
             error: form.bridge.patternError
             editor.inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-            text: form.bridge.options.chapter_pattern
             onEdited: text => form.bridge.setOption("chapter_pattern", text)
             onAccepted: form.bridge.add()
+
+            FieldValue {
+                into: pattern
+                value: form.bridge.options.chapter_pattern
+            }
         }
 
         Rectangle {
