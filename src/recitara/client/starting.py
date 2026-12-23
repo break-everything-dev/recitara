@@ -52,10 +52,17 @@ def _reach(start: bool, *, replace: bool) -> httpx.Client:
         raise ServiceGoneError("The background service is not running.")
     if address is not None and not replace:
         raise BusyError("Recitara was updated in the meantime. Close it and open it again.")
-    from filelock import FileLock  # Slow to import, and rarely needed.
+    from filelock import FileLock, Timeout  # Slow to import, and rarely needed.
 
     home_dir().mkdir(parents=True, exist_ok=True)
-    with FileLock(home_dir() / ".service.lock", timeout=_START_S + _STOP_S):
+    try:
+        ours = FileLock(home_dir() / ".service.lock").acquire(timeout=_START_S + _STOP_S)
+    except Timeout:
+        raise ServiceGoneError(
+            "Another Recitara is still trying to start the background service. Close it, and try "
+            "again."
+        ) from None
+    with ours:
         address = _running()  # Somebody else may have started one while we waited.
         if address is not None and address.version != __version__:
             _end(address)

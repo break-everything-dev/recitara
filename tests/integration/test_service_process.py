@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+from filelock import FileLock
 
 from recitara import __version__
 from recitara.client import Client, ServiceGoneError, connect
@@ -188,6 +189,17 @@ def test_a_start_that_fails_says_why(home: Path, monkeypatch) -> None:
     (home / "projects").mkdir()
     (home / "jobs.json").mkdir()  # Cannot be written.
     with pytest.raises(ServiceGoneError, match=r"did not start.*service-output\.log"):
+        connect()
+
+
+def test_a_start_that_is_held_up_by_another_says_so(home: Path, monkeypatch) -> None:
+    monkeypatch.setattr("recitara.client.starting._START_S", 0.1)
+    monkeypatch.setattr("recitara.client.starting._STOP_S", 0.0)
+    home.mkdir()
+    with (
+        FileLock(home / ".service.lock"),
+        pytest.raises(ServiceGoneError, match="Another Recitara is still trying"),
+    ):
         connect()
 
 
