@@ -54,7 +54,7 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `client` | One typed method per route; finds the service or starts it | `connect() -> Client`, `Client.events()` |
 | `desktop` | The window: Qt, a client of the service; see [window.md](window.md) | `recitara-window` |
 | `cli` | The command line | `recitara …` |
-| `paths`, `surroundings`, `fetch`, `extras` | Single modules for everybody: where data is kept, whose environment counts, downloads, how to install what is missing | |
+| `paths`, `files`, `surroundings`, `fetch`, `extras` | Single modules for everybody: where data is kept, how files are written and locked, whose environment counts, downloads, how to install what is missing | |
 
 ## Project folder
 

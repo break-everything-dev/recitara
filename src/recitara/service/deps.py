@@ -8,10 +8,11 @@ from fastapi import Depends, Header, Path, Request, Response
 
 from recitara.contract.errors import InvalidChangeError
 from recitara.contract.projects import LocalFile
+from recitara.contract.versions import version_of
 from recitara.domain.base import Model
 from recitara.project.jobs import JobRunner
 from recitara.project.studio import Studio
-from recitara.project.versions import Expected, version_of
+from recitara.project.versions import Expected
 from recitara.service.life import Life
 
 

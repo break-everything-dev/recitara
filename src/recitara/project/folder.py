@@ -14,7 +14,7 @@ from recitara.domain.cast import Cast
 from recitara.domain.pronunciation import WordList
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript
-from recitara.project.files import exclusive, read_replaceable, write_atomically
+from recitara.files import exclusive, read_replaceable, write_atomically
 from recitara.project.manifest import SCHEMA_VERSION, Manifest, RenderRecord, now
 from recitara.project.stages import current_stages, included, lines_to_check
 

@@ -10,8 +10,8 @@ from pathlib import Path
 
 from recitara.contract.errors import BrokenProjectError, NotFoundError
 from recitara.domain.base import Model
+from recitara.files import exclusive
 from recitara.paths import projects_dir
-from recitara.project.files import exclusive
 from recitara.project.folder import MANIFEST, Migration, ModelCache, Project
 from recitara.project.manifest import Manifest, now
 from recitara.project.naming import first_free, is_slug, slugify

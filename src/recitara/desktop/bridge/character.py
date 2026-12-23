@@ -231,6 +231,7 @@ class CharacterBridge(Bridge):
         refused: Callable[[], None] | None = None,
     ) -> None:
         """Send a change that answers with the character as it is then."""
+        who = self.id
 
         def taken_back(words: str) -> None:
             self.hub.notices.problem(words)
@@ -243,7 +244,7 @@ class CharacterBridge(Bridge):
             settle=_with,
             settled=lambda _: settled() if settled else None,
             refused=taken_back,
-            part=self.id,
+            part=lambda cast: cast.get(who),
         )
 
 

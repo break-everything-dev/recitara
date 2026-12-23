@@ -6,9 +6,7 @@ continues where it stopped and a second one costs nothing.
 
 import hashlib
 import json
-import os
 import re
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
@@ -19,6 +17,7 @@ from typing import TypeVar
 
 from pydantic import ValidationError
 
+from recitara.files import write_atomically
 from recitara.ports import LanguageModel, ModelT, UnusableAnswerError
 
 T = TypeVar("T")
@@ -98,11 +97,7 @@ class Questions:
         path = self._path(prompt_name, digest)
         if path is None:
             return
-        path.parent.mkdir(parents=True, exist_ok=True)
-        handle, temporary = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-        with os.fdopen(handle, "w", encoding="utf-8") as file:
-            file.write(text)
-        Path(temporary).replace(path)
+        write_atomically(path, text.encode())
 
 
 def in_parts(

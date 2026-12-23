@@ -45,7 +45,9 @@ Answers with a cast, a character or a script carry an `ETag`. Send it back as `I
 a change, and the change is refused with a `412` if somebody else was faster. Changes to
 lines, sounds and scenes count as changes to the chapter's script and answer with its new
 `ETag`; a character may also be changed on the strength of the whole cast's `ETag`. Without
-the header the last one wins. In the client that is `Versioned.version` and `based_on=`.
+the header the last one wins. In the client that is `Versioned.version` and `based_on=`. A version
+is worked out from the content (`contract/versions.py`), so a client that has the whole cast can
+also name the version of one character in it: the one its user has before them.
 
 ## Is it up to date?
 
@@ -122,11 +124,11 @@ person visits can send requests to it. Therefore:
 - Only local names are accepted in the `Host` header, which defeats DNS rebinding.
 - Whatever has an `Origin` or a `Sec-Fetch-Site` header comes from a web page and is refused.
 - Project ids are checked against what exists; they are never joined to a path unseen.
-- A client does not trust the port either. The file with the address outlives a service that
-  crashed, and another program may be listening there by now. So the first request has no token
+- A client does not trust the port either. A service may crash, and another program may be
+  listening there a moment later. So every new connection begins with a request that has no token
   and no keys, only `X-Recitara-Challenge` with random text. The service refuses it with a `401`
   whose `X-Recitara-Proof` is the HMAC-SHA256 of that text under the token. Nobody else can say
-  that, and only then does the client talk to it.
+  that, and only then does the client use the connection (`client/line.py`).
 
 That exchange and `POST /api/quit` must keep their meaning in all versions: with them a newer
 client replaces an older service.

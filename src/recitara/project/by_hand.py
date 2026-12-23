@@ -10,8 +10,8 @@ from typing import Protocol, runtime_checkable
 
 from recitara.contract.errors import InvalidChangeError, NotReadyError
 from recitara.contract.jobs import Question
+from recitara.files import write_atomically
 from recitara.paths import home_dir
-from recitara.project.files import write_atomically
 
 RELAY = "relay"
 _PROMPT = ".prompt.md"

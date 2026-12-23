@@ -73,3 +73,14 @@ def test_the_colours_change_while_the_window_is_open(window) -> None:
     window.preferences.change(theme="dark")
     window.settle()
     assert window.window.color().name() != before
+
+
+def test_every_symbol_is_there_and_every_one_is_used() -> None:
+    desktop = UI_FOLDER.parents[2]
+    icons = UI_FOLDER / "Icons.qml"
+    drawn = set(re.findall(r'^ +"([\w-]+)": ', icons.read_text("utf-8"), re.MULTILINE))
+    files = [file for ending in ("*.qml", "*.py") for file in desktop.rglob(ending)]
+    code = "\n".join(file.read_text("utf-8") for file in files if file != icons)
+    asked = set(re.findall(r'(?:symbol: |symbol=|Icon \{\s+name: )"([\w-]+)"', code))
+    assert asked - drawn == set()
+    assert {name for name in drawn if f'"{name}"' not in code} == set()

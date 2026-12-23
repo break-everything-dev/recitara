@@ -13,7 +13,9 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from PySide6.QtCore import QObject, Signal
 
 from recitara.contract.errors import ChangedMeanwhileError
+from recitara.contract.versions import version_of
 from recitara.desktop.bridge.link import Link
+from recitara.domain.base import Model
 from recitara.ports import RecitaraError
 
 if TYPE_CHECKING:
@@ -67,7 +69,6 @@ class Document(QObject, Generic[T]):
         self._known: T | None = None
         self._pending: list[_Change[T]] = []
         self._version: str | None = None
-        self._parts: dict[str, str] = {}
         self._reading = False
         self._again = False
         self._steps = 0
@@ -117,8 +118,7 @@ class Document(QObject, Generic[T]):
             self.refresh()
             return
         self._known, version = _apart(answer)
-        self._version = version or self._version
-        self._parts.clear()
+        self._version = version
         self._show()
         if self._again:
             self.refresh()
@@ -137,7 +137,6 @@ class Document(QObject, Generic[T]):
         self._wanted = True
         self._steps += 1
         self._known, self._version = value, None
-        self._parts.clear()
         self._show()
 
     def _show(self) -> None:
@@ -158,12 +157,12 @@ class Document(QObject, Generic[T]):
         settle: Callable[[T, A], T],
         refused: Callable[[str], None],
         settled: Callable[[A], None] | None = None,
-        part: str = "",
+        part: Callable[[T], Model | None] | None = None,
     ) -> None:
         """Make a change: show it at once, send it, and take it back if it is refused.
 
         ``send`` gets the client and the version the change is based on. ``expect`` says how the
-        value will probably look, ``settle`` puts in what the service made of it. ``part`` names
+        value will probably look, ``settle`` puts in what the service made of it. ``part`` picks
         something inside that has a version of its own, as a character has within the cast.
         """
         change = _Change(expect)
@@ -173,20 +172,14 @@ class Document(QObject, Generic[T]):
 
         def work(client: Client) -> A | Versioned[A]:
             # Asked now and not before: the change in front of us led to a new version.
-            return send(client, self._parts.get(part) or self._version)
+            return send(client, self._version_seen(part))
 
         def agreed(answer: A | Versioned[A]) -> None:
             value, version = _apart(answer)
             self._steps += 1
             self._pending.remove(change)
-            if part:
-                # Our own change makes the version of the whole a thing of the past.
-                self._version = None
-                if version:
-                    self._parts[part] = version
-            else:
-                self._version = version
-                self._parts.clear()
+            # The answer to a change of a part names the version of that part only.
+            self._version = None if part else version
             if self._known is not None:
                 self._known = settle(self._known, value)
             self._show()
@@ -202,3 +195,15 @@ class Document(QObject, Generic[T]):
             self.refresh()
 
         self._link.ask(work, agreed, taken_back, lane=f"change {self._name}")
+
+    def _version_seen(self, part: Callable[[T], Model | None] | None) -> str | None:
+        """Return the version of what the user has before them, or ``None`` if it has none.
+
+        If the service has not named it, we work it out from what we know. That may be older than
+        what the service has, and is meant to be: then somebody else has changed it, and the user
+        has not seen that yet.
+        """
+        if part is None and self._version:
+            return self._version
+        about = part(self._known) if part and self._known is not None else self._known
+        return version_of(about) if isinstance(about, Model) else None

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from served import PATIENCE_S, Served
+from served import PATIENCE_S, TOKEN, Served
+from strangers import stranger_at
 from studio_fakes import ToneEngine, render_chapter
 
 from recitara.client import Client, ServiceGoneError, ServiceLost
@@ -19,7 +20,7 @@ from recitara.contract.errors import (
 )
 from recitara.contract.events import News
 from recitara.contract.jobs import JobKind, JobState
-from recitara.contract.keys import KEYS_HEADER, to_header
+from recitara.contract.keys import to_header
 from recitara.contract.outcomes import MakeOutcome
 from recitara.contract.projects import IngestOptions
 from recitara.contract.requests import (
@@ -340,6 +341,30 @@ def test_a_window_finds_the_service_again(make_service: MakeService, book_file: 
     assert window.ended()
 
 
+def test_who_takes_over_the_port_in_the_middle_hears_neither_token_nor_keys(
+    make_service: MakeService,
+) -> None:
+    keys = {"OPENAI_API_KEY": "sk-around-us"}
+    first = make_service(ToneEngine())
+    current = [first]
+    client = Client(first.line(keys), renew=lambda _: current[-1].line(keys))
+    window = Listener(client)
+    window.wait_for(lambda e: isinstance(e, News))
+    assert client.projects() == []  # So there is a connection to go on with.
+    first.stop()
+    current.append(make_service(ToneEngine()))
+    with stranger_at(first.port) as stranger:
+        with pytest.raises(httpx.ConnectError), first.line(keys) as line:
+            line.get("/api/projects")
+        assert client.update_config({}, {"anthropic": "sk-typed"}).keys["anthropic"] == "set"
+        window.heard.clear()
+        client.create_project_from_gutenberg(1)
+        window.wait_for(lambda e: isinstance(e, News) and e.projects)
+        client.close()
+    assert stranger.asked == {"GET /api/health"}
+    assert not stranger.knows(TOKEN, to_header(keys), "sk-typed")
+
+
 # --- Work, and the end of it ------------------------------------------------------------------
 
 
@@ -400,7 +425,7 @@ def test_a_job_uses_the_keys_of_whoever_started_it(
         return gate.render(*args, **kwargs)
 
     served = make_service(ToneEngine(), render_chapter=spying)
-    keyed = Client(served.line(**{KEYS_HEADER: to_header({"RECITARA_OPENAI_API_KEY": "sk-1"})}))
+    keyed = Client(served.line({"RECITARA_OPENAI_API_KEY": "sk-1"}))
     project = served.client.create_project([book_file]).project.id
     served.client.finish(served.client.analyse(project).id)
     first = keyed.render(project, chapters=[1])

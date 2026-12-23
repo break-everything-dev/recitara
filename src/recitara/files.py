@@ -22,10 +22,14 @@ _PATIENCE_S = 3.0 if os.name == "nt" else 0.0
 """How long to wait for somebody who has the same file open. Only Windows minds."""
 
 
-def write_atomically(target: Path, data: bytes, *, private: bool = False) -> None:
+def write_atomically(
+    target: Path, data: bytes, *, private: bool = False, lasting: bool = True
+) -> None:
     """Replace ``target`` in one step: readers see the old file or the new one.
 
-    ``private`` keeps the file readable by its owner only, from its first byte on.
+    ``private`` keeps the file readable by its owner only, from its first byte on. ``lasting``
+    waits until the disk has it, so that not even a power cut leaves an empty one. On a busy disk
+    that can take a second: too long for the thread of a window, or for thousands of clips.
     """
     target.parent.mkdir(parents=True, exist_ok=True)
     # mkstemp creates the file with mode 0600, so a private file is never exposed.
@@ -34,8 +38,9 @@ def write_atomically(target: Path, data: bytes, *, private: bool = False) -> Non
     try:
         with os.fdopen(handle, "wb") as file:
             file.write(data)
-            file.flush()
-            os.fsync(file.fileno())
+            if lasting:
+                file.flush()
+                os.fsync(file.fileno())
         if not private:
             temporary.chmod(0o666 & ~_UMASK)
         _patiently(lambda: temporary.replace(target))
