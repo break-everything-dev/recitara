@@ -485,6 +485,8 @@ def test_the_service_can_be_seen_and_ended(make_run, book_file: Path) -> None:
     assert "It was not running." in ok(run("service", "stop"))
     ok(run("engines", "install", "tones"))
     assert "Nothing to do." in ok(run("service"))
+    second = run("service", "run")
+    assert (second.exit_code, "It is running already" in second.stderr) == (1, True)
     assert "Stopped." in ok(run("service", "stop"))
     assert "Not running." in ok(run("service"))
     # What was done is still known, although nobody is there to ask.
