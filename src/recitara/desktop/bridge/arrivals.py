@@ -59,7 +59,9 @@ class ArrivalBridge(Bridge):
 
         said = f"“{new.project.metadata.title}” is in your library"
         if self.hub.navigation.place.page != "new":
-            self.hub.notices.tell(f"{said} {'already' if new.known else 'now'}.", "Open it", open_it)
+            self.hub.notices.tell(
+                f"{said} {'already' if new.known else 'now'}.", "Open it", open_it
+            )
             return
         if new.known:
             self.hub.notices.tell(f"{said} already.", "Add it once more", again)
