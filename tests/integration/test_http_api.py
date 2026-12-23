@@ -292,7 +292,7 @@ def test_one_job_goes_the_whole_way(
     assert result["rendered"]["recorded"] == [1, 2]
     assert {Path(file).parent for file in result["exported"]["files"]} == {out}
     again = finish(client, f"{path}/make", {"chapters": [1, 2]})
-    assert (again["result"]["analysed"], again["step"]["of"]) == (None, 2)
+    assert (again["result"]["analysed"], again["step"]["of"]) == (None, 1)
     assert again["result"]["rendered"]["unchanged"] == [1, 2]
     relative = client.post(f"{path}/make", json={"folder": "Audiobooks"})
     assert relative.status_code == 422

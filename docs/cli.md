@@ -163,7 +163,8 @@ shows there, and the other way round: both are clients of the same service.
 `make`, `analyse`, `render`, `export` and `engines install` are done by a background service,
 one per data folder. It starts by itself when it is needed, and ends five minutes after the
 last job if nobody is there. The window uses the same one, so window and terminal always see
-the same jobs. They run one after the other.
+the same jobs. They run one after the other, except that finished files are written at once, even
+while another book is being recorded.
 
 A command shows the progress and waits for the result. **Ctrl+C stops the job.** Closing the
 terminal does not: the job goes on. With `-b` the command returns at once.

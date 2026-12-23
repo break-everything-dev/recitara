@@ -76,6 +76,16 @@ class Production:
             steps.finish()
         return _outcome(project, wanted, todo, remix)
 
+    def as_recorded(
+        self, project_id: str, chapters: Sequence[int] | None = None
+    ) -> RenderOutcome | None:
+        """Return what is there if nothing has to be recorded, or else ``None``."""
+        project = self._ws.store.open(project_id)
+        wanted = self._wanted(project, chapters)
+        if project.cast() is None or not all(self._up_to_date(project, c) for c in wanted):
+            return None
+        return _outcome(project, wanted, [], [])
+
     def _wanted(self, project: Project, chapters: Sequence[int] | None) -> list[Chapter]:
         manifest = project.manifest()
         if chapters is None:

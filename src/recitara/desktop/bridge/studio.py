@@ -97,7 +97,7 @@ class StudioBridge(Bridge):
     def step(self) -> str:
         """Which of several steps this is."""
         step = self.job.step if self.job else None
-        return f"Step {step.number} of {step.of}" if step else ""
+        return f"Step {step.number} of {step.of}" if step and step.of > 1 else ""
 
     @Property(str, notify=changed)
     def detail(self) -> str:

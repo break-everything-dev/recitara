@@ -1,5 +1,6 @@
 """Editing through the API: sounds, second windows, answers by hand."""
 
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -8,9 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 from http_helpers import finish, follow
 from pydantic import BaseModel
-from studio_fakes import ToneEngine, analyse_book
+from studio_fakes import ToneEngine, analyse_book, render_chapter
 
 from recitara.llm.relay import RelayModel
+from recitara.project import ffmpeg
 
 CAST_ALICE = "cast/alice"
 
@@ -228,3 +230,45 @@ def test_nothing_queues_behind_a_question_and_stop_stops_it(
     assert follow(by_hand, job)[-1]["state"] == "cancelled"
     assert time.monotonic() - began < 2
     by_hand.delete(f"/api/jobs/{second['id']}")
+
+
+# --- Two books at once --------------------------------------------------
+
+
+@pytest.mark.parametrize("way", ["export", "make"])
+def test_finished_files_do_not_wait_for_the_recording_of_another_book(
+    make_client, book: dict, monkeypatch, way: str
+) -> None:
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "")
+    begun, go_on = threading.Event(), threading.Event()
+    slow: list[str] = []
+
+    def record(chapter, *args, **kwargs):
+        if slow:
+            begun.set()
+            go_on.wait(60)
+        return render_chapter(chapter, *args, **kwargs)
+
+    client = make_client(ToneEngine("tones"), tools={"render_chapter": record})
+    ids = [client.post("/api/projects", json=book).json()["project"]["id"] for _ in range(2)]
+    ready, long = (f"/api/projects/{name}" for name in ids)
+    for path in (ready, long):
+        finish(client, f"{path}/analyse", {"provider": "none"})
+    finish(client, f"{ready}/render")
+    slow.append("from now on")
+    recording = client.post(f"{long}/render").json()["id"]
+    assert begun.wait(60)
+    own = client.post(f"{long}/export").json()
+    assert own["message"] == f"Waits until recording “{ids[1]}” is finished."
+    done = finish(client, f"{ready}/{way}")
+    assert done["state"] == "succeeded", done["error"]
+    assert client.get(f"{ready}/output").json()
+    assert client.get(f"/api/jobs/{recording}").json()["state"] == "running"
+    if way == "make":
+        # With a line changed there is something to record, and that has to wait.
+        line = client.get(f"{ready}/script/0").json()["segments"][1]["id"]
+        client.patch(f"{ready}/script/0/segments/{line}", json={"speaker": "narrator"})
+        waits = client.post(f"{ready}/make").json()
+        assert waits["message"] == f"Waits until recording “{ids[1]}” is finished."
+    go_on.set()
+    assert follow(client, own["id"])[-1]["state"] == "succeeded"

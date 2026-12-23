@@ -60,8 +60,9 @@ nobody can hear, such as a summary or a confirmed speaker, do not count.
 
 ## Jobs
 
-Analysing, recording, exporting, making and installing run one after the other (a waiting job
-says for what) and answer `202` with a `Job`.
+Analysing, recording, exporting, making and installing answer `202` with a `Job`. Long ones run one
+after the other; a waiting job says for what. An `export`, and a `make` with nothing left but the
+files, go on beside them. Jobs about the same book always run in the order they were asked for.
 
 - States are `queued`, `running`, `succeeded`, `failed`, `cancelled`.
 - `make` has several parts. `step` says which one it is at, and `done`, `total` and the time

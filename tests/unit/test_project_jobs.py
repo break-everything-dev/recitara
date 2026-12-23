@@ -3,6 +3,7 @@
 import errno
 import logging
 import os
+import random
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -17,7 +18,7 @@ from recitara.ports import Progress, RecitaraError
 from recitara.project.by_hand import Asker, Mailbox
 from recitara.project.jobs import JobRunner
 from recitara.project.progress import Stepper
-from recitara.project.waiting import Lane
+from recitara.project.waiting import Lane, NeedsTheMachineError
 
 
 @pytest.fixture
@@ -285,6 +286,147 @@ def test_a_job_by_hand_queues_for_the_machine_once_it_needs_it(runner: JobRunner
     step = runner.get(made.id).step
     assert (step.number, step.of) == (3, 3)
     assert runner.get(first.id).state is JobState.SUCCEEDED
+
+
+def test_files_are_written_beside_the_recording_of_another_book(runner: JobRunner) -> None:
+    recording = Blocker()
+    long = runner.submit(JobKind.RENDER, "emma", recording)
+    assert recording.started.wait(60)
+    files = runner.submit(JobKind.EXPORT, "persuasion", lambda _: None, lane=Lane.MOMENT)
+    assert files.message == ""
+    assert runner.wait(files.id, 5).state is JobState.SUCCEEDED
+    assert runner.get(long.id).state is JobState.RUNNING
+    recording.go_on.set()
+
+
+def test_the_files_of_a_book_wait_for_its_own_recording_but_hold_up_nobody(
+    runner: JobRunner,
+) -> None:
+    recording = Blocker()
+    runner.submit(JobKind.RENDER, "emma", recording)
+    assert recording.started.wait(60)
+    own = runner.submit(JobKind.EXPORT, "emma", lambda _: None, lane=Lane.MOMENT)
+    assert own.message == "Waits until recording “emma” is finished."
+    other = runner.submit(JobKind.EXPORT, "persuasion", lambda _: None, lane=Lane.MOMENT)
+    assert runner.wait(other.id, 5).state is JobState.SUCCEEDED
+    assert runner.get(own.id).state is JobState.QUEUED
+    recording.go_on.set()
+    assert runner.wait(own.id, 5).state is JobState.SUCCEEDED
+
+
+def test_a_recording_keeps_its_place_while_the_files_of_its_book_are_written(
+    runner: JobRunner,
+) -> None:
+    order: list[str] = []
+    writing, before = Blocker(), Blocker()
+    runner.submit(JobKind.RENDER, "sanditon", before)
+    assert before.started.wait(60)
+    runner.submit(JobKind.EXPORT, "emma", writing, lane=Lane.MOMENT)
+    assert writing.started.wait(60)
+    emma = runner.submit(JobKind.RENDER, "emma", lambda _: order.append("emma"))
+    last = runner.submit(JobKind.RENDER, "persuasion", lambda _: order.append("persuasion"))
+    before.go_on.set()
+    time.sleep(0.1)
+    assert runner.get(emma.id).state is runner.get(last.id).state is JobState.QUEUED
+    writing.go_on.set()
+    assert runner.wait(last.id, 5).state is JobState.SUCCEEDED
+    assert order == ["emma", "persuasion"]
+
+
+def test_a_book_that_is_read_by_hand_is_overtaken(runner: JobRunner) -> None:
+    person = Blocker()
+    runner.submit(JobKind.ANALYSE, "emma", person, lane=Lane.PERSON)
+    assert person.started.wait(60)
+    emma = runner.submit(JobKind.RENDER, "emma", lambda _: None)
+    assert emma.message == "Waits until the questions about “emma” are answered."
+    other = runner.submit(JobKind.RENDER, "persuasion", lambda _: None)
+    assert runner.wait(other.id, 5).state is JobState.SUCCEEDED
+    assert runner.get(emma.id).state is JobState.QUEUED
+    person.go_on.set()
+    assert runner.wait(emma.id, 5).state is JobState.SUCCEEDED
+
+
+def test_a_book_and_an_engine_of_the_same_name_do_not_wait_for_each_other(
+    runner: JobRunner,
+) -> None:
+    installing = Blocker()
+    runner.submit(JobKind.INSTALL_ENGINE, "piper", installing)
+    assert installing.started.wait(60)
+    files = runner.submit(JobKind.EXPORT, "piper", lambda _: None, lane=Lane.MOMENT)
+    assert runner.wait(files.id, 5).state is JobState.SUCCEEDED
+    installing.go_on.set()
+
+
+def test_short_work_that_needs_the_machine_after_all_queues_for_it(runner: JobRunner) -> None:
+    begun: list[JobKind] = []
+
+    def making(progress: _Stepping) -> Outcome:
+        for number, kind in enumerate((JobKind.RENDER, JobKind.EXPORT), 1):
+            progress.begins(kind, number, 2)
+            begun.append(kind)
+        return Outcome(summary="Made.")
+
+    busy = Blocker()
+    runner.submit(JobKind.RENDER, "emma", busy)
+    assert busy.started.wait(60)
+    made = runner.submit(JobKind.MAKE, "persuasion", making, lane=Lane.MOMENT)
+    _until(lambda: "emma" in runner.get(made.id).message)
+    waiting = runner.get(made.id)
+    assert (waiting.state, waiting.started_at, begun) == (JobState.QUEUED, None, [])
+    # The lane is free again for others, and asking again finds the job where it is now.
+    files = runner.submit(JobKind.EXPORT, "sanditon", lambda _: None, lane=Lane.MOMENT)
+    assert runner.wait(files.id, 5).state is JobState.SUCCEEDED
+    assert runner.submit(JobKind.MAKE, "persuasion", making, lane=Lane.MOMENT).id == made.id
+    busy.go_on.set()
+    assert runner.wait(made.id, 5).state is JobState.SUCCEEDED
+    assert begun == [JobKind.RENDER, JobKind.EXPORT]
+
+
+def test_short_work_can_be_stopped_after_it_moved(runner: JobRunner) -> None:
+    def moves(_: Progress) -> None:
+        raise NeedsTheMachineError
+
+    busy = Blocker()
+    runner.submit(JobKind.RENDER, "emma", busy)
+    assert busy.started.wait(60)
+    moved = runner.submit(JobKind.MAKE, "persuasion", moves, lane=Lane.MOMENT)
+    _until(lambda: "emma" in runner.get(moved.id).message)
+    assert runner.cancel(moved.id).state is JobState.CANCELLED
+    busy.go_on.set()
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_no_book_is_ever_worked_on_twice_at_once(runner: JobRunner, seed: int) -> None:
+    chance = random.Random(seed)
+    at_work: list[str] = []
+    seen_together = 0
+    clashes: list[str] = []
+    order: dict[str, list[int]] = {}
+
+    def work_on(book: str, number: int, seconds: float) -> Callable[[Progress], None]:
+        def work(_: Progress) -> None:
+            nonlocal seen_together
+            if book in at_work:
+                clashes.append(book)
+            at_work.append(book)
+            seen_together = max(seen_together, len(at_work))
+            time.sleep(seconds)
+            order.setdefault(book, []).append(number)
+            at_work.remove(book)
+
+        return work
+
+    jobs = []
+    for number in range(45):
+        book, lane = chance.choice(("emma", "persuasion", "sanditon")), chance.choice([*Lane])
+        kind = JobKind.EXPORT if lane is Lane.MOMENT else JobKind.RENDER
+        work = work_on(book, number, chance.random() / 200)
+        jobs.append(runner.submit(kind, book, work, request=str(number), lane=lane))
+    for job in jobs:
+        assert runner.wait(job.id, 60).state is JobState.SUCCEEDED
+    assert clashes == []
+    assert seen_together > 1, "different books do go on side by side"
+    assert all(numbers == sorted(numbers) for numbers in order.values())
 
 
 def test_a_question_nobody_answered_last_time_is_not_asked_for_another_book(

@@ -36,6 +36,21 @@ class Making:
             raise NotReadyError(advice)
         self._production.check_ready(project_id)
 
+    def begins_with(
+        self,
+        project_id: str,
+        *,
+        provider: str = "",
+        model: str = "",
+        chapters: Sequence[int] | None = None,
+    ) -> JobKind:
+        """Return the first step that is not done yet. Writing the files always is one."""
+        if self._has_to_read(project_id, provider, model, chapters):
+            return JobKind.ANALYSE
+        if self._production.as_recorded(project_id, chapters) is None:
+            return JobKind.RENDER
+        return JobKind.EXPORT
+
     def make(
         self,
         project_id: str,
@@ -52,8 +67,9 @@ class Making:
         """
         self.check_ready(project_id)
         reads = self._has_to_read(project_id, provider, model, chapters)
+        rendered = None if reads else self._production.as_recorded(project_id, chapters)
         steps = [JobKind.ANALYSE] if reads else []
-        steps += [JobKind.RENDER, JobKind.EXPORT]
+        steps += [JobKind.EXPORT] if rendered else [JobKind.RENDER, JobKind.EXPORT]
 
         def step(kind: JobKind, work: Callable[[], T]) -> T:
             if isinstance(progress, Stepper):
@@ -72,7 +88,7 @@ class Making:
                     progress=progress,
                 ),
             )
-        rendered = step(
+        rendered = rendered or step(
             JobKind.RENDER,
             lambda: self._production.render(project_id, chapters=chapters, progress=progress),
         )
