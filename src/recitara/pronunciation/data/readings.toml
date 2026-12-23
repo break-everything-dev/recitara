@@ -12,6 +12,7 @@
 ipa = "riːd"
 meaning = "now: to read"
 cues = [
+  '''\b(?:did|does|do|will|shall|can|could|would|should|must|may|might) (?:not )?(?:i|you|he|she|it|we|they) @''',
   '''{do}@''',
   '''(?:^|[“\"‘(—] ?)@(?! by| in |,)''',
   '''\b(?:able|like|learn(?:ed|t)?|taught|beg\w*|want\w*|try|tried|used|going|how|made|make|heard|hear|hearing|helped?) (?:\w+ )?(?:to )?@''',

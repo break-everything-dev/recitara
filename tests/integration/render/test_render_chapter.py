@@ -32,6 +32,7 @@ from recitara.domain.settings import (
 from recitara.domain.voice import EngineVoice
 from recitara.ports import CancelledByUserError, HeardWord, RecitaraError, SoundAsset, SpeechRequest
 from recitara.render import RenderedChapter, RenderError, render_chapter, render_segment
+from recitara.speechtext import Lexicon, PlacedSound
 
 pytestmark = pytest.mark.usefixtures("neighbours")
 
@@ -725,3 +726,47 @@ def test_leftovers_of_a_killed_render_are_removed_but_not_those_of_a_running_one
     render(build(f"{LINE}."))
     assert not any(path.exists() for path in (*abandoned, abandoned[0].parent))
     assert all(path.exists() for path in running)
+
+
+# --- Sounds of words --------------------------------------------------------------------
+
+
+def told(**sounds: str) -> Lexicon:
+    return Lexicon(
+        sounds=sounds, places=(PlacedSound(chapter=0, start=6, written="read", ipa="rɛd"),)
+    )
+
+
+def test_the_voice_is_told_the_sounds_and_the_text_stays_as_it_is(
+    render: Render, engine: VowelEngine
+) -> None:
+    render(
+        build("Ann’s read what Siobhán’s cook wrote, every word of it."),
+        lexicon=told(Siobhán="ʃɪˈvɔːn"),
+    )
+    (request,) = engine.requests
+    marked = [(request.text[s.start : s.end], s.ipa) for s in request.sounds]
+    assert marked == [("read", "rɛd"), ("Siobhán's", "ʃɪˈvɔːnz")]
+
+
+def test_another_sound_for_a_word_records_only_the_lines_that_have_it(
+    render: Render, engine: VowelEngine
+) -> None:
+    pages = build(f"{LINE}.", f"Siobhán said {LINE}.", f"{LINE} again.")
+    render(pages, lexicon=Lexicon(sounds={"Siobhán": "ˈʃaʊbɑːn"}))
+    assert len(engine.requests) == 3
+    render(pages, lexicon=Lexicon(sounds={"Siobhán": "ʃɪˈvɔːn"}))
+    assert ["Siobhán" in request.text for request in engine.requests[3:]] == [True]
+    render(pages, lexicon=Lexicon(sounds={"Siobhán": "ʃɪˈvɔːn", "Nobody": "x"}))
+    assert len(engine.requests) == 4
+
+
+def test_a_line_tried_again_in_pieces_keeps_its_sounds(render: Render) -> None:
+    engine = VowelEngine(deterministic=True)
+    line = f"Then Siobhán came, {LINE}, and Siobhán left."
+    engine.mumbles[line] = 1
+    render(build(line), engine=engine, lexicon=Lexicon(sounds={"Siobhán": "ʃɪˈvɔːn"}))
+    assert len(engine.requests) > 2
+    for request in engine.requests:
+        words = [request.text[s.start : s.end] for s in request.sounds]
+        assert words == ["Siobhán"] * request.text.count("Siobhán")
