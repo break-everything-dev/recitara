@@ -59,6 +59,7 @@ class CastBridge(Bridge):
         self._transfer = CastTransferBridge(hub, book, self)
         self._newcomer = NewcomerBridge(self._join, self)
         self._shown: Place | None = None
+        self._listed: tuple[object, ...] = ()
         hub.navigation.changed.connect(self._update)
         self._needs(book.project, book.chapters, book.cast)
 
@@ -67,6 +68,21 @@ class CastBridge(Bridge):
         return self.book.cast.value or Cast()
 
     def _update(self) -> None:
+        self._list()
+        place = self.hub.navigation.place
+        if self.book.cast.value and place.section in {"", Section.CAST}:
+            # A phrase asks about an attribute once; closing it again must be possible.
+            asked = place.detail if place != self._shown else ""
+            self._shown = place
+            self._person.show(self.open, asked)
+        super()._update()
+
+    def _list(self) -> None:
+        """Work out the list, unless only somebody else was opened: that has to be instant."""
+        source = (self.book.cast.value, self.book.chapters.value, self._query, self._filter)
+        if source == self._listed:
+            return
+        self._listed = source
         self._colours = assign_colours(self._cast.characters)
         shown = filter_cast(self._cast.characters, self._query, self._filter)
         most = max((c.line_count for c in self._cast.characters if _speaks(c)), default=1)
@@ -77,13 +93,6 @@ class CastBridge(Bridge):
                 for n, character in enumerate(members)
             ]
         )
-        place = self.hub.navigation.place
-        if self.book.cast.value and place.section in {"", Section.CAST}:
-            # A phrase asks about an attribute once; closing it again must be possible.
-            asked = place.detail if place != self._shown else ""
-            self._shown = place
-            self._person.show(self.open, asked)
-        super()._update()
 
     def _row(self, character: Character, heading: str, most: int) -> dict[str, Any]:
         stretch = self._first(character)
@@ -174,6 +183,13 @@ class CastBridge(Bridge):
         first = self._people.rows or [{"character": c.id} for c in self._cast.characters]
         return str(first[0]["character"]) if first else ""
 
+    @Property(int, notify=changed)
+    def openRow(self) -> int:  # noqa: N802
+        """Where they stand in the list; negative if the search has left them out."""
+        who = self.open
+        rows = self._people.rows
+        return next((n for n, row in enumerate(rows) if row["character"] == who), -1)
+
     @Property(CharacterBridge, constant=True)
     def person(self) -> Bridge:
         """Their panel."""
@@ -247,7 +263,8 @@ class CastBridge(Bridge):
     @Property("QVariantList", notify=changed)
     def others(self) -> list[dict[str, str]]:
         """Who the open character could be the same person as."""
-        people = [c for c in self._cast.characters if c.id != self.open and _speaks(c)]
+        who = self.open
+        people = [c for c in self._cast.characters if c.id != who and _speaks(c)]
         known = [{"value": c.id, "text": c.name} for c in sorted(people, key=lambda c: c.name)]
         return [{"value": "", "text": "Nobody else"}, *known]
 

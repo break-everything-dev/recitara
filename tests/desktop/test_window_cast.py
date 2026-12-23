@@ -1,15 +1,20 @@
 """The cast page, against the real service, in the hands of a person."""
 
+from operator import itemgetter
+
 import pytest
-from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QGuiApplication, QWheelEvent
 from sampled import SampledWindow, wait_until
 from test_window_pages import SMALL, nameless, sticking_out
+from window_builders import crowd
 
 from recitara.desktop.bridge.navigation import Place, offset_of
 from recitara.domain.cast import Cast, Character
 from recitara.domain.voice import Gender, Timbre
 
 GHOST = "the-canterville-ghost"
+NOVEL = "middlemarch"
 
 
 @pytest.fixture
@@ -136,7 +141,9 @@ def test_the_search_finds_other_names_and_says_when_nobody_fits(cast) -> None:
     cast.type("x")
     assert "Nobody matches. 12 voices are in this book altogether." in cast.words()
     cast.press(Qt.Key.Key_Escape)
-    assert len(cast.items("CastEntry")) == 12
+    assert "Nobody matches" not in cast.words()
+    assert len(people(cast)) == 12
+    assert "Sir Simon de Canterville" in cast.words()
 
 
 def test_an_attribute_is_changed_at_once_and_a_new_voice_can_be_heard(cast, monkeypatch) -> None:
@@ -380,12 +387,140 @@ def test_a_file_that_holds_no_cast_is_explained(cast, tmp_path) -> None:
     wait_until(lambda: "The voices could not be brought here" in cast.words(), "the reason")
 
 
-def test_a_large_cast_opens_quickly(window) -> None:
+# ---- three hundred people ----
+
+
+@pytest.fixture
+def novel(window) -> SampledWindow:
+    """The cast of a very long novel."""
     window.window.resize(1440, 900)
-    window.show("cast", "middlemarch")
-    assert len(window.items("CastEntry")) == 47
-    last = window.items("CastEntry")[-1]
-    assert last.mapToScene(QPointF(0, 0)).y() > 900
+    client = window.served.client
+    client.replace_cast(NOVEL, crowd(300), based_on=client.cast(NOVEL).version)
+    window.show("cast", NOVEL)
+    assert len(people(window)) == 300
+    return window
+
+
+def people(window: SampledWindow) -> list[str]:
+    """Everybody in the list, whether made or not."""
+    return [row["character"] for row in window.recitara.bridge.book.cast.people.rows]
+
+
+def in_view(window: SampledWindow) -> dict[str, float]:
+    """Everybody who can be seen in the list, and at which height."""
+    stage = window.item("CastList")
+    tops = {e: e.mapToItem(stage, QPointF(0, 0)).y() for e in window.items("CastEntry")}
+    return {
+        entry.property("character"): top
+        for entry, top in tops.items()
+        if top < stage.height() and top + entry.height() > 0
+    }
+
+
+def turn_the_wheel(window: SampledWindow, clicks: int) -> None:
+    at = window.item("CastList").mapToScene(QPointF(200, 300))
+    turn = QPoint(0, 120 * clicks)
+    event = QWheelEvent(
+        at,
+        at,
+        QPoint(),
+        turn,
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QCoreApplication.sendEvent(window.window, event)
+    window.window.grabWindow()
+
+
+def test_only_those_near_the_view_are_made(novel) -> None:
+    """Three hundred rows at once would keep the window from answering for seconds."""
+    wait_until(lambda: not novel.item("LongList").property("busy"), "the rows after the view")
+    assert len(novel.items("CastEntry")) < 30
+    novel.item("CastList").take()
+    novel.press(Qt.Key.Key_End)
+    wait_until(lambda: not novel.item("LongList").property("busy"), "the rows before the view")
+    # Whoever has the keyboard stays, too.
+    assert len(novel.items("CastEntry")) < 40
+    assert people(novel)[-1] in in_view(novel)
+
+
+def test_nothing_jumps_while_somebody_scrolls(novel) -> None:
+    """Above the view nobody has been made yet, so their height is only a guess."""
+    novel.item("CastList").take()
+    novel.press(Qt.Key.Key_End)
+    step = 40 * QGuiApplication.styleHints().wheelScrollLines()
+    for clicks in (*[1] * 40, *[-1] * 20):
+        before = in_view(novel)
+        turn_the_wheel(novel, clicks)
+        after = in_view(novel)
+        moved = {round(after[one] - before[one], 1) for one in before.keys() & after.keys()}
+        assert moved == {step * clicks}
+
+
+def test_the_arrow_keys_go_on_from_somebody_who_is_out_of_view(novel) -> None:
+    novel.item("CastList").take()
+    novel.press(Qt.Key.Key_Down)
+    turn_the_wheel(novel, -60)
+    assert people(novel)[1] not in in_view(novel)
+    novel.press(Qt.Key.Key_Down)
+    assert person(novel).id == people(novel)[2]
+    assert people(novel)[2] in in_view(novel)
+
+
+def test_the_tab_key_finds_whoever_is_open_wherever_they_are(novel) -> None:
+    novel.show("cast", NOVEL, people(novel)[200])
+    novel.press(Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
+    assert people(novel)[200] not in in_view(novel)
+    novel.press(Qt.Key.Key_Tab)  # what to show
+    novel.press(Qt.Key.Key_Tab)
+    assert novel.window.activeFocusItem().property("label") == person(novel).name
+    assert people(novel)[200] in in_view(novel)
+
+
+def test_the_way_back_to_the_search_is_free(novel) -> None:
+    """What comes into view on the way must not lead back to whoever is open."""
+    novel.show("cast", NOVEL, people(novel)[200])
+    novel.item("CastList").take()
+    for _ in range(2):
+        novel.press(Qt.Key.Key_Backtab)
+    focused = novel.window.activeFocusItem()
+    assert focused in novel.items(inside=novel.item("SearchField", label="Find a character"))
+    assert novel.item("CastList").property("contentY") < 100
+
+
+def test_a_search_keeps_the_field_in_view(novel) -> None:
+    """Whoever is open goes out of view when everybody is back, and stays there."""
+    who = people(novel)[40]
+    novel.show("cast", NOVEL, who)
+    novel.press(Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
+    novel.type(person(novel).name)
+    assert who in in_view(novel)
+    novel.press(Qt.Key.Key_Escape)
+    assert len(people(novel)) == 300
+    assert novel.item("CastList").property("contentY") == 0
+
+
+def test_somebody_opened_from_elsewhere_is_in_sight(novel) -> None:
+    novel.show("text", NOVEL)
+    who = people(novel)[250]
+    novel.show("cast", NOVEL, who)
+    wait_until(lambda: who in in_view(novel), "whoever was opened")
+
+
+def test_a_list_that_folds_keeps_its_place(novel) -> None:
+    novel.window.resize(960, 640)
+    novel.settle()
+    turn_the_wheel(novel, -90)
+    novel.settle()
+    who, before = sorted(in_view(novel).items(), key=itemgetter(1))[2]
+    open_one(novel, who)
+    assert novel.item("CastList").property("slim")
+    assert in_view(novel)[who] == pytest.approx(before, abs=2)
+    novel.press(Qt.Key.Key_Escape)
+    assert not novel.item("CastList").property("slim")
+    assert who in in_view(novel)
 
 
 @pytest.mark.parametrize("size", [1.0, 1.3])

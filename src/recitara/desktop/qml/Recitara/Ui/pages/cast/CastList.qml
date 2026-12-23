@@ -23,30 +23,35 @@ Scroll {
 
     // Puts the keyboard on whoever is open.
     function take() {
-        for (let i = 0; i < people.count; ++i) {
-            const entry = people.itemAt(i) as CastEntry;
-            if (entry.character === bridge.open)
-                entry.take();
-        }
+        (people.reveal(bridge.openRow) as CastEntry)?.take();
+    }
+
+    // Opens somebody, and the keyboard goes along.
+    function enter(character: string) {
+        bridge.show(character);
+        panelWanted();
+    }
+
+    // Out of the folded column and back to the whole cast.
+    Keys.onEscapePressed: event => {
+        event.accepted = slim;
+        if (slim)
+            bridge.showAll();
     }
 
     // Whoever was opened from elsewhere should be in sight here, too.
     readonly property string open: bridge.chosen ? bridge.open : ""
 
-    onOpenChanged: arrival.restart()
-    onSlimChanged: arrival.restart()
+    onOpenChanged: _find()
+    onSlimChanged: {
+        people.hold(bridge.openRow);
+        _find();
+    }
+    Component.onCompleted: _find()
 
-    Timer {
-        id: arrival
-
-        interval: 50
-        onTriggered: {
-            for (let i = 0; i < people.count; ++i) {
-                const entry = people.itemAt(i) as CastEntry;
-                if (entry.character === list.open)
-                    list.reveal(entry);
-            }
-        }
+    function _find() {
+        if (open !== "")
+            people.reveal(bridge.openRow);
     }
 
     Shortcut {
@@ -69,179 +74,200 @@ Scroll {
 
             y: list.margin
             width: parent.width
-            height: column.height + Theme.gap5
+            height: people.y + people.height + Theme.gap5
             color: Theme.page
 
-            Column {
-                id: column
+            ColumnLayout {
+                id: head
 
-                width: parent.width
+                x: sheet.inset
+                width: parent.width - 2 * sheet.inset
+                spacing: Theme.gap4
 
-                ColumnLayout {
-                    x: sheet.inset
-                    width: parent.width - 2 * sheet.inset
-                    spacing: Theme.gap4
+                Button {
+                    Layout.topMargin: Theme.gap3
+                    Layout.leftMargin: -6
+                    visible: list.slim
+                    size: "small"
+                    look: "quiet"
+                    symbol: "arrow-left"
+                    text: "The whole cast"
+                    onClicked: list.bridge.showAll()
+                }
 
-                    Button {
-                        Layout.topMargin: Theme.gap3
-                        Layout.leftMargin: -6
-                        visible: list.slim
-                        size: "small"
-                        look: "quiet"
-                        symbol: "arrow-left"
-                        text: "The whole cast"
-                        onClicked: list.bridge.showAll()
+                Flow {
+                    id: line
+
+                    readonly property real beside: adding.implicitWidth + actions.implicitWidth + 2 * spacing
+                    readonly property bool together: title.implicitWidth + beside <= width
+
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.gap5
+                    visible: !list.slim
+                    spacing: Theme.gap3
+
+                    Heading {
+                        id: title
+
+                        width: line.together ? line.width - line.beside : line.width
+                        level: 1
+                        text: "Cast"
                     }
 
-                    Flow {
-                        id: head
+                    Button {
+                        id: adding
 
-                        readonly property real beside: adding.implicitWidth + actions.implicitWidth + 2 * spacing
-                        readonly property bool together: title.implicitWidth + beside <= width
+                        size: "small"
+                        look: "quiet"
+                        symbol: "plus"
+                        text: "Add a character"
+                        onClicked: list.bridge.newcomer.begin()
+                    }
 
-                        Layout.fillWidth: true
-                        Layout.topMargin: Theme.gap5
-                        visible: !list.slim
-                        spacing: Theme.gap3
+                    Row {
+                        id: actions
 
-                        Heading {
-                            id: title
-
-                            width: head.together ? head.width - head.beside : head.width
-                            level: 1
-                            text: "Cast"
+                        Button {
+                            size: "small"
+                            look: "quiet"
+                            symbol: "upload"
+                            text: "Bring voices from another book"
+                            onClicked: list.bringWanted()
                         }
 
                         Button {
-                            id: adding
-
                             size: "small"
                             look: "quiet"
-                            symbol: "plus"
-                            text: "Add a character"
-                            onClicked: list.bridge.newcomer.begin()
-                        }
-
-                        Row {
-                            id: actions
-
-                            Button {
-                                size: "small"
-                                look: "quiet"
-                                symbol: "upload"
-                                text: "Bring voices from another book"
-                                onClicked: list.bringWanted()
-                            }
-
-                            Button {
-                                size: "small"
-                                look: "quiet"
-                                symbol: "download"
-                                text: "Save this cast"
-                                busy: list.bridge.transfer.busy === "save"
-                                onClicked: {
-                                    // Anew each time: afterwards the dialog holds what was chosen last.
-                                    saving.currentFolder = list.bridge.transfer.folder;
-                                    saving.selectedFile = list.bridge.transfer.suggested;
-                                    saving.open();
-                                }
+                            symbol: "download"
+                            text: "Save this cast"
+                            busy: list.bridge.transfer.busy === "save"
+                            onClicked: {
+                                // Anew each time: afterwards the dialog holds what was chosen last.
+                                saving.currentFolder = list.bridge.transfer.folder;
+                                saving.selectedFile = list.bridge.transfer.suggested;
+                                saving.open();
                             }
                         }
                     }
+                }
 
-                    GridLayout {
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: list.slim || width < 380 ? 1 : 2
+                    columnSpacing: Theme.gap4
+                    rowSpacing: Theme.gap3
+
+                    SearchField {
+                        id: search
+
                         Layout.fillWidth: true
-                        columns: list.slim || width < 380 ? 1 : 2
-                        columnSpacing: Theme.gap4
-                        rowSpacing: Theme.gap3
-
-                        SearchField {
-                            id: search
-
-                            Layout.fillWidth: true
-                            label: "Find a character"
-                            labelHidden: list.slim
-                            placeholder: list.slim ? "Find" : ""
-                            onEdited: text => list.bridge.search(text)
-                        }
-
-                        Select {
-                            Layout.preferredWidth: 192
-                            Layout.fillWidth: parent.columns === 1
-                            visible: !list.slim || list.bridge.filter !== "all"
-                            label: "Show"
-                            labelHidden: list.slim
-                            options: list.bridge.filters
-                            value: list.bridge.filter
-                            onPicked: value => list.bridge.setFilter(value)
-                        }
+                        label: "Find a character"
+                        labelHidden: list.slim
+                        placeholder: list.slim ? "Find" : ""
+                        onEdited: text => list.bridge.search(text)
                     }
 
-                    Flow {
-                        Layout.fillWidth: true
-                        visible: !list.slim
-                        spacing: Theme.gap4
+                    Select {
+                        Layout.preferredWidth: 192
+                        Layout.fillWidth: parent.columns === 1
+                        visible: !list.slim || list.bridge.filter !== "all"
+                        label: "Show"
+                        labelHidden: list.slim
+                        options: list.bridge.filters
+                        value: list.bridge.filter
+                        onPicked: value => list.bridge.setFilter(value)
+                    }
+                }
 
-                        Words {
-                            text: "How we know:"
+                Flow {
+                    Layout.fillWidth: true
+                    visible: !list.slim
+                    spacing: Theme.gap4
+
+                    Words {
+                        text: "How we know:"
+                        font: Theme.small
+                        color: Theme.soft
+                    }
+
+                    Repeater {
+                        model: ["documented", "inferred", "user"]
+
+                        Marked {
+                            required property string modelData
+
+                            basis: modelData
+                            text: Known.labels[modelData]
                             font: Theme.small
-                            color: Theme.soft
                         }
-
-                        Repeater {
-                            model: ["documented", "inferred", "user"]
-
-                            Marked {
-                                required property string modelData
-
-                                basis: modelData
-                                text: Known.labels[modelData]
-                                font: Theme.small
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: -sheet.inset
-                        Layout.rightMargin: -sheet.inset
-                        Layout.preferredHeight: 1
-                        color: Theme.hair
                     }
                 }
 
-                Words {
-                    x: sheet.inset
-                    width: parent.width - 2 * sheet.inset
-                    topPadding: Theme.gap5
-                    visible: people.count === 0
-                    text: "Nobody matches. " + list.bridge.count + " are in this book altogether."
-                    Accessible.role: Accessible.AlertMessage
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: -sheet.inset
+                    Layout.rightMargin: -sheet.inset
+                    Layout.preferredHeight: 1
+                    color: Theme.hair
                 }
+            }
 
-                Repeater {
-                    id: people
+            Words {
+                id: nobody
 
-                    model: list.bridge.people
+                x: sheet.inset
+                y: head.height
+                width: parent.width - 2 * sheet.inset
+                topPadding: Theme.gap5
+                visible: people.count === 0
+                text: "Nobody matches. " + list.bridge.count + " are in this book altogether."
+                Accessible.role: Accessible.AlertMessage
+            }
 
-                    CastEntry {
-                        width: column.width
-                        within: column
+            LongList {
+                id: people
+
+                y: head.height + (nobody.visible ? nobody.height : 0)
+                width: parent.width
+                view: list
+                guess: Theme.sized(list.slim ? 44 : 88)
+                model: list.bridge.people
+                current: list.bridge.openRow
+                Accessible.name: "Cast"
+
+                delegate: LongListRow {
+                    id: place
+
+                    required property var model
+
+                    readonly property bool current: index === people.current
+
+                    within: people
+                    sourceComponent: CastEntry {
+                        character: place.model.character
+                        heading: place.model.heading
+                        name: place.model.name
+                        aliases: place.model.aliases
+                        phrases: place.model.phrases
+                        more: place.model.more
+                        lines: place.model.lines
+                        share: place.model.share
+                        hue: place.model.hue
+                        locked: place.model.locked
+                        role: place.model.role
+                        within: people
                         inset: sheet.inset
                         slim: list.slim
-                        open: list.bridge.open === character && (list.follows || list.bridge.chosen)
-                        reachable: list.bridge.open === character
-                        sound: list.loudspeaker.track === track ? list.loudspeaker.state : "idle"
-                        onHeard: list.bridge.hear(character)
+                        open: place.current && (list.follows || list.bridge.chosen)
+                        reachable: place.current
+                        sound: list.loudspeaker.track === place.model.track ? list.loudspeaker.state : "idle"
                         menu: choices
-                        onMenuWanted: choices.entry = this
+                        onHeard: list.bridge.hear(character)
+                        onMenuWanted: choices.show(this)
                         onArrived: if (list.follows)
                             list.bridge.show(character)
                         onShown: attribute => list.bridge.show(character, attribute)
-                        onEntered: {
-                            list.bridge.show(character);
-                            list.panelWanted();
-                        }
+                        onEntered: list.enter(character)
                     }
                 }
             }
@@ -251,25 +277,34 @@ Scroll {
     Menu {
         id: choices
 
-        property CastEntry entry: null
+        // And not the entry itself, which may be gone once somebody has scrolled.
+        property string character
+        property string name
+        property bool locked
+
+        function show(entry: CastEntry) {
+            character = entry.character;
+            name = entry.name;
+            locked = entry.locked;
+        }
 
         MenuItem {
             symbol: "play"
             text: "Hear the voice"
             keys: "Space"
-            onTriggered: choices.entry.heard()
+            onTriggered: list.bridge.hear(choices.character)
         }
         MenuItem {
             symbol: "eye"
-            text: "Show everything about " + (choices.entry?.name ?? "")
+            text: "Show everything about " + choices.name
             keys: "Return"
-            onTriggered: choices.entry.entered()
+            onTriggered: list.enter(choices.character)
         }
         MenuLine {}
         MenuItem {
-            symbol: choices.entry?.locked ? "lock-open" : "lock"
-            text: choices.entry?.locked ? "Unlock this voice" : "Lock this voice"
-            onTriggered: list.bridge.lock(choices.entry.character, !choices.entry.locked)
+            symbol: choices.locked ? "lock-open" : "lock"
+            text: choices.locked ? "Unlock this voice" : "Lock this voice"
+            onTriggered: list.bridge.lock(choices.character, !choices.locked)
         }
     }
 
