@@ -12,6 +12,8 @@ Row {
 
     BasisSign {
         anchors.verticalCenter: parent.verticalCenter
+        // The quotation mark hangs high in its line; here it stands before words, not after them.
+        anchors.verticalCenterOffset: label.basis === "documented" ? Theme.sized(3) : 0
         basis: label.basis
     }
 

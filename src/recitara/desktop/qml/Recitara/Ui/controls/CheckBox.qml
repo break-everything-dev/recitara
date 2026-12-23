@@ -7,6 +7,8 @@ import Recitara.Ui
 T.CheckBox {
     id: control
 
+    // Its name for screen readers, where the words that say it stand elsewhere.
+    property string label: text
     property string hint: ""
     property bool on: false
     // Cannot be changed now, but still says something that counts: only the box fades.
@@ -15,14 +17,14 @@ T.CheckBox {
     // The user wants it so; the page decides what `on` becomes.
     signal chosen(bool on)
 
-    implicitWidth: implicitContentWidth
+    implicitWidth: text === "" ? 20 : implicitContentWidth
     implicitHeight: Math.max(24, implicitContentHeight)
     checked: on
     hoverEnabled: true
     enabled: !fixed
     opacity: enabled || fixed ? 1 : 0.5
     font: Theme.body
-    Accessible.name: text
+    Accessible.name: label
     Accessible.description: hint
     onToggled: {
         const wanted = checked;
@@ -61,6 +63,7 @@ T.CheckBox {
 
     contentItem: ColumnLayout {
         spacing: 2
+        visible: control.text !== ""
 
         Words {
             Layout.fillWidth: true

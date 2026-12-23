@@ -17,8 +17,6 @@ from recitara.desktop.model.typeset import Dressed, dress
 from recitara.domain.book import Chapter, Paragraph, ParagraphKind
 
 BOOK_FAMILY, TITLE_FAMILY = "Recitara Book", "Recitara Title"
-LETTERS = 19
-"""Height of the letters in pixels."""
 _NEW_LINE = "\u2028"
 """How Qt wants to be told that a line ends within a paragraph."""
 _NEAR = 3
@@ -31,7 +29,8 @@ class Style:
 
     step: int
     """From one line to the next."""
-    letters: int = LETTERS
+    letters: int = 19
+    """Height of the letters."""
     family: str = BOOK_FAMILY
     title: bool = False
     italic: bool = False
@@ -42,9 +41,7 @@ class Style:
     below: int = 0
 
     def sized(self, scale: float) -> "Style":
-        """Return the same style with larger or smaller letters, and everything in proportion."""
-        if scale == 1:
-            return self
+        """Return the same with larger or smaller letters, and everything in proportion."""
         lengths = ("step", "letters", "left", "right", "indent", "above", "below")
         return replace(self, **{name: round(getattr(self, name) * scale) for name in lengths})
 
@@ -83,6 +80,8 @@ class Stretch(NamedTuple):
     """Where the line of print begins that they are in."""
     step: float
     """And how high it is."""
+    letters: int
+    """Height of the letters."""
 
     @property
     def top(self) -> float:
@@ -110,12 +109,12 @@ class SetParagraph:
         self,
         paragraph: Paragraph,
         chapter: Chapter,
+        style: Style,
+        *,
         top: int,
         width: int,
-        *,
-        style: Style,
         flush: bool,
-    ):
+    ) -> None:
         self.paragraph = paragraph
         self.style = style
         self.top = top
@@ -204,6 +203,7 @@ class SetParagraph:
                 descent=self.descent,
                 row=self.top + number * self.style.step,
                 step=self.style.step,
+                letters=self.style.letters,
             )
 
     def words_at(self, x: float, y: float) -> int | None:
@@ -248,7 +248,7 @@ class SetChapter:
                 top += max(gap, style.above)
             # The first paragraph after a heading or a break starts flush, as printers do.
             flush = before in {None, ParagraphKind.HEADING, ParagraphKind.BREAK}
-            made = SetParagraph(paragraph, chapter, top, width, style=style, flush=flush)
+            made = SetParagraph(paragraph, chapter, style, top=top, width=width, flush=flush)
             self.paragraphs.append(made)
             top, gap, before = made.bottom, style.below, paragraph.kind
         self.height = top

@@ -66,6 +66,8 @@ class ProseText(QObject):
     laid = Signal()
     """Every line may have moved: there is another chapter, or the column has another width."""
     selected = Signal()
+    shifted = Signal(float)
+    """The words at the top of the view have moved down by this much: scroll after them."""
 
     def __init__(self, appearance: Appearance, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -84,7 +86,7 @@ class ProseText(QObject):
             key="line",
             parent=self,
         )
-        appearance.changed.connect(self._look_again)
+        appearance.changed.connect(self._appear)
 
     # ---- for the bridge of a page ----
 
@@ -177,19 +179,22 @@ class ProseText(QObject):
     @Slot(int, float)
     def fit(self, width: int, ratio: float) -> None:
         """Set the text in a column of this width, for a screen with ``ratio`` dots to a pixel."""
-        moved, self._width, self._ratio = width != self._width, width, ratio
-        if self._printed and self._printed.fit(width, ratio, self._appearance.textScale):
-            self._refresh()
-            self.changed.emit()
-            if moved:
-                self.laid.emit()
-
-    def _look_again(self) -> None:
-        """Follow the colours and the size of letters that the user has chosen."""
-        if self._printed and self._printed.scale != self._appearance.textScale:
-            self.fit(self._width, self._ratio)
+        self._width, self._ratio = width, ratio
+        before, top = self.page, self._view[0]
+        if not self._printed or not self._printed.fit(width, ratio, self._appearance.textScale):
+            return
+        self._refresh()
+        self.changed.emit()
+        if self.page is not before:
             self.laid.emit()
+        if before and self.page and self.page is not before and top > 0:
+            offset = before.offset_at(0, top)
+            self.shifted.emit(float(self.page.top_of(offset) - before.top_of(offset)))
+
+    def _appear(self) -> None:
+        """Follow the user's choice of colours, and of how large letters are."""
         self._dress()
+        self.fit(self._width, self._ratio)
 
     def _dress(self) -> None:
         """Work out how everything looks: after a change of the script, or of the colours."""

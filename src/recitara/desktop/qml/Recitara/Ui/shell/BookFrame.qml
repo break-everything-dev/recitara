@@ -73,6 +73,7 @@ FocusScope {
                 sourceComponent: ScriptPage {
                     bridge: frame.book.script
                     navigation: frame.navigation
+                    loudspeaker: frame.loudspeaker
                 }
             }
 

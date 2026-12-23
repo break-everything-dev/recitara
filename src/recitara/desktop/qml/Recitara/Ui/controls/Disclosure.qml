@@ -8,6 +8,9 @@ ColumnLayout {
     id: disclosure
 
     required property string label
+    // How much there is, next to the label, and the whole of it for screen readers.
+    property string note: ""
+    property string told: label
     property bool open: false
     default property alias content: body.data
 
@@ -20,7 +23,7 @@ ColumnLayout {
         implicitHeight: 28
         hoverEnabled: true
         Accessible.role: Accessible.Button
-        Accessible.name: disclosure.label
+        Accessible.name: disclosure.told
         Accessible.checkable: true
         Accessible.checked: disclosure.open
         onClicked: disclosure.open = !disclosure.open
@@ -55,6 +58,15 @@ ColumnLayout {
                 font.pixelSize: Theme.textM
                 font.weight: Font.DemiBold
                 font.underline: control.hovered
+                wrapMode: Text.NoWrap
+                Accessible.ignored: true
+            }
+
+            Words {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: text !== ""
+                text: disclosure.note
+                color: Theme.soft
                 wrapMode: Text.NoWrap
                 Accessible.ignored: true
             }

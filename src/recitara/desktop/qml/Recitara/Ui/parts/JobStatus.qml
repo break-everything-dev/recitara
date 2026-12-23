@@ -36,9 +36,7 @@ ColumnLayout {
             text: status.timeLeft
             color: Theme.soft
             wrapMode: Text.NoWrap
-            font.features: {
-                "tnum": 1
-            }
+            font: Theme.numbers
         }
     }
 

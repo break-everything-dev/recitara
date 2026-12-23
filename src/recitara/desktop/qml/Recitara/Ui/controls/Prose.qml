@@ -25,7 +25,8 @@ FocusScope {
     signal acted(string line)
     // The right mouse button; `line` is empty beside the words.
     signal menuWanted(string line, real x, real y)
-    // Words are being marked beyond the edge of the window: scroll on by this much.
+    // Scroll on by this much: words are being marked beyond the edge of the window, or the column
+    // has another width and the words that were in view have moved.
     signal nudged(real by)
 
     // `text` may be gone before we are, when a whole page is taken apart.
@@ -73,6 +74,28 @@ FocusScope {
         _frame();
     }
     Component.onDestruction: text?.point("")
+
+    Connections {
+        target: prose.text
+
+        function onShifted(by: real) {
+            following.by += by;
+            following.start();
+        }
+    }
+
+    // Once whatever we lie in knows how high we are now.
+    Timer {
+        id: following
+
+        property real by: 0
+
+        interval: 0
+        onTriggered: {
+            prose.nudged(by);
+            by = 0;
+        }
+    }
 
     Shortcut {
         sequences: [StandardKey.Copy]

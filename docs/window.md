@@ -257,6 +257,21 @@ whole cast* unfolds it. Arrow keys go from one to the next and the panel follows
 voice, Enter goes into the panel, Esc comes back, Ctrl+F searches. Tab stops only once in the list:
 its rows are `reachable: …` one at a time.
 
+The Script page is the largest user of it, and is split by what a part is about:
+
+| Bridge | Has |
+|---|---|
+| `script.py` | which chapter and which line is open, and where the page is scrolled |
+| `script_contents.py` | the bar above: chapters, and lines to check |
+| `script_margins.py` | names, scenes and sounds, each at the height of its line |
+| `script_note.py`, `script_sounds.py` | the one note that is open for writing |
+| `script_edits.py` | every change, sent as `model/script_changes.py` describes it |
+| `script_view.py` | text, script and cast that belong together |
+
+A long chapter has hundreds of names and notes, and QML makes only those in view. So their
+height is worked out in Python first (`press/measure.py`), and a note that turns out otherwise
+says so. Making things is what scrolling costs: keep what stands in a margin light.
+
 ### Tests
 
 `tests/desktop` runs the real window without a screen against the real service, on a sample
@@ -336,5 +351,14 @@ Measured on two virtual cores without a graphics card, with the sample shelf:
 | Books in it, the service running | 0.1 to 0.5 s later |
 | Books in it, the service not running | 2.5 to 3 s later; it is started meanwhile |
 | Memory (proportional set size) | 230 MB with a graphics driver in software, whose buffers count as ours; 145 MB with Qt drawing by itself |
+
+And with a real chapter of 63,000 characters, 227 lines, 27 scenes and 35 sounds in the whole
+window, Qt drawing by itself; through a graphics driver in software about half as fast:
+
+| | |
+|---|---|
+| Turning to it on the Script page, until it can be read | 0.2 to 0.35 s; 0.1 s when it was open before |
+| Scrolling | 80 pictures a second; our own work for 40 pixels is 0.5 ms, and in one of twenty steps, when names and notes come into view, 6 to 8 ms |
+| Changing who speaks a line, until it shows | 0.02 to 0.05 s |
 
 Neither numpy nor scipy nor any other library that only the service needs is loaded.

@@ -67,6 +67,7 @@ def main() -> int:
     target = options.out or Path(tempfile.gettempdir()) / f"{options.page}.png"
     theme = "dark" if options.dark else options.theme
     with tempfile.TemporaryDirectory() as folder:
+        os.environ["RECITARA_HOME"] = folder
         sample = SampledWindow(Path(folder), state=options.state, theme=theme, motion="reduced")
         try:
             sample.window.resize(int(width), int(height))
