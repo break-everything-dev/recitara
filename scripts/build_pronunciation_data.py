@@ -45,7 +45,12 @@ def main() -> None:
     """Download, align, write."""
     arguments = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     arguments.add_argument("--dictionary", type=Path, help="a copy of cmudict.dict")
-    given = arguments.parse_args().dictionary
+    arguments.add_argument("--texts", type=Path, help="count common words in these books instead")
+    options = arguments.parse_args()
+    if options.texts:
+        count_common_words(options.texts)
+        return
+    given = options.dictionary
     text = given.read_text(encoding="utf-8") if given else fetched("cmudict.dict")
     entries = sorted(set(read(text)))
     chances = learnt([(word, plain(sounds)) for word, sounds in entries])
@@ -60,6 +65,28 @@ def main() -> None:
         (TARGET / "LICENSE-CMUdict.txt").write_text(fetched("LICENSE"), encoding="utf-8")
     size = (TARGET / "english.xz").stat().st_size
     print(f"{len(kept)} regular and {len(odd)} odd entries, {size} bytes")
+
+
+def count_common_words(folder: Path) -> None:
+    """Write the words, and the names, that many Gutenberg books of a folder have in common.
+
+    A word counts if five books have it in small letters, a name if two have it with a capital in
+    the middle of a sentence.
+    """
+    small: Counter[str] = Counter()
+    capital: Counter[str] = Counter()
+    for book in sorted(folder.rglob("*.txt")):
+        text = book.read_text(encoding="utf-8", errors="ignore")
+        if "*** START" not in text:
+            continue  # not a book of Project Gutenberg
+        text = text[text.find("*** START") : text.find("*** END")]
+        small.update(set(re.findall(r"(?<![\w'’])[a-z]+(?![\w'’])", text)))
+        capital.update(set(re.findall(r"(?<=[a-z,] )[A-Z][a-z]+", text)))
+    words = {word for word, books in small.items() if books >= 5}
+    names = {name.lower() for name, books in capital.items() if books >= 2 and len(name) > 2}
+    for file, found in (("common.txt", words), ("names.txt", names - words)):
+        (TARGET / file).write_text("\n".join(sorted(found)), encoding="utf-8")
+        print(f"{len(found)} in {file}")
 
 
 def fetched(name: str) -> str:

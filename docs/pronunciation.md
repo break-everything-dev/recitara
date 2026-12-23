@@ -118,8 +118,6 @@ So without a language model nothing is spelt out any more, but half of the diffi
 still only guesses. Nine words of the set are among the 33 names in `data/corrections.txt`; they
 account for up to 5 points of the 63 %.
 
-HEARD
-
 **Guessing.** Of dictionary words kept from it, the letter model gets 71 % completely right and
 93 % of the sounds. Of 2,500 names that Wiktionary has and the dictionary does not, it gets 50 %,
 eSpeak 53 %; that is why regular-looking names are left to the voice. On the names they claim, the
@@ -133,5 +131,5 @@ guess and were thrown away.
 - **A name the dictionary has wrong**: `data/corrections.txt`.
 - **The dictionary**: `scripts/build_pronunciation_data.py` builds `data/english.xz` in five
   minutes. `data/common.txt` and `data/names.txt` are words and names that turn up in many of
-  twenty public-domain novels.
+  twenty public-domain novels; `--texts FOLDER` counts them anew.
 - **A prompt**: raise its version and measure again.
