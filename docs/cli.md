@@ -27,9 +27,10 @@ recitara make sequel.epub --cast-from first-book.cast.zip --chapters 1-3 --out ~
 book's page works too). Several files are read in the order people count: `ch2` before `ch10`.
 
 **Run the same command again** after an interruption, or with other options. The project of
-the first run is found by the content of the files, and only what is missing or no longer
-fits is done. Options you leave out keep the value they had. Naming another model than last
-time has the book read again; what you decided in the meantime stays.
+the first run is found by the content of the files, and only what is missing or no longer fits
+is done. The name of the project will do as well: `recitara make emma`. Options you leave out
+keep the value they had. Naming another model than last time has the book read again; what you
+decided in the meantime stays.
 
 | Option | Meaning |
 |---|---|

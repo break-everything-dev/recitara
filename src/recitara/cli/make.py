@@ -2,6 +2,7 @@
 
 import re
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -53,7 +54,7 @@ def make(
     ctx: typer.Context,
     book: Annotated[
         list[str],
-        typer.Argument(help="A book, chapter files, a folder, or gutenberg:NUMBER."),
+        typer.Argument(help="A book, chapter files, a folder, gutenberg:NUMBER, or a project."),
     ],
     engine: Annotated[
         str | None, typer.Option(help="Speech engine; see `recitara engines`.")
@@ -159,6 +160,10 @@ def _settings(
 
 def _project_for(run: Session, book: list[str], options: IngestOptions) -> str:
     """Find the project of an earlier run, or create one."""
+    name = book[0] if len(book) == 1 else ""
+    if name and not Path(name).exists() and name in {p.id for p in run.client.projects()}:
+        run.note(f"Going on with the project {name}.")
+        return name
     number = _GUTENBERG.fullmatch(book[0]) if len(book) == 1 else None
     if number:
         found = run.client.create_project_from_gutenberg(int(number[1]), options, reuse=True)

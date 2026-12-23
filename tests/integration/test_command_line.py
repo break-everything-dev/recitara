@@ -97,6 +97,14 @@ def test_make_again_goes_on_instead_of_starting_over(make_run, book_file: Path) 
     assert len(engine.said) == said + 6  # Chapters 2 and 3 only.
 
 
+def test_make_goes_on_with_a_project_by_its_name(run: Run, book_file: Path) -> None:
+    run("new", book_file)
+    made = run("make", "the-house", "--json")
+    assert "Going on with the project the-house." in made.stderr
+    assert len(_audio(made)) == 3
+    assert "There is no file" in run("make", "the-horse").stderr
+
+
 def test_make_applies_the_options_and_keeps_those_of_last_time(run: Run, book_file: Path) -> None:
     run("make", book_file, "--cast", "single", "--style", "plain", "--no-sounds")
     run("make", book_file, "--engine", "beeps")
