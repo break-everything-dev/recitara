@@ -14,6 +14,11 @@ Item {
     // Where every line of type has come to lie.
     property var _lines: []
 
+    // Once the words have been laid out. Before that, the lines are those of the words before.
+    function _settle() {
+        _lines = words.laid;
+    }
+
     implicitHeight: words.height
 
     Repeater {
@@ -54,8 +59,7 @@ Item {
                 width: line.implicitWidth,
                 height: line.height
             });
-            if (line.isLast)
-                Qt.callLater(() => spoken._lines = laid);
+            Qt.callLater(spoken._settle);
         }
         onTextChanged: surface.restart()
 
