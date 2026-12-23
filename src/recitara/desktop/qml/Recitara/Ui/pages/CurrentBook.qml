@@ -14,7 +14,7 @@ Item {
     signal folderWanted
 
     readonly property bool narrow: width < 840
-    readonly property int titleSize: narrow ? 32 : 52
+    readonly property int titleSize: Math.max(32, Math.min(52, Math.round(width * 0.045)))
     readonly property int inset: narrow ? Theme.gap5 : Theme.gap6
 
     implicitHeight: cover.height + inset

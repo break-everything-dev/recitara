@@ -89,6 +89,7 @@ class Link(QObject):
         self._workers = ThreadPoolExecutor(_WORKERS, thread_name_prefix="ask")
         self._waiting: list[_Job] = []
         self._lanes: dict[str, deque[_Job]] = {}
+        self._flying = 0
         self._closed = False
         self.state = LinkState.CONNECTING
         self.problem = ""
@@ -186,6 +187,10 @@ class Link(QObject):
             queue.append(job)
             if len(queue) > 1:
                 return
+        self._send(job)
+
+    def _send(self, job: _Job) -> None:
+        self._flying += 1
         self._workers.submit(self._work, job)
 
     def _work(self, job: _Job) -> None:
@@ -204,11 +209,12 @@ class Link(QObject):
     def _finish(self, job: _Job) -> None:
         if self._closed:
             return
+        self._flying -= 1
         if job.lane:
             queue = self._lanes[job.lane]
             queue.popleft()
             if queue:
-                self._workers.submit(self._work, queue[0])
+                self._send(queue[0])
             else:
                 del self._lanes[job.lane]
         if job.error is None:
@@ -229,7 +235,7 @@ class Link(QObject):
     @property
     def busy(self) -> bool:
         """Whether an answer is on its way. For tests."""
-        return bool(self._lanes or self._waiting)
+        return bool(self._flying or self._waiting)
 
     def close(self) -> None:
         """Hang up. Answers that are still on their way are forgotten."""

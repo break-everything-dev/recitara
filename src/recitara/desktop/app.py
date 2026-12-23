@@ -3,11 +3,10 @@
 import logging
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QCoreApplication, QEvent, QObject
 from PySide6.QtQml import QQmlEngine
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtWidgets import QApplication
-from shiboken6 import delete
 
 from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.bridge.hub import Hub
@@ -114,7 +113,10 @@ class RecitaraWindow(QObject):
         """Take everything apart, QML first: it looks at the bridges to the very end."""
         self.hub.close()
         self.keeper.let_go()
-        # At once, not "later": there is no later, because nothing runs any more that would do it.
-        delete(self.window)
-        delete(self.engine)
+        for part in (self.window, self.engine):
+            # By Qt and not by ``shiboken6.delete``: Qt for Python would not notice that the
+            # window is gone, and free it a second time together with the engine.
+            part.deleteLater()
+            # Nothing runs any more that would come round to it.
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self._collector.close()

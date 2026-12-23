@@ -5,14 +5,15 @@ uv sync --all-extras        # Python side
 uv run pytest               # fast tests, no models, no network
 uv run pytest -m models     # needs speech models; slow
 uv run ruff format . && uv run ruff check . && uv run mypy && uv run lint-imports
+uv run python scripts/qml.py --fix   # QML: format and check
 ```
 
 All of the above must pass. CI runs everything except the `models` and `network` tests.
 
 ## House rules
 
-- **Read `docs/architecture.md` first.** The layering is enforced; if you need to break it,
-  the design needs a conversation, not an exception.
+- **Read `docs/architecture.md` first**, and `docs/window.md` for the window. The layering is
+  enforced; if you need to break it, the design needs a conversation, not an exception.
 - **Domain values are immutable.** Use `model_copy(update=...)`.
 - **Never let generated text near the reading.** See decision 1.
 - **Say where it came from.** New inferred data needs a `Basis` and a reason.

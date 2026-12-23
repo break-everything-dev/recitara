@@ -20,14 +20,25 @@ T.Button {
     }
 
     contentItem: Words {
+        id: words
+
         text: control.text
         font.family: control.font.family
         font.pixelSize: control.font.pixelSize
         font.weight: control.font.weight
-        font.underline: true
+        // The font's own line runs through the feet of the letters; ours keeps clear of most.
+        font.underline: lineCount > 1
         color: control.color
         opacity: control.down ? 0.7 : 1
         Accessible.ignored: true
+
+        Rectangle {
+            visible: words.lineCount === 1
+            y: Math.round(words.baselineOffset + words.font.pixelSize * 0.2)
+            width: Math.min(words.implicitWidth, words.width)
+            height: control.hovered ? 2 : 1
+            color: words.color
+        }
     }
 
     FocusRing {

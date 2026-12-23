@@ -109,7 +109,7 @@ Rectangle {
 
             Item {
                 Layout.fillHeight: true
-                Layout.minimumHeight: Theme.gap5
+                Layout.minimumHeight: Theme.gap2
             }
 
             SpineLink {

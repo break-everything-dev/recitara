@@ -105,6 +105,17 @@ beats `OPENAI_API_KEY`. The same goes for every service.
 
 `RECITARA_HOME` moves all data (projects, models, settings) to another folder.
 
+## The window
+
+| Command | What it does |
+|---|---|
+| `recitara` | open the window, or bring it to the front |
+| `recitara open PROJECT` | the same, at this book |
+| `recitara menu-entry add` | put Recitara into the menu of your desktop (Linux); `remove` takes it out |
+
+The window comes with the extra `desktop`, which is part of `recommended`. What is started here
+shows there, and the other way round: both are clients of the same service.
+
 ## In the background
 
 `make`, `analyse`, `render`, `export` and `engines install` are done by a background service,

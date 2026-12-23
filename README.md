@@ -38,19 +38,17 @@ listens to every line to make sure that nothing was dropped or changed.
 ## Start
 
 You need Python 3.11 to 3.13, [ffmpeg](https://ffmpeg.org/download.html) and
-[uv](https://docs.astral.sh/uv/getting-started/installation/). The web app is built once, with
-[Node.js](https://nodejs.org) 22.
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
 git clone https://github.com/break-everything-dev/recitara.git
 cd recitara
-uv sync --extra recommended                          # Kokoro voices and the checker
-(cd web && npm ci && npm run build)                  # the web app
+uv sync --extra recommended                          # Kokoro voices, the checker, the window
 uv run recitara doctor                               # is everything in place?
-uv run recitara                                      # opens the web app
+uv run recitara                                      # opens the window
 ```
 
-Or without the web app, from a Gutenberg number to finished files:
+Or without the window, from a Gutenberg number to finished files:
 
 ```bash
 uv run recitara make gutenberg:14522

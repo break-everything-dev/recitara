@@ -46,8 +46,13 @@ def shelf(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return home
 
 
-_WITHOUT_A_SCREEN = ("systemTrayWindowChanged", "does not support raise()")
-"""What Qt says because there is nothing that windows could come to the front of."""
+_WITHOUT_A_SCREEN = (
+    "systemTrayWindowChanged",
+    "does not support raise()",
+    "PulseAudio",
+    "No audio device",
+)
+"""What Qt says because there is no tray, no stack of windows, and no loudspeaker."""
 
 
 @pytest.fixture

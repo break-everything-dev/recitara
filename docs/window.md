@@ -1,0 +1,220 @@
+# The window
+
+A Qt application in `src/recitara/desktop`. It does no work itself: everything about books comes
+from the background service through `recitara.client`. Decision
+[4](decisions/0004-qt-window-and-service.md) says why.
+
+```bash
+uv sync --extra recommended            # with Qt
+uv run recitara                        # or `recitara-window`; `recitara open emma` opens a book
+uv run recitara menu-entry add         # into the menu of the desktop, on Linux
+```
+
+## Where things are
+
+| Place | Holds | May use |
+|---|---|---|
+| `model/` | every rule and every wording, as plain functions | `domain`, `contract` |
+| `bridge/` | one `QObject` for each page, and what they share | `model`, `client` |
+| `qml/Recitara/Ui/controls` | buttons, fields, dialogs, covers | `Theme`, `Icons` |
+| `qml/Recitara/Ui/pages`, `shell` | the pages, and what surrounds them | controls, one bridge each |
+| `app.py`, `main.py` | puts it together, starts it | everything |
+| `window.py`, `tray.py`, `notifications.py`, `single.py`, `session.py` | closing, tray, coming back, logging out | `model`, `bridge` |
+
+If you want to change a sentence or a rule, look in `model/` first. **QML decides nothing about
+books**: no wording, no sorting, no sums. The window's process stays light: no numpy, no parser,
+no web framework, and even `httpx` is only loaded by the worker that connects.
+`tests/unit/test_light_clients.py` and the import contract keep watch.
+
+## Look at it
+
+```bash
+uv run python -m recitara.desktop.gallery                 # every control in every state
+uv run python scripts/shots.py library --dark             # a picture of a page, without a screen
+uv run python scripts/shots.py script --size 960x640 --scale 1.5 --state recording
+uv run python tests/desktop/sample_service.py /tmp/shelf  # the real service with a sample shelf
+RECITARA_HOME=/tmp/shelf uv run recitara-window           # … and the window on it
+```
+
+A page that nobody has looked at is not done: 1440×900 and 960×640, light and dark, 100 % and
+150 %. Qt draws the pictures itself when there is no screen. `--driver` under `xvfb-run` shows
+what a graphics driver makes of it.
+
+`uv run python scripts/qml.py --fix` formats the QML and lists new files in `qmldir`; without
+`--fix` it checks, as `scripts/check.sh` and CI do. The check knows the types of the bridges, so
+a misspelt property is found there.
+
+## Building a page
+
+Every page has a file for its bridge and one for its QML, and both are wired up already. Fill
+them in. **The library is the example**: `bridge/library.py` and `pages/LibraryPage.qml`.
+
+### The bridge
+
+```python
+@QmlElement
+@QmlUncreatable("The frame of the book makes it.")
+class CastBridge(Bridge):
+    changed = Signal()  # every bridge declares its own
+
+    def __init__(self, hub, book, parent=None):
+        super().__init__(hub, parent)
+        self.book = book
+        self._needs(book.project, book.cast)  # the page is `ready` once these are there
+
+    @Property(str, notify=changed)
+    def heading(self) -> str:
+        return count(len(self.book.cast.value.characters), "voice")
+```
+
+- **`hub`** has one of each for the whole window: `link` (asks the service), `jobs`, `notices`,
+  `navigation`, `loudspeaker`, `preferences`.
+- **`book`** (`OpenBook`) has a `Document` for everything the service knows about the book:
+  `project`, `chapters`, `cast`, `omissions`, `pronunciations`, `output`, and by chapter
+  `chapter(n)`, `script(n)`, `report(n)`, `timeline(n)`. It reads one when somebody first wants
+  it and again whenever the book changes, whoever changed it. `book.job` is the latest job.
+- **`_needs(…)`** names what the page cannot do without, `_likes(…)` what it can show later,
+  `_drop(…)` what it no longer shows. `changed` is emitted whenever one of them changes.
+- **Lists** that change while somebody looks are `Rows`; `show()` touches only what differs, so
+  focus and scrolling survive. For short lists that rarely change a `QVariantList` will do.
+- Import `Property` and `QmlUncreatable` from `bridge/qt.py`: the same thing, with types. Import
+  `recitara.client` for types only, under `TYPE_CHECKING`.
+
+Two ways to do something:
+
+```python
+# Start something, or fetch something once. `busy` names it until the answer is there.
+self._start("record", lambda client: client.render(self.book.id))
+self._do("folder", lambda client: client.project(self.book.id).output_folder, self._show)
+
+# Change a document: it shows at once, goes out in order, and is taken back if refused.
+self.book.cast.change(
+    lambda client, version: client.replace_character(self.book.id, changed, based_on=version),
+    expect=lambda cast: cast.replace(changed),  # how it will probably look
+    settle=lambda cast, answer: cast.replace(answer),  # what the service made of it
+    refused=self.hub.notices.problem,
+    part=changed.id,  # has a version of its own
+)
+```
+
+If somebody else was faster, the change is refused, the latest version shows, and the user is
+told. For scripts the recipes for `expect` and `settle` are in `model/script_changes.py`.
+
+**Never wait in the window's thread.** Everything that asks the service goes through
+`hub.link.ask` or something built on it.
+
+**Never use a signal of a base class as `notify`**: Qt for Python 6.12 crashes. And give every
+`QObject` a parent or end it with `deleteLater()`; `collecting.py` explains what would happen.
+
+### The QML
+
+```qml
+pragma ComponentBehavior: Bound
+import QtQuick
+import Recitara.Bridge
+import Recitara.Ui
+
+FocusScope {
+    id: page
+
+    required property CastBridge bridge
+    required property Navigation navigation
+
+    Loaded {                       // the page, "Fetching the cast…", or why it cannot be fetched
+        anchors.fill: parent
+        of: page.bridge
+        what: "the cast"
+
+        Scroll { … }
+    }
+}
+```
+
+- Colours, fonts, gaps and durations come from `Theme`, never from a number of your own.
+- Controls ask, pages answer: `Switch { on: bridge.rain; onToggled: on => bridge.setRain(on) }`.
+  A control shows what the page says, so a refused change jumps back by itself.
+- `Scroll` for whatever scrolls; for a `ListView` set `interactive: false` and put a `Wheel` in
+  it. `ListRow` for rows, `ContextMenu` for the right mouse button, `ConfirmDialog` before what
+  is hard to take back, `Problem` for what went wrong, `Empty` for a page with nothing on it.
+- Name each key once in a `Shortcut`. `StandardKey.Close` next to `"Ctrl+W"` is the same key
+  twice on some desktops, and Qt then does nothing.
+- Pages about a book have the spine to their left: 248 pixels wide, 204 below a width of 1100.
+
+### Tests
+
+`tests/desktop` runs the real window without a screen against the real service, on a sample
+shelf with fake voices. `open_window()` and `window` are fixtures; `window.show("cast", "the-c")`
+opens a page, `window.item("Button", text="…")` finds something, `click`, `press` and `type` do
+what they say, and `window.words()` is everything that can be read. A test fails if Qt complains
+about anything. `test_window_pages.py` checks every page for things without a name for screen
+readers and for things that do not fit into a small window. Rules are tested in `model/`, controls
+in `qml/tst_controls.qml`.
+
+## Design
+
+The idea is a stage manager's **prompt book**: the script in the middle, who speaks on the left,
+what is heard on the right, and every actor's lines in their own highlighter.
+
+- **The book gives the colour.** `model/cover.py` picks a book cloth from the title. It binds the
+  spine on the left and tints the desk everything lies on. Books without a cover get one made of
+  their title and a large punctuation mark: how print tells a voice what to do.
+- **Signal colours mean one thing each**, like cue lights backstage. Green (`go`) makes a sound
+  or sets work going, amber (`wait`) needs you, red (`stop`) went wrong. A button that does
+  neither is `solid` or outlined, however important it is, and there is at most one `go` or
+  `solid` in a group.
+- **Three typefaces.** Besley for titles and names, a Clarendon as on Victorian playbills. Cabin
+  for the interface. Literata only for words from the book, so that you always know who is
+  talking: the author or the program.
+- **Signs of origin.** Solid underline and quotation mark: from the book. Dotted: inferred.
+  Double, with a pencil: your choice. Always with words for screen readers.
+- **Voice colours** (`model/voice_colour.py`) are twelve hues, then the same hues with another
+  underline. The name stands next to every line, so colour is only ever a help.
+- Paper has square corners, things you press have round ones. No shadows, no gradients. Motion
+  only shows what changed, and stops when the desktop or the user asks for less of it.
+- **Themes**: light, dark, like the system, and *System colours* from the desktop's own palette.
+  That one keeps the desktop's surfaces and moves what is written on them until it is legible.
+  Whoever uses a new pair of colours adds it to `USED_PAIRS` in `model/palette.py`, and it is
+  tested in every theme and on every cloth: 4.5:1 for words, 3:1 for shapes.
+
+### Words
+
+The button says what it does, and the message afterwards uses the same verb. Say *reading* (the
+language model's pass), *cast*, *script*, *line*, *recording*, *voices*; never TTS, inference,
+render, segment, utterance. British spelling. Errors say what happened and what to do next.
+
+Text is shown with curly quotes and real dashes (`model/typeset.py`). Only the look changes:
+what is spoken, and every offset, still comes from the file.
+
+## Closing, and what goes on without a window
+
+*When I close the window* has three answers: keep running only while a book is being made (the
+default), keep running, quit. In the background the window is hidden and an icon stays in the
+system tray, with progress, a line about the work, and a menu. **Without a tray the window is
+minimised instead**, as on GNOME without the extension for it, so that nobody loses it; if the
+tray vanishes later, the window comes back minimised.
+
+- Quitting while something is worked on asks first: go on in the background, stop and quit, or
+  cancel. Logging out never asks, and SIGTERM ends the window in order.
+- If we are only there because of the work, we leave ten minutes after it is done. Until then a
+  click on the notification opens the book.
+- Notifications appear when work ends, fails or has a question, and the window is not in front.
+  On Linux we speak to the desktop ourselves (`notifications.py`), elsewhere the tray icon does.
+- There is one window per data folder. A second start brings the first to the front, on Wayland
+  with the activation token it was given, and may name a book to open.
+- If the service goes away, a banner says so. The client starts it again after a crash; after
+  somebody has ended it on purpose, a button does.
+
+`window.json` in the data folder keeps the theme, these choices and the place of the window.
+
+## How fast
+
+Measured on two virtual cores without a graphics card, with the sample shelf:
+
+| | |
+|---|---|
+| Window on the screen | 0.9 to 1.6 s after the start; 2.3 s once, on the first start of all |
+| Books in it, the service running | 0.1 to 0.5 s later |
+| Books in it, the service not running | 2.5 to 3 s later; it is started meanwhile |
+| Memory (proportional set size) | 230 MB with a graphics driver in software, whose buffers count as ours; 145 MB with Qt drawing by itself |
+
+Neither numpy nor scipy nor any other library that only the service needs is loaded.
