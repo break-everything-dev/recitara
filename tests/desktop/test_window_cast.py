@@ -285,6 +285,18 @@ def test_a_voice_changes_during_the_book(cast) -> None:
     assert stored(cast).phases == ()
 
 
+def test_news_about_the_book_do_not_disturb_somebody_who_is_typing(cast) -> None:
+    open_one(cast, "sir-simon")
+    cast.click(cast.item("QQuickButton", inside=cast.item("PhaseEditor")))
+    field = cast.item("TextField", label="Name of this stretch")
+    cast.click(field)
+    cast.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    cast.type("Dread")
+    person(cast).changed.emit()
+    cast.type("ful")
+    assert field.property("text") == "Dreadful"
+
+
 def test_the_arrow_keys_go_through_the_stretches_of_a_life(cast) -> None:
     open_one(cast, "sir-simon")
     first, second = person(cast).timeline.stretches

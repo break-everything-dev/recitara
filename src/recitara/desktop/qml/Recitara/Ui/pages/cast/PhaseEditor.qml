@@ -36,9 +36,9 @@ Disclosure {
                 placeholder: "50 years old"
                 onSettled: text => part.timeline.rename(text)
 
-                // Typing breaks a binding, and another stretch has another name.
-                Binding {
-                    field.text: part.phase.label ?? ""
+                FieldValue {
+                    into: field
+                    value: part.phase.label ?? ""
                 }
             }
 

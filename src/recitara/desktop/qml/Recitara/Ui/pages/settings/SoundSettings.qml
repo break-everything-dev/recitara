@@ -33,9 +33,9 @@ Loaded {
                 editor.inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                 onSettled: text => group.bridge.saveSoundFolder(text)
 
-                // Typing breaks a binding, and a refused change has to come back.
-                Binding {
-                    field.text: group.bridge.soundFolder
+                FieldValue {
+                    into: field
+                    value: group.bridge.soundFolder
                 }
             }
 

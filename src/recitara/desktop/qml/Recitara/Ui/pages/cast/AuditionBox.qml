@@ -59,9 +59,9 @@ Rectangle {
                     }
                 }
 
-                // Typing breaks a binding, and somebody else begins with an empty field.
-                Binding {
-                    words.text: part.audition.words
+                FieldValue {
+                    into: words
+                    value: part.audition.words
                 }
             }
 

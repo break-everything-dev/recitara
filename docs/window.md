@@ -139,6 +139,9 @@ FocusScope {
 - Colours, fonts, gaps and durations come from `Theme`, never from a number of your own.
 - Controls ask, pages answer: `Switch { on: bridge.rain; onToggled: on => bridge.setRain(on) }`.
   A control shows what the page says, so a refused change jumps back by itself.
+- What somebody types is theirs until they are done. Put `FieldValue { into: name; value: … }` into
+  a `TextField` or `TextArea` that shows something of the service, and answer `settled`. A `Binding`
+  would write over half a word whenever anything on the page changes.
 - `Scroll` for whatever scrolls; for a `ListView` set `interactive: false` and put a `Wheel` in
   it. `ListRow` for rows, `ContextMenu` for the right mouse button, `ConfirmDialog` before what
   is hard to take back, `Problem` for what went wrong, `Empty` for a page with nothing on it.

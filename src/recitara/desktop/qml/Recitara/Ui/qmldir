@@ -20,6 +20,7 @@ Evidence 1.0 controls/Evidence.qml
 FieldFrame 1.0 controls/FieldFrame.qml
 FieldHelp 1.0 controls/FieldHelp.qml
 FieldLabel 1.0 controls/FieldLabel.qml
+FieldValue 1.0 controls/FieldValue.qml
 FocusRing 1.0 controls/FocusRing.qml
 Heading 1.0 controls/Heading.qml
 Icon 1.0 controls/Icon.qml

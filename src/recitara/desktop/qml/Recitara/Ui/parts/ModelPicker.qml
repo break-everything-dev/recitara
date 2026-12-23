@@ -54,9 +54,9 @@ Loaded {
             onSettled: text => picker.bridge.chooseModel(text)
             onSuggested: text => picker.bridge.chooseModel(text)
 
-            // Typing breaks a binding, and another provider has other models.
-            Binding {
-                model.text: picker.bridge.model
+            FieldValue {
+                into: model
+                value: picker.bridge.model
             }
         }
 

@@ -54,8 +54,9 @@ ColumnLayout {
             maximumLines: 6
             onSettled: text => part.voice.describe(text)
 
-            Binding {
-                words.text: part.voice.description
+            FieldValue {
+                into: words
+                value: part.voice.description
             }
         }
     }

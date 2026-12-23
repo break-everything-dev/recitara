@@ -128,7 +128,12 @@ Scroll {
                                 symbol: "download"
                                 text: "Save this cast"
                                 busy: list.bridge.transfer.busy === "save"
-                                onClicked: saving.open()
+                                onClicked: {
+                                    // Anew each time: afterwards the dialog holds what was chosen last.
+                                    saving.currentFolder = list.bridge.transfer.folder;
+                                    saving.selectedFile = list.bridge.transfer.suggested;
+                                    saving.open();
+                                }
                             }
                         }
                     }
@@ -263,7 +268,6 @@ Scroll {
         title: "Save this cast"
         fileMode: FileDialog.SaveFile
         nameFilters: ["Casts (*.cast.zip)"]
-        selectedFile: list.bridge.transfer.suggested
         onAccepted: list.bridge.transfer.save(selectedFile.toString())
     }
 }

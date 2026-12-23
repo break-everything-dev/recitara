@@ -89,6 +89,8 @@ FocusScope {
             }
 
             DropArea {
+                id: drop
+
                 anchors.fill: parent
                 keys: ["text/uri-list"]
                 onDropped: drop => {
@@ -96,6 +98,24 @@ FocusScope {
                     if (/\.(zip|json)$/i.test(file)) {
                         bring.open();
                         page.bridge.transfer.bringFile(file);
+                    }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: drop.containsDrag
+                    width: invitation.implicitWidth + 2 * Theme.gap5
+                    height: invitation.implicitHeight + 2 * Theme.gap4
+                    radius: Theme.round
+                    color: Theme.notice
+
+                    Words {
+                        id: invitation
+
+                        anchors.centerIn: parent
+                        text: "Let go of a saved cast here to bring its voices"
+                        color: Theme.noticeWords
+                        wrapMode: Text.NoWrap
                     }
                 }
             }

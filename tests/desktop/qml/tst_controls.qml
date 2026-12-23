@@ -66,6 +66,33 @@ Item {
     }
 
     Component {
+        id: answered
+
+        TextField {
+            id: name
+
+            // Like a page that hears about something else all the time, and refuses "No".
+            property var page: ({
+                    name: "Later"
+                })
+
+            width: 200
+            label: "Name"
+            onSettled: text => {
+                if (text !== "No")
+                    name.page = {
+                        name: text.trim()
+                    };
+            }
+
+            FieldValue {
+                into: name
+                value: name.page.name
+            }
+        }
+    }
+
+    Component {
         id: search
 
         SearchField {
@@ -279,6 +306,38 @@ Item {
             }
             keyClick(Qt.Key_Escape);
             tryCompare(box, "visible", false);
+        }
+
+        function test_what_is_being_typed_is_not_written_over() {
+            const item = made(answered);
+            compare(item.text, "Later");
+            item.editor.forceActiveFocus();
+            item.editor.selectAll();
+            keyClick("D");
+            // The same name, but the page has something new to say about somebody else.
+            item.page = {
+                name: "Later",
+                lines: 12
+            };
+            keyClick("u");
+            compare(item.text, "Du");
+            keyClick(Qt.Key_Space);
+            keyClick(Qt.Key_Return);
+            tryCompare(item, "text", "Du");
+            item.page = {
+                name: "Duchess"
+            };
+            compare(item.text, "Duchess");
+        }
+
+        function test_a_field_shows_what_the_page_says_after_a_refusal() {
+            const item = made(answered);
+            item.editor.forceActiveFocus();
+            item.editor.selectAll();
+            keyClick("N", Qt.ShiftModifier);
+            keyClick("o");
+            keyClick(Qt.Key_Return);
+            tryCompare(item, "text", "Later");
         }
 
         function test_the_wheel_moves_a_page_and_stops_at_its_ends() {
