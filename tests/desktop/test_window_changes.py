@@ -32,7 +32,7 @@ def summarise(sample: SampledWindow, book: OpenBook, character: str, words: str)
         expect=lambda cast: cast.replace(changed),
         settle=lambda cast, answer: cast.replace(answer),
         refused=sample.hub.notices.problem,
-        part=character,
+        part=lambda cast: cast.get(character),
     )
 
 
@@ -137,6 +137,43 @@ def test_a_change_based_on_an_old_version_is_not_forced_on_somebody_else(window)
     wait_until(lambda: window.hub.notices.rows.rows, "the explanation")
     assert window.hub.notices.rows.rows[0]["text"] == CHANGED_ELSEWHERE
     wait_until(lambda: book.cast.value.get("sir-simon").summary == "Theirs.", "the latest version")
+
+
+def test_nothing_is_overwritten_right_after_a_change_of_our_own(window) -> None:
+    book = opened(window, "cast")
+    window.hub.link.news.disconnect(book._hear)  # As in the second before the news comes.
+    summarise(window, book, "hiram-otis", "Practical.")
+    wait_until(lambda: not window.hub.link.busy, "the answer")
+    theirs = book.cast.value.get("virginia-otis").model_copy(update={"summary": "Theirs."})
+    window.served.client.replace_character(GHOST, theirs)
+    summarise(window, book, "sir-simon", "Tired.")  # Whom nobody else has touched.
+    summarise(window, book, "virginia-otis", "Ours.")
+    wait_until(lambda: window.hub.notices.rows.rows, "the explanation")
+    assert [row["text"] for row in window.hub.notices.rows.rows] == [CHANGED_ELSEWHERE]
+    wait_until(lambda: book.cast.value.get("virginia-otis").summary == "Theirs.", "their version")
+    stored = window.served.client.cast(GHOST).value
+    said = [stored.get(c).summary for c in ("hiram-otis", "sir-simon", "virginia-otis")]
+    assert said == ["Practical.", "Tired.", "Theirs."]
+
+
+def test_the_teller_does_not_bring_back_an_old_cast_either(window) -> None:
+    book = opened(window, "cast")
+    window.hub.link.news.disconnect(book._hear)
+    summarise(window, book, "hiram-otis", "Practical.")
+    wait_until(lambda: not window.hub.link.busy, "the answer")
+    page = window.recitara.bridge.book.cast
+    page.setTeller("virginia-otis")
+    wait_until(lambda: not window.hub.link.busy, "the answer")
+    assert window.served.client.cast(GHOST).value.narrator_is == "virginia-otis"
+    assert not window.hub.notices.rows.rows, "nobody else has changed anything"
+    summarise(window, book, "hiram-otis", "Practical, and loud.")
+    wait_until(lambda: not window.hub.link.busy, "the answer")
+    theirs = book.cast.value.get("sir-simon").model_copy(update={"summary": "Theirs."})
+    window.served.client.replace_character(GHOST, theirs)
+    page.setTeller("")
+    wait_until(lambda: window.hub.notices.rows.rows, "the explanation")
+    stored = window.served.client.cast(GHOST).value
+    assert (stored.narrator_is, stored.get("sir-simon").summary) == ("virginia-otis", "Theirs.")
 
 
 def test_a_line_changes_hands_and_the_spine_counts_anew(window) -> None:

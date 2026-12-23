@@ -101,7 +101,7 @@ self.book.cast.change(
     expect=lambda cast: cast.replace(changed),  # how it will probably look
     settle=lambda cast, answer: cast.replace(answer),  # what the service made of it
     refused=self.hub.notices.problem,
-    part=changed.id,  # has a version of its own
+    part=lambda cast: cast.get(changed.id),  # has a version of its own
 )
 ```
 

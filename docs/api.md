@@ -45,7 +45,9 @@ Answers with a cast, a character or a script carry an `ETag`. Send it back as `I
 a change, and the change is refused with a `412` if somebody else was faster. Changes to
 lines, sounds and scenes count as changes to the chapter's script and answer with its new
 `ETag`; a character may also be changed on the strength of the whole cast's `ETag`. Without
-the header the last one wins. In the client that is `Versioned.version` and `based_on=`.
+the header the last one wins. In the client that is `Versioned.version` and `based_on=`. A version
+is worked out from the content (`contract/versions.py`), so a client that has the whole cast can
+also name the version of one character in it: the one its user has before them.
 
 ## Is it up to date?
 
