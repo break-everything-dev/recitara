@@ -110,6 +110,14 @@ def read_respelling(text: str) -> Phones | None:
     return stressed(phones) if phones else None
 
 
+def read_syllable(part: str) -> Phones | None:
+    """Read one syllable without stress, such as 'nuh'."""
+    if part == "the":  # As everybody reads it. By the key it would be the vowel of 'thesis'.
+        return (Phone("ð"), Phone("ə"))
+    phones = _read_syllable(part, alone=False)
+    return tuple(phones) if phones else None
+
+
 def _read_syllable(part: str, *, alone: bool) -> list[Phone] | None:
     match = _SYLLABLE.fullmatch(part.lower())
     if match is None:

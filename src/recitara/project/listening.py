@@ -94,6 +94,7 @@ class Listening:
             text = place
         with self._ws.engine_for(project) as engine:
             cast = self._casts.complete(project, engine)
+            self._words.ask_the_voice(project, engine)
             manifest = project.manifest()
             if said.strip():
                 chosen = {**manifest.pronunciations, written: said.strip()}

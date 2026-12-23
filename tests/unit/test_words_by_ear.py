@@ -6,8 +6,11 @@ from test_clip_check import Hears, clip
 from recitara.domain.report import ClipReport, Verdict
 from recitara.domain.settings import ValidationSettings
 from recitara.ports import SaidAs
+from recitara.pronunciation.marking import Glossary
+from recitara.speechtext import to_spoken
 from recitara.validation import check_clip
-from recitara.validation.by_ear import heard_as
+from recitara.validation.by_ear import check_words, heard_as
+from recitara.validation.transcript import check_transcript
 
 LINE = "Old {} put down the tray and looked at the three of them."
 
@@ -102,3 +105,56 @@ def test_other_words_are_compared_with_the_page_as_before() -> None:
     )
     assert report.words[0].verdict is Verdict.PASS
     assert report.transcript.verdict is Verdict.FAIL
+
+
+def judged(page: str, heard: str) -> tuple[list[tuple[str, Verdict]], str]:
+    line = to_spoken(page)
+    marks = Glossary({"Vgvok": "vəɡˈvɒk"}).in_line(line, page, 0, 0)
+    checks, transcript = check_words(line, marks, heard)
+    return [(check.word, check.verdict) for check in checks], transcript
+
+
+@pytest.mark.parametrize(
+    ("page", "heard"),
+    [
+        ("“Vgvok. V, G, V, O, K,”", "Vigvok, VGVOK."),
+        ("“Vgvok. V, G, V, O, K,”", "Vigvok. V.G.V.O.K."),
+        ("“Vgvok. V, G, V, O, K,”", "Vig Vok, V-G-V-O-K"),
+        ("“S-i-o-b-h-á-n,”", "S-I-O-B-H-A-N"),
+        ("“S-i-o-b-h-á-n,”", "SIOBHAN."),
+        ("“C-A-T spells cat,”", "C.A.T. spells cat."),
+        ("“C-A-T spells cat,”", "c-a-t spells cat."),
+        ("“Mind your Ps and Qs,”", "Mind your P's and Q's."),
+        ("“Mind your Ps and Qs,”", "Mind your peas and cues."),
+        ("Both have PhDs.", "Both have PHDs."),
+        ("The FBI and the U.S.A.", "The F.B.I. and the U.S.A."),
+        ("“N-n-no,” he said.", "No, no, no, he said."),
+        ("“N-n-no,” he said.", "N-n-no, he said."),
+        ("“I w-w-won't.”", "I won't."),
+        ("“I w-w-won't.”", "I wuh-wuh-won't."),
+    ],
+)
+def test_letters_and_stammering_are_right_however_they_are_written_down(
+    page: str, heard: str
+) -> None:
+    checks, transcript = judged(page, heard)
+    assert all(verdict is Verdict.PASS for _, verdict in checks)
+    line = to_spoken(page)
+    assert check_transcript(line, transcript, min_match=0.9).verdict is Verdict.PASS
+
+
+@pytest.mark.parametrize(
+    ("page", "heard", "wrong"),
+    [
+        ("“Mind your Ps and Qs,”", "Mind your sowing kiss.", ["Ps", "Qs"]),
+        ("“Mind your Ps and Qs,”", "Mind your PS and QS.", ["Ps", "Qs"]),
+        ("“S-i-o-b-h-á-n,”", "SIOBH1.", ["S-i-o-b-h-á-n"]),
+        ("“S-i-o-b-h-á-n,”", "Siobhan.", ["S-i-o-b-h-á-n"]),
+        ("“C-A-T spells cat,”", "Cat spells cat.", ["C-A-T"]),
+        ("“N-n-no,”", "None on ill.", ["N-n-no"]),
+        ("She sang in the YMCA choir.", "She sang in the Imca choir.", ["YMCA"]),
+    ],
+)
+def test_letters_that_did_not_come_out_are_noticed(page: str, heard: str, wrong: list[str]) -> None:
+    checks, _ = judged(page, heard)
+    assert [word for word, verdict in checks if verdict is not Verdict.PASS] == wrong

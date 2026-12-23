@@ -47,3 +47,16 @@ def test_a_soft_beginning_is_not_taken_for_the_pause_before_it() -> None:
     line = cut_out(spoken, first=3, last=4)
 
     assert 0.45 * RATE <= len(line) < 0.55 * RATE
+
+
+def test_a_vowel_that_runs_into_the_line_is_not_heard_before_it() -> None:
+    """“No,” he said: the "o" fades into the "h" without a pause."""
+    fading = noise(0.2, 0.2) * np.linspace(1, 0.1, int(0.2 * RATE), dtype=np.float32)
+    parts = [noise(0.5, 0.2), fading, noise(0.05, 0.02), noise(0.4, 0.2)]
+    times = np.cumsum([0.0, 0.5, 0.1, 0.12, 0.4])  # o , _ he
+    spoken = Spoken(np.concatenate(parts), (times * RATE).astype(int))
+
+    line = cut_out(spoken, first=3, last=4)
+
+    assert 0.38 * RATE < len(line) < 0.47 * RATE
+    assert np.abs(line[:50]).max() < 0.02

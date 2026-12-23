@@ -11,7 +11,8 @@ from recitara.domain.base import Model
 from recitara.domain.book import Span
 from recitara.domain.evidence import Attributed
 
-WORDS_SCHEMA_VERSION = 1
+WORDS_SCHEMA_VERSION = 2
+"""Raise it when words are found in another way. Older lists are then made again, by rule."""
 
 
 class WordKind(StrEnum):
@@ -54,12 +55,23 @@ class ChosenReading(Model):
     meaning: str = Field(default="", description="'a bow with arrows'")
 
 
+class VoiceReadings(Model):
+    """How one speech engine reads the words that are left to it."""
+
+    engine: str
+    asked: tuple[str, ...] = ()
+    said: dict[str, str] = Field(
+        default_factory=dict, description="Phonetic script by word, for those it can tell"
+    )
+
+
 class WordList(Model):
     """``words.json``: everything in one book that needs care."""
 
     schema_version: int = WORDS_SCHEMA_VERSION
     words: tuple[UnusualWord, ...] = ()
     readings: tuple[ChosenReading, ...] = ()
+    voice: VoiceReadings | None = None
 
     def get(self, written: str) -> UnusualWord | None:
         """Return the entry for a word as the book writes it."""

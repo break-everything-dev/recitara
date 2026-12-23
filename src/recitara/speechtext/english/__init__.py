@@ -23,7 +23,6 @@ ENGLISH = Language(
     rules=(
         CAPITALS,
         *blanks.RULES,
-        *stammering.RULES,
         *abbreviations.RULES,
         *roman.RULES,
         *initials.RULES,

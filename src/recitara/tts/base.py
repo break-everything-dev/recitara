@@ -113,6 +113,10 @@ class Engine(ABC):
         """
         return ""
 
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Say how it would read words by itself. Engines with a stage for phonemes know."""
+        return {}
+
     def runs_here(self) -> bool:
         """Whether this engine exists for this operating system at all."""
         return True

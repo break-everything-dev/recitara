@@ -83,7 +83,8 @@ class Performer:
         self._recorder = Recorder(engine, recogniser, settings)
         self._cache = cache
         self._lexicon = lexicon
-        self._glossary = Glossary(lexicon.sounds, lexicon.places) if lexicon else Glossary({})
+        known = lexicon or Lexicon()
+        self._glossary = Glossary(known.sounds, known.places, language=settings.language)
 
     def perform_all(self, lines: Sequence[Line], progress: Progress) -> list[Take]:
         """Return a take for every line, in order.

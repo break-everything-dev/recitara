@@ -6,12 +6,13 @@ import unicodedata
 from pydantic import Field
 
 from recitara.domain.base import Model
+from recitara.speechtext.english.stammering import Stammer, stammers
 from recitara.speechtext.languages import language_for
 from recitara.speechtext.pronunciation import respell
 from recitara.speechtext.rules import Expansion, rewrite
 from recitara.speechtext.typography import punctuate, tidy
 
-__all__ = ["Expansion", "Lexicon", "PlacedSound", "to_spoken", "to_words"]
+__all__ = ["Expansion", "Lexicon", "PlacedSound", "Stammer", "stammers", "to_spoken", "to_words"]
 
 
 class PlacedSound(Model):

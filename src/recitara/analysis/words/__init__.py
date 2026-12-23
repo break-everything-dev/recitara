@@ -56,7 +56,9 @@ def list_words(
             model.while_waiting = report.waits_for
         questions = Questions(model, cache_dir)
         report.update(STAGE, 1, 3, "Asking how they are said")
-        told = ask_words(found, said, book.metadata, cast, index, questions)
+        # How a noise is best made was tried with the voices. A model has never heard them.
+        words = [entry for entry in found if entry.kind is not WordKind.NOISE]
+        told = ask_words(words, said, book.metadata, cast, index, questions)
         report.update(STAGE, 2, 3, "Asking which reading is meant")
         texts = {chapter.index: chapter.text for chapter in book.chapters}
         unclear = [(span, one) for span, one in places if one.is_open]

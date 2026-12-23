@@ -6,6 +6,7 @@ joined, 'EF Benson', because engines read a lone 'A' as the article.
 
 import re
 
+from recitara.speechtext.english.capitals import is_acronym
 from recitara.speechtext.english.context import NAME, continues_name, word_after, word_before
 from recitara.speechtext.rules import Rule, ends_sentence, vocabulary
 
@@ -20,6 +21,8 @@ def _joined(match: re.Match[str]) -> str:
     letters = re.sub(r"[\s.-]", "", match[0])
     if letters in _WORDS:
         letters = " ".join(letters).replace("A ", "A, ")
+    elif len(letters) > 2 and set(letters) & set("AEIOU") and not is_acronym(letters):
+        letters = "-".join(letters)  # Together, 'C.A.T.' would be an animal.
     after = word_after(match)
     stop = "." if ends_sentence(match) and not continues_name(after) else ""
     return letters + stop

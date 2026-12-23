@@ -10,7 +10,8 @@ from recitara.domain.pronunciation import WordKind
 from recitara.pronunciation.exclamations import noise
 from recitara.pronunciation.initials import are_initials
 from recitara.pronunciation.known import is_common, is_familiar_name, is_known
-from recitara.speechtext import to_spoken
+from recitara.pronunciation.lettering import letters_in
+from recitara.speechtext import stammers, to_spoken
 
 _WORD = re.compile(
     r"\b(?:[Mm]+-?[Hh]+[Mm]+|[Uu]+[Hh]+-[Hh]?[Uu]+[Hh]+)\b"
@@ -83,13 +84,24 @@ def find(book: Book) -> list[Found]:
 
 
 def _words_of(chapter: Chapter) -> Iterator[tuple[str, int, int]]:
+    no_words = _letters_of(chapter.text)
     for paragraph in chapter.paragraphs:
         if paragraph.kind is ParagraphKind.BREAK:
             continue
         for match in _WORD.finditer(chapter.text, paragraph.start, paragraph.end):
             form = _POSSESSIVE.sub("", match[0])
+            if match.start() in no_words:
+                continue
             if len(form) > 1 and not _FOREIGN_LETTERS.search(form):
                 yield form, match.start(), match.start() + len(form)
+
+
+def _letters_of(text: str) -> frozenset[int]:
+    """Return where 'Ps and Qs' stand, and the attempts of somebody who stammers."""
+    places = [one.start for one in letters_in(text) if one.ending]
+    for stammer in stammers(text):
+        places += range(stammer.start, stammer.end - len(stammer.word))
+    return frozenset(places)
 
 
 def _needs_care(entry: Found) -> bool:

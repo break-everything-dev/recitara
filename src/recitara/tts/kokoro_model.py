@@ -18,6 +18,7 @@ _LONGEST = 510
 _FRAME = SAMPLE_RATE // 100
 _LEEWAY = _FRAME
 _SOFT_START = 6 * _FRAME
+_FADE = _FRAME + _FRAME // 4
 _STAND_INS = ("Zobvo", "Obvozo")
 """Words of no language that eSpeak always says the same way: one before a consonant, one before
 a vowel."""
@@ -130,14 +131,20 @@ def cut_out(spoken: Spoken, first: int, last: int) -> Samples:
     """
     starts, sound = spoken.starts, spoken.samples
     begin, end = 0, len(sound)
+    runs_in = False
     if first > 0:
-        quiet = _quiet_moments(sound, starts[max(0, first - 2)], starts[first])
+        quiet, runs_in = _quiet_moments(sound, starts[max(0, first - 2)], starts[first])
         # The "sh" of "she" and the "h" of "he" are as quiet as a pause, so keep some of it.
-        begin = max(_start_of_last_pause(quiet), quiet[-1] - _SOFT_START)
+        begin = quiet[-1] if runs_in else max(_start_of_last_pause(quiet), quiet[-1] - _SOFT_START)
     if last + 2 < len(starts):
         # The first quiet moment, not the quietest: a breath for the next words may follow.
-        end = _quiet_moments(sound, starts[last], starts[last + 2])[0]
-    return sound[begin:end]
+        end = _quiet_moments(sound, starts[last], starts[last + 2])[0][0]
+    line = sound[begin:end]
+    if runs_in:
+        line = line.copy()
+        ramp = min(_FADE, len(line))
+        line[:ramp] *= np.linspace(0, 1, ramp, dtype=np.float32)
+    return line
 
 
 def _start_of_last_pause(quiet: list[int]) -> int:
@@ -150,13 +157,20 @@ def _start_of_last_pause(quiet: list[int]) -> int:
     return begin
 
 
-def _quiet_moments(sound: Samples, start: int, end: int) -> list[int]:
-    """Return the places between two moments at which a cut is not heard, at least one."""
+def _quiet_moments(sound: Samples, start: int, end: int) -> tuple[list[int], bool]:
+    """Return the places between two moments at which a cut is not heard, at least one.
+
+    Also says whether the words run into each other: “No,” he said is often spoken without any
+    pause. Then only the very quietest places will do, or the "o" of "no" is heard before "he".
+    """
     start = max(0, start - _LEEWAY)
     window = sound[start : end + _LEEWAY]
     count = len(window) // _FRAME
     if count == 0:
-        return [start]
+        return [start], False
     levels = np.sqrt(np.mean(np.square(window[: count * _FRAME]).reshape(count, _FRAME), axis=1))
-    quiet = levels <= max(4 * float(levels.min()), 0.01 * float(np.max(np.abs(sound))))
-    return [int(start + (number + 0.5) * _FRAME) for number in np.flatnonzero(quiet)]
+    lowest, silence = float(levels.min()), 0.01 * float(np.max(np.abs(sound)))
+    runs_in = lowest > silence
+    quiet = levels <= (1.25 * lowest if runs_in else max(4 * lowest, silence))
+    moments = [int(start + (number + 0.5) * _FRAME) for number in np.flatnonzero(quiet)]
+    return moments, runs_in

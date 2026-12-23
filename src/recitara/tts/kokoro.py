@@ -23,6 +23,7 @@ from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
+from recitara.tts.foretelling import from_espeak
 from recitara.tts.kokoro_model import SAMPLE_RATE, KokoroModel, cut_out
 from recitara.tts.letters import respell_foreign_letters
 from recitara.tts.marked import fenced, without_fences
@@ -101,6 +102,16 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
     def __init__(self) -> None:
         super().__init__()
         self._model: KokoroModel | None = None
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Ask the phoneme stage, which works without the network."""
+        if not self.status().available:
+            return {}
+        from kokoro_onnx.tokenizer import Tokenizer
+
+        logging.getLogger("phonemizer").setLevel(logging.ERROR)
+        reader = Tokenizer()
+        return from_espeak({word: str(reader.phonemize(word, "en-us")) for word in words})
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The English voices, best first."""

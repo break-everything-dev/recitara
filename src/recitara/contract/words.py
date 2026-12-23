@@ -19,6 +19,11 @@ class WordInfo(Model):
         "gave a spelling of their own"
     )
     basis: Basis = Field(description="'default' means that the voice reads it by itself")
+    by_voice: bool = Field(
+        default=False,
+        description="The word is left to the voice, and this is how the voice reads it. If it is "
+        "left to a voice that cannot tell, `said` is only what we expect",
+    )
     sure: bool = Field(description="False: somebody should listen to it")
     reason: str = ""
     quote: str = Field(default="", description="What the book says about it")

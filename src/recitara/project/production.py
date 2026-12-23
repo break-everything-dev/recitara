@@ -65,7 +65,7 @@ class Production:
             for chapter in wanted:
                 require_script(project, chapter.index)
             self._casts.complete(project, engine)
-            self._words.ensure(project)
+            self._words.ask_the_voice(project, engine)
             todo = [c for c in wanted if force or not self._up_to_date(project, c)]
             remix = [c.index for c in todo if not force and self._speech_is_current(project, c)]
             steps = ChapterProgress(progress or NullProgress(), todo, "render")

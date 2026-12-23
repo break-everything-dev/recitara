@@ -90,6 +90,17 @@ _CONSONANTS = {
 }  # fmt: skip
 
 
+def consonants_of(letters: str) -> list[str]:
+    """Return the sound of the consonants with which ``letters`` begin, in phonetic script."""
+    table = "|".join((*_CONSONANTS, "[^aeiouy]"))
+    beginning = re.match(rf"(?:{table})*", letters)
+    return (
+        [_CONSONANTS.get(some, some) for some in re.findall(table, beginning[0])]
+        if beginning
+        else []
+    )
+
+
 def _letter_by_sound(letters: str) -> Phones:
     """Give every consonant its usual sound.
 

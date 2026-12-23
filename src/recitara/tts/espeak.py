@@ -5,7 +5,7 @@ so every character gets a voice of its own with hardly any signal processing aft
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from recitara.domain.clip import AudioClip
@@ -17,10 +17,11 @@ from recitara.pronunciation.notations import espeak_input
 from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError
+from recitara.tts.foretelling import from_espeak
 from recitara.tts.languages import primary
 from recitara.tts.marked import MarkedText
 from recitara.tts.matching import Candidate, HeardVoice
-from recitara.tts.programs import Command, program_status, speak_to_file
+from recitara.tts.programs import Command, print_about, program_status, speak_to_file
 from recitara.tts.residual import shaping_for, target_pitch_hz
 
 _WORDS_PER_MINUTE = 165
@@ -116,6 +117,18 @@ class EspeakEngine(CastFromCards):
             elsewhere="Install eSpeak NG: brew install espeak-ng on macOS, or the installer "
             "from https://github.com/espeak-ng/espeak-ng/releases on Windows",
         )
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Ask the program for its phonemes, one word in a paragraph."""
+        if not words or not self.status().available:
+            return {}
+        printed = print_about(
+            self.info.name,
+            "\n\n".join(words) + "\n",
+            lambda script: Command(["espeak-ng", "-v", "en-us", "-q", "--ipa", "-f", str(script)]),
+        )
+        lines = printed.strip().splitlines()
+        return from_espeak(dict(zip(words, lines, strict=True))) if len(lines) == len(words) else {}
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """Every variant in every accent."""

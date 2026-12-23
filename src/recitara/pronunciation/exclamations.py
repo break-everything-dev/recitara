@@ -21,8 +21,9 @@ _NOISES = tuple(
         (r"mm+-?h+m+", "əmˈhəm"),
         (r"u+h+-?h+u+h+", "ʌˈhʌ"),
         (r"u+h+-?u+h+", "ˈʌʌ"),
-        (r"p+f+t*", "pəft"),
-        (r"p+s+t+", "psət"),
+        # With "pəft" it was heard as "Perfect", with "psət" as "Set", without a vowel as nothing.
+        (r"p+f+t*", "pʌft"),
+        (r"p+s+t+", "pəst"),
         (r"h+s+t+", "hɪst"),
         (r"s{3,}|s{2,}t+", "səst"),
         (r"t+s*k+", "tɪsk"),

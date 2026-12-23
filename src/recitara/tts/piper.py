@@ -20,6 +20,7 @@ from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
+from recitara.tts.foretelling import from_espeak
 from recitara.tts.marked import MarkedText
 from recitara.tts.matching import Candidate
 from recitara.tts.memory import give_back, open_model
@@ -79,6 +80,20 @@ class PiperEngine(CastFromCards, DownloadedEngine):
     def __init__(self) -> None:
         super().__init__()
         self._models: dict[str, Any] = {}
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Ask the phoneme stage, which works without a voice."""
+        if not self.status().available:
+            return {}
+        from piper_tts.phonemize_espeak import EspeakPhonemizer
+
+        reader = EspeakPhonemizer()
+        return from_espeak(
+            {
+                word: " ".join("".join(part) for part in reader.phonemize("en-us", word))
+                for word in words
+            }
+        )
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The speakers that passed our listening checks, best first."""
