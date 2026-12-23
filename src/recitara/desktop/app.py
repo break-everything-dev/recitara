@@ -17,6 +17,7 @@ from recitara.desktop.collecting import Collector
 from recitara.desktop.engine import UI_FOLDER, load, load_fonts, make_engine, prepare_rendering
 from recitara.desktop.icons import app_icon
 from recitara.desktop.menu_entry import APP_ID
+from recitara.desktop.portal import desktop_dialogs
 from recitara.desktop.preferences import PreferenceStore
 from recitara.desktop.session import Session
 from recitara.desktop.tray import tray_available
@@ -27,7 +28,8 @@ log = logging.getLogger(__name__)
 
 def make_application(arguments: list[str]) -> QApplication:
     """Make the application object and tell the desktop who we are."""
-    app = QApplication.instance() or QApplication(arguments)
+    with desktop_dialogs():
+        app = QApplication.instance() or QApplication(arguments)
     assert isinstance(app, QApplication), "the window needs an application with a system tray"
     app.setApplicationName("recitara")
     app.setApplicationDisplayName("Recitara")

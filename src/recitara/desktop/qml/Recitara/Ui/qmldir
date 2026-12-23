@@ -9,6 +9,7 @@ Choice 1.0 controls/Choice.qml
 ConfirmDialog 1.0 controls/ConfirmDialog.qml
 ContextMenu 1.0 controls/ContextMenu.qml
 Cover 1.0 controls/Cover.qml
+DashedFrame 1.0 controls/DashedFrame.qml
 Dialog 1.0 controls/Dialog.qml
 Disclosure 1.0 controls/Disclosure.qml
 EditMenu 1.0 controls/EditMenu.qml
@@ -21,6 +22,8 @@ FocusRing 1.0 controls/FocusRing.qml
 Heading 1.0 controls/Heading.qml
 Icon 1.0 controls/Icon.qml
 IconButton 1.0 controls/IconButton.qml
+LineOfTwo 1.0 controls/LineOfTwo.qml
+Lines 1.0 controls/Lines.qml
 Link 1.0 controls/Link.qml
 ListRow 1.0 controls/ListRow.qml
 Loaded 1.0 controls/Loaded.qml
@@ -59,14 +62,18 @@ SpineLink 1.0 shell/SpineLink.qml
 SpineTab 1.0 shell/SpineTab.qml
 TopBar 1.0 shell/TopBar.qml
 WorkInHand 1.0 shell/WorkInHand.qml
+BookDrop 1.0 pages/BookDrop.qml
 BookMenu 1.0 pages/BookMenu.qml
 CastPage 1.0 pages/CastPage.qml
 CurrentBook 1.0 pages/CurrentBook.qml
+FromFiles 1.0 pages/FromFiles.qml
+FromGutenberg 1.0 pages/FromGutenberg.qml
 GalleryPage 1.0 pages/GalleryPage.qml
 LibraryPage 1.0 pages/LibraryPage.qml
 ListenPage 1.0 pages/ListenPage.qml
 MakePage 1.0 pages/MakePage.qml
 NewBookPage 1.0 pages/NewBookPage.qml
+ReadingOptions 1.0 pages/ReadingOptions.qml
 ScriptPage 1.0 pages/ScriptPage.qml
 SettingsPage 1.0 pages/SettingsPage.qml
 ShelfBook 1.0 pages/ShelfBook.qml

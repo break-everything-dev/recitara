@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass
 
+from recitara.desktop.model.format import count
+
 
 @dataclass(frozen=True)
 class Heading:
@@ -41,3 +43,14 @@ def preview_pattern(text: str, pattern: str) -> PatternPreview:
             and expression.search(line.strip())
         )
     )
+
+
+def describe_preview(preview: PatternPreview, *, text_known: bool) -> str:
+    """Say what a pattern finds, or when it will show. Nothing while it is not complete."""
+    if preview.error:
+        return ""
+    if not text_known:
+        return "You will see the chapters after the book has been added."
+    if not preview.matches:
+        return "Finds no chapter in this file"
+    return f"Finds {count(len(preview.matches), 'chapter')} in this file"

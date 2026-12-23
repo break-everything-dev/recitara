@@ -78,6 +78,7 @@ Window {
                 visible: window.app.navigation.page === "library"
                 sourceComponent: LibraryPage {
                     bridge: window.app.library
+                    newBook: window.app.newBook
                     navigation: window.app.navigation
                 }
             }

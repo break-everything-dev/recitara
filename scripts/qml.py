@@ -107,7 +107,9 @@ def describe_bridge(target: Path) -> None:
     module = target / "Recitara/Bridge"
     module.mkdir(parents=True)
     described = target / "types.json"
-    sources = sorted(str(f) for f in (*(DESKTOP / "bridge").glob("*.py"), DESKTOP / "gallery.py"))
+    bridges = sorted((DESKTOP / "bridge").glob("*.py"), key=lambda f: (f.name != "base.py", f.name))
+    # The base class first: only what comes after it is known to be derived from it.
+    sources = [str(file) for file in (*bridges, DESKTOP / "gallery.py")]
     dumped = run(tool("metaobjectdump"), "--quiet", *sources)
     if dumped.returncode:
         raise SystemExit(f"the bridge could not be read: {dumped.stderr}")

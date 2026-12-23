@@ -1,9 +1,11 @@
 """Turns whatever was dropped or chosen into a list of book files."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
+
+from recitara.desktop.model.format import count, join
 
 ACCEPTED = (".epub", ".txt", ".md", ".html", ".htm", ".xhtml", ".docx", ".pdf")
 
@@ -36,3 +38,15 @@ def select(paths: Iterable[PurePath], below: PurePath | None = None) -> Selectio
         files=tuple(sorted((p for p in paths if is_book_file(p, below)), key=_by_name)),
         ignored=tuple(p for p in paths if not is_book_file(p, below)),
     )
+
+
+NO_BOOK = f"There is no book in there. Recitara reads {', '.join(ACCEPTED)}."
+"""Said when nothing of what was chosen can be read."""
+
+
+def ignored_line(names: Sequence[str]) -> str:
+    """Say which files stay behind, by name as long as they are few."""
+    if not names:
+        return ""
+    shown = join([*names[:3], "more"] if len(names) > 3 else names)
+    return f"{count(len(names), 'other file')} cannot be read as a book: {shown}."
