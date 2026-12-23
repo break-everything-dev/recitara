@@ -22,6 +22,10 @@ JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JS
 OutOption = Annotated[
     Path | None, typer.Option("--out", help="Write here instead of the project's output folder.")
 ]
+BackgroundOption = Annotated[
+    bool,
+    typer.Option("--background", "-b", help="Start it and return at once; see `recitara jobs`."),
+]
 FormatOption = Annotated[
     str | None, typer.Option("--format", help="Comma-separated: mp3, m4b, m4a, opus, flac, wav.")
 ]

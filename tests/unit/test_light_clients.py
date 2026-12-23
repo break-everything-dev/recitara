@@ -8,7 +8,9 @@ import pytest
 HEAVY = {"numpy", "scipy", "lxml", "soundfile", "fastapi", "starlette", "uvicorn", "bs4", "pypdf"}
 
 
-@pytest.mark.parametrize("module", ["recitara.contract.requests", "recitara.client"])
+@pytest.mark.parametrize(
+    "module", ["recitara.contract.requests", "recitara.client", "recitara.cli.main"]
+)
 def test_importing_the_client_side_loads_nothing_heavy(module: str) -> None:
     script = f"import sys, {module}; print(*sys.modules)"
     loaded = subprocess.run(

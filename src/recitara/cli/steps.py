@@ -7,8 +7,9 @@ from typing import Annotated
 import typer
 
 from recitara.cli import tables
-from recitara.cli.display import showing_progress
+from recitara.cli.following import announce, result_of
 from recitara.cli.options import (
+    BackgroundOption,
     ChaptersOption,
     FormatOption,
     JsonOption,
@@ -26,7 +27,7 @@ from recitara.cli.session import (
     session,
 )
 from recitara.contract.errors import NotReadyError
-from recitara.contract.outcomes import Outcome
+from recitara.contract.outcomes import AnalyseOutcome, ExportOutcome, Outcome, RenderOutcome
 from recitara.contract.projects import IngestOptions
 from recitara.project import ffmpeg
 
@@ -80,20 +81,19 @@ def analyse(
     project: ProjectArg,
     llm: LlmOption = None,
     chapters: ChaptersOption = None,
+    background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Find out who speaks, how, and what is heard."""
     run = session(ctx)
     provider, model = model_choice(llm)
-    with showing_progress(run.err) as progress:
-        outcome = run.studio.reading.analyse(
-            project,
-            provider=provider,
-            model=model,
-            chapters=chapter_numbers(chapters),
-            progress=progress,
-        )
-    report(run, outcome, as_json=as_json)
+    job = run.client.analyse(
+        project, provider=provider, model=model, chapters=chapter_numbers(chapters)
+    )
+    if background:
+        announce(run, job, as_json=as_json)
+    else:
+        report(run, result_of(run, job, AnalyseOutcome), as_json=as_json)
 
 
 def render(
@@ -103,14 +103,16 @@ def render(
     force: Annotated[
         bool, typer.Option("--force", help="Record from scratch, even what is up to date.")
     ] = False,
+    background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Record every chapter that is missing or out of date."""
     run = session(ctx)
-    with showing_progress(run.err) as progress:
-        outcome = run.studio.production.render(
-            project, chapters=chapter_numbers(chapters), force=force, progress=progress
-        )
+    job = run.client.render(project, chapters=chapter_numbers(chapters), force=force)
+    if background:
+        announce(run, job, as_json=as_json)
+        return
+    outcome = result_of(run, job, RenderOutcome)
     report(run, outcome, as_json=as_json)
     if outcome.checks.failed:
         run.note(f"See which: recitara check {project}")
@@ -148,6 +150,7 @@ def export(
     formats: FormatOption = None,
     chapters: ChaptersOption = None,
     out: OutOption = None,
+    background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Write the finished audio files."""
@@ -155,21 +158,18 @@ def export(
     require_ffmpeg()
     output = None
     if formats is not None:
-        current = run.studio.details.get(project).settings.output
+        current = run.client.project(project).settings.output
         output = current.model_copy(update={"formats": audio_formats(formats)})
-    with showing_progress(run.err) as progress:
-        outcome = run.studio.publishing.export(
-            project,
-            output=output,
-            chapters=chapter_numbers(chapters),
-            out_dir=existing_folder(out),
-            progress=progress,
-        )
-    if as_json:
-        run.print_json({**outcome.model_dump(mode="json"), "files": list(outcome.files)})
+    job = run.client.export(
+        project, output=output, chapters=chapter_numbers(chapters), folder=existing_folder(out)
+    )
+    if background:
+        announce(run, job, as_json=as_json)
         return
-    report(run, outcome, as_json=False)
-    show_files(run, outcome.files)
+    outcome = result_of(run, job, ExportOutcome)
+    report(run, outcome, as_json=as_json)
+    if not as_json:
+        show_files(run, outcome.files)
 
 
 def show_files(run: Session, names: Sequence[str]) -> None:

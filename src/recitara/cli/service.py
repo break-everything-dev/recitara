@@ -1,11 +1,14 @@
 """``recitara service``: the process that does the work."""
 
+import time
 from typing import Annotated
 
 import typer
 
 from recitara.cli.options import JsonOption
 from recitara.cli.session import session
+
+_END_S = 20.0
 
 app = typer.Typer(help="See or end the process that does the work in the background.")
 
@@ -15,13 +18,10 @@ def service(ctx: typer.Context, as_json: JsonOption = False) -> None:
     """Say whether the background service is running and what it is doing."""
     if ctx.invoked_subcommand is not None:
         return
-    from recitara.client import ServiceGoneError, connect
-
     run = session(ctx)
-    try:
-        client = connect(start=False)
-    except ServiceGoneError as error:
-        run.out.print(f"{error} It starts by itself when there is something to do.")
+    client = run.running_service()
+    if client is None:
+        run.out.print("Not running. It starts by itself when there is something to do.")
         return
     health = client.health()
     if as_json:
@@ -29,7 +29,10 @@ def service(ctx: typer.Context, as_json: JsonOption = False) -> None:
         return
     active = [job for job in client.jobs() if not job.finished]
     run.out.print(f"Running: version {health.version}, process {health.pid}.")
-    run.out.print("Nothing to do." if not active else f"{len(active)} at work or waiting.")
+    if active:
+        run.out.print(f"{len(active)} running or waiting; see: recitara jobs")
+    else:
+        run.out.print("Nothing to do.")
 
 
 @app.command()
@@ -40,15 +43,16 @@ def stop(
     ] = False,
 ) -> None:
     """End the background service."""
-    from recitara.client import ServiceGoneError, connect
-
     run = session(ctx)
-    try:
-        connect(start=False).quit(stop_work=now)
-    except ServiceGoneError as error:
-        run.out.print(str(error))
-    else:
-        run.out.print("Stopped.")
+    client = run.running_service()
+    if client is None:
+        run.out.print("It was not running.")
+        return
+    client.quit(stop_work=now)
+    deadline = time.monotonic() + _END_S
+    while run.running_service() is not None and time.monotonic() < deadline:
+        time.sleep(0.1)
+    run.out.print("Stopped.")
 
 
 @app.command("run")

@@ -6,15 +6,16 @@ from typing import Annotated
 import typer
 
 from recitara import __version__
-from recitara.cli import cast, config, engines, gutenberg, script, service, steps
+from recitara.cli import cast, config, engines, gutenberg, jobs, script, service, steps
 from recitara.cli.doctor import doctor
 from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
+from recitara.cli.window import open_window, show_window
 
 app = typer.Typer(
     cls=PoliteGroup,
     help="Turn books into full-cast audiobooks, word for word.",
-    no_args_is_help=True,
+    epilog="Without a command, Recitara opens its window.",
     pretty_exceptions_enable=False,
 )
 
@@ -25,7 +26,7 @@ def _print_version(wanted: bool) -> None:
         raise typer.Exit
 
 
-@app.callback()
+@app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
     debug: Annotated[
@@ -40,6 +41,8 @@ def main(
 ) -> None:
     """Turn books into full-cast audiobooks, word for word."""
     session(ctx).debug = debug
+    if ctx.invoked_subcommand is None:
+        show_window([])
 
 
 _COMMANDS: tuple[Callable[..., None], ...] = (
@@ -54,6 +57,8 @@ _COMMANDS: tuple[Callable[..., None], ...] = (
 )
 for _command in _COMMANDS:
     app.command()(_command)
+app.command("open")(open_window)
+app.add_typer(jobs.app, name="jobs")
 app.add_typer(cast.app, name="cast")
 app.add_typer(script.app, name="script")
 app.add_typer(gutenberg.app, name="gutenberg")
