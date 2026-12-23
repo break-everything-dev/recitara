@@ -96,8 +96,10 @@ def test_without_phonemes_a_word_is_respelt_everywhere(
 
 
 def test_the_engines_that_say_so_take_phonemes() -> None:
-    able = {info.id for info in list_engines() if info.capabilities.phonemes}
-    assert able == {"espeak", "piper", "flite", "pico", "kokoro", "elevenlabs"}
+    engines = {info.id: info.capabilities for info in list_engines()}
+    able = {engine_id for engine_id, able_to in engines.items() if able_to.phonemes}
+    # Pico is not on every system.
+    assert able == engines.keys() & {"espeak", "piper", "flite", "pico", "kokoro", "elevenlabs"}
     for engine_id in able:
         assert type(get_engine(engine_id))._phonemes is not Engine._phonemes
 
