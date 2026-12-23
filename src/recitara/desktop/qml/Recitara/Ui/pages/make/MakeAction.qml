@@ -48,7 +48,7 @@ GridLayout {
 
     Button {
         Layout.fillWidth: !next.flat
-        Layout.preferredHeight: next.flat ? Theme.controlLarge : 56
+        Layout.preferredHeight: next.flat ? Theme.controlLarge : Theme.sized(56)
         look: next.done ? "solid" : "go"
         size: "large"
         text: next.done ? "Listen to it" : next.bridge.button

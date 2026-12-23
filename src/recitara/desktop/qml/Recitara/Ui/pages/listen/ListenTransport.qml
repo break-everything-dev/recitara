@@ -10,11 +10,13 @@ Rectangle {
     required property ListenBridge bridge
     required property Loudspeaker loudspeaker
 
-    readonly property bool narrow: width < 860
+    readonly property bool narrow: width < Theme.sized(860)
+    // With large letters in a small window, chapters are only chosen from the list above the text.
+    readonly property bool turns: (bridge.hasPrevious || bridge.hasNext) && width >= Theme.sized(620)
     property alias playButton: play
     readonly property bool on: bridge.state !== "idle"
 
-    implicitHeight: 84
+    implicitHeight: Math.max(84, row.implicitHeight + 2 * Theme.gap2)
     color: Theme.page
     Accessible.role: Accessible.ToolBar
     Accessible.name: "Player"
@@ -26,6 +28,8 @@ Rectangle {
     }
 
     RowLayout {
+        id: row
+
         anchors.fill: parent
         anchors.leftMargin: transport.narrow ? Theme.gap4 : Theme.gap6
         anchors.rightMargin: transport.narrow ? Theme.gap4 : Theme.gap6
@@ -35,7 +39,7 @@ Rectangle {
             spacing: Theme.gap1
 
             IconButton {
-                visible: transport.bridge.hasPrevious || transport.bridge.hasNext
+                visible: transport.turns
                 enabled: transport.bridge.hasPrevious
                 label: "The chapter before"
                 keys: "P"
@@ -69,7 +73,7 @@ Rectangle {
             }
 
             IconButton {
-                visible: transport.bridge.hasPrevious || transport.bridge.hasNext
+                visible: transport.turns
                 enabled: transport.bridge.hasNext
                 label: "The next chapter"
                 keys: "N"
@@ -136,7 +140,7 @@ Rectangle {
 
         Select {
             Layout.fillWidth: false
-            Layout.preferredWidth: 88
+            Layout.preferredWidth: Theme.sized(88)
             label: "Speed"
             labelHidden: transport.narrow
             small: true

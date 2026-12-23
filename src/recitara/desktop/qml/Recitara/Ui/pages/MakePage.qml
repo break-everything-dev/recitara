@@ -16,9 +16,9 @@ FocusScope {
     readonly property bool working: bridge.studio.working
     // Below this width there is no room beside the choices. The button would be screens away, so
     // it goes into a bar along the lower edge.
-    readonly property bool narrow: width < 860
+    readonly property bool narrow: width < Theme.sized(860)
     readonly property int side: width < 1000 ? Theme.gap5 : Theme.gap6
-    readonly property int panelWidth: Math.max(288, Math.min(368, Math.round(width * 0.31)))
+    readonly property int panelWidth: Math.max(Theme.sized(288), Math.min(Theme.sized(368), Math.round(width * 0.31)))
     readonly property int sheetWidth: Math.min(736, width - 2 * side - (narrow ? 0 : panelWidth + side))
     // Both columns together stand in the middle of a wide window.
     readonly property int start: Math.max(side, Math.round((width - sheetWidth - (narrow ? 0 : panelWidth + side)) / 2))

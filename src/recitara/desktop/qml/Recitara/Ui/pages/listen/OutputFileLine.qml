@@ -14,7 +14,7 @@ T.ItemDelegate {
     signal folderWanted
 
     width: parent?.width ?? 0
-    implicitHeight: 38
+    implicitHeight: Theme.sized(38)
     hoverEnabled: true
     activeFocusOnTab: true
     Accessible.role: Accessible.ListItem

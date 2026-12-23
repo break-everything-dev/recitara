@@ -57,7 +57,7 @@ Rectangle {
                 x: line.middle - implicitWidth / 2
                 text: "the leaves rustled"
                 font.family: Theme.bookFamily
-                font.pixelSize: line.width < 440 ? 14 : 17
+                font.pixelSize: line.width < Theme.sized(440) ? Theme.sized(14) : Theme.sized(17)
                 font.weight: Font.Normal
                 wrapMode: Text.NoWrap
                 Accessible.ignored: true

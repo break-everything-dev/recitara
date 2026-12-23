@@ -160,8 +160,8 @@ Window {
         // Some pages have controls along the lower edge that a notice must not cover. Make has them
         // while the window is too small for two columns.
         readonly property string part: window.inBook ? window.app.navigation.section : ""
-        readonly property bool barBelow: part === "listen" || (part === "make" && window.width < 1108)
-        anchors.bottomMargin: Theme.gap4 + (barBelow ? 84 : 0)
+        readonly property bool barBelow: part === "listen" || (part === "make" && window.width < Theme.sized(860) + 248)
+        anchors.bottomMargin: Theme.gap4 + (barBelow ? Theme.sized(84) : 0)
         notices: window.app.notices
     }
 

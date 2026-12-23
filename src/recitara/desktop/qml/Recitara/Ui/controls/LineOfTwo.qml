@@ -41,7 +41,7 @@ Item {
 
         Words {
             Layout.alignment: Qt.AlignTop
-            Layout.preferredWidth: line.asideFirst ? 80 : implicitWidth
+            Layout.preferredWidth: line.asideFirst ? Theme.sized(80) : implicitWidth
             text: line.aside
             color: Theme.soft
             wrapMode: Text.NoWrap

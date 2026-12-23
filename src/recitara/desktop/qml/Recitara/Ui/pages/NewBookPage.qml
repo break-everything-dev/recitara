@@ -22,7 +22,7 @@ OpenPage {
 
     GridLayout {
         width: parent.width
-        columns: width < 860 ? 1 : 2
+        columns: width < Theme.sized(860) ? 1 : 2
         columnSpacing: Theme.gap6
         rowSpacing: Theme.gap5
 

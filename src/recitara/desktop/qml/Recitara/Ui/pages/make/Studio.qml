@@ -15,7 +15,7 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        implicitHeight: 290
+        implicitHeight: Theme.sized(290)
         visible: room.bridge.recording
         clip: true
 
@@ -48,7 +48,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: room.bridge.line.words
                 hue: room.bridge.line.hue
-                size: room.width < 560 ? 23 : 28
+                size: Theme.sized(room.width < 560 ? 23 : 28)
             }
         }
 

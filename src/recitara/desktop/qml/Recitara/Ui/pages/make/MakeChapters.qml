@@ -34,7 +34,7 @@ ColumnLayout {
             required property string track
 
             Layout.fillWidth: true
-            implicitHeight: 44
+            implicitHeight: Theme.sized(44)
             Accessible.role: Accessible.ListItem
             Accessible.name: name + (note !== "" ? ", " + note : "")
 
