@@ -43,11 +43,16 @@ dependencies = [
 kokoro = ["kokoro-onnx>=0.5"]
 piper = ["piper-tts>=1.9"]
 asr = ["faster-whisper>=1.1"]
-recommended = ["recitara[kokoro,asr]"]
-all = ["recitara[kokoro,piper,asr]"]
+# The window. Essentials and Addons only: both are under the LGPL.
+desktop = ["PySide6-Essentials>=6.8", "PySide6-Addons>=6.8"]
+recommended = ["recitara[kokoro,asr,desktop]"]
+all = ["recitara[kokoro,piper,asr,desktop]"]
 
 [project.scripts]
 recitara = "recitara.cli.main:app"
+
+[project.gui-scripts]
+recitara-window = "recitara.desktop.main:main"
 
 [dependency-groups]
 dev = [
