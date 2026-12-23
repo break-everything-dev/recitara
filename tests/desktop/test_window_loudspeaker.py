@@ -38,7 +38,7 @@ def test_a_chapter_plays_pauses_and_ends(window: SampledWindow, chapter, ended) 
     speaker.toggle(chapter)
     wait_until(lambda: speaker.state == "paused", "the silence")
     speaker.toggle(chapter)
-    speaker.seek(speaker.duration - 0.3)
+    speaker.seek(speaker.duration)
     wait_until(lambda: ended, "the end")
     assert (speaker.state, speaker.track) == ("idle", "")
 

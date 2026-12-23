@@ -54,7 +54,8 @@ def check_summary(report: ChapterReport) -> str:
     """Say what came of comparing a chapter with the book."""
     if not was_checked(report):
         return "This recording was not compared with the text."
-    listened = f"We listened to all {count(len(report.clips), 'line')}."
+    lines = len(report.clips)
+    listened = f"We listened to {'its only line' if lines == 1 else f'all {lines:,} lines'}."
     doubtful = len(lines_to_hear(report))
     if doubtful:
         return f"{listened} {count(doubtful, 'line needs', 'lines need')} your ear."

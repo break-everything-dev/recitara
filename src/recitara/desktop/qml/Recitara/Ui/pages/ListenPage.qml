@@ -126,7 +126,7 @@ FocusScope {
                     id: content
 
                     width: scroll.width
-                    height: Math.max(sheet.y + sheet.height, beside.y + beside.height) + Theme.gap6
+                    height: sheet.y + sheet.height + Theme.gap6
 
                     ColumnLayout {
                         id: above
@@ -229,8 +229,6 @@ FocusScope {
                     }
 
                     Loader {
-                        id: beside
-
                         x: sheet.x + sheet.width + page.side
                         y: Math.max(sheet.y, scroll.contentY + page.side)
                         // Its scroll bar lies in the margin.

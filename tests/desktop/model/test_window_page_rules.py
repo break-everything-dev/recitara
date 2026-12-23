@@ -8,7 +8,7 @@ from window_builders import canterville_chapters, canterville_scripts, segment
 from recitara.contract.projects import TimelineEntry
 from recitara.contract.requests import BackgroundRequest, CuePatch, ScenePatch, SegmentPatch
 from recitara.desktop.model.attribution import lines_to_check, neighbour_to_check
-from recitara.desktop.model.following import heard_at, sentences
+from recitara.desktop.model.following import heard_at, passages, sentences
 from recitara.desktop.model.live_line import LiveLine, live_line
 from recitara.desktop.model.margin import MarginNote, stack_notes
 from recitara.desktop.model.prose import TextRange, pieces_of
@@ -153,7 +153,8 @@ TIMELINE = [
 
 def heard(time):
     page = " " * 100 + CALM
-    found = heard_at(TIMELINE, {"a": TextRange(100, 100 + len(CALM))}, page, time)
+    line = segment(id="a", start=100, end=100 + len(CALM))
+    found = heard_at(passages(TIMELINE, [line], page), page, time)
     return found and page[slice(*found)].strip()
 
 
@@ -168,7 +169,7 @@ def test_the_light_moves_from_sentence_to_sentence_inside_a_long_line():
 
 
 def test_the_light_stays_on_the_last_sentence_during_a_line_it_does_not_know():
-    assert heard(10.5) == "He opened the door slowly."
+    assert heard(10.5) == heard(11.5) == "He opened the door slowly."
     assert heard(-1) is None
 
 

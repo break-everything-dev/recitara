@@ -18,6 +18,8 @@ _NO_LIBRARY = (
     "the packages of PipeWire or PulseAudio."
 )
 
+_LAST_S = 1.5
+"""Nobody can go nearer to the end than this: Qt fails to find the last blocks of a FLAC file."""
 _NOTHING_IN_IT = "There is no sound in this file that could be played here."
 
 
@@ -82,8 +84,8 @@ class Player(QObject):
             if not self._loaded:
                 self._start = seconds
                 return
-            end = self._player.duration() or seconds * 1000
-            self._player.setPosition(int(max(0, min(seconds * 1000, end))))
+            end = self.duration - _LAST_S if self.duration else seconds
+            self._player.setPosition(int(1000 * max(0.0, min(seconds, end))))
 
     def set_rate(self, rate: float) -> None:
         """Play faster or slower. Voices keep their pitch."""
@@ -178,7 +180,7 @@ class Player(QObject):
                 self.failed.emit(_NOTHING_IN_IT)
                 return
             if self._start:
-                self._player.setPosition(int(self._start * 1000))
+                self.seek(self._start)
                 self._player.play()
         elif status == kinds.EndOfMedia:
             self.ended.emit()
