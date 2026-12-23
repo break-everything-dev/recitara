@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 
 if TYPE_CHECKING:
     from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
@@ -18,6 +19,9 @@ _NO_LIBRARY = (
     "the packages of PipeWire or PulseAudio."
 )
 
+_WATCH_MS = 1000
+_STILL_S = 2.5
+"""So long without a step forward is no hiccup: the device is gone."""
 _LAST_S = 1.5
 """Nobody can go nearer to the end than this: Qt fails to find the last blocks of a FLAC file."""
 _NOTHING_IN_IT = "There is no sound in this file that could be played here."
@@ -45,6 +49,9 @@ class Player(QObject):
         self._start = 0.0
         self._loaded = False
         self._rate, self._volume = 1.0, 1.0
+        self._moved_at = 0.0
+        self._watch = QTimer(self, interval=_WATCH_MS)
+        self._watch.timeout.connect(self._do_not_stand_still)
 
     # ---- what it does ----
 
@@ -131,23 +138,21 @@ class Player(QObject):
         if self._player is not None:
             return True
         try:
-            from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
+            from PySide6.QtMultimedia import QMediaDevices, QMediaPlayer
         except ImportError as error:
             log.warning("no sound: %s", error)
             self.failed.emit(_NO_LIBRARY.format(error))
             return False
         self._devices = QMediaDevices(self)
         self._devices.audioOutputsChanged.connect(self._follow_device)
-        self._output = QAudioOutput(self)
         self._player = QMediaPlayer(self)
-        self._player.setAudioOutput(self._output)
+        self._connect_output()
         if hasattr(self._player, "setPitchCompensation"):
             self._player.setPitchCompensation(True)
-        self.set_volume(self._volume)
         self._player.playbackStateChanged.connect(self._state_changed)
         self._player.mediaStatusChanged.connect(self._status_changed)
         self._player.errorOccurred.connect(self._error)
-        self._player.positionChanged.connect(lambda _: self.moved.emit())
+        self._player.positionChanged.connect(self._has_moved)
         self._player.durationChanged.connect(lambda _: self.moved.emit())
         return True
 
@@ -155,17 +160,44 @@ class Player(QObject):
         """Go over to the headphones that were just plugged in, or back to the loudspeakers."""
         from PySide6.QtMultimedia import QMediaDevices
 
-        now = QMediaDevices.defaultAudioOutput()
-        if self._output and self._output.device() != now:
-            self._output.setDevice(now)
+        if self._output and self._output.device() != QMediaDevices.defaultAudioOutput():
+            self._connect_output()
         self.devices_changed.emit()
+
+    def _connect_output(self) -> None:
+        """Play on whatever device is the usual one now."""
+        from PySide6.QtMultimedia import QAudioOutput, QMediaDevices
+
+        assert self._player is not None
+        if self._output:
+            # First, or the end of the old one would silence the new one, too.
+            self._player.setAudioOutput(None)  # type: ignore[arg-type]
+            self._output.deleteLater()
+        self._output = QAudioOutput(QMediaDevices.defaultAudioOutput(), self)
+        self.set_volume(self._volume)
+        self._player.setAudioOutput(self._output)
+
+    def _do_not_stand_still(self) -> None:
+        """Take up the sound again if its device was pulled out: Qt then waits without a word."""
+        if time.monotonic() - self._moved_at > _STILL_S:
+            log.info("the sound stands still, so it gets a new device")
+            self._moved_at = time.monotonic()
+            self._connect_output()
+
+    def _has_moved(self) -> None:
+        self._moved_at = time.monotonic()
+        self.moved.emit()
 
     def _state_changed(self, state: Any) -> None:
         from PySide6.QtMultimedia import QMediaPlayer
 
+        self._moved_at = time.monotonic()
         if state == QMediaPlayer.PlaybackState.PlayingState:
+            self._watch.start()
             self.playing.emit()
-        elif state == QMediaPlayer.PlaybackState.PausedState:
+            return
+        self._watch.stop()
+        if state == QMediaPlayer.PlaybackState.PausedState:
             self.paused.emit()
 
     def _status_changed(self, status: Any) -> None:
