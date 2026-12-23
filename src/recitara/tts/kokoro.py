@@ -33,9 +33,6 @@ from recitara.tts.text import with_ending
 from recitara.tts.voicedata import MeasuredVoice, load_voices
 
 _RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
-_CARRIER = "ʌ"
-"""Kokoro cannot hold a consonant. “Shh!” said Siobhan was heard as "She said Siobhan" with all
-five voices that were tried, and as "Shush" when it got this vowel."""
 _MODEL = ModelFile(
     "kokoro-v1.0-timed.onnx",
     "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped/resolve/"
@@ -141,10 +138,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
 
     def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
         british = _dialect(_blend(request.voice.params)) == "en-gb"
-        phones = parse(ipa)
-        if not any(phone.is_vowel for phone in phones):
-            phones = parse(f"{phones[0].symbol}{_CARRIER}{phones[-1].symbol}")
-        return fenced(espeak_ipa(phones, british=british))
+        return fenced(espeak_ipa(parse(ipa), british=british))
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         blend = _blend(request.voice.params)

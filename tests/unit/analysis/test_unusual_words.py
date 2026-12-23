@@ -48,7 +48,7 @@ def test_every_entry_says_where_it_is_and_what_it_is() -> None:
     assert book.chapters[place.chapter].slice(place.start, place.end) == "Morlocks"
     noise = words.get("Shh")
     assert noise is not None
-    assert (noise.kind, noise.said.value) == (WordKind.NOISE, "ʃʃʃ")
+    assert (noise.kind, noise.said.value) == (WordKind.NOISE, "ʃʌʃ")
 
 
 def test_without_a_model_a_regular_name_is_left_to_the_voice_and_an_odd_one_is_not() -> None:
@@ -103,6 +103,13 @@ def test_two_spellings_that_disagree_are_doubted() -> None:
     assert entry is not None
     assert entry.said.confidence < 0.5
     assert "did not agree" in entry.said.reason
+
+
+def test_a_hush_without_a_vowel_is_left_to_the_rules() -> None:
+    words, _ = listed(answer(Shh={"ipa": "ʃ", "respelling": "sh", "sure": "sure"}))
+    hush = words.get("Shh")
+    assert hush is not None
+    assert hush.said.value == "ʃʌʃ"
 
 
 def test_nonsense_and_words_nobody_asked_about_change_nothing() -> None:

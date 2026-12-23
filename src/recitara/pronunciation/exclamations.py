@@ -11,7 +11,9 @@ from recitara.pronunciation.sounds import Phones, parse
 _NOISES = tuple(
     (re.compile(pattern), ipa)
     for pattern, ipa in (
-        (r"s*h{2,}|s+h+", "ʃʃʃ"),
+        # Voices cannot hold a consonant: “Shh!” said Ann was heard as "She said Ann" with all
+        # five that were tried, and as "Shush" with this vowel.
+        (r"s*h{2,}|s+h+", "ʃʌʃ"),
         (r"h+m+", "həm"),
         (r"h+r?m+(?:ph|pf)+", "həmf"),
         (r"h+u+m+ph+", "hʌmf"),
