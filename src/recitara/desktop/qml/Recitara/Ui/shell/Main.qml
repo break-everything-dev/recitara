@@ -18,20 +18,22 @@ Window {
     title: app.title
     color: Theme.desk
 
+    // Each key once: where the desktop's own list has the same key, Qt would take the two for a
+    // conflict and do nothing.
     Shortcut {
-        sequences: [StandardKey.Quit, "Ctrl+Q"]
+        sequences: ["Ctrl+Q"]
         onActivated: window.app.quit()
     }
     Shortcut {
-        sequences: [StandardKey.Close, "Ctrl+W"]
+        sequences: ["Ctrl+W"]
         onActivated: window.app.close()
     }
     Shortcut {
-        sequences: [StandardKey.Preferences, "Ctrl+,"]
+        sequences: ["Ctrl+,"]
         onActivated: window.app.navigation.openSettings()
     }
     Shortcut {
-        sequences: [StandardKey.New]
+        sequences: ["Ctrl+N"]
         onActivated: window.app.navigation.openNew()
     }
     Shortcut {
@@ -39,13 +41,19 @@ Window {
         onActivated: window.app.navigation.openLibrary()
     }
     Shortcut {
-        sequences: [StandardKey.Back]
+        sequences: ["Alt+Left", "Back"]
         onActivated: window.app.navigation.back()
     }
     Shortcut {
         sequences: ["Media Play", "Media Pause", "Ctrl+Space"]
         enabled: window.app.loudspeaker.track !== ""
         onActivated: window.app.loudspeaker.playOrPause()
+    }
+
+    // The button on the side of the mouse.
+    TapHandler {
+        acceptedButtons: Qt.BackButton
+        onTapped: window.app.navigation.back()
     }
 
     ColumnLayout {

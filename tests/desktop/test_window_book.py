@@ -33,6 +33,13 @@ def test_the_parts_are_turned_to_by_click_and_by_keyboard(window) -> None:
     assert window.hub.navigation.place.section == "listen"
 
 
+def test_every_page_has_a_key(window) -> None:
+    pages = {Qt.Key.Key_Comma: "settings", Qt.Key.Key_N: "new", Qt.Key.Key_L: "library"}
+    for key, page in pages.items():
+        window.press(key, Qt.KeyboardModifier.ControlModifier)
+        assert window.hub.navigation.place.page == page
+
+
 def test_back_leads_where_we_came_from(window) -> None:
     window.show("text", GHOST)
     window.press(Qt.Key.Key_2, Qt.KeyboardModifier.ControlModifier)

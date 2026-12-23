@@ -1,5 +1,7 @@
 """The one loudspeaker of the window. Starting a sound always ends the one before."""
 
+from __future__ import annotations
+
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -9,7 +11,6 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QmlElement
 
-from recitara.client import Client
 from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.preferences import PreferenceStore
@@ -17,6 +18,8 @@ from recitara.ports import RecitaraError
 
 if TYPE_CHECKING:
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+
+    from recitara.client import Client
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -164,7 +167,7 @@ class Loudspeaker(QObject):
         self._state = state
         self.changed.emit()
 
-    def _ensure_player(self) -> "QMediaPlayer":
+    def _ensure_player(self) -> QMediaPlayer:
         """Build the player when it is first needed: its libraries are large."""
         if self._player is None:
             from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer

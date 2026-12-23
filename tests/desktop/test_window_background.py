@@ -58,6 +58,17 @@ def close(sample: SampledWindow) -> None:
     sample.settle()
 
 
+def test_ctrl_w_closes_as_set_and_ctrl_q_quits(open_window, told, left) -> None:
+    sample = open_window(has_tray=True, on_close=OnClose.KEEP)
+    sample.show("library")
+    sample.press(Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier)
+    assert not sample.window.isVisible()
+    assert not left
+    sample.recitara.keeper.show()
+    sample.press(Qt.Key.Key_Q, Qt.KeyboardModifier.ControlModifier)
+    assert left
+
+
 def test_with_nothing_to_do_closing_quits(open_window, told, left) -> None:
     sample = open_window(has_tray=True)
     sample.show("library")
@@ -83,6 +94,20 @@ def test_while_a_book_is_being_made_the_window_goes_to_the_tray(open_window, tol
     assert not keeper.tray.icon.isVisible()
     close(sample)
     assert len(told) == 1, "it says so only once"
+
+
+def test_once_the_work_is_done_it_does_not_stay_for_ever(open_window, told, left) -> None:
+    sample = open_window("recording", has_tray=True)
+    sample.show("library")
+    keeper = sample.recitara.keeper
+    close(sample)
+    assert not keeper._linger.isActive()
+    sample.hub.jobs.cancel_all(sample.hub.jobs.active, told.append)
+    wait_until(keeper._linger.isActive, "the end of the work")
+    keeper.show()
+    assert not keeper._linger.isActive(), "somebody is here again"
+    close(sample)
+    assert left
 
 
 def test_without_a_tray_the_window_is_minimised_so_that_nobody_loses_it(

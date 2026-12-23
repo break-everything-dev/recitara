@@ -1,11 +1,12 @@
 """The book whose pages are open: everything the service knows about it, kept up to date."""
 
+from __future__ import annotations
+
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from PySide6.QtCore import QObject, Signal
 
-from recitara.client import Client, Versioned
 from recitara.contract.events import News
 from recitara.contract.jobs import Job
 from recitara.contract.projects import ChapterInfo, OutputFile, ProjectDetail, TimelineEntry
@@ -16,6 +17,9 @@ from recitara.domain.book import Chapter, Omission
 from recitara.domain.cast import Cast
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript
+
+if TYPE_CHECKING:
+    from recitara.client import Client, Versioned
 
 T = TypeVar("T")
 

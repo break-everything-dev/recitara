@@ -1,17 +1,21 @@
 """What the bridges of all pages have in common. ``docs/window.md`` shows how to write one."""
 
+from __future__ import annotations
+
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
-from recitara.client import Client
 from recitara.contract.jobs import Job
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.ports import RecitaraError
+
+if TYPE_CHECKING:
+    from recitara.client import Client
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1

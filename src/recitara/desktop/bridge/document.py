@@ -5,15 +5,19 @@ screen is what we know from the service with our own changes on top. If one is r
 disappears again, and the user reads why. Changes to the same document are sent in order.
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable
-from typing import Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Generic, TypeVar
 
 from PySide6.QtCore import QObject, Signal
 
-from recitara.client import Client, Versioned
 from recitara.contract.errors import ChangedMeanwhileError
 from recitara.desktop.bridge.link import Link
 from recitara.ports import RecitaraError
+
+if TYPE_CHECKING:
+    from recitara.client import Client, Versioned
 
 T = TypeVar("T")
 A = TypeVar("A")
@@ -22,6 +26,15 @@ CHANGED_ELSEWHERE = (
     "This was changed somewhere else in the meantime. You now see the latest version. Please "
     "make your change again."
 )
+
+
+def _apart(answer: A | Versioned[A]) -> tuple[A, str | None]:
+    """Take an answer apart: the value, and its version if it names one."""
+    from recitara.client import Versioned  # It has been loaded by the time there are answers.
+
+    if isinstance(answer, Versioned):
+        return answer.value, answer.version
+    return answer, None
 
 
 class _Change(Generic[T]):
@@ -94,10 +107,8 @@ class Document(QObject, Generic[T]):
             # It crossed a change of ours on its way, and may show the state before it.
             self.refresh()
             return
-        if isinstance(answer, Versioned):
-            self._known, self._version = answer.value, answer.version
-        else:
-            self._known = answer
+        self._known, version = _apart(answer)
+        self._version = version or self._version
         self._parts.clear()
         self._show()
         if self._again:
@@ -152,8 +163,7 @@ class Document(QObject, Generic[T]):
             return send(client, self._parts.get(part) or self._version)
 
         def agreed(answer: A | Versioned[A]) -> None:
-            value: Any = answer.value if isinstance(answer, Versioned) else answer
-            version = answer.version if isinstance(answer, Versioned) else None
+            value, version = _apart(answer)
             self._steps += 1
             self._pending.remove(change)
             if part:

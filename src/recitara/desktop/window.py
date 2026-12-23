@@ -14,7 +14,7 @@ from recitara.desktop.bridge.jobs import now
 from recitara.desktop.model.closing import Farewell, on_close, on_quit
 from recitara.desktop.model.job_progress import announcement, headline
 from recitara.desktop.notifications import Notifications
-from recitara.desktop.preferences import Place
+from recitara.desktop.preferences import OnClose, Place
 from recitara.desktop.session import Session
 from recitara.desktop.tray import Tray, lines_for, tray_available
 from recitara.ports import RecitaraError
@@ -22,6 +22,8 @@ from recitara.ports import RecitaraError
 log = logging.getLogger(__name__)
 
 _TRAY_CHECK_MS = 5000
+_LINGER_MS = 10 * 60 * 1000
+"""How long we stay after the work is done, for somebody to click on the notification."""
 
 
 class WindowKeeper(QObject):
@@ -75,6 +77,8 @@ class WindowKeeper(QObject):
         # A tray can vanish with a restart of the panel, and nobody tells us.
         self._watch = QTimer(self, interval=_TRAY_CHECK_MS)
         self._watch.timeout.connect(self._do_not_get_lost)
+        self._linger = QTimer(self, interval=_LINGER_MS, singleShot=True)
+        self._linger.timeout.connect(self.leave)
         self.refresh()
 
     # ---- on the screen ----
@@ -242,12 +246,23 @@ class WindowKeeper(QObject):
         """Bring the icon and its menu up to date."""
         if self._gone:
             return
+        self._leave_when_done()
         wanted = self.hidden or self._hub.preferences.value.always_in_tray
         shown = wanted and self._has_tray()
         if shown:
             work = self._work()
             self.tray.update(work, lines_for(work, now()))
         self.tray.show(shown)
+
+    def _leave_when_done(self) -> None:
+        """Go some time after the last work, if we are only here because of it."""
+        only_for_work = self._hub.preferences.value.on_close is OnClose.KEEP_WHILE_WORKING
+        done = self.hidden and self.tray.icon.isVisible() and only_for_work and not self._working
+        if done != self._linger.isActive():
+            if done:
+                self._linger.start()
+            else:
+                self._linger.stop()
 
     def _do_not_get_lost(self) -> None:
         if self.hidden and not self._has_tray():

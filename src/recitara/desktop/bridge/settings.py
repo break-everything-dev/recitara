@@ -30,7 +30,7 @@ THEMES = {
 CLOSING = {
     OnClose.KEEP_WHILE_WORKING: (
         "Keep running only while a book is being made",
-        "Closing the window never stops a recording. With nothing to do, Recitara quits.",
+        "Closing the window never stops a recording. Once nothing is left to do, Recitara quits.",
     ),
     OnClose.KEEP: (
         "Keep running in the background",

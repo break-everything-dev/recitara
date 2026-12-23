@@ -9,10 +9,9 @@ from PySide6.QtQuick import QQuickWindow
 from PySide6.QtWidgets import QApplication
 from shiboken6 import delete
 
-from recitara.client import connect
 from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.bridge.hub import Hub
-from recitara.desktop.bridge.link import Connect, Link
+from recitara.desktop.bridge.link import Connect, Link, connect
 from recitara.desktop.bridge.navigation import Place
 from recitara.desktop.bridge.window import WindowBridge
 from recitara.desktop.collecting import Collector

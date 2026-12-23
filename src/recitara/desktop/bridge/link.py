@@ -5,24 +5,30 @@ answer back; what the service tells without being asked arrives as signals. If t
 away, the client finds or starts it again, and ``state`` says so in the meantime.
 """
 
+from __future__ import annotations
+
 import logging
 import threading
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from recitara.client import Client, ServiceLost, connect
 from recitara.contract.events import News
 from recitara.ports import RecitaraError
+
+if TYPE_CHECKING:
+    # Only its types. The client brings a web library that takes a while to load, so the worker
+    # that connects does it, while the window appears.
+    from recitara.client import Client, ServiceLost
 
 log = logging.getLogger(__name__)
 A = TypeVar("A")
 
-Connect = Callable[[], Client]
+Connect: TypeAlias = "Callable[[], Client]"
 _WORKERS = 4
 """Reading several things at once keeps a page quick; more would only queue in the service."""
 
@@ -38,6 +44,13 @@ class LinkState(StrEnum):
     """Somebody ended it. It starts again with the next thing we ask for."""
     FAILED = "failed"
     """It could not be started. ``problem`` says why."""
+
+
+def connect() -> Client:
+    """Find the service, or start it."""
+    from recitara.client import connect as find
+
+    return find()
 
 
 class _Job:
@@ -104,12 +117,12 @@ class Link(QObject):
 
     @Slot(object)
     def _begin(self, answer: Client | RecitaraError) -> None:
-        if self._closed:
-            if isinstance(answer, Client):
-                answer.close()
-            return
         if isinstance(answer, RecitaraError):
-            self._set(LinkState.FAILED, str(answer))
+            if not self._closed:
+                self._set(LinkState.FAILED, str(answer))
+            return
+        if self._closed:
+            answer.close()
             return
         self._client = answer
         threading.Thread(target=self._listen, args=(answer,), name="events", daemon=True).start()
@@ -124,6 +137,8 @@ class Link(QObject):
                 self._emit(self._heard, item)
         except RecitaraError as error:
             # The service speaks another language than we do. Pages will say so, too.
+            from recitara.client import ServiceLost
+
             self._emit(self._heard, ServiceLost(str(error), on_purpose=True))
         except Exception:
             log.exception("following the service failed")
@@ -132,11 +147,11 @@ class Link(QObject):
     def _hear(self, item: News | ServiceLost) -> None:
         if self._closed:
             return
-        if isinstance(item, ServiceLost):
+        if isinstance(item, News):
+            self._set(LinkState.READY)
+            self.news.emit(item)
+        else:
             self._set(LinkState.ENDED if item.on_purpose else LinkState.LOST, item.reason)
-            return
-        self._set(LinkState.READY)
-        self.news.emit(item)
 
     def _set(self, state: LinkState, problem: str = "") -> None:
         if (state, problem) != (self.state, self.problem):
