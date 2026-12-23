@@ -14,7 +14,9 @@ from recitara.cli.session import Session
 from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.contract.words import WordInfo
 from recitara.domain.book import Book, BookMetadata, Chapter, Paragraph, SourceRef, Span
-from recitara.domain.evidence import Basis
+from recitara.domain.cast import SeriesWord
+from recitara.domain.evidence import Attributed, Basis
+from recitara.project.lexicon import lexicon_for
 from recitara.project.studio import Studio
 from recitara.project.words import sentence_at
 
@@ -121,6 +123,17 @@ def test_a_decision_is_kept_and_outdates_only_the_chapters_with_the_word(
     assert forgotten is not None
     assert forgotten.basis is not Basis.USER
     assert studio.details.get(project).stages.rendered.pending == ()
+
+
+def test_a_cast_with_damaged_sounds_does_not_stop_the_book(studio: Studio, project: str) -> None:
+    before, folder = studio.words.all(project), studio.store.open(project)
+    told = lexicon_for(folder.manifest(), None, folder.words()).sounds
+    assert "Przemyśl" in told
+    word = SeriesWord(written="Przemyśl", said=Attributed(value="zɔ?[[blax", basis=Basis.USER))
+    cast = studio.casts.get(project).model_copy(update={"words": (word,)})
+    folder.save_cast(cast)
+    assert studio.words.all(project) == before
+    assert lexicon_for(folder.manifest(), cast, folder.words()).sounds == told
 
 
 def test_any_word_of_the_book_can_be_put_on_the_list(studio: Studio, project: str) -> None:

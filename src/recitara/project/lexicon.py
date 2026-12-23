@@ -15,7 +15,7 @@ from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.pronunciation import WordKind, WordList
 from recitara.project.manifest import Manifest
 from recitara.pronunciation.respelling import read_respelling
-from recitara.pronunciation.sounds import UnreadableSoundsError, parse, to_ipa
+from recitara.pronunciation.sounds import UnreadableSoundsError, is_readable, parse, to_ipa
 from recitara.speechtext import Lexicon, PlacedSound
 from recitara.speechtext.pronunciation import respell
 from recitara.speechtext.typography import tidy
@@ -76,15 +76,21 @@ def audible_in(
 
 
 def _known(manifest: Manifest, cast: Cast | None, words: WordList | None) -> Mapping[str, str]:
-    """Return the sounds that the user did not decide."""
+    """Return the sounds that the user did not decide.
+
+    A cast from somebody else, or a file edited by hand, may hold what is no phonetic script. No
+    book fails for that: the voice then reads the word as it stands.
+    """
     listed = {
         word.written: word.said.value
         for word in (words.words if words else ())
-        if word.said.basis is not Basis.DEFAULT and word.said.value
+        if word.said.basis is not Basis.DEFAULT and is_readable(word.said.value)
     }
-    series = (
-        {word.written: word.said.value for word in cast.words if word.said.value} if cast else {}
-    )
+    series = {
+        word.written: word.said.value
+        for word in (cast.words if cast else ())
+        if is_readable(word.said.value)
+    }
     return {
         written: ipa
         for written, ipa in {**listed, **series}.items()
@@ -98,6 +104,7 @@ def _places(words: WordList | None) -> tuple[PlacedSound, ...]:
             chapter=one.span.chapter, start=one.span.start, written=one.written, ipa=one.said.value
         )
         for one in (words.readings if words else ())
+        if is_readable(one.said.value)
     )
 
 
