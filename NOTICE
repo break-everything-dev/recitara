@@ -5,3 +5,17 @@ The built web app (src/recitara/server/static, part of the wheel) contains the f
 Cabin and Literata under the SIL Open Font License 1.1, and JavaScript libraries under the
 MIT and ISC licences and the Unlicense. Their copyright notices and licence texts are in the
 file licences.txt next to it, which the app shows under Settings, About.
+
+The voice table (src/recitara/tts/data/piper.json) contains facts about speakers, such as gender,
+age and accent, selected from two speech corpora and completed with our own measurements. The
+sound catalogue (src/recitara/soundscape/data/catalogue.json) contains descriptions selected and
+edited from a third dataset; the recordings it points to are CC0 or in the public domain. All
+three are published under the Creative Commons Attribution 4.0 licence
+(https://creativecommons.org/licenses/by/4.0/). No recordings of theirs are included here.
+
+- CSTR VCTK Corpus, J. Yamagishi, C. Veaux and K. MacDonald, University of Edinburgh, CSTR.
+  https://datashare.ed.ac.uk/handle/10283/3443
+- LibriTTS, H. Zen, V. Dang, R. Clark, Y. Zhang, R. J. Weiss, Y. Jia, Z. Chen and Y. Wu.
+  https://www.openslr.org/60/
+- FSD50K, E. Fonseca, X. Favory, J. Pons, F. Font and X. Serra, Universitat Pompeu Fabra.
+  https://zenodo.org/records/4060432

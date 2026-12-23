@@ -45,5 +45,8 @@ your own folder of sounds, their terms are up to you. See [sounds.md](sounds.md)
 | faster-whisper, the Whisper models | MIT | an optional extra |
 | fonts in the web app | OFL-1.1 | part of the built web app |
 
+The tables of voices and sounds use facts from the VCTK, LibriTTS and FSD50K datasets, which are
+under CC BY 4.0. [NOTICE](../NOTICE) gives the credit; keep that file if you pass Recitara on.
+
 The GPL parts are not included in Recitara and are not needed to run it. If you *distribute* a
 bundle that contains them, the GPL applies to that bundle. It never applies to your audiobook.
