@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QMimeData, QPointF, Qt, QUrl
-from PySide6.QtGui import QDragEnterEvent, QDropEvent
+from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
 from sampled import SampledWindow, wait_until
 
 from recitara.contract.projects import NewProject
@@ -12,7 +12,7 @@ from recitara.desktop.bridge import incoming
 from recitara.ports import RecitaraError
 
 # The newer way to make one is not there in all versions we support.
-pytestmark = pytest.mark.filterwarnings("ignore:.*QDragEnterEvent:DeprecationWarning")
+pytestmark = pytest.mark.filterwarnings("ignore:.*QDrag(Enter|Move)Event:DeprecationWarning")
 
 LETTER = "Letter {n}\n\nMy dear, it rains.\n\nLetter of the law\n\nYours.\n"
 
@@ -58,6 +58,28 @@ def test_a_folder_dropped_on_the_shelf_becomes_a_book(window, letters: Path) -> 
     made = window.served.client.project(window.hub.navigation.place.book)
     assert (made.metadata.title, made.chapters) == ("Rain", 3)
     assert not window.recitara.bridge.newBook.chosen
+
+
+def test_what_is_dropped_is_copied_even_if_the_file_manager_would_rather_move_it(
+    window, letters: Path
+) -> None:
+    data = QMimeData()
+    data.setUrls([QUrl.fromLocalFile(str(letters / "Letter 1.txt"))])
+    middle = QPointF(window.window.width() / 2, window.window.height() / 2)
+    actions = Qt.DropAction.CopyAction | Qt.DropAction.MoveAction
+    held = (actions, data, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+    events = [
+        QDragEnterEvent(middle.toPoint(), *held),
+        QDragMoveEvent(middle.toPoint(), *held),
+        QDropEvent(middle, *held),
+    ]
+    for event in events:
+        event.setDropAction(Qt.DropAction.MoveAction)
+        QCoreApplication.sendEvent(window.window, event)
+        window.settle()
+        assert event.isAccepted()
+    # Qt does not pass on what is answered to the first one.
+    assert [e.dropAction() for e in events[1:]] == [Qt.DropAction.CopyAction] * 2
 
 
 def test_a_chapter_pattern_shows_what_it_finds_while_it_is_typed(window, letters: Path) -> None:

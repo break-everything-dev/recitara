@@ -93,7 +93,10 @@ FocusScope {
 
                 anchors.fill: parent
                 keys: ["text/uri-list"]
+                onEntered: drag => drag.accept(Qt.CopyAction)
+                onPositionChanged: drag => drag.accept(Qt.CopyAction)
                 onDropped: drop => {
+                    drop.accept(Qt.CopyAction);
                     const file = drop.urls[0]?.toString() ?? "";
                     if (/\.(zip|json)$/i.test(file)) {
                         bring.open();

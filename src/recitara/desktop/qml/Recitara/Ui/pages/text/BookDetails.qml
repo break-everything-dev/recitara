@@ -115,7 +115,11 @@ Dialog {
 
                     anchors.fill: parent
                     onEntered: drag => drag.accepted = drag.hasUrls && dialog.bridge.isPicture(drag.urls[0])
-                    onDropped: event => dialog.picture = event.urls[0]
+                    onPositionChanged: drag => drag.accept(Qt.CopyAction)
+                    onDropped: event => {
+                        event.accept(Qt.CopyAction);
+                        dialog.picture = event.urls[0];
+                    }
                 }
             }
 

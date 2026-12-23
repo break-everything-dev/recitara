@@ -11,7 +11,14 @@ DropArea {
     property bool veiled: true
 
     anchors.fill: parent
-    onEntered: drag => drag.accepted = drag.hasUrls
+    onEntered: drag => {
+        if (drag.hasUrls)
+            drag.accept(Qt.CopyAction);
+        else
+            drag.accepted = false;
+    }
+    // A file manager that is told "moved" may take the file away from where it was.
+    onPositionChanged: drag => drag.accept(Qt.CopyAction)
     onDropped: drop => {
         drop.accept(Qt.CopyAction);
         area.bridge.take(drop.urls);
