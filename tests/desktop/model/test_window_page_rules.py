@@ -59,6 +59,7 @@ def test_stepping_ends_when_the_last_line_has_been_settled():
         ("\"'When a golden girl", "“‘When a golden girl"),
         ("Mr. Ghost--I mean Sir Simon", "Mr. Ghost—I mean Sir Simon"),
         ('Art,--"having had', "Art,—“having had"),
+        ("tell 'em 'tis 'emptied'", "tell ’em ’tis ‘emptied’"),
     ],
 )
 def test_plain_punctuation_is_dressed(plain, dressed):
