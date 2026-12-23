@@ -4,6 +4,7 @@ from collections.abc import Iterable, Sequence
 from enum import StrEnum
 from typing import NamedTuple
 
+from recitara.contract.jobs import Job, JobKind
 from recitara.contract.projects import ChapterInfo, ProjectSummary, Stages
 from recitara.desktop.model.format import count, length
 
@@ -50,6 +51,12 @@ def next_step(book: ProjectSummary) -> NextStep:
         status = f"{count(book.lines_to_check, 'line')} to check"
         return NextStep(Section.SCRIPT, status, "Check the script", 2)
     return NextStep(Section.CAST, "The cast is ready", "Meet the cast", 2)
+
+
+def section_of_work(job: Job) -> Section:
+    """Return where to look at a job: reading is watched on the Text page, all else under Make."""
+    kind = job.step.kind if job.step else job.kind
+    return Section.TEXT if kind is JobKind.ANALYSE else Section.MAKE
 
 
 def section_status(

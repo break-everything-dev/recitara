@@ -23,7 +23,7 @@ T.ToolTip {
         id: words
 
         text: tip.text
-        color: Theme.onNotice
+        color: Theme.noticeWords
         font: Theme.small
     }
 

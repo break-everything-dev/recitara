@@ -12,7 +12,7 @@ FocusScope {
     property string hint: ""
     property string error: ""
     property alias placeholder: placeholder.text
-    property alias input: input
+    property alias editor: input
     property alias text: input.text
     property bool fromBook: false
     property int minimumLines: 3

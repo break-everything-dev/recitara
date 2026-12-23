@@ -21,7 +21,7 @@ QtObject {
     // Cue lights: green makes a sound or sets work going, amber needs you, red went wrong.
     readonly property color go: Appearance.colours.go
     readonly property color goHover: Appearance.colours.goHover
-    readonly property color onGo: Appearance.colours.onGo
+    readonly property color goWords: Appearance.colours.goWords
     readonly property color goTint: Appearance.colours.goTint
     readonly property color wait: Appearance.colours.wait
     readonly property color waitTint: Appearance.colours.waitTint
@@ -31,7 +31,7 @@ QtObject {
     // The main action of a page that is no cue, and whatever is switched on.
     readonly property color solid: Appearance.colours.solid
     readonly property color solidHover: Appearance.colours.solidHover
-    readonly property color onSolid: Appearance.colours.onSolid
+    readonly property color solidWords: Appearance.colours.solidWords
 
     readonly property color veil: Appearance.colours.veil       // a quiet button under the mouse
     readonly property color press: Appearance.colours.press
@@ -41,15 +41,15 @@ QtObject {
     readonly property color selection: Appearance.colours.selection
     readonly property color heard: Appearance.colours.heard     // words that are being spoken
     readonly property color notice: Appearance.colours.notice
-    readonly property color onNotice: Appearance.colours.onNotice
+    readonly property color noticeWords: Appearance.colours.noticeWords
     readonly property color shade: Appearance.colours.shade     // behind a dialog
 
     // The binding of the open book.
     readonly property color cloth: Appearance.colours.cloth
     readonly property color clothSecond: Appearance.colours.clothSecond
     readonly property color clothHover: Appearance.colours.clothHover
-    readonly property color onCloth: Appearance.colours.onCloth
-    readonly property color onClothSoft: Appearance.colours.onClothSoft
+    readonly property color clothWords: Appearance.colours.clothWords
+    readonly property color clothSoft: Appearance.colours.clothSoft
 
     // The highlighter pen of a voice. The narrator has none: hue < 0.
     function voiceTint(hue: int): color {
@@ -141,7 +141,7 @@ QtObject {
     readonly property int control: 40       // height of buttons and fields
     readonly property int controlSmall: 32
     readonly property int controlLarge: 48
-    readonly property real line: 1.5        // around things you can use
+    readonly property int line: 1           // around things you can use
     readonly property int icon: 18
     readonly property int pageWidth: 1312   // the widest a page gets that is not about a book
 

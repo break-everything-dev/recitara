@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Templates as T
 import Recitara.Ui
 
@@ -24,10 +23,12 @@ T.MenuItem {
     font: Theme.body
     Accessible.name: text
 
-    contentItem: RowLayout {
-        spacing: Theme.gap3
+    // Placed by hand: a layout would shift each line a little to make its words fit.
+    contentItem: Item {
+        implicitWidth: words.x + words.implicitWidth + (keysLine.visible ? Theme.gap5 + keysLine.implicitWidth : 0) + (more.visible ? Theme.gap5 + more.width : 0)
 
         Icon {
+            anchors.verticalCenter: parent.verticalCenter
             visible: control.symbol !== "" || control.checkable
             name: control.checkable ? "check" : control.symbol
             opacity: control.checkable && !control.checked ? 0 : 1
@@ -35,7 +36,11 @@ T.MenuItem {
         }
 
         Words {
-            Layout.fillWidth: true
+            id: words
+
+            anchors.verticalCenter: parent.verticalCenter
+            x: control.symbol !== "" || control.checkable ? Theme.icon + Theme.gap3 : 0
+            width: Math.min(implicitWidth, parent.width - x)
             text: control.text
             font: control.font
             color: control.wordColour
@@ -45,7 +50,10 @@ T.MenuItem {
         }
 
         Words {
-            Layout.leftMargin: Theme.gap5
+            id: keysLine
+
+            anchors.right: parent.right
+            anchors.baseline: words.baseline
             visible: text !== ""
             text: shortcut.nativeText
             font: Theme.small
@@ -62,6 +70,10 @@ T.MenuItem {
         }
 
         Icon {
+            id: more
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
             visible: control.subMenu !== null
             name: "chevron-right"
             color: Theme.soft

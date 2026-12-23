@@ -20,7 +20,7 @@ T.Button {
     property string tip: ""
 
     readonly property bool filled: look === "go" || look === "solid"
-    readonly property color wordColour: look === "go" ? Theme.onGo : look === "solid" ? Theme.onSolid : Theme.ink
+    readonly property color wordColour: look === "go" ? Theme.goWords : look === "solid" ? Theme.solidWords : Theme.ink
 
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
     implicitHeight: size === "small" ? Theme.controlSmall : size === "large" ? Theme.controlLarge : Theme.control

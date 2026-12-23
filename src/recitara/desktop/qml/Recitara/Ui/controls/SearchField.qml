@@ -5,5 +5,5 @@ import Recitara.Ui
 TextField {
     symbol: "search"
     clearable: true
-    input.inputMethodHints: Qt.ImhNoPredictiveText
+    editor.inputMethodHints: Qt.ImhNoPredictiveText
 }

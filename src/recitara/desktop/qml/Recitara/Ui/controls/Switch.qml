@@ -58,7 +58,7 @@ FocusScope {
                     width: 16
                     height: 16
                     radius: 8
-                    color: control.checked ? Theme.onSolid : Theme.soft
+                    color: control.checked ? Theme.solidWords : Theme.soft
 
                     Behavior on x {
                         NumberAnimation {

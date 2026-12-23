@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -18,7 +19,7 @@ T.Button {
     readonly property bool playing: sound === "playing"
     readonly property bool loading: sound === "loading"
     readonly property bool filled: playing || size === "large"
-    readonly property color colour: filled ? Theme.onGo : Theme.go
+    readonly property color colour: filled ? Theme.goWords : Theme.go
 
     implicitHeight: size === "small" ? 32 : size === "large" ? 56 : 40
     implicitWidth: text === "" ? implicitHeight : implicitContentWidth + leftPadding + rightPadding
@@ -38,6 +39,8 @@ T.Button {
         spacing: Theme.gap2
 
         Item {
+            id: symbol
+
             readonly property int symbolSize: control.size === "small" ? 14 : control.size === "large" ? 24 : 18
 
             Layout.alignment: Qt.AlignCenter
@@ -47,17 +50,17 @@ T.Button {
             Icon {
                 visible: !control.loading
                 // A triangle looks centred a little to the right of its middle.
-                x: control.playing ? 0 : parent.symbolSize / 24
+                x: control.playing ? 0 : symbol.symbolSize / 24
                 name: control.playing ? "pause" : "play"
                 filled: true
-                size: parent.symbolSize
+                size: symbol.symbolSize
                 color: control.colour
             }
 
             Loader {
                 active: control.loading
                 sourceComponent: Spinner {
-                    size: parent?.parent?.width ?? 18 // qmllint disable missing-property
+                    size: symbol.symbolSize
                     color: control.colour
                 }
             }

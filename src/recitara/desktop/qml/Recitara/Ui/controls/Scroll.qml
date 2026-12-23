@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Templates as T
 import Recitara.Ui
 
 // A part of the window that scrolls. Its content is one item, which gets `contentWidth`.
@@ -74,9 +75,10 @@ Flickable {
         target: scroll.Window.window
 
         function onActiveFocusItemChanged() {
+            // What is clicked is in view already, and must not jump.
             const item = scroll.Window.activeFocusItem;
-            // Things that were clicked are in view already, and must not jump.
-            const byKeyboard = item && (item["visualFocus"] === true || item["focusReason"] === Qt.TabFocusReason || item["focusReason"] === Qt.BacktabFocusReason);
+            const reason = (item as T.Control)?.focusReason ?? (item as T.TextField)?.focusReason;
+            const byKeyboard = reason === Qt.TabFocusReason || reason === Qt.BacktabFocusReason;
             if (byKeyboard && scroll._holds(item))
                 scroll.reveal(item);
         }

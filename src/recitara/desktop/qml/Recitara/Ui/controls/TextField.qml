@@ -14,7 +14,7 @@ FocusScope {
     property string error: ""
     property string symbol: ""
     property alias placeholder: input.placeholderText
-    property alias input: input
+    property alias editor: input
     property alias text: input.text
     // A search field can be emptied with a click or with Esc.
     property bool clearable: false

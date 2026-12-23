@@ -44,7 +44,12 @@ kokoro = ["kokoro-onnx>=0.5"]
 piper = ["piper-tts>=1.9"]
 asr = ["faster-whisper>=1.1"]
 # The window. Essentials and Addons only: both are under the LGPL.
-desktop = ["PySide6-Essentials>=6.8", "PySide6-Addons>=6.8"]
+# jeepney speaks D-Bus: Qt for Python cannot send the numbers a desktop notification needs.
+desktop = [
+  "PySide6-Essentials>=6.8",
+  "PySide6-Addons>=6.8",
+  "jeepney>=0.8; sys_platform == 'linux'",
+]
 recommended = ["recitara[kokoro,asr,desktop]"]
 all = ["recitara[kokoro,piper,asr,desktop]"]
 
@@ -95,7 +100,7 @@ plugins = ["pydantic.mypy"]
 module = [
   "soundfile.*", "kokoro_onnx.*", "piper_tts.*", "faster_whisper.*", "espeakng_loader.*",
   # Installed only in the private environments of isolated engines.
-  "chatterbox.*", "huggingface_hub.*", "pocket_tts.*", "qwen_tts.*", "torch.*",
+  "chatterbox.*", "huggingface_hub.*", "jeepney.*", "pocket_tts.*", "qwen_tts.*", "torch.*",
 ]
 ignore_missing_imports = true
 

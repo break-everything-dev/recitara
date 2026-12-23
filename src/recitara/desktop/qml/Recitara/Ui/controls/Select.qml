@@ -146,7 +146,7 @@ FocusScope {
             popup: T.Popup {
                 y: box.height + Theme.gap1
                 width: Math.max(box.width, 160)
-                height: Math.min(contentItem.implicitHeight + 2 * padding, 380, (box.Window.height || 600) - 2 * margins)
+                height: Math.min(contentItem.implicitHeight + 2 * padding, 380, (parent?.Window.height || 600) - 2 * margins)
                 padding: Theme.gap1
                 margins: Theme.gap2
 

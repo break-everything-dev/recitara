@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import Recitara.Bridge
 import Recitara.Ui
 
 // A phrase underlined the way its origin demands: solid with a quotation mark, from the book;

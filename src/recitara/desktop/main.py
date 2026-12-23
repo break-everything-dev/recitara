@@ -1,0 +1,62 @@
+"""Starts the window."""
+
+import argparse
+import logging
+import sys
+from logging.handlers import RotatingFileHandler
+
+from recitara import __version__
+from recitara.paths import home_dir
+
+PAGES = ("library", "new", "settings")
+
+
+def main() -> int:
+    """Run the window until somebody quits it, and return an exit code."""
+    options = _options()
+    _write_log()
+    from recitara.desktop.app import RecitaraWindow, make_application
+    from recitara.desktop.engine import log_qt_messages
+    from recitara.desktop.preferences import PreferenceStore
+    from recitara.desktop.session import Session
+    from recitara.desktop.single import Doorbell, knock
+
+    target = options.book or (f"page:{options.page}" if options.page else "")
+    if knock(home_dir(), target):
+        return 0
+    log_qt_messages()
+    app = make_application(sys.argv[:1])
+    session = Session(app, lambda: window.keeper.leave())
+    window = RecitaraWindow(app, PreferenceStore(), session=session)
+    doorbell = Doorbell(home_dir())
+    doorbell.rung.connect(window.come_forward)
+    window.start(target)
+    code = app.exec()
+    doorbell.close()
+    window.close()
+    session.close()
+    return code
+
+
+def _options() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="recitara-window", description="The window of Recitara.")
+    parser.add_argument("book", nargs="?", default="", help="id of a book to open")
+    parser.add_argument("--page", choices=PAGES, default="", help="what to show first")
+    parser.add_argument("--version", action="version", version=__version__)
+    return parser.parse_args()
+
+
+def _write_log() -> None:
+    """Keep a log: a program without a terminal has nowhere else to say what went wrong."""
+    folder = home_dir() / "logs"
+    folder.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(
+        folder / "window.log", maxBytes=1_000_000, backupCount=1, encoding="utf-8"
+    )
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler, logging.StreamHandler()])
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

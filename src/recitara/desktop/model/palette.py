@@ -46,7 +46,7 @@ def _colours(**values: str) -> dict[str, Colour]:
 LIGHT = _colours(
     ink="#1b2136", soft="#4c556e", page="#ffffff", well="#f0f2f6", desk="#dfe4ea",
     edge="#8a93a6", hair="#d3d9e2",
-    go="#0b6e4f", onGo="#ffffff", goTint="#dcefe7",
+    go="#0b6e4f", goWords="#ffffff", goTint="#dcefe7",
     wait="#8a4b00", waitTint="#fbebcf",
     stop="#a5243d", stopTint="#fbe3e6",
     selection="#cfd8ee",
@@ -54,7 +54,7 @@ LIGHT = _colours(
 DARK = _colours(
     ink="#e8ebf5", soft="#aab3cc", page="#1d2540", well="#161d34", desk="#141a2e",
     edge="#6d789a", hair="#323c5e",
-    go="#63c99c", onGo="#0e1424", goTint="#1f4344",
+    go="#63c99c", goWords="#0e1424", goTint="#1f4344",
     wait="#f0b45a", waitTint="#443a35",
     stop="#ff9aa5", stopTint="#4a2c42",
     selection="#46568c",
@@ -69,13 +69,13 @@ USED_PAIRS: tuple[tuple[str, str, float], ...] = (
     ("stop", "desk", 4.5), ("wait", "desk", 4.5), ("go", "desk", 3.0),
     *((name, f"{name}Tint", 4.5) for name in ("go", "wait", "stop")),
     *((text, f"{name}Tint", 4.5) for text in ("ink", "soft") for name in ("go", "wait", "stop")),
-    ("onGo", "go", 4.5), ("onGo", "goHover", 4.5),
-    ("onSolid", "solid", 4.5), ("onSolid", "solidHover", 4.5),
-    ("notice", "onNotice", 4.5),
+    ("goWords", "go", 4.5), ("goWords", "goHover", 4.5),
+    ("solidWords", "solid", 4.5), ("solidWords", "solidHover", 4.5),
+    ("notice", "noticeWords", 4.5),
     ("ink", "selection", 4.5), ("ink", "heard", 4.5), ("ink", "hover", 4.5), ("ink", "chosen", 4.5),
     ("soft", "hover", 4.5), ("soft", "chosen", 4.5),
-    ("onCloth", "cloth", 4.5), ("onClothSoft", "cloth", 4.5), ("clothSecond", "cloth", 4.5),
-    ("onCloth", "clothHover", 4.5), ("onClothSoft", "clothHover", 4.5),
+    ("clothWords", "cloth", 4.5), ("clothSoft", "cloth", 4.5), ("clothSecond", "cloth", 4.5),
+    ("clothWords", "clothHover", 4.5), ("clothSoft", "clothHover", 4.5),
     *(("solid", ground, 3.0) for ground in ("page", "well", "desk")),
     *(("focus", ground, 3.0) for ground in ("page", "well", "desk")),
     ("edge", "page", 3.0),
@@ -90,15 +90,15 @@ def palette(name: str, cloth: Cloth = NO_BOOK, desktop: DesktopColours | None = 
     else:
         base = dict(DARK if name == "dark" else LIGHT)
         base["desk"] = mix(cloth.ground, base["desk"], CLOTH_IN_DESK)
-        base |= {"solid": base["ink"], "onSolid": base["page"], "focus": base["ink"]}
+        base |= {"solid": base["ink"], "solidWords": base["page"], "focus": base["ink"]}
     return {**base, **_derived(base), **_binding(cloth)}
 
 
 def _derived(base: Palette) -> dict[str, Colour]:
     ink, page, go = base["ink"], base["page"], base["go"]
     return {
-        "goHover": _hover(go, base["onGo"], ink, 0.88),
-        "solidHover": _hover(base["solid"], base["onSolid"], page, 0.85),
+        "goHover": _hover(go, base["goWords"], ink, 0.88),
+        "solidHover": _hover(base["solid"], base["solidWords"], page, 0.85),
         # Rows under the mouse, and the row that is open.
         "hover": mix(ink, page, 0.04),
         "chosen": base["well"],
@@ -109,7 +109,7 @@ def _derived(base: Palette) -> dict[str, Colour]:
         "faint": ink.faded(0.2),
         "heard": _tint(go, page, (ink,), strongest=0.26),
         "notice": ink,
-        "onNotice": page,
+        "noticeWords": page,
         "shade": colour("#0c1123").faded(0.55),
     }
 
@@ -126,8 +126,8 @@ def _binding(cloth: Cloth) -> dict[str, Colour]:
         "cloth": cloth.ground,
         "clothSecond": readable(cloth.second, [cloth.ground]),
         "clothHover": WHITE.faded(0.12).over(cloth.ground),
-        "onCloth": WHITE,
-        "onClothSoft": soft,
+        "clothWords": WHITE,
+        "clothSoft": soft,
     }
 
 
@@ -161,10 +161,10 @@ def _from_desktop(given: DesktopColours) -> dict[str, Colour]:
         "edge": moved(mix(ink, page, 0.35), ink, grounds, 3),
         "hair": moved(page, ink, [page, desk], 1.3),
         **signals, **tints,
-        "onGo": readable(own["onGo"], [signals["go"]]),
+        "goWords": readable(own["goWords"], [signals["go"]]),
         "selection": _tint(highlight, page, (ink,), strongest=0.4),
         "solid": solid,
-        "onSolid": readable(given.highlighted_text.over(solid), [solid]),
+        "solidWords": readable(given.highlighted_text.over(solid), [solid]),
         "focus": solid,
     }  # fmt: skip
 

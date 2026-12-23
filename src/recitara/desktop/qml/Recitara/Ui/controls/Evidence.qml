@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Recitara.Bridge
 import Recitara.Ui
 
 // Why we believe something: the quotation, the reasoning, or the plain truth. `quotes` is a list

@@ -61,7 +61,7 @@ ListView {
 
                     Layout.fillWidth: true
                     text: line.text
-                    color: line.problem ? Theme.ink : Theme.onNotice
+                    color: line.problem ? Theme.ink : Theme.noticeWords
                     Accessible.ignored: true
                 }
 

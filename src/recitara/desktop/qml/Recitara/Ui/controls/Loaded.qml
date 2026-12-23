@@ -6,7 +6,7 @@ import Recitara.Ui
 
 // Shows a page once its data is there, and the truth until then. `of` is the page's bridge.
 Item {
-    id: loaded
+    id: holder
 
     required property Bridge of
     // Completes "Fetching …" and "Could not fetch …".
@@ -14,36 +14,36 @@ Item {
     default property Component content
 
     implicitWidth: page.implicitWidth
-    implicitHeight: page.active ? page.implicitHeight : state.implicitHeight + 2 * Theme.gap5
+    implicitHeight: page.active ? page.implicitHeight : waiting.implicitHeight + 2 * Theme.gap5
 
     Loader {
         id: page
 
         anchors.fill: parent
-        active: loaded.of.ready
-        sourceComponent: loaded.content
+        active: holder.of.ready
+        sourceComponent: holder.content
     }
 
     ColumnLayout {
-        id: state
+        id: waiting
 
-        visible: !loaded.of.ready
+        visible: !holder.of.ready
         x: Theme.gap6
         y: Theme.gap6
         width: Math.min(parent.width - 2 * Theme.gap6, 640)
 
         Loading {
-            visible: loaded.of.problem === ""
-            what: loaded.what
+            visible: holder.of.problem === ""
+            what: holder.what
         }
 
         Problem {
             Layout.fillWidth: true
-            visible: loaded.of.problem !== ""
-            title: "Could not fetch " + loaded.what
-            text: loaded.of.problem
+            visible: holder.of.problem !== ""
+            title: "Could not fetch " + holder.what
+            text: holder.of.problem
             action: "Try again"
-            onActed: loaded.of.reload()
+            onActed: holder.of.reload()
         }
     }
 }

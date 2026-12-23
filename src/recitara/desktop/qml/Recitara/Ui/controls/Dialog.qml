@@ -79,7 +79,7 @@ T.Popup {
 
             Layout.alignment: Qt.AlignRight
             Layout.topMargin: Theme.gap2
-            visible: visibleChildren.length > 0
+            visible: children.length > 0
             spacing: Theme.gap2
         }
     }

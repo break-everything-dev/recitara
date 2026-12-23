@@ -1,0 +1,89 @@
+"""One window per data folder: a second start brings the first one to the front."""
+
+import getpass
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+
+log = logging.getLogger(__name__)
+
+_PATIENCE_MS = 1500
+ACTIVATION_VARIABLES = ("XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID")
+"""With these a desktop says that a user asked for this start, so that it may come forward."""
+
+
+def _name(home: Path) -> str:
+    """Name the meeting point of a data folder. Another user or folder has another one."""
+    where = f"{getpass.getuser()} {home.absolute()}"
+    return f"recitara-window-{hashlib.sha256(where.encode()).hexdigest()[:16]}"
+
+
+def knock(home: Path, book: str) -> bool:
+    """Ask a window that is there already to come forward, and to open a book.
+
+    Returns ``False`` if there is none.
+    """
+    line = QLocalSocket()
+    line.connectToServer(_name(home))
+    if not line.waitForConnected(_PATIENCE_MS):
+        return False
+    tokens = {name: os.environ[name] for name in ACTIVATION_VARIABLES if os.environ.get(name)}
+    line.write(json.dumps({"book": book, "tokens": tokens}).encode() + b"\n")
+    line.waitForBytesWritten(_PATIENCE_MS)
+    # The other window answers, so that we do not leave before it has read everything.
+    answered = line.waitForReadyRead(_PATIENCE_MS)
+    line.disconnectFromServer()
+    return answered
+
+
+class Doorbell(QObject):
+    """Hears when somebody starts the window a second time."""
+
+    rung = Signal(str)
+    """The id of a book to open, or an empty text."""
+
+    def __init__(self, home: Path, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._server = QLocalServer(self)
+        self._server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+        self._server.newConnection.connect(self._open)
+        name = _name(home)
+        if not self._server.listen(name):
+            # Nobody answered, so this is what a window left behind that crashed.
+            QLocalServer.removeServer(name)
+            if not self._server.listen(name):
+                log.warning(
+                    "a second window will not find this one: %s", self._server.errorString()
+                )
+
+    def _open(self) -> None:
+        while line := self._server.nextPendingConnection():
+            line.readyRead.connect(lambda line=line: self._read(line))
+            line.disconnected.connect(line.deleteLater)
+            if line.canReadLine():
+                self._read(line)
+
+    def _read(self, line: QLocalSocket) -> None:
+        if not line.canReadLine():
+            return
+        try:
+            message = json.loads(bytes(line.readLine().data()))
+            book, tokens = str(message["book"]), dict(message["tokens"])
+        except (ValueError, KeyError, TypeError):
+            log.warning("somebody knocked and said something we do not understand")
+            return
+        line.write(b"ok\n")
+        line.flush()
+        for name in ACTIVATION_VARIABLES:
+            if name in tokens:
+                os.environ[name] = str(tokens[name])  # Qt looks here when it comes forward.
+        self.rung.emit(book)
+
+    def close(self) -> None:
+        """Take the bell down."""
+        self._server.close()

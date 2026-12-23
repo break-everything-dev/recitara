@@ -14,7 +14,8 @@ Item {
 
     // As small as a stamp, a cover is known by its cloth and its mark.
     readonly property bool stamp: width < 80
-    readonly property real unit: width / 100
+    // The sizes in the model are per cent of the width between the margins.
+    readonly property real unit: width * 0.0084
 
     implicitWidth: 188
     implicitHeight: width * 1.5
@@ -44,8 +45,8 @@ Item {
 
         // The groove where the cloth folds over the board.
         Rectangle {
-            x: Math.round(4 * cover.unit)
-            width: Math.max(1, Math.round(cover.unit))
+            x: Math.round(cover.width * 0.04)
+            width: Math.max(1, Math.round(cover.width * 0.01))
             height: parent.height
             color: "#38000000"
         }
@@ -54,12 +55,15 @@ Item {
             id: mark
 
             readonly property real size: cover.binding.size * cover.unit
+            readonly property real usual: parent.height - cover.binding.bottom * cover.unit - size / 2 + (metrics.ascent - metrics.descent) / 2 - baselineOffset
+            // A long title pushes the mark down, so that it never lies on the author's name.
+            readonly property real highest: printed.y + printed.height + 5 * cover.unit - baselineOffset - ink.tightBoundingRect.y
 
             // The numbers in the model place a box as high as the letter is large, whose middle
             // is halfway between the top of the tallest and the foot of the lowest letters.
             anchors.right: parent.right
             anchors.rightMargin: cover.binding.right * cover.unit
-            y: parent.height - cover.binding.bottom * cover.unit - size / 2 + (metrics.ascent - metrics.descent) / 2 - baselineOffset
+            y: cover.stamp ? usual : Math.max(usual, highest)
             text: cover.binding.mark
             color: cover.binding.second
             font.family: Theme.titleFamily
@@ -73,26 +77,36 @@ Item {
 
                 font: mark.font
             }
+
+            TextMetrics {
+                id: ink
+
+                font: mark.font
+                text: mark.text
+            }
         }
 
         Column {
-            visible: !cover.stamp
-            x: 11 * cover.unit
-            y: 9 * cover.unit
-            width: parent.width - x - 8 * cover.unit
+            id: printed
 
-            Text {
+            visible: !cover.stamp
+            x: Math.round(cover.width * 0.08 + 3 * cover.unit)
+            y: Math.round(cover.width * 0.09)
+            width: Math.ceil(parent.width - x - cover.width * 0.07)
+
+            Heading {
+                readonly property int size: Math.max(1, Math.round(cover.binding.titleSize * cover.unit))
+
                 width: parent.width
                 text: cover.binding.title
-                color: Theme.onCloth
-                font.family: Theme.titleFamily
-                font.weight: Font.Bold
-                font.pixelSize: Math.max(1, Math.round(cover.binding.titleSize * cover.unit))
-                font.letterSpacing: -0.012 * font.pixelSize
-                lineHeight: Math.round(font.pixelSize * 1.06)
-                lineHeightMode: Text.FixedHeight
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
+                color: Theme.clothWords
+                tightness: 1.04
+                font: Qt.font({
+                    family: Theme.titleFamily,
+                    weight: Font.Bold,
+                    pixelSize: size,
+                    letterSpacing: -0.012 * size
+                })
                 Accessible.ignored: true
             }
 
@@ -108,7 +122,7 @@ Item {
                 width: parent.width
                 visible: text !== ""
                 text: cover.binding.subtitle
-                color: Theme.onCloth
+                color: Theme.clothWords
                 font.family: Theme.titleFamily
                 font.weight: Font.Medium
                 font.pixelSize: Math.max(9, Math.round(5.4 * cover.unit))

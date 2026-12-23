@@ -1,4 +1,5 @@
 import QtQuick
+import Recitara.Bridge
 import Recitara.Ui
 
 // "From the book", "Inferred", "Your choice" or "Not stated", with its sign.

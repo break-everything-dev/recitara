@@ -46,7 +46,7 @@ T.CheckBox {
             name: "check"
             size: 14
             thickness: 3
-            color: Theme.onSolid
+            color: Theme.solidWords
         }
 
         FocusRing {

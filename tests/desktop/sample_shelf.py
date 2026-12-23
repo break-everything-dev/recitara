@@ -1,0 +1,330 @@
+"""A shelf of books as somebody has after a few weeks, written by the real store.
+
+The Canterville Ghost has text, a cast, scripts and two recorded chapters; the others show the
+stages a book can be in. Speech and reading are fakes that take their time, so that progress
+can be watched.
+"""
+
+import sys
+import time
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+import soundfile
+
+sys.path.append(str(Path(__file__).parents[1] / "integration"))
+
+from studio_fakes import RATE, Sounds, ToneEngine, analyse_book, render_chapter, toolbox
+from window_builders import (
+    canterville,
+    canterville_cast,
+    canterville_chapters,
+    canterville_scripts,
+    long_cast,
+)
+
+from recitara import ingest, llm
+from recitara.analysis import Analysis
+from recitara.contract.projects import AnalysisRecord, TimelineEntry
+from recitara.contract.services import CatalogueEntry
+from recitara.domain.book import (
+    Book,
+    BookMetadata,
+    Chapter,
+    Omission,
+    Paragraph,
+    ParagraphKind,
+    SourceRef,
+)
+from recitara.domain.cast import Cast
+from recitara.domain.engine import EngineStatus
+from recitara.domain.report import ChapterReport
+from recitara.domain.script import ChapterScript, Segment, SegmentKind
+from recitara.project.folder import Project
+from recitara.project.manifest import ExportedFile, ExportRecord, Manifest, RenderRecord
+from recitara.project.stages import export_fingerprint, render_fingerprint, speech_fingerprint
+from recitara.project.store import ProjectStore
+from recitara.project.toolbox import Toolbox
+from recitara.tts import registry
+
+ENGINE = "kokoro"
+THEN = datetime(2026, 1, 12, 18, 20, tzinfo=UTC)
+FILLER = "The evening was quiet, and nobody in the house had anything to say about it. "
+HOLMES = (
+    "A Scandal in Bohemia",
+    "The Red-Headed League",
+    "A Case of Identity",
+    "The Boscombe Valley Mystery",
+    "The Five Orange Pips",
+    "The Man with the Twisted Lip",
+    "The Adventure of the Blue Carbuncle",
+)
+
+
+def build_shelf(home: Path, *, damaged: bool = False) -> None:
+    """Fill the library of a data folder. The last book is the one touched last."""
+    store = ProjectStore(home / "projects")
+    unread = (
+        ("The Yellow Wallpaper", "Charlotte Perkins Gilman", ["The Yellow Wallpaper"], 6000, ()),
+        (
+            "The Strange Case of Dr Jekyll and Mr Hyde",
+            "Robert Louis Stevenson",
+            _numbered(10),
+            2600,
+            (),
+        ),
+        (
+            "Frankenstein; Or, The Modern Prometheus",
+            "Mary Wollstonecraft Shelley",
+            ["Letter 1", "Letter 2", *_numbered(24)],
+            3100,
+            (),
+        ),
+        (
+            "The War of the Worlds",
+            "H. G. Wells",
+            _numbered(27),
+            2300,
+            (
+                "Chapter 9 is more than three times as long as most others. Perhaps a heading "
+                "was missed.",
+            ),
+        ),
+    )
+    if damaged:
+        broken = home / "projects" / "a-damaged-book"
+        broken.mkdir(parents=True)
+        (broken / "project.json").write_text("{", encoding="utf-8")
+    for title, author, chapters, words, warnings in unread:
+        _add(store, _book(title, author, chapters, words, warnings))
+    _recorded(store, _book("The Adventures of Sherlock Holmes", "Arthur Conan Doyle", HOLMES, 8500))
+    middlemarch = _book("Middlemarch", "George Eliot", _numbered(86), 3700)
+    _add(store, middlemarch, cast=long_cast(), scripts=[_plain(c) for c in middlemarch.chapters])
+    _half_recorded(store)
+
+
+def _numbered(count: int) -> list[str]:
+    return [f"Chapter {n + 1}" for n in range(count)]
+
+
+def _book(title, author, chapters, words, warnings=()) -> Book:
+    return Book(
+        metadata=BookMetadata(title=title, author=author),
+        chapters=tuple(_chapter(n, name, words) for n, name in enumerate(chapters)),
+        warnings=warnings,
+    )
+
+
+def _chapter(index: int, title: str, words: int) -> Chapter:
+    sentences = words // len(FILLER.split())
+    body = (FILLER * sentences).strip()
+    start = len(title) + 2
+    places = [
+        (0, len(title), ParagraphKind.HEADING),
+        (start, start + len(body), ParagraphKind.BODY),
+    ]
+    return Chapter(
+        index=index,
+        title=title,
+        text=f"{title}\n\n{body}",
+        paragraphs=tuple(
+            Paragraph(
+                index=n,
+                start=begin,
+                end=end,
+                kind=kind,
+                source=SourceRef(file="book.txt", line=100 * index + 2 * n + 1),
+            )
+            for n, (begin, end, kind) in enumerate(places)
+        ),
+    )
+
+
+def _plain(chapter: Chapter) -> ChapterScript:
+    """The narrator reads everything."""
+    return ChapterScript(
+        chapter=chapter.index,
+        segments=tuple(
+            Segment(
+                id=f"c{chapter.index}-p{p.index}-s0",
+                start=p.start,
+                end=p.end,
+                paragraph=p.index,
+                kind=SegmentKind.HEADING if p.index == 0 else SegmentKind.NARRATION,
+            )
+            for p in chapter.paragraphs
+        ),
+    )
+
+
+def _add(store: ProjectStore, book: Book, *, cast: Cast | None = None, scripts=()) -> Project:
+    def fill(project: Project) -> Manifest:
+        project.source_dir.mkdir()
+        (project.source_dir / "book.txt").write_text(book.chapters[0].text, encoding="utf-8")
+        project.save_book(book)
+        if cast:
+            project.save_cast(cast)
+        for script in scripts:
+            project.save_script(script)
+        return Manifest(
+            id="draft",
+            title=book.metadata.title,
+            created_at=THEN,
+            engine_in_use=ENGINE if cast else "",
+            analysis=AnalysisRecord(model="home:small", finished_at=THEN) if cast else None,
+        )
+
+    return store.create(fill)
+
+
+def _record(project: Project, chapter: int, report: ChapterReport, timeline=()) -> None:
+    manifest, cast = project.manifest(), project.cast()
+    parts = (project.chapter(chapter), project.script(chapter), cast, manifest)
+    record = RenderRecord(
+        fingerprint=render_fingerprint(*parts),
+        speech=speech_fingerprint(*parts),
+        engine=ENGINE,
+        duration_s=report.duration_s,
+        finished_at=THEN,
+        timeline=tuple(timeline),
+    )
+    project.save_render(record, report)
+
+
+def _recorded(store: ProjectStore, book: Book) -> None:
+    cast = canterville_cast().model_copy(update={"title": book.metadata.title})
+    project = _add(store, book, cast=cast, scripts=[_plain(c) for c in book.chapters])
+    for n, _ in enumerate(book.chapters):
+        _write_sound(project.audio_path(n), [(0.0, 2.0, 220.0)], 2.0)
+        _record(project, n, ChapterReport(chapter=n, clips=(), duration_s=3300 + n * 95))
+    project.output_dir.mkdir(exist_ok=True)
+    files = []
+    for n, chapter in enumerate(book.chapters):
+        name = f"{n + 1:02} {chapter.title}.mp3"
+        with (project.output_dir / name).open("wb") as file:
+            file.truncate(52_000_000 + n * 1_300_000)  # As large as a real one, but empty.
+        files.append(ExportedFile(name=name, chapter=n))
+    chapters = tuple(range(len(book.chapters)))
+    record = ExportRecord(
+        fingerprint=export_fingerprint(project, project.manifest(), chapters),
+        chapters=chapters,
+        files=tuple(files),
+        finished_at=THEN,
+    )
+    with project.changing() as changes:
+        changes.set(export=record)
+
+
+def _half_recorded(store: ProjectStore) -> None:
+    book = Book(
+        metadata=BookMetadata(title="The Canterville Ghost", author="Oscar Wilde", year="1887"),
+        chapters=tuple(canterville_chapters()),
+        omissions=tuple(Omission.model_validate(o) for o in canterville()["omissions"]),
+    )
+    project = _add(store, book, cast=canterville_cast(), scripts=canterville_scripts())
+    for recording in canterville()["recordings"]:
+        report = ChapterReport.model_validate(recording["report"])
+        timeline = [TimelineEntry.model_validate(t) for t in recording["timeline"]]
+        pitches = {name: 110 + 12 * n for n, name in enumerate({c.speaker for c in report.clips})}
+        speakers = {clip.segment_ids[0]: clip.speaker for clip in report.clips}
+        tones = [(t.start_s, t.end_s, pitches[speakers[t.segment_id]]) for t in timeline]
+        _write_sound(project.audio_path(report.chapter), tones, report.duration_s)
+        _record(project, report.chapter, report, timeline)
+    with project.changing() as changes:
+        changes.set(pronunciations={})
+
+
+def _write_sound(path: Path, tones: list[tuple[float, float, float]], duration: float) -> None:
+    """A quiet tone for every line, as high as its voice."""
+    path.parent.mkdir(exist_ok=True)
+    samples = np.zeros(int(duration * RATE), dtype=np.float32)
+    for start, end, pitch in tones:
+        first, last = int(start * RATE), int(end * RATE)
+        samples[first:last] = 0.05 * np.sin(2 * np.pi * pitch * np.arange(last - first) / RATE)
+    soundfile.write(path, samples, RATE, format="FLAC")
+
+
+class SampleEngine(ToneEngine):
+    """A tone engine that looks like a real one."""
+
+    def __init__(self, info, status: EngineStatus) -> None:
+        super().__init__(info.id)
+        self._info = info
+        self._status = status
+        self.available = status.available
+
+    def status(self) -> EngineStatus:
+        return self._status
+
+    def synthesise(self, request):
+        voice = request.voice
+        if "hz" not in voice.params:  # The cast of the sample was made for real voices.
+            pitch = 100 + sum(voice.label.encode()) % 200
+            voice = voice.model_copy(update={"params": {"hz": pitch}})
+        return super().synthesise(replace(request, voice=voice))
+
+
+_FIXES = {
+    "chatterbox": ("It is not installed yet.", "recitara engines install chatterbox"),
+    "elevenlabs": ("Needs a key.", "Add your ElevenLabs key in the settings."),
+    "openai": ("Needs a key.", "Add your OpenAI key in the settings."),
+}
+
+
+def sample_tools(pace_s: float = 0.0) -> Toolbox:
+    """Fakes that behave like the real thing; every line takes ``pace_s`` seconds."""
+    engines = []
+    for info in registry.list_engines():
+        reason, fix = _FIXES.get(info.id, ("It is not installed.", f"Install {info.name} first."))
+        ready = info.id in {ENGINE, "piper", "espeak"}
+        status = EngineStatus(
+            available=ready, reason="" if ready else reason, fix="" if ready else fix
+        )
+        engines.append(SampleEngine(info, status))
+
+    def read(book, model, *, progress=None, **options) -> Analysis:
+        texts = [c.text for c in canterville_chapters()]
+        for number, chapter in enumerate(book.chapters):
+            for part in range(10):
+                if progress:
+                    done, total = number * 10 + part, len(book.chapters) * 10
+                    progress.update("analyse", done, total, f"{chapter.title}: who is speaking")
+                time.sleep(pace_s / 2)
+        if [c.text for c in book.chapters] == texts:
+            return Analysis(cast=canterville_cast(), scripts=tuple(canterville_scripts()))
+        return analyse_book(book, model, progress=progress, **options)
+
+    def record(*parts, progress=None, **options):
+        class Slowly:
+            def update(self, *news) -> None:
+                if progress:
+                    progress.update(*news)
+                time.sleep(pace_s)
+
+        return render_chapter(*parts, progress=Slowly(), **options)
+
+    found = [
+        CatalogueEntry(
+            id=number,
+            title=title,
+            author=author,
+            url=f"https://www.gutenberg.org/ebooks/{number}",
+        )
+        for number, title, author in (
+            (158, "Emma", "Jane Austen"),
+            (1342, "Pride and Prejudice", "Jane Austen"),
+            (161, "Sense and Sensibility", "Jane Austen"),
+        )
+    ]
+    return toolbox(
+        *engines,
+        load_book=ingest.load_book,
+        extract_cover=ingest.extract_cover,
+        list_providers=llm.list_providers,
+        search_gutenberg=lambda _: found,
+        analyse_book=read,
+        render_chapter=record,
+        create_sound_library=lambda _: Sounds(),
+    )
