@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from recitara.paths import home_dir
 from recitara.ports import RecitaraError
 
 APP_ID = "recitara"
@@ -55,6 +56,9 @@ def _command() -> str:
     """Return how to start the window from anywhere, quoted as the standard wants it."""
     beside = Path(sys.executable).parent / "recitara-window"
     parts = [str(beside)] if beside.exists() else [sys.executable, "-m", "recitara.desktop"]
+    if os.environ.get("RECITARA_HOME"):
+        # The menu knows nothing of the terminal's settings and would open an empty library.
+        parts = ["env", f"RECITARA_HOME={home_dir().absolute()}", *parts]
     return " ".join(_quoted(part) for part in parts)
 
 

@@ -123,6 +123,7 @@ def test_a_window_that_crashed_does_not_stand_in_the_way(app, tmp_path) -> None:
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="menus are made for Linux")
 def test_the_menu_entry_starts_the_window_and_can_be_taken_away(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.delenv("RECITARA_HOME", raising=False)
     file = add_menu_entry()
     entry = configparser.ConfigParser(interpolation=None)
     entry.optionxform = str
@@ -137,6 +138,19 @@ def test_the_menu_entry_starts_the_window_and_can_be_taken_away(tmp_path, monkey
     assert remove_menu_entry()
     assert not file.exists()
     assert not remove_menu_entry()
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="menus are made for Linux")
+def test_the_menu_entry_opens_the_library_of_a_folder_of_ones_own(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RECITARA_HOME", "my books")
+    entry = configparser.ConfigParser(interpolation=None)
+    entry.read(add_menu_entry(), encoding="utf-8")
+    for section in entry.sections():
+        words = shlex.split(entry[section]["Exec"].replace("%%", "%"))
+        assert words[:2] == ["env", f"RECITARA_HOME={tmp_path / 'my books'}"]
+        assert os.access(words[2], os.X_OK)
 
 
 def test_elsewhere_the_menu_entry_says_what_to_do_instead(monkeypatch) -> None:
