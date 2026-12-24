@@ -2,42 +2,22 @@
 
 from collections.abc import Mapping, Sequence
 
-from recitara.domain.base import Model
+from recitara.contract.errors import InvalidChangeError, NotFoundError
+from recitara.contract.services import (
+    NO_MODEL,
+    ConfigView,
+    EngineEntry,
+    Preferences,
+    ProviderEntry,
+)
 from recitara.domain.clip import AudioClip
-from recitara.domain.engine import EngineInfo, EngineStatus, EngineTier
+from recitara.domain.engine import EngineStatus, EngineTier
 from recitara.domain.evidence import Attributed
 from recitara.domain.voice import Gender, VoiceCard, VoiceDesign
 from recitara.llm import LanguageModelConfig, ProviderInfo
 from recitara.ports import EngineUnavailableError, Progress, SoundAsset, SpeechRequest
-from recitara.project.config import NO_MODEL, Preferences, UserConfig
-from recitara.project.errors import InvalidChangeError, NotFoundError
+from recitara.project.config import UserConfig
 from recitara.project.workspace import Workspace
-
-
-class EngineEntry(Model):
-    """An engine and whether it can be used now."""
-
-    info: EngineInfo
-    status: EngineStatus
-
-
-class ProviderEntry(Model):
-    """A language model provider as the settings page shows it."""
-
-    id: str
-    name: str
-    models: tuple[str, ...]
-    default_model: str
-    configured: bool
-    needs_key: bool
-    base_url: str
-    note: str = ""
-
-
-class ConfigView(Preferences):
-    """The configuration as it may be shown: for keys only whether they are set."""
-
-    keys: dict[str, str]
 
 
 class Services:
@@ -64,7 +44,7 @@ class Services:
     def voices(self, engine_id: str, language: str = "en") -> Sequence[VoiceCard]:
         """Return the ready-made voices of an engine."""
         self._require_engine(engine_id)
-        with self._ws.engines.use(engine_id) as engine:
+        with self._ws.borrow(engine_id) as engine:
             return engine.voices(language)
 
     def install_engine(self, engine_id: str, progress: Progress | None = None) -> None:
@@ -81,7 +61,7 @@ class Services:
 
     def try_engine(self, engine_id: str, text: str) -> AudioClip:
         """Say a sentence with an engine's first choice for an ordinary voice."""
-        with self._ws.engines.use(engine_id) as engine:
+        with self._ws.borrow(engine_id) as engine:
             design = VoiceDesign(gender=Attributed(value=Gender.FEMALE))
             return engine.synthesise(SpeechRequest(text=text, voice=engine.cast_voice(design)))
 
@@ -154,8 +134,6 @@ class Services:
         if chosen.engine != "auto":
             self._require_engine(chosen.engine)
         self._ws.config.update(chosen, keys)
-        if keys or "speech_base_url" in changes:
-            self._ws.renew_speech_keys()
         return self.config()
 
     # --- Sounds ------------------------------------------------------------------------

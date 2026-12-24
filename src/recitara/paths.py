@@ -35,6 +35,16 @@ def sounds_dir() -> Path:
     return home_dir() / "sounds"
 
 
+def logs_dir() -> Path:
+    """What went wrong, for finding out why."""
+    return home_dir() / "logs"
+
+
+def address_file() -> Path:
+    """Where the background service can be reached. Private: it holds the token."""
+    return home_dir() / "service.json"
+
+
 def config_file() -> Path:
     """User defaults and keys."""
     return home_dir() / "config.json"

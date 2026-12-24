@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from recitara.contract.services import Preferences
 from recitara.ports import RecitaraError
-from recitara.project.config import ConfigStore, Preferences
+from recitara.project.config import ConfigStore
 
 
 @pytest.fixture
@@ -40,7 +41,7 @@ def test_sending_back_what_was_shown_changes_nothing_and_empty_forgets(
     config.update(keys={"cloud": "sk-1", "azure.region": "west"})
     config.update(keys=config.known_keys(["cloud", "other"]))
     assert config.key("cloud") == "sk-1"
-    assert config.keys_of("azure") == {"region": "west"}
+    assert config.stored_keys_of("azure") == {"region": "west"}
     config.update(keys={"cloud": ""})
     assert config.known_keys(["cloud"]) == {"azure.region": "set", "cloud": ""}
 

@@ -2,9 +2,10 @@
 
 import pytest
 
-from recitara.casting import MergeAction, MergeEntry, merge_cast
+from recitara.casting import merge_cast
+from recitara.contract.casts import MergeAction, MergeEntry
 from recitara.domain.book import SourceRef, Span
-from recitara.domain.cast import Cast, Character, Trait, VoicePhase
+from recitara.domain.cast import Cast, Character, SeriesWord, Trait, VoicePhase
 from recitara.domain.evidence import Attributed, Basis, Evidence
 from recitara.domain.voice import EngineVoice, Gender, VoiceDesign
 
@@ -210,3 +211,14 @@ def test_a_returning_character_gets_their_voice_back_from_a_stand_in() -> None:
     assert voice_of(cast, "Jane") == "old"
     assert voice_of(cast, "Cook") == ""
     assert "Needs another voice" in report["Cook"].note
+
+
+def test_names_are_said_in_the_next_book_as_they_were_in_the_last() -> None:
+    def said(ipa: str) -> SeriesWord:
+        return SeriesWord(written="Kvasir", said=Attributed(value=ipa))
+
+    earlier = Cast(title="One", characters=(someone("Ann"),), words=(said("ˈkvɑːsɪər"),))
+    for here in (Cast(), Cast(characters=(someone("Ann"),))):
+        assert merge_cast(here, earlier)[0].words == earlier.words
+    decided = Cast(characters=(someone("Ann"),), words=(said("ˈkvoʊði"),))
+    assert merge_cast(decided, earlier)[0].words == decided.words

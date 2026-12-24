@@ -11,7 +11,7 @@ from recitara.analysis.names import (
     is_generic,
     parse_name,
 )
-from recitara.analysis.rules.directory import Directory
+from recitara.analysis.rules.directory import Directory, Person
 from recitara.analysis.rules.situation import GENDER_OF, LARGEST_GAP, Situation, Turn
 from recitara.analysis.segmentation import Piece
 from recitara.analysis.tags import (
@@ -60,11 +60,15 @@ class SpeakerRules:
         """Who "I" is."""
         self._may_add = may_add
         """Whether to enter people nobody has a name for, such as "a porter"."""
+        self._passers_by: dict[str, Person] = {}
+        """Those who came in as "a boy" and stayed "the boy", by that noun."""
 
     def attribute(self, chapter: Chapter, pieces: Sequence[Piece]) -> list[Guess | None]:
         """One guess per piece; ``None`` for narration and headings."""
+        for person in self._passers_by.values():  # "the boy" of the next chapter may be Tom
+            self._directory.send_away(person)
         reading = _ChapterReading(
-            self._directory, self._storyteller, self._may_add, chapter, pieces
+            self._directory, self._storyteller, self._may_add, self._passers_by, chapter, pieces
         )
         return reading.run()
 
@@ -75,12 +79,14 @@ class _ChapterReading:
         directory: Directory,
         storyteller: str,
         may_add: bool,
+        passers_by: dict[str, Person],
         chapter: Chapter,
         pieces: Sequence[Piece],
     ) -> None:
         self._directory = directory
         self._storyteller = storyteller
         self._may_add = may_add
+        self._passers_by = passers_by
         self._chapter = chapter
         self._pieces = pieces
         self._now = Situation(directory, chapter, pieces)
@@ -206,6 +212,8 @@ class _ChapterReading:
         )
         if found is not None:
             return found.id, True
+        if speaks and (passer_by := self._passer_by(subject, offset)):
+            return passer_by.id, True
         if is_generic(subject) and (gender := gender_of_name(subject)):
             pronoun = "she" if gender is Gender.FEMALE else "he"
             if person := self._now.behind_pronoun(pronoun, offset, paragraph, speech):
@@ -222,6 +230,22 @@ class _ChapterReading:
         if self._may_add and introduces_somebody(subject, speaks=speaks):
             return self._directory.add(subject).id, True
         return None, False
+
+    def _passer_by(self, subject: str, offset: int) -> Person | None:
+        """The boy who came in as "a boy", and whose name nobody ever tells."""
+        noun = parse_name(subject).noun
+        if (
+            not self._may_add
+            or not is_generic(subject)
+            or not introduces_somebody(subject, speaks=True)
+            or not self._now.is_newcomer(noun, offset)
+        ):
+            return None
+        if noun in self._passers_by:
+            self._directory.bring_back(self._passers_by[noun])
+        else:
+            self._passers_by[noun] = self._directory.add(subject)
+        return self._passers_by[noun]
 
     # --- Nobody is named -------------------------------------------------------------------
 

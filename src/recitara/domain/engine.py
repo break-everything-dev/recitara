@@ -41,6 +41,10 @@ class EngineCapabilities(Model):
         description="How alike the tunes of its sentences are; 1 is always the same one. The "
         "renderer varies the melody accordingly",
     )
+    phonemes: bool = Field(
+        default=False,
+        description="Can be told the sounds of a single word; others get it respelt",
+    )
     languages: tuple[str, ...] = Field(
         default=("en",), description="Codes such as 'en'; empty if it depends on a server"
     )
@@ -70,6 +74,11 @@ class EngineInfo(Model):
         "empty if it was not measured",
     )
     tested: bool = Field(default=False, description="True only if we rendered and reviewed it")
+    automatic: bool = Field(
+        default=False,
+        description="Whether 'auto' may choose it. Never true for one that costs money, needs a "
+        "graphics card to be bearable, or has a single voice",
+    )
     recommended_for: str = ""
 
 
@@ -79,3 +88,16 @@ class EngineStatus(Model):
     available: bool
     reason: str = ""
     fix: str = Field(default="", description="A command or an instruction for the user")
+    can_install: bool = Field(default=False, description="Recitara can do that by itself")
+    fetched_when_needed: bool = Field(
+        default=False,
+        description="Only files are missing, and the first recording downloads them",
+    )
+    can_remove: bool = Field(
+        default=False, description="Recitara installed it, and can free the space again"
+    )
+
+    @property
+    def is_at_hand(self) -> bool:
+        """Whether a recording can begin without the user doing anything first."""
+        return self.available or self.fetched_when_needed

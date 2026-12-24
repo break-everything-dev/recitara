@@ -4,12 +4,14 @@ import tempfile
 from collections.abc import Collection
 from pathlib import Path
 
-from recitara.casting import MergeReport, needs_voice
+from recitara.casting import needs_voice
+from recitara.contract.casts import MergeReport
+from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.domain.cast import NARRATOR_ID, UNKNOWN_ID, Cast, Character
 from recitara.ports import EngineUnavailableError, SpeechEngine
 from recitara.project.decisions import decided_character, without_outdated_voices
-from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.project.folder import Project
+from recitara.project.lexicon import for_the_next_book
 from recitara.project.stages import has_voices
 from recitara.project.versions import Expected, require_unchanged
 from recitara.project.workspace import Workspace
@@ -104,7 +106,7 @@ class Casts:
     def voice_everyone(self, project_id: str) -> Cast:
         """Give a voice to everyone who has none on the project's engine."""
         project = self._ws.store.open(project_id)
-        with self._ws.engine_for(project) as engine:
+        with self._ws.engine_for(project, speaks=False) as engine:
             return self.complete(project, engine)
 
     def complete(self, project: Project, engine: SpeechEngine) -> Cast:
@@ -120,7 +122,7 @@ class Casts:
     def recast(self, project_id: str, character_id: str) -> Character:
         """Give a character another voice that fits the same description."""
         project = self._ws.store.open(project_id)
-        with self._ws.engine_for(project) as engine:
+        with self._ws.engine_for(project, speaks=False) as engine:
             self.complete(project, engine)  # The others' voices are what to differ from.
             with project.changing() as changes:
                 cast = require_cast(project)
@@ -175,6 +177,9 @@ class Casts:
         """Write the cast to a file that another project can import."""
         project = self._ws.store.open(project_id)
         cast = require_cast(project)
+        cast = cast.model_copy(
+            update={"words": for_the_next_book(project.manifest(), cast, project.words())}
+        )
         file = target or project.cache_dir / f"{project.id}.cast.zip"
         file.parent.mkdir(parents=True, exist_ok=True)
         return self._ws.tools.export_cast(cast, file)

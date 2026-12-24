@@ -16,6 +16,7 @@ from recitara.analysis.answers import (
     SceneNotes,
     VoiceNotes,
 )
+from recitara.analysis.waiting import RepeatedProgress
 from recitara.domain.cast import Cast, Character, CharacterRole
 from recitara.domain.delivery import Emotion, Loudness
 from recitara.domain.evidence import Attributed, Basis
@@ -360,6 +361,21 @@ def test_a_question_for_a_person_is_announced_in_the_progress(tmp_path: Path) ->
     waiting = [stage for stage, message in told if "0007-ab.prompt.md" in message]
     assert waiting == ["characters", "characters", "script", "script"]
     assert any("save the reply next to it as 0007-ab.answer.json" in text for _, text in told)
+
+
+def test_a_person_reads_why_their_answer_cannot_be_used(tmp_path: Path) -> None:
+    told: list[str] = []
+
+    class Listener:
+        def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+            told.append(message)
+
+    page, answer = tmp_path / "0007-ab.prompt.md", tmp_path / "0007-ab.answer.json"
+    progress = RepeatedProgress(Listener())
+    progress.waits_for(HandQuestion(7, "?", page, answer, refused="It is not complete."))
+    progress.waits_for(HandQuestion(8, "?", page, answer, note="Recitara goes on."))
+    assert told[0].startswith("The answer to question 7 cannot be used. It is not complete. Save")
+    assert told[1].startswith("Recitara goes on. Question 8 waits for you.")
 
 
 # --- Scenes -----------------------------------------------------------------------------------

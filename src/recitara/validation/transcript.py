@@ -123,7 +123,9 @@ def _judge_short(
     page: Sequence[str], said: Sequence[str], steps: Sequence[Step], match: float
 ) -> Verdict:
     """Judge an exclamation. Only gross faults count: 'Oh!' is often heard as 'Ugh'."""
-    too_much = len(said) - len(page)
+    # Not counting "quiz or drum" as three words, once it was taken for a quizzerdrome.
+    odd = [step for step in steps if step.fit not in (Fit.SAME, Fit.ALIKE)]
+    too_much = sum(len(step.heard) - len(step.expected) for step in odd)
     extra = [word for step in steps if step.fit is Fit.EXTRA for word in step.heard]
     repeats = sum(any(similarity(word, other) >= ALIKE for other in page) for word in extra)
     stutters = _longest_run(said) >= 3 > _longest_run(page)

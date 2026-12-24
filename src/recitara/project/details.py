@@ -6,12 +6,13 @@ from typing import TypeVar
 
 from pydantic import JsonValue, ValidationError
 
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.projects import ChapterInfo, ProjectDetail, ProjectSummary
 from recitara.domain.base import Model
 from recitara.domain.book import Omission, OmissionReason
 from recitara.ports import EngineUnavailableError
 from recitara.project import views
 from recitara.project.casts import Casts
-from recitara.project.errors import InvalidChangeError
 from recitara.project.stages import current_stages
 from recitara.project.workspace import Workspace
 
@@ -26,16 +27,16 @@ class Details:
         self._ws = workspace
         self._casts = casts
 
-    def all(self) -> list[views.ProjectSummary]:
+    def all(self) -> list[ProjectSummary]:
         """Return a summary of every project, last changed first."""
         return [views.summary(listed) for listed in self._ws.store.all()]
 
-    def get(self, project_id: str) -> views.ProjectDetail:
+    def get(self, project_id: str) -> ProjectDetail:
         """Describe a project as its files are now, even if they were edited by hand."""
         project = self._ws.store.open(project_id)
         return views.detail(project, current_stages(project, project.manifest()))
 
-    def chapters(self, project_id: str) -> list[views.ChapterInfo]:
+    def chapters(self, project_id: str) -> list[ChapterInfo]:
         """Describe every chapter."""
         return views.chapters(self._ws.store.open(project_id))
 
@@ -45,7 +46,7 @@ class Details:
 
     def update(
         self, project_id: str, *, metadata: Patch | None = None, settings: Patch | None = None
-    ) -> views.ProjectDetail:
+    ) -> ProjectDetail:
         """Change only the given fields, however deeply nested.
 
         A new engine gives everyone a voice there at once. The voices on the old engine are
@@ -94,7 +95,7 @@ class Details:
         *,
         title: str | None = None,
         excluded: bool | None = None,
-    ) -> views.ChapterInfo:
+    ) -> ChapterInfo:
         """Rename a chapter in the player's list, or leave it out of the audiobook.
 
         The title is a label. The heading that is read aloud is part of the text and stays.

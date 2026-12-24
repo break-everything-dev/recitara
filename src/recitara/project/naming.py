@@ -4,9 +4,7 @@ import re
 import unicodedata
 from collections.abc import Callable
 from os.path import commonprefix
-from pathlib import Path, PurePosixPath
-
-from recitara.project.errors import InvalidChangeError
+from pathlib import Path
 
 BOOK_EXTENSIONS = frozenset(
     {
@@ -16,13 +14,11 @@ BOOK_EXTENSIONS = frozenset(
 )
 
 _MAX_SLUG = 60
-_MAX_NAME = 120
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # Windows refuses these as file names, with or without an extension.
 _RESERVED = frozenset(
     {"con", "prn", "aux", "nul", *(f"{d}{n}" for d in ("com", "lpt") for n in range(1, 10))}
 )
-_FORBIDDEN = re.compile(r'[<>:"|?*\x00-\x1f\x7f]')
 
 
 def slugify(title: str) -> str:
@@ -47,24 +43,6 @@ def first_free(slug: str, taken: Callable[[str], bool]) -> str:
         number += 1
         candidate = f"{slug}-{number}"
     return candidate
-
-
-def safe_relative_path(name: str) -> Path:
-    """Clean a path sent by a browser. Raises if it tries to leave its folder."""
-    parts = PurePosixPath(name.replace("\\", "/")).parts
-    if not parts or parts[0] == "/" or ".." in parts or re.match(r"^[A-Za-z]:", parts[0]):
-        raise InvalidChangeError(f"“{name}” is not a usable file name.")
-    return Path(*(_safe_part(part) for part in parts))
-
-
-def _safe_part(part: str) -> str:
-    cleaned = _FORBIDDEN.sub("_", unicodedata.normalize("NFC", part)).strip().rstrip(".")
-    stem, dot, extension = cleaned.rpartition(".")
-    if len(cleaned) > _MAX_NAME:
-        cleaned = f"{stem[: _MAX_NAME - len(extension) - 1]}{dot}{extension}"
-    if not cleaned or cleaned.split(".")[0].lower() in _RESERVED:
-        cleaned = f"_{cleaned}"
-    return cleaned
 
 
 def natural_order(path: Path) -> list[tuple[int, int | str]]:

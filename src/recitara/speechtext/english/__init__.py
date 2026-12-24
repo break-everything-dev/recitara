@@ -12,6 +12,7 @@ from recitara.speechtext.english import (
     money,
     numerals,
     roman,
+    stammering,
     symbols,
 )
 from recitara.speechtext.english.capitals import CAPITALS
@@ -33,4 +34,5 @@ ENGLISH = Language(
     ),
     heading_rules=roman.HEADING_RULES,
     comparable=comparable,
+    fluent=stammering.fluent,
 )

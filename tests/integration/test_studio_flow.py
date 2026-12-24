@@ -1,18 +1,19 @@
 """From a text file to finished files, with everything the user may do in between."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import soundfile
 from studio_fakes import BOOK, ToneEngine, analyse_book, render_chapter, toolbox
 
+from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.domain.cast import Character
 from recitara.domain.delivery import Delivery, Emotion
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.settings import AudioFormat, OutputSettings, PauseSettings
 from recitara.domain.voice import EngineVoice
 from recitara.ports import EngineUnavailableError, RecitaraError
-from recitara.project.errors import InvalidChangeError, NotFoundError, NotReadyError
 from recitara.project.studio import Studio
 
 
@@ -158,10 +159,10 @@ def test_pronunciations_reach_the_voice_and_outdate_the_audio(make_studio, book_
     project_id = studio.intake.from_paths([book_file]).id
     studio.reading.analyse(project_id)
     studio.production.render(project_id)
-    studio.details.set_pronunciations(project_id, {"garden": "gar-den", " ": "x"})
+    studio.details.set_pronunciations(project_id, {"garden": "gahrden", " ": "x"})
     assert studio.details.get(project_id).stages.rendered.stale
     studio.production.render(project_id, chapters=[1])
-    assert any("gar-den" in request.text for request in engine.said)
+    assert any("gahrden" in request.text for request in engine.said)
 
 
 def test_an_edit_during_the_recording_is_not_lost(make_studio, book_file: Path) -> None:
@@ -235,6 +236,30 @@ def test_an_engine_can_be_chosen_before_it_is_installed(make_studio, book_file: 
     later.available = True
     studio.production.render(project_id)
     assert studio.details.get(project_id).stages.cast.done
+
+
+def test_the_first_recording_downloads_voices_that_only_lack_their_files(
+    make_studio, book_file: Path
+) -> None:
+    good, robot = ToneEngine("good"), ToneEngine("robot")
+    good.available, good.is_only_a_download_away = False, True
+    studio = make_studio(good, robot)
+    project_id = studio.intake.from_paths([book_file]).id
+    studio.reading.analyse(project_id)
+    assert studio.details.get(project_id).stages.cast.done, "nobody has to speak for that"
+    speaker = studio.casts.get(project_id).characters[0].id
+    with pytest.raises(EngineUnavailableError, match="The voices of Good are not on this"):
+        studio.listening.audition(project_id, speaker)
+    studio.production.check_ready(project_id)
+    assert not good.available, "only a recording takes that long"
+
+    heard: list[str] = []
+    progress = SimpleNamespace(update=lambda stage, *_: heard.append(stage))
+    studio.production.render(project_id, progress=progress)
+
+    assert heard[0] == "download"
+    assert studio.details.get(project_id).engine == "good"
+    assert not robot.said
 
 
 def test_auto_stays_with_the_engine_the_book_was_begun_with(make_studio, book_file) -> None:
@@ -411,6 +436,20 @@ def test_a_line_can_be_given_to_somebody_else_but_not_to_a_stranger(
         studio.scripts.update_segment(analysed, 0, line.id, speaker="ghost")
     with pytest.raises(NotFoundError, match="no line “c9”"):
         studio.scripts.update_segment(analysed, 0, "c9", speaker="tom")
+
+
+def test_the_cast_counts_a_line_for_whoever_got_it(studio: Studio, analysed: str) -> None:
+    def lines() -> dict[str, int]:
+        return {c.id: c.line_count for c in studio.casts.get(analysed).characters}
+
+    before = lines()
+    line = studio.scripts.get(analysed, 0).segments[1]
+    other = next(name for name in before if name != line.speaker)
+
+    studio.scripts.update_segment(analysed, 0, line.id, speaker=other)
+
+    moved = {line.speaker: before[line.speaker] - 1, other: before[other] + 1}
+    assert lines() == before | moved
 
 
 def test_a_retake_outdates_its_chapter_and_survives_a_new_analysis(

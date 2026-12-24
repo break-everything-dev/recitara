@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from http_helpers import UPLOAD, finish
+from http_helpers import TOKEN, finish
+from served import Served, give_back, take_app
 from studio_fakes import BOOK, ToneEngine, toolbox
 
 from recitara.domain.engine import EngineTier
@@ -13,9 +14,18 @@ from recitara.project.config import ConfigStore
 from recitara.project.jobs import JobRunner
 from recitara.project.store import ProjectStore
 from recitara.project.studio import Studio
-from recitara.server.app import create_app
 
 MakeStudio = Callable[..., Studio]
+
+
+@pytest.fixture(autouse=True)
+def no_real_service(monkeypatch) -> None:
+    """Keep a test from starting a process that would use, and download, the real engines."""
+
+    def refuse(output: Path) -> None:
+        raise AssertionError("this test would have started a real service")
+
+    monkeypatch.setattr("recitara.client.starting._spawn", refuse)
 
 
 @pytest.fixture
@@ -46,16 +56,28 @@ def book_file(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
+def book(tmp_path: Path) -> dict:
+    """What to send to have the test book read."""
+    path = tmp_path / "books" / "The House.txt"
+    path.parent.mkdir()
+    path.write_text(BOOK, encoding="utf-8")
+    return {"paths": [str(path)]}
+
+
+@pytest.fixture
 def make_client(make_studio, tmp_path: Path) -> Iterator:
-    """Start servers on the same data folder; closing one is stopping it."""
+    """Start services on the same data folder; closing one is stopping it."""
     open_clients: list[TestClient] = []
 
-    def make(*engines: ToneEngine, host: str = "localhost:8000", **options) -> TestClient:
-        tools = options.pop("tools", {})
-        app = create_app(
-            make_studio(*engines, **tools), JobRunner(tmp_path / "home" / "jobs.json"), **options
+    def make(*engines: ToneEngine, tools: dict | None = None) -> TestClient:
+        runner = JobRunner(tmp_path / "home" / "jobs.json")
+        app = take_app(make_studio(*engines, **(tools or {})), runner)
+        client = TestClient(
+            app,
+            base_url="http://localhost:8000",
+            headers={"Authorization": f"Bearer {TOKEN}"},
+            raise_server_exceptions=False,
         )
-        client = TestClient(app, base_url=f"http://{host}", raise_server_exceptions=False)
         client.__enter__()
         open_clients.append(client)
         return client
@@ -63,6 +85,23 @@ def make_client(make_studio, tmp_path: Path) -> Iterator:
     yield make
     for client in open_clients:
         client.__exit__(None, None, None)
+        give_back(client.app)
+
+
+@pytest.fixture
+def make_service(make_studio, tmp_path: Path) -> Iterator[Callable[..., Served]]:
+    """Start real servers on the same data folder, one after the other."""
+    running: list[Served] = []
+
+    def make(*engines: ToneEngine, idle_s: float = 300, **replaced: object) -> Served:
+        runner = JobRunner(tmp_path / "home" / "jobs.json", wait_s=10)
+        served = Served(make_studio(*engines, **replaced), runner, idle_s=idle_s)
+        running.append(served)
+        return served
+
+    yield make
+    for served in running:
+        served.stop()
 
 
 @pytest.fixture
@@ -71,10 +110,10 @@ def client(make_client) -> TestClient:
 
 
 @pytest.fixture
-def project(client: TestClient) -> str:
-    created = client.post("/api/projects", files=UPLOAD)
+def project(client: TestClient, book: dict) -> str:
+    created = client.post("/api/projects", json=book)
     assert created.status_code == 201, created.text
-    path = f"/api/projects/{created.json()['id']}"
+    path = f"/api/projects/{created.json()['project']['id']}"
     assert finish(client, f"{path}/analyse", {"provider": "home"})["state"] == "succeeded"
     return path
 

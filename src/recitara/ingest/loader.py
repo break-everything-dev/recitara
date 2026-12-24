@@ -4,6 +4,8 @@ import re
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
+from recitara.contract.patterns import HeadingPattern
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Book, BookMetadata, OmissionReason, SourceRef
 from recitara.ingest.assemble import build_chapter, split, split_by_unit
 from recitara.ingest.chapters import find_starts
@@ -16,9 +18,8 @@ from recitara.ingest.frontmatter import (
     remove_page_lists,
 )
 from recitara.ingest.listing import remove_listed_headings
-from recitara.ingest.options import IngestOptions
 from recitara.ingest.sources import gather, reader_for
-from recitara.ingest.titlepage import byline, remove_title_page
+from recitara.ingest.titlepage import byline, printed_title, remove_title_page
 from recitara.ports import NullProgress, Progress, RecitaraError
 
 _LANGUAGES = {
@@ -45,7 +46,7 @@ def load_book(
     """Read one file, several files (one per chapter) or a folder into a ``Book``."""
     options = options or IngestOptions()
     report = progress or NullProgress()
-    _check_pattern(options.chapter_pattern)
+    HeadingPattern(options.chapter_pattern)  # Before anything else: it may have a mistake.
     sources, skipped = gather(paths)
     doc = Document()
     for name in skipped:
@@ -71,6 +72,8 @@ def load_book(
     after = next((i for i, block in enumerate(doc.blocks) if block is opening), 0)
     if not doc.metadata.get("author"):
         doc.metadata["author"] = byline(doc.blocks)
+    if not doc.metadata.get("title") and (title := printed_title(doc.blocks)):
+        doc.metadata["title"] = title
     metadata = _metadata(doc, paths, options)
     if len(sources) > 1:
         # A header's title describes one file, not the collection.
@@ -102,13 +105,6 @@ def load_book(
 def _skip(doc: Document, name: str, why: str) -> None:
     source = SourceRef(file=name, line=1)
     doc.omit(source, f"{name}: {why}", OmissionReason.SKIPPED_FILE)
-
-
-def _check_pattern(pattern: str) -> None:
-    try:
-        re.compile(pattern)
-    except re.error as error:
-        raise RecitaraError(f"The chapter pattern is not a valid expression: {error}.") from error
 
 
 def _file_title(name: str) -> str:

@@ -4,13 +4,14 @@ import re
 from bisect import bisect_right
 from itertools import accumulate
 
+from recitara.contract.patterns import HeadingPattern
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import OmissionReason, ParagraphKind, SourceRef
 from recitara.ingest import emphasis
 from recitara.ingest.cleanup import find_cuts, find_licence
 from recitara.ingest.document import Block, Document
 from recitara.ingest.encoding import decode
 from recitara.ingest.layout import Line, arrange, is_break, wrap_width
-from recitara.ingest.options import IngestOptions
 
 _UNWRAPPED = 120
 
@@ -69,7 +70,7 @@ def _apply_cuts(
 def _blocks(lines: list[Line], name: str, options: IngestOptions) -> list[Block]:
     """Group lines at blank lines, then decide which line breaks are meant."""
     width = wrap_width([line.text for line in lines])
-    pattern = re.compile(options.chapter_pattern) if options.chapter_pattern else None
+    pattern = HeadingPattern(options.chapter_pattern) if options.chapter_pattern else None
     blocks: list[Block] = []
     group: list[Line] = []
     gap = 3
@@ -90,7 +91,7 @@ def _blocks(lines: list[Line], name: str, options: IngestOptions) -> list[Block]
             flush()
             gap += 1
             continue
-        alone = is_break(stripped) or bool(pattern and pattern.search(stripped))
+        alone = is_break(stripped) or bool(pattern and pattern.fits(stripped))
         if alone or width > _UNWRAPPED:
             flush()
         group.append(line)

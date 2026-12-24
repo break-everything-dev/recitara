@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextvars import copy_context
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from recitara.ports import (
     SpeechEngine,
     SpeechRequest,
 )
+from recitara.pronunciation.marking import Glossary
 from recitara.render.cache import Anchor, ClipCache, StoredTake, take_key
 from recitara.render.context import Context
 from recitara.render.nuance import Nuance
@@ -81,6 +83,8 @@ class Performer:
         self._recorder = Recorder(engine, recogniser, settings)
         self._cache = cache
         self._lexicon = lexicon
+        known = lexicon or Lexicon()
+        self._glossary = Glossary(known.sounds, known.places, language=settings.language)
 
     def perform_all(self, lines: Sequence[Line], progress: Progress) -> list[Take]:
         """Return a take for every line, in order.
@@ -104,7 +108,8 @@ class Performer:
                 # Only a few lines ahead, so that cancelling does not have to wait for more.
                 while len(waiting) < workers and (job := next(queue, None)) is not None:
                     index, line = job
-                    waiting[pool.submit(self._perform, line)] = index
+                    # The keys of whoever asked for this travel in the context.
+                    waiting[pool.submit(copy_context().run, self._perform, line)] = index
                 if not waiting:
                     break
                 finished, _ = wait(waiting, return_when=FIRST_COMPLETED)
@@ -128,7 +133,7 @@ class Performer:
         written = self._chapter.slice(utterance.start, utterance.end)
         request = self._request(line, written)
         key = take_key(request, nuance, written)
-        stored = self._usable(key, utterance, written)
+        stored = self._usable(key, request, utterance, written)
         if stored is None:
             clip, record = self._recorder.record(utterance, written, request, nuance)
             stored = self._cache.store(key, clip, record)
@@ -153,13 +158,15 @@ class Performer:
             nuance=nuance,
         )
 
-    def _usable(self, key: str, utterance: Utterance, written: str) -> StoredTake | None:
+    def _usable(
+        self, key: str, request: SpeechRequest, utterance: Utterance, written: str
+    ) -> StoredTake | None:
         """Return the stored take unless the line should be recorded again."""
         stored = self._cache.load(key)
         if stored is None:
             return None
         if stored.record.checked_with != self._recorder.check_identity:
-            again = self._recorder.judge(utterance, written, stored.clip)
+            again = self._recorder.judge(utterance, written, stored.clip, request)
             attempts = stored.record.report.attempts
             report = again.report.model_copy(update={"attempts": attempts})
             stored = replace(stored, record=again.model_copy(update={"report": report}))
@@ -172,8 +179,10 @@ class Performer:
 
     def _request(self, line: Line, written: str) -> SpeechRequest:
         utterance = line.utterance
+        spoken = self._spoken(utterance, written)
         return SpeechRequest(
-            text=self._spoken(utterance, written),
+            text=spoken,
+            sounds=self._glossary.in_line(spoken, written, self._chapter.index, utterance.start),
             voice=casting.voice_for(
                 self._cast,
                 utterance.speaker,

@@ -2,9 +2,9 @@
 
 from collections.abc import Sequence
 
-from pydantic import Field
-
 from recitara.analysis import with_line_counts
+from recitara.contract.outcomes import AnalyseOutcome
+from recitara.contract.projects import AnalysisRecord
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
 from recitara.ports import EngineUnavailableError, LanguageModel, Progress
@@ -12,27 +12,21 @@ from recitara.project.by_hand import RELAY, Asker, Mailbox
 from recitara.project.casts import Casts
 from recitara.project.decisions import keep_decisions
 from recitara.project.folder import Project
-from recitara.project.manifest import AnalysisRecord, now
-from recitara.project.outcome import Outcome, chapters_text
+from recitara.project.manifest import now
 from recitara.project.scripts import checked
 from recitara.project.stages import included
+from recitara.project.wording import chapters_text, voices_text
+from recitara.project.words import Words
 from recitara.project.workspace import Workspace
-
-
-class AnalyseOutcome(Outcome):
-    """What the analysis found."""
-
-    characters: int = 0
-    chapters: tuple[int, ...] = Field(default=(), description="Chapters with a new script")
-    model: str = ""
 
 
 class Reading:
     """The analysis use case."""
 
-    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+    def __init__(self, workspace: Workspace, casts: Casts, words: Words) -> None:
         self._ws = workspace
         self._casts = casts
+        self._words = words
 
     def model_name(self, provider: str = "", model: str = "") -> str:
         """Return the full name of the model that would read, or ``""`` for the rules."""
@@ -79,9 +73,10 @@ class Reading:
             cast = self._save(project, before, found.cast, found.scripts, reader)
             warnings = [] if reader else [_BY_RULES]
             warnings += found.warnings
+            warnings += self._words.look_for(project, reader, progress)
             warnings += self._voice_everyone(project_id)
         return AnalyseOutcome(
-            summary=f"Found {len(cast.characters)} voices in {chapters_text(len(wanted))}.",
+            summary=f"Found {voices_text(len(cast.characters))} in {chapters_text(len(wanted))}.",
             warnings=tuple(warnings),
             characters=len(cast.characters),
             chapters=tuple(wanted),

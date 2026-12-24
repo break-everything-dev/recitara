@@ -2,16 +2,9 @@
 
 from pathlib import Path
 
+from recitara.contract.projects import TimelineEntry
 from recitara.domain.base import Model
 from recitara.domain.report import ChapterReport
-
-
-class TimelineEntry(Model):
-    """When a segment is heard, so a player can follow along with the text."""
-
-    segment_id: str
-    start_s: float
-    end_s: float
 
 
 class SoundCredit(Model):

@@ -4,18 +4,18 @@ import shutil
 from collections.abc import Sequence
 from pathlib import Path
 
-from pydantic import Field
-
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.outcomes import RenderOutcome
+from recitara.contract.projects import CheckCounts
 from recitara.domain.book import Chapter
 from recitara.domain.script import verify_coverage
 from recitara.domain.settings import ProductionSettings
 from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, SpeechEngine
 from recitara.project.casts import Casts, require_cast
 from recitara.project.checks import keep_acceptance
-from recitara.project.errors import InvalidChangeError
 from recitara.project.folder import Project
+from recitara.project.lexicon import lexicon_for
 from recitara.project.manifest import RenderRecord, now
-from recitara.project.outcome import Outcome, chapters_text, duration_text
 from recitara.project.progress import ChapterProgress
 from recitara.project.scripts import require_script
 from recitara.project.stages import (
@@ -25,31 +25,22 @@ from recitara.project.stages import (
     render_fingerprint,
     speech_fingerprint,
 )
-from recitara.project.views import CheckCounts, count_checks
+from recitara.project.wording import chapters_text, duration_text
+from recitara.project.words import Words
 from recitara.project.workspace import Workspace
-from recitara.speechtext import Lexicon
-
-
-class RenderOutcome(Outcome):
-    """What was recorded."""
-
-    recorded: tuple[int, ...] = ()
-    remixed: tuple[int, ...] = Field(default=(), description="Only put together again")
-    unchanged: tuple[int, ...] = Field(default=(), description="Chapters that were up to date")
-    duration_s: float = Field(default=0.0, description="Of all requested chapters together")
-    checks: CheckCounts = CheckCounts()
 
 
 class Production:
     """The recording use cases."""
 
-    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+    def __init__(self, workspace: Workspace, casts: Casts, words: Words) -> None:
         self._ws = workspace
         self._casts = casts
+        self._words = words
 
     def check_ready(self, project_id: str) -> None:
         """Raise if the project's engine cannot be used. Better now than after the analysis."""
-        with self._ws.engine_for(self._ws.store.open(project_id)):
+        with self._ws.engine_for(self._ws.store.open(project_id), speaks=False):
             return
 
     def render(
@@ -66,11 +57,15 @@ class Production:
         Finished chapters are kept whatever happens to the ones after them.
         """
         project = self._ws.store.open(project_id)
-        with project.working(), self._ws.engine_for(project) as engine:
+        with (
+            project.working(),
+            self._ws.engine_for(project, progress=progress or NullProgress()) as engine,
+        ):
             wanted = self._wanted(project, chapters)
             for chapter in wanted:
                 require_script(project, chapter.index)
             self._casts.complete(project, engine)
+            self._words.ask_the_voice(project, engine)
             todo = [c for c in wanted if force or not self._up_to_date(project, c)]
             remix = [c.index for c in todo if not force and self._speech_is_current(project, c)]
             steps = ChapterProgress(progress or NullProgress(), todo, "render")
@@ -80,6 +75,16 @@ class Production:
                 self._record(project, chapter.index, engine, steps.start(chapter))
             steps.finish()
         return _outcome(project, wanted, todo, remix)
+
+    def as_recorded(
+        self, project_id: str, chapters: Sequence[int] | None = None
+    ) -> RenderOutcome | None:
+        """Return what is there if nothing has to be recorded, or else ``None``."""
+        project = self._ws.store.open(project_id)
+        wanted = self._wanted(project, chapters)
+        if project.cast() is None or not all(self._up_to_date(project, c) for c in wanted):
+            return None
+        return _outcome(project, wanted, [], [])
 
     def _wanted(self, project: Project, chapters: Sequence[int] | None) -> list[Chapter]:
         manifest = project.manifest()
@@ -114,6 +119,7 @@ class Production:
             )
         chapter, script = project.chapter(index), require_script(project, index)
         cast = self._casts.complete(project, engine)
+        words = project.words()
         verify_coverage(chapter, script)
         settings = manifest.settings
         target = project.audio_path(index)
@@ -130,12 +136,12 @@ class Production:
                 recogniser=self._recogniser(settings),
                 target=draft,
                 cache_dir=speech_cache(project, index),
-                lexicon=Lexicon(entries=manifest.pronunciations),
+                lexicon=lexicon_for(manifest, cast, words),
                 progress=progress,
             )
             record = RenderRecord(
-                fingerprint=render_fingerprint(chapter, script, cast, manifest),
-                speech=speech_fingerprint(chapter, script, cast, manifest),
+                fingerprint=render_fingerprint(chapter, script, cast, manifest, words),
+                speech=speech_fingerprint(chapter, script, cast, manifest, words),
                 engine=engine.info.id,
                 duration_s=result.duration_s,
                 finished_at=now(),
@@ -169,7 +175,7 @@ def _outcome(
     recorded = [index for index in done if index not in remixed]
     records = [record for c in wanted if (record := project.render_record(c.index))]
     reports = [report for c in wanted if (report := project.report(c.index))]
-    counts = [count_checks(report) for report in reports]
+    counts = [CheckCounts.of(report) for report in reports]
     checks = CheckCounts(
         **{name: sum(getattr(c, name) for c in counts) for name in CheckCounts.model_fields}
     )

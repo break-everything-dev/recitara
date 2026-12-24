@@ -7,12 +7,13 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+from recitara.contract.projects import ChapterInfo, CheckCounts, ProjectDetail, ProjectSummary
+from recitara.contract.words import WordInfo
 from recitara.domain.cast import Cast, Character
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.report import ChapterReport, ClipReport, Verdict, WordIssueKind
 from recitara.domain.voice import VoiceDesign
-from recitara.project.outcome import duration_text
-from recitara.project.views import ChapterInfo, ProjectDetail, ProjectSummary, count_checks
+from recitara.project.wording import duration_text
 
 _BASIS = {
     Basis.DOCUMENTED: ("documented", "green"),
@@ -113,6 +114,22 @@ def _design_rows(design: VoiceDesign) -> list[tuple[str | Text, ...]]:
     return [_claim(name, claim) for name, claim in claims if claim.basis is not Basis.DEFAULT]
 
 
+def words(listed: Sequence[WordInfo]) -> Table:
+    """List words that a voice might stumble over, with how they are said."""
+    table = _table("Word", "Said", "", "Times>", "First place")
+    for word in listed:
+        known = basis_text(word.basis) if word.basis is not Basis.DEFAULT else Text("by the voice")
+        doubt = Text("" if word.sure else "?", style="yellow")
+        table.add_row(
+            Text(word.written),
+            Text.assemble(word.said, doubt),
+            known,
+            str(word.count),
+            Text(word.sentence, overflow="ellipsis", no_wrap=True),
+        )
+    return table
+
+
 def basis_text(basis: Basis) -> Text:
     """Return how we know something, in one coloured word."""
     word, colour = _BASIS[basis]
@@ -131,7 +148,7 @@ def _claim(name: str, claim: Attributed[Any]) -> tuple[str | Text, ...]:
 
 def print_report(console: Console, title: str, report: ChapterReport) -> None:
     """Print the outcome for a chapter, and every line that did not simply pass."""
-    counts = count_checks(report)
+    counts = CheckCounts.of(report)
     console.print(
         Text(f"{report.chapter + 1}. {title}", style="bold").append(
             f"  {duration_text(report.duration_s)}, {counts.passed} ok, "
@@ -169,5 +186,12 @@ def _problems(clip: ClipReport) -> str:
         wording[issue.kind].format(expected=issue.expected, heard=issue.heard)
         for issue in clip.transcript.issues
     ]
-    found = [*clip.audibility.problems, *words]
+    names = [
+        f"“{word.word}” should sound like “{word.respelling}”, heard “{word.heard}”"
+        for word in clip.words
+        if word.verdict in {Verdict.WARN, Verdict.FAIL}
+    ]
+    found = [*clip.audibility.problems, *names, *words]
+    if not found and clip.transcript.match > 0.99:
+        found = [f"heard “{clip.transcript.heard}”"]
     return "; ".join(found) or f"only {clip.transcript.match:.0%} of the words were recognised"

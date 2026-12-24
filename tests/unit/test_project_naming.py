@@ -1,16 +1,14 @@
-"""File names from titles and from strangers."""
+"""File names from titles."""
 
 from pathlib import Path
 
 import pytest
 
-from recitara.project.errors import InvalidChangeError
 from recitara.project.naming import (
     common_title,
     first_free,
     is_slug,
     natural_order,
-    safe_relative_path,
     slugify,
 )
 
@@ -42,29 +40,6 @@ def test_anything_else_is_not_a_project_id(bad: str) -> None:
 
 def test_taken_names_get_a_number() -> None:
     assert first_free("emma", {"emma", "emma-2"}.__contains__) == "emma-3"
-
-
-@pytest.mark.parametrize(
-    "bad", ["../x.txt", "a/../../x.txt", "/etc/passwd", "C:\\x.txt", "..\\x.txt", "", "c:/x"]
-)
-def test_uploads_cannot_leave_their_folder(bad: str) -> None:
-    with pytest.raises(InvalidChangeError):
-        safe_relative_path(bad)
-
-
-@pytest.mark.parametrize(
-    ("given", "safe"),
-    [
-        ("Emma/ch 1.txt", "Emma/ch 1.txt"),
-        ("Emma\\ch1.txt", "Emma/ch1.txt"),
-        ("what?/a:b*.txt", "what_/a_b_.txt"),
-        ("dir./aux.txt", "dir/_aux.txt"),
-        ("x" * 300 + ".txt", "x" * 116 + ".txt"),
-        ("a\x00b.txt", "a_b.txt"),
-    ],
-)
-def test_awkward_upload_names_are_cleaned(given: str, safe: str) -> None:
-    assert safe_relative_path(given) == Path(safe)
 
 
 def test_chapters_sort_as_people_count() -> None:

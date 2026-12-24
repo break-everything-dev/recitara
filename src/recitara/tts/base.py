@@ -19,14 +19,15 @@ from recitara.ports import (
     CancelledByUserError,
     EngineUnavailableError,
     Progress,
+    SaidAs,
     SpeechRequest,
 )
 from recitara.tts.clips import SpeechError, join, trim_silence
 from recitara.tts.languages import language_name, primary
 from recitara.tts.letters import respell_foreign_letters
+from recitara.tts.marked import MarkedText, respelt
 from recitara.tts.matching import Candidate, HeardVoice, best_match, singles
 from recitara.tts.residual import pitch_of
-from recitara.tts.text import split_text, with_ending
 
 
 @runtime_checkable
@@ -48,6 +49,9 @@ class Engine(ABC):
     info: EngineInfo
     reads_every_script = False
     """Whether the engine itself can pronounce a Greek word in an English sentence."""
+
+    sounds_in_direction = False
+    """Whether ``_speak`` puts the sounds of words into its direction. The text then stays."""
 
     def __init__(self) -> None:
         self._turns = BoundedSemaphore(self.info.capabilities.parallel_requests)
@@ -74,21 +78,44 @@ class Engine(ABC):
     def synthesise(self, request: SpeechRequest) -> AudioClip:
         """Say it, in several requests if the text is longer than the engine can take."""
         self._require_language(request.language)
-        text = request.text
+        marked = MarkedText(request.text, request.sounds)
         if not self.reads_every_script:
-            text = respell_foreign_letters(text, primary(request.language))
+            language = primary(request.language)
+            marked = marked.between(lambda text: respell_foreign_letters(text, language))
         clips = []
         before = self._closings
         with self._turns:
-            pieces = split_text(text, self.info.capabilities.max_chars - 1)
-            for number, piece in enumerate(pieces, start=1):
+            for piece in marked.split(self.info.capabilities.max_chars - 1):
                 if self._closings != before:
                     raise CancelledByUserError(f"{self.info.name} was stopped.")
-                line = with_ending(piece, is_last=number == len(pieces))
+                line = self._with_sounds(piece, request)
                 clips.append(trim_silence(self._speak(line, request)))
         if not clips or any(len(clip.samples) == 0 for clip in clips):
             raise SpeechError(f"{self.info.name} produced no sound for: {request.text[:80]!r}")
         return join(clips)
+
+    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+        """Write the words whose sounds are known the way ``_speak`` wants them."""
+
+        def written(said: SaidAs) -> str:
+            word = line.text[said.start : said.end]
+            if said.ipa and self.sounds_in_direction:
+                return word
+            return (said.ipa and self._phonemes(said.ipa, request)) or respelt(said, word)
+
+        return line.written(written)
+
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        """Return what tells this engine the sounds of a word, or ``""`` if nothing does.
+
+        Engines that take phonemes override this and say so in their capabilities. The others
+        get the word respelt.
+        """
+        return ""
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Say how it would read words by itself. Engines with a stage for phonemes know."""
+        return {}
 
     def runs_here(self) -> bool:
         """Whether this engine exists for this operating system at all."""

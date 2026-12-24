@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from recitara.cli.options import JsonOption
 from recitara.cli.session import session
-from recitara.project.config import Preferences
+from recitara.contract.services import Preferences
 
 app = typer.Typer(help="Show or change your defaults and keys.")
 

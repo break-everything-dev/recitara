@@ -6,10 +6,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from recitara.contract.projects import TimelineEntry
 from recitara.domain.delivery import Loudness
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import ReadingStyle
-from recitara.render.result import TimelineEntry
 from recitara.render.speaking import Take
 from recitara.render.timing import time_at
 

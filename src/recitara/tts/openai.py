@@ -17,7 +17,7 @@ from recitara.speechtext import to_words
 from recitara.tts.base import CastFromCards
 from recitara.tts.clips import SpeechError, decode_audio
 from recitara.tts.credentials import credential
-from recitara.tts.direction import describe_delivery, describe_voice
+from recitara.tts.direction import describe_delivery, describe_sounds, describe_voice
 from recitara.tts.matching import Candidate
 from recitara.tts.web import key_status, send
 
@@ -79,6 +79,7 @@ class OpenAIEngine(CastFromCards):
     )
 
     reads_every_script = True
+    sounds_in_direction = True
 
     def status(self) -> EngineStatus:
         """Usable once there is a key."""
@@ -105,6 +106,7 @@ class OpenAIEngine(CastFromCards):
         self._require_available()
         params = request.voice.params
         direction = describe_delivery(request.delivery) or "Natural and engaged."
+        direction = f"{direction} {describe_sounds(text, request)}".strip()
         body = {
             "model": str(params.get("model", _MODEL)),
             "modalities": ["text", "audio"],

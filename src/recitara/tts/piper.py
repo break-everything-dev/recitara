@@ -15,9 +15,13 @@ from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineTier
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.pronunciation.notations import espeak_ipa
+from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
+from recitara.tts.foretelling import from_espeak
+from recitara.tts.marked import MarkedText
 from recitara.tts.matching import Candidate
 from recitara.tts.memory import give_back, open_model
 from recitara.tts.residual import shaping_for
@@ -50,10 +54,11 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         "The LibriTTS voice started from one trained on a research-only corpus: check "
         "before selling audio made with it.",
         homepage="https://github.com/OHF-Voice/piper1-gpl",
-        capabilities=EngineCapabilities(pace=True, max_chars=400),
+        capabilities=EngineCapabilities(pace=True, phonemes=True, max_chars=400),
         download_mb=156,
         realtime_factor=0.065,
         tested=True,
+        automatic=True,
         recommended_for="Old or weak computers, and quick drafts of a whole book.",
     )
     package = "piper_tts"
@@ -75,6 +80,20 @@ class PiperEngine(CastFromCards, DownloadedEngine):
     def __init__(self) -> None:
         super().__init__()
         self._models: dict[str, Any] = {}
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Ask the phoneme stage, which works without a voice."""
+        if not self.status().available:
+            return {}
+        from piper_tts.phonemize_espeak import EspeakPhonemizer
+
+        reader = EspeakPhonemizer()
+        return from_espeak(
+            {
+                word: " ".join("".join(part) for part in reader.phonemize("en-us", word))
+                for word in words
+            }
+        )
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The speakers that passed our listening checks, best first."""
@@ -104,6 +123,14 @@ class PiperEngine(CastFromCards, DownloadedEngine):
             shaping=shaping_for(design, match.card),
             label=match.card.name,
         )
+
+    def _with_sounds(self, line: MarkedText, request: SpeechRequest) -> str:
+        """Piper reads phonemes between double square brackets, so none may come from the page."""
+        return super()._with_sounds(line.between(lambda t: t.replace("[[", "[ [")), request)
+
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        british = str(request.voice.params.get("voice")) == _BRITISH
+        return f"[[ {espeak_ipa(parse(ipa), british=british)} ]]"
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         from piper_tts import SynthesisConfig

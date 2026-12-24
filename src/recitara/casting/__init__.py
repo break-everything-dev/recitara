@@ -6,13 +6,9 @@ from recitara.casting.design import design_voice
 from recitara.casting.merging import merge_cast
 from recitara.casting.playback import NotCastError, voice_for
 from recitara.casting.recordings import with_located_recordings, with_portable_recordings
-from recitara.casting.report import MergeAction, MergeEntry, MergeReport
 
 __all__ = [
     "CastFileError",
-    "MergeAction",
-    "MergeEntry",
-    "MergeReport",
     "NotCastError",
     "assign_voices",
     "design_voice",

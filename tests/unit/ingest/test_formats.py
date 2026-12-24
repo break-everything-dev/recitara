@@ -16,8 +16,9 @@ from books import (
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Book, OmissionReason, ParagraphKind
-from recitara.ingest import IngestOptions, extract_cover, load_book
+from recitara.ingest import extract_cover, load_book
 from recitara.ports import RecitaraError
 
 

@@ -9,54 +9,52 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+
+# Free on public repositories. On a private one, set the repository variable
+# RUN_CI to 'true' if the account has Actions minutes.
+#
+# The tests of the window take as long as all others together, so they are a job of their own.
+# What the tests reach is counted on one system only: counting takes a third of the time.
 jobs:
   python:
-    # Free on public repositories. On a private one, set the repository variable
-    # RUN_CI to 'true' if the account has Actions minutes.
     if: ${{ !github.event.repository.private || vars.RUN_CI == 'true' }}
     strategy:
       fail-fast: false
-      matrix:
+      matrix: &systems
         include:
           - { os: ubuntu-latest, python: "3.11" }
-          - { os: ubuntu-latest, python: "3.13" }
+          - { os: ubuntu-latest, python: "3.13", count: "--cov" }
           - { os: windows-latest, python: "3.12" }
           - { os: macos-latest, python: "3.12" }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/prepare
         with:
-          python-version: ${{ matrix.python }}
-          enable-cache: true
-      - name: Install ffmpeg
-        shell: bash
-        run: |
-          case "$RUNNER_OS" in
-            Linux) sudo apt-get update -q && sudo apt-get install -yq ffmpeg espeak-ng ;;
-            macOS) brew install ffmpeg espeak-ng ;;
-            Windows) choco install ffmpeg -y --no-progress ;;
-          esac
-      - run: uv sync --locked
+          python: ${{ matrix.python }}
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run lint-imports
-      - run: uv run pytest -m "not models and not network" --cov
+      - run: uv run python scripts/qml.py
+      - run: >-
+          uv run pytest -n auto --dist worksteal --durations 15 --ignore tests/desktop
+          -m "not models and not network" ${{ matrix.count }}
 
-  web:
+  window:
     if: ${{ !github.event.repository.private || vars.RUN_CI == 'true' }}
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
+    strategy:
+      fail-fast: false
+      matrix: *systems
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/prepare
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
+          python: ${{ matrix.python }}
+          programs: "false"  # The recordings of the sample shelf are made up.
+      - run: >-
+          uv run pytest -n auto --dist worksteal --durations 25 tests/desktop
+          ${{ matrix.count && '--cov=recitara.desktop' }}

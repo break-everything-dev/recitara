@@ -36,11 +36,13 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 |---|---|---|
 | `domain` | Immutable value types | everything |
 | `ports` | Protocols: `LanguageModel`, `SpeechEngine`, `Recogniser`, `SoundLibrary`, `Progress` | everything |
+| `contract` | What the service and its clients say to each other: jobs, summaries, requests, errors | everything |
 | `speechtext` | Written to spoken form: numbers, abbreviations, pronunciations | `to_spoken(text, *, language, lexicon) -> SpokenText` |
+| `pronunciation` | How words sound: dictionary, guesses, notations of the engines; see [pronunciation.md](pronunciation.md) | `suggest(word)`, `Glossary.in_line(...) -> tuple[SaidAs, ...]` |
 | `audio` | Signal processing on `AudioClip` | `shaping`, `effects`, `loudness`, `resample`, `treatment` |
 | `ingest` | Readers for txt, folders, epub, html, md, docx, pdf; chapter detection; Gutenberg client | `load_book(paths, *, options) -> Book`, `gutenberg.search`, `gutenberg.download` |
 | `llm` | Anthropic, OpenAI-compatible (OpenAI, Ollama, LM Studio, vLLM, …), relay | `create_language_model(config) -> LanguageModel`, `list_providers()` |
-| `analysis` | Quote segmentation, characters, attribution, direction, scenes, cues | `analyse_book(book, model, *, progress, cache_dir) -> Analysis` |
+| `analysis` | Quote segmentation, characters, attribution, direction, scenes, cues | `analyse_book(book, model, *, progress, cache_dir) -> Analysis`, `words.list_words(book, model) -> WordList` |
 | `casting` | Voice design, engine voices, phases, hand-over between books | `design_voice`, `assign_voices`, `voice_for`, `export_cast`, `import_cast`, `merge_cast` |
 | `tts` | One module per speech engine, registry, isolated workers | `registry.list_engines()`, `registry.get_engine(id)` |
 | `soundscape` | Sound catalogue, download, synthesis | `create_library(config) -> SoundLibrary` |
@@ -48,7 +50,11 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `render` | Utterance planning, pauses, timeline, mixing, mastering | `render_chapter(...) -> RenderedChapter` |
 | `export` | Encoding, tags, chapter marks, cover | `export_book(...) -> list[Path]` |
 | `project` | Project folder, caches, jobs, use cases | `ProjectStore`, `Studio` |
-| `server`, `cli` | Thin shells over `project` | HTTP API below, `recitara …` |
+| `service` | The background process: HTTP API below, the queue's owner, its life | `python -m recitara.service` |
+| `client` | One typed method per route; finds the service or starts it | `connect() -> Client`, `Client.events()` |
+| `desktop` | The window: Qt, a client of the service; see [window.md](window.md) | `recitara-window` |
+| `cli` | The command line | `recitara …` |
+| `paths`, `files`, `surroundings`, `fetch`, `extras` | Single modules for everybody: where data is kept, how files are written and locked, whose environment counts, downloads, how to install what is missing | |
 
 ## Project folder
 
@@ -60,6 +66,7 @@ my-book/
   book.json                 domain.book.Book
   cast.json                 domain.cast.Cast
   script/ch-001.json        domain.script.ChapterScript (file numbers are 1-based)
+  words.json                domain.pronunciation.WordList: names and unusual words, how they are said
   reports/ch-001.json       domain.report.ChapterReport
   audio/ch-001.flac         mastered chapter, lossless
   audio/ch-001.json         how it came about: fingerprint, engine, timeline, sound credits
@@ -71,43 +78,82 @@ my-book/
 Files are written atomically (temporary file, then rename). Speech clips are cached under
 a hash of everything that shapes them, so changing one line re-records one line.
 
+## The background service
+
+A book takes hours to record. So one process, the *service*, does the work, and the window
+and the command line are its clients. They can come and go.
+
+- **One per data folder.** It holds the lock `.jobs.lock` while it lives, and it alone owns
+  `jobs.json`. One long job runs at a time, because speech models want the whole machine. Writing
+  the finished files takes a moment and goes on beside it, and so do questions that a person
+  answers by hand. Two jobs about the same book never run at once: the later one waits.
+- **Found through a file.** `service.json` in the data folder holds process, port, version and
+  a secret token, and only its owner can read it. The port is any free one on `127.0.0.1`.
+- **Started by whoever comes first.** `recitara.client.connect()` reads the file, has whoever
+  answers there prove that it is the service, and otherwise starts `python -m recitara.service`
+  in a session of its own. A lock keeps two clients from starting two. A service of another
+  version is replaced if it has nothing to do; if it is at work, the client says so.
+- **Ends by itself** after five minutes without a job, a request or a client that listens to
+  `/api/events`. `POST /api/quit` ends it at once, but not over unfinished work unless told to.
+- **A crash loses little.** What was running is marked as interrupted by the next service;
+  finished chapters and cached speech are on disk. A client notices, and starts another one.
+- **Keys come along.** A client sends the keys in its environment with every request. The
+  service uses them for that request and the job it starts, and never stores them.
+- Whatever computes for long or loads a speech model goes through the service, from the command
+  line too. Commands that only read or edit may work on the project's files directly.
+  Locks in the project folder, whole-file replacement and checks for changed files make that
+  safe, and the service notices the change within a second.
+
+`contract`, `client` and `desktop` import neither numpy nor any feature package, which keeps the
+start of the window and of small commands quick. The layer rules check that, too.
+
 ## HTTP API
 
-JSON over `/api`. Types are the domain models. The web app generates its TypeScript types
-from `/openapi.json`. Errors are `{"detail": "a sentence for the user"}`.
+JSON over `/api`, with `Authorization: Bearer <token>`. Types are those of `domain` and
+`contract`. Errors are `{"detail": "a sentence for the user", "kind": "busy"}`. Files are
+named by their path, because both sides are on the same computer. `docs/api.md` says more.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/health` | version, ffmpeg found |
+| `GET /api/health` | version, process, ffmpeg found |
+| `GET /api/events` | server-sent events: all jobs and projects, whenever one changes |
+| `POST /api/quit` | `{stop_work?}`: end the service; refused while there is work |
 | `GET /api/engines` | `[{info, status}]` for every speech engine |
 | `GET /api/engines/{engine}/voices?language=en` | `VoiceCard[]` |
 | `POST /api/engines/{engine}/install` | installs an isolated engine; returns a job |
+| `DELETE /api/engines/{engine}/install` | deletes what that created |
+| `POST /api/engines/{engine}/try` | `{text}`; returns `audio/wav` |
 | `GET /api/llm/providers` | providers with `{id, name, models, configured, needs_key, base_url}` |
 | `GET /api/llm/providers/{provider}/models` | what the service offers right now |
-| `GET /api/config`, `PUT /api/config` | user defaults; keys are write-only (returned as `"set"`/`""`) |
+| `GET /api/config`, `PATCH /api/config` | user defaults; keys are write-only (returned as `"set"`/`""`) |
 | `GET /api/gutenberg/search?q=` | catalogue entries |
 | `GET /api/projects` | summaries: `{id, title, author, words, chapters, stages, updated_at, has_cover}` |
-| `POST /api/projects` | multipart: `files[]` (+ `relative_paths[]` for folders) and `options` |
-| `POST /api/projects/from-gutenberg` | `{ebook_id}` |
+| `POST /api/projects` | `{paths, options?, reuse?}`: files or folders to copy; returns `{project, known}` |
+| `POST /api/projects/from-gutenberg` | `{ebook_id, options?, reuse?}`; the same |
 | `GET /api/projects/{id}` | manifest, metadata, stages, settings |
 | `PATCH /api/projects/{id}` | `{metadata?, settings?}` |
 | `DELETE /api/projects/{id}` | moves it to the trash folder |
-| `PUT /api/projects/{id}/cover` | multipart image |
-| `GET /api/projects/{id}/cover` | image |
+| `PUT /api/projects/{id}/cover` | `{path}` of an image |
+| `GET /api/projects/{id}/cover` | `{path, changed_at}` |
 | `GET /api/projects/{id}/chapters` | `[{index, title, words, has_script, has_audio, duration_s, excluded}]` |
 | `GET /api/projects/{id}/chapters/{n}` | `Chapter` |
 | `PATCH /api/projects/{id}/chapters/{n}` | `{title?, excluded?}` |
 | `GET /api/projects/{id}/omissions` | `Omission[]` |
-| `GET /api/projects/{id}/pronunciations`, `PUT …/pronunciations` | how names are said |
+| `GET /api/projects/{id}/pronunciations`, `PUT …/pronunciations` | what the user decided about words, as one table |
+| `GET /api/projects/{id}/words` | names and unusual words, how they are said and how we know; doubtful and frequent ones first |
+| `PATCH /api/projects/{id}/words` | `{word, said}`: say it like this; empty: forget it. Returns the list |
+| `POST /api/projects/{id}/words/hear` | `{word, said?, in_sentence?}`: the narrator says it; returns `audio/wav` |
+| `POST /api/projects/{id}/make` | `{provider?, model?, chapters?, folder?}`: read, record and export what is missing; returns a job |
 | `POST /api/projects/{id}/analyse` | `{provider?, model?, chapters?}`; returns a job |
 | `GET /api/projects/{id}/cast`, `PUT …/cast` | `Cast` |
+| `POST /api/projects/{id}/cast` | `{name, voice, age?, line?}`: somebody the reading missed; returns `Character` with a voice |
 | `PUT /api/projects/{id}/cast/{character}` | the same, edited; a changed description gets a new voice |
 | `POST /api/projects/{id}/cast/merge` | `{keep, absorb}`: two entries are the same person |
 | `GET /api/projects/{id}/cast/{character}` | one `Character` |
 | `POST /api/projects/{id}/cast/{character}/recast` | new voice from the design; returns `Character` |
 | `POST /api/projects/{id}/cast/{character}/audition` | `{text?, phase?, delivery?}`; returns `audio/wav` |
-| `GET /api/projects/{id}/cast/export` | downloads `*.cast.zip` |
-| `POST /api/projects/{id}/cast/import` | multipart; returns the merge report |
+| `POST /api/projects/{id}/cast/export` | `{path}` to write a `*.cast.zip` to |
+| `POST /api/projects/{id}/cast/import` | `{path}`; returns the merge report |
 | `POST /api/projects/{id}/cast/import-from` | `{project_id}`: the same from another book in the library |
 | `GET /api/projects/{id}/script/{n}`, `PUT …/script/{n}` | `ChapterScript` |
 | `PATCH /api/projects/{id}/script/{n}/segments/{segment}` | `{speaker?, delivery?}` |
@@ -120,19 +166,14 @@ from `/openapi.json`. Errors are `{"detail": "a sentence for the user"}`.
 | `GET /api/projects/{id}/reports/{n}` | `ChapterReport` |
 | `POST /api/projects/{id}/reports/{n}/accept` | `{utterance_id, accepted}`: somebody listened, and it is fine |
 | `GET /api/projects/{id}/timeline/{n}` | when each line is heard |
-| `GET /api/projects/{id}/audio/{n}` | mastered chapter; supports range requests |
-| `POST /api/projects/{id}/export` | `OutputSettings?`; returns a job |
-| `GET /api/projects/{id}/output` | `[{name, size, format, chapter?}]` |
-| `GET /api/projects/{id}/output/{name}` | download |
-| `GET /api/projects/{id}/output.zip` | all of them at once |
+| `GET /api/projects/{id}/audio/{n}` | `{path, changed_at}` of the mastered chapter |
+| `POST /api/projects/{id}/export` | `{output?, chapters?, folder?}`; returns a job |
+| `GET /api/projects/{id}/output` | `[{name, path, size, format, chapter?}]` |
 | `GET /api/sounds/preview?description=&loop=` | audio plus licence headers |
 | `GET /api/jobs?subject=` | recent jobs, newest first, of a project or an engine |
 | `POST /api/jobs/{id}/answer` | `{text}`: the answer to a question carried by hand |
 | `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}` | state, cancel |
 | `GET /api/jobs/{id}/events` | server-sent events: a `Job` whenever it changes |
-
-One job runs at a time per server, because speech models want the whole machine; others
-queue. The server binds to `127.0.0.1` and refuses foreign `Host` and `Origin` headers.
 
 ## Decisions
 

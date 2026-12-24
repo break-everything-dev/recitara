@@ -5,10 +5,14 @@ import pytest
 from synthetic_voice import RATE, formant_shift_semitones, hiss, phrases, silence, vowel
 
 from recitara.audio.pitch import track_pitch
-from recitara.audio.shaping import apply_shaping
+from recitara.audio.shaping import treatment_for
 from recitara.audio.treatment import Treatment, treat
 from recitara.domain.clip import AudioClip
 from recitara.domain.voice import VoiceShaping
+
+
+def shaped(clip: AudioClip, shaping: VoiceShaping) -> AudioClip:
+    return treat(clip, treatment_for(shaping))
 
 
 def semitones(after: float, before: float) -> float:
@@ -44,7 +48,7 @@ def test_each_dimension_moves_alone(
     shaping: VoiceShaping, pitch: float, formants: float, length: float, hz: float
 ) -> None:
     before = vowel(1.2, hz)
-    after = apply_shaping(before, shaping)
+    after = shaped(before, shaping)
     moved = semitones(
         track_pitch(after.samples, RATE).median_hz, track_pitch(before.samples, RATE).median_hz
     )
@@ -68,12 +72,12 @@ def test_a_melody_can_be_laid_over_a_phrase() -> None:
 
 def test_neutral_shaping_does_not_touch_the_clip() -> None:
     clip = vowel(0.5, 120)
-    assert apply_shaping(clip, VoiceShaping()) is clip
+    assert shaped(clip, VoiceShaping()) is clip
 
 
 def test_a_tiny_change_leaves_the_rest_of_the_waveform_nearly_as_it_was() -> None:
     clip = phrases(0.8, 0.6)
-    after = apply_shaping(clip, VoiceShaping(tempo=1.00001))
+    after = shaped(clip, VoiceShaping(tempo=1.00001))
     error = after.samples[: len(clip.samples)] - clip.samples[: len(after.samples)]
     assert np.sqrt(np.mean(error**2)) < 0.1 * np.sqrt(np.mean(clip.samples**2))
 
@@ -81,7 +85,7 @@ def test_a_tiny_change_leaves_the_rest_of_the_waveform_nearly_as_it_was() -> Non
 def test_pauses_stay_silent_and_consonants_stay_voiceless() -> None:
     parts = [vowel(0.5, 120).samples, silence(0.3), hiss(0.3, 0.05), silence(0.2)]
     sound = AudioClip(np.concatenate([*parts, vowel(0.5, 120).samples]), RATE)
-    after = apply_shaping(sound, VoiceShaping(pitch_semitones=3))
+    after = shaped(sound, VoiceShaping(pitch_semitones=3))
     pause = after.samples[round(0.6 * RATE) : round(0.7 * RATE)]
     assert np.abs(pause).max() < 1e-4
     hissing = track_pitch(after.samples, RATE).hz[round(0.86 / 0.005) : round(1.05 / 0.005)]
@@ -94,7 +98,7 @@ def test_tremor_shakes_the_pitch_slowly() -> None:
     def unsteadiness(sound: AudioClip) -> float:
         return float(np.std(np.log2(track_pitch(sound.samples, RATE).hz[40:-40])) * 12)
 
-    old = apply_shaping(clip, VoiceShaping(tremor=0.8))
+    old = shaped(clip, VoiceShaping(tremor=0.8))
     assert unsteadiness(old) > unsteadiness(clip) + 0.1
     assert unsteadiness(old) < 1.0, "an old voice, not a siren"
 
@@ -111,7 +115,7 @@ def test_roughness_and_breathiness_add_noise_without_changing_the_note() -> None
         )
 
     for shaping in (VoiceShaping(roughness=0.6), VoiceShaping(breathiness=0.9)):
-        after = apply_shaping(clip, shaping)
+        after = shaped(clip, shaping)
         assert clearness(after) < clearness(clip)
         assert track_pitch(after.samples, RATE).median_hz == pytest.approx(120, rel=0.02)
 
@@ -121,5 +125,5 @@ def test_very_short_and_empty_clips_survive_everything() -> None:
         pitch_semitones=3, formant_semitones=2, tempo=1.2, roughness=0.5, breathiness=0.5, tremor=1
     )
     for count in (0, 1, 50, 900):
-        out = apply_shaping(AudioClip(np.zeros(count, dtype=np.float32), RATE), everything)
+        out = shaped(AudioClip(np.zeros(count, dtype=np.float32), RATE), everything)
         assert np.isfinite(out.samples).all()

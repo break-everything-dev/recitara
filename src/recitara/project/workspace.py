@@ -3,17 +3,19 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from recitara.contract.services import NO_MODEL
 from recitara.domain.engine import EngineTier
 from recitara.llm import LanguageModelConfig
 from recitara.ports import (
     EngineUnavailableError,
     LanguageModel,
+    Progress,
     Recogniser,
     SoundLibrary,
     SpeechEngine,
 )
 from recitara.project.by_hand import RELAY
-from recitara.project.config import NO_MODEL, ConfigStore
+from recitara.project.config import ConfigStore
 from recitara.project.engines import EnginePool, SharedEngine
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
@@ -36,7 +38,7 @@ class Workspace:
         self.config = config
         self.tools = tools
         self.engines = EnginePool(self.get_engine)
-        self._keys_shared = False
+        self._shared: tuple[int, ...] | None = None
         self._recognisers: dict[str, Recogniser | None] = {}
         self._sounds: tuple[SoundscapeConfig, SoundLibrary] | None = None
 
@@ -45,18 +47,39 @@ class Workspace:
 
         With a ``language``, only one that can read it.
         """
-        if not self._keys_shared:
-            self._share_speech_keys()
+        self._share_speech_keys()
         return self.tools.get_engine(engine_id, language=language)
 
     @contextmanager
-    def engine_for(self, project: Project) -> Iterator[SharedEngine]:
-        """Borrow the project's speech engine, ready for use, and remember what 'auto' meant."""
+    def borrow(self, engine_id: str) -> Iterator[SharedEngine]:
+        """Borrow an engine by its id, whether or not it can be used right now."""
+        self._share_speech_keys()
+        with self.engines.use(engine_id) as engine:
+            yield engine
+
+    @contextmanager
+    def engine_for(
+        self, project: Project, *, speaks: bool = True, progress: Progress | None = None
+    ) -> Iterator[SharedEngine]:
+        """Borrow the project's speech engine, ready for use, and remember what 'auto' meant.
+
+        With ``progress``, voices that only have to be downloaded are. That takes minutes, so
+        nobody else gets it by surprise. Casting needs an engine that never ``speaks``, and can
+        be done without them.
+        """
         manifest = project.manifest()
         fitting = self.get_engine(self._engine_id(manifest), language=manifest.settings.language)
         with self.engines.use(fitting.info.id) as engine:
             status = engine.status()
-            if not status.available:
+            if status.fetched_when_needed and progress is not None:
+                self.tools.install_engine(engine.info.id, progress=progress)
+                status = engine.status()
+            if status.fetched_when_needed and speaks:
+                raise EngineUnavailableError(
+                    f"The voices of {engine.info.name} are not on this computer yet. The first "
+                    f"recording downloads them ({engine.info.download_mb} MB)."
+                )
+            if not status.is_at_hand:
                 advice = f" {status.fix}" if status.fix else ""
                 raise EngineUnavailableError(
                     f"{engine.info.name} cannot be used: {status.reason}{advice}"
@@ -76,7 +99,7 @@ class Workspace:
             return False
         try:
             with self.engines.use(engine_id) as engine:
-                return engine.status().available
+                return engine.status().is_at_hand
         except EngineUnavailableError:
             return False
 
@@ -124,20 +147,26 @@ class Workspace:
             self._recognisers[name] = self.tools.create_recogniser(name)
         return self._recognisers[name]
 
-    def renew_speech_keys(self) -> None:
-        """Make speech services use the keys that are stored now."""
-        for engine_id in self._share_speech_keys():
-            self.engines.forget(engine_id)
+    def _share_speech_keys(self) -> None:
+        """Hand the stored keys to the speech services, again whenever the file changed.
 
-    def _share_speech_keys(self) -> list[str]:
-        self._keys_shared = True
-        remote = [e.id for e in self.tools.list_engines() if e.tier is EngineTier.REMOTE]
-        for engine_id in remote:
-            values = self.config.keys_of(engine_id)
-            if engine_id == _SERVER_OF_YOUR_OWN and (url := self.config.load().speech_base_url):
+        The command line, another window or an editor may have written it. Keys from the
+        environment are not handed over: the engines look there themselves, because the
+        environment may differ from job to job.
+        """
+        version = self.config.version()
+        if version == self._shared:
+            return
+        first, self._shared = self._shared is None, version
+        for info in self.tools.list_engines():
+            if info.tier is not EngineTier.REMOTE:
+                continue
+            values = self.config.stored_keys_of(info.id)
+            if info.id == _SERVER_OF_YOUR_OWN and (url := self.config.load().speech_base_url):
                 values["base_url"] = url
-            self.tools.set_speech_keys(engine_id, values)
-        return remote
+            self.tools.set_speech_keys(info.id, values)
+            if not first:
+                self.engines.forget(info.id)
 
     def release_unused(self) -> None:
         """Take models out of memory that have not been used for a minute.

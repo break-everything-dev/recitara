@@ -56,6 +56,14 @@ def speak_to_file(
         return decode_audio(sound.read_bytes(), source=name)
 
 
+def print_about(name: str, text: str, command: Callable[[Path], Command]) -> str:
+    """Run a program that reads a text file and prints something about it, such as phonemes."""
+    with tempfile.TemporaryDirectory(prefix="recitara-") as folder:
+        script = Path(folder, "text.txt")
+        script.write_text(text, encoding="utf-8")
+        return run_program(name, command(script))
+
+
 def run_program(name: str, command: Command) -> str:
     """Run ``command`` and return what it printed."""
     try:

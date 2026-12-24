@@ -1,10 +1,19 @@
 Recitara is MIT licensed. It works with third-party software and media that carry
 their own terms. See docs/licensing.md for the full list.
 
-The built web app (src/recitara/server/static, part of the wheel) contains the fonts Besley,
-Cabin and Literata under the SIL Open Font License 1.1, and JavaScript libraries under the
-MIT and ISC licences and the Unlicense. Their copyright notices and licence texts are in the
-file licences.txt next to it, which the app shows under Settings, About.
+The window (src/recitara/desktop, part of the package) contains
+
+- the fonts Besley, Cabin and Literata under the SIL Open Font License 1.1, cut into single
+  weights and renamed "Recitara Title", "Recitara Sans" and "Recitara Book". Copyright 2020 The
+  Besley Project Authors, 2018 The Cabin Project Authors, 2017 The Literata Project Authors. The
+  licence texts are next to the fonts, in src/recitara/desktop/qml/Recitara/Ui/fonts.
+- icons by Lucide under the ISC licence, some of them from Feather under the MIT licence. The
+  licence text is in src/recitara/desktop/qml/Recitara/Ui/LICENSE-Lucide-ISC.txt.
+- the method by which "System colours" are made legible, from Akroa, MIT licensed like this
+  project.
+
+The window uses Qt for Python (PySide6), an optional extra that is installed separately under the
+GNU Lesser General Public License, version 3. It is not included here.
 
 The voice table (src/recitara/tts/data/piper.json) contains facts about speakers, such as gender,
 age and accent, selected from two speech corpora and completed with our own measurements. The
@@ -19,3 +28,10 @@ three are published under the Creative Commons Attribution 4.0 licence
   https://www.openslr.org/60/
 - FSD50K, E. Fonseca, X. Favory, J. Pons, F. Font and X. Serra, Universitat Pompeu Fabra.
   https://zenodo.org/records/4060432
+
+The pronunciation data (src/recitara/pronunciation/data/english.xz) is made from the CMU
+Pronouncing Dictionary, Copyright 1993-2015 Carnegie Mellon University, under a BSD-style licence.
+The licence text is next to it, in LICENSE-CMUdict.txt.
+
+The reference pronunciations of the test set (tests/data/pronunciation, not part of the package)
+are facts looked up in Wiktionary, through the WikiPron project, and in Wikipedia.

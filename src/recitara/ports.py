@@ -4,17 +4,21 @@ Features depend on these protocols, never on a concrete service. That is what le
 same pipeline run with a cloud model, a local one, or a fake in a unit test.
 """
 
-from collections.abc import Callable, Sequence
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
-from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery
 from recitara.domain.engine import EngineInfo, EngineStatus
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
+
+if TYPE_CHECKING:  # The errors below are needed where numpy would only cost time.
+    from recitara.domain.clip import AudioClip
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
@@ -101,6 +105,10 @@ class HandQuestion:
     text: str
     prompt_file: Path
     answer_file: Path
+    refused: str = ""
+    """Why the answer they gave last cannot be used. The question is still the same."""
+    note: str = ""
+    """What became of the question before this one, if none of its answers could be used."""
 
 
 @runtime_checkable
@@ -112,6 +120,21 @@ class AnsweredByHand(Protocol):
 
 
 # --- Speech --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class SaidAs:
+    """How one word of a request sounds, for words an engine cannot be expected to know."""
+
+    start: int
+    end: int
+    ipa: str
+    """In the International Phonetic Alphabet, as ``recitara.pronunciation.sounds`` writes it."""
+    respelling: str = ""
+    """For engines that take letters only: 'shivawn'. Empty if the word is best left alone."""
+    on_purpose: bool = False
+    """No word, but letters that the page names, or an attempt of somebody who stammers. An actor
+    who reads the line sees that without being told."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +150,9 @@ class SpeechRequest:
     previous_text: str = ""
     """Text just before, for engines that use context for intonation. Never spoken."""
     next_text: str = ""
+    sounds: tuple[SaidAs, ...] = ()
+    """Words of ``text`` whose sound is known, in order. An engine that takes phonemes must use
+    ``ipa``, any other the respelling."""
 
 
 @runtime_checkable
@@ -154,6 +180,13 @@ class SpeechEngine(Protocol):
 
     def synthesise(self, request: SpeechRequest) -> AudioClip:
         """Say it. Mono, at the engine's native rate, without applying ``shaping``."""
+        ...
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Say in phonetic script how it would read words by itself, those it can tell.
+
+        Quick, and without loading a model. Most engines cannot tell and return nothing.
+        """
         ...
 
     def close(self) -> None:

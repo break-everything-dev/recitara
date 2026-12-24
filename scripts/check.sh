@@ -9,7 +9,8 @@ run() {
   uv run "$@" ruff check .
   uv run "$@" mypy
   uv run "$@" lint-imports
-  uv run "$@" pytest -q -m "not models and not network"
+  uv run "$@" python scripts/qml.py
+  uv run "$@" pytest -q -n auto --dist worksteal -m "not models and not network"
 }
 
 if [ $# -eq 0 ]; then
@@ -19,8 +20,4 @@ else
     echo "== Python $version"
     UV_PROJECT_ENVIRONMENT=".venv-$version" run --python "$version"
   done
-fi
-
-if [ -f web/package.json ]; then
-  (cd web && { [ -d node_modules ] || npm ci; } && npm run check && npm run build)
 fi

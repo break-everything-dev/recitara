@@ -1,18 +1,18 @@
-"""What the second round added to the API: sounds, second tabs, answers by hand."""
+"""Editing through the API: sounds, second windows, answers by hand."""
 
-import io
+import threading
 import time
-import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from http_helpers import UPLOAD, finish, follow
+from http_helpers import finish, follow
 from pydantic import BaseModel
-from studio_fakes import ToneEngine, analyse_book
+from studio_fakes import ToneEngine, analyse_book, render_chapter
 
 from recitara.llm.relay import RelayModel
+from recitara.project import ffmpeg
 
 CAST_ALICE = "cast/alice"
 
@@ -90,39 +90,28 @@ def test_an_accepted_line_stops_asking_for_attention(client: TestClient, rendere
 # --- Casts and files --------------------------------------------------
 
 
-def test_voices_come_from_another_book_in_the_library(client: TestClient, project: str) -> None:
-    second = client.post("/api/projects", files=UPLOAD).json()["id"]
+def test_voices_come_from_another_book_in_the_library(
+    client: TestClient, project: str, book: dict
+) -> None:
+    second = client.post("/api/projects", json=book).json()["project"]["id"]
     path = f"/api/projects/{second}/cast/import-from"
     report = client.post(path, json={"project_id": "the-house"}).json()
     assert {e["action"] for e in report["entries"]} == {"reused"}
     assert client.post(path, json={"project_id": "ghost"}).status_code == 404
 
 
-def test_all_files_in_one_zip(client: TestClient, rendered: str) -> None:
-    assert client.get(f"{rendered}/output.zip").status_code == 409
-    finish(client, f"{rendered}/export")
-    answer = client.get(f"{rendered}/output.zip")
-    assert 'filename="the-house.zip"' in answer.headers["content-disposition"]
-    folder = Path(client.get(rendered).json()["output_folder"])
-    with zipfile.ZipFile(io.BytesIO(answer.content)) as archive:
-        assert archive.testzip() is None
-        assert set(archive.namelist()) == {p.name for p in folder.iterdir()}
-        name = "02 - The Window.mp3"
-        assert archive.read(name) == (folder / name).read_bytes()
+# --- Two windows --------------------------------------------------
 
 
-# --- Two tabs --------------------------------------------------
-
-
-def test_the_slower_of_two_tabs_is_told(client: TestClient, project: str) -> None:
+def test_the_slower_of_two_windows_is_told(client: TestClient, project: str) -> None:
     path = f"{project}/{CAST_ALICE}"
     first = client.get(path)
     whole = client.get(f"{project}/cast")
-    entry = {**first.json(), "summary": "From tab A"}
+    entry = {**first.json(), "summary": "From window A"}
     match = {"If-Match": first.headers["etag"]}
     stored = client.put(path, json=entry, headers=match)
     assert stored.status_code == 200
-    late = client.put(path, json={**first.json(), "summary": "From tab B"}, headers=match)
+    late = client.put(path, json={**first.json(), "summary": "From window B"}, headers=match)
     assert late.status_code == 412
     assert "changed somewhere else in the meantime" in late.json()["detail"]
     stale_cast = {"If-Match": whole.headers["etag"]}
@@ -173,7 +162,7 @@ class People(BaseModel):
 
 
 @pytest.fixture
-def by_hand(make_client, tmp_path: Path) -> TestClient:
+def by_hand(make_client, tmp_path: Path, book: dict) -> TestClient:
     """A server whose analysis asks one question through the real relay model."""
     folder = tmp_path / "relay"
 
@@ -190,8 +179,8 @@ def by_hand(make_client, tmp_path: Path) -> TestClient:
 
     client = make_client(ToneEngine("tones"), tools={"analyse_book": ask})
     settings = {"llm_provider": "relay", "llm_base_url": str(folder)}
-    assert client.put("/api/config", json=settings).status_code == 200
-    client.post("/api/projects", files=UPLOAD)
+    assert client.patch("/api/config", json=settings).status_code == 200
+    client.post("/api/projects", json=book)
     return client
 
 
@@ -210,10 +199,14 @@ def test_a_question_is_answered_inside_the_app(by_hand: TestClient) -> None:
     assert "Who is in The House?" in question["text"]
     assert question["answer_file"].endswith(".answer.json")
     by_hand.post(f"/api/jobs/{job}/answer", json={"text": "Alice, I think."})
-    again = wait_for(
-        by_hand, job, lambda j: j["question"] and j["question"]["number"] > question["number"]
-    )["question"]
-    assert "no complete JSON object" in again["text"]
+    again = wait_for(by_hand, job, lambda j: j["question"] and j["question"]["refusals"])
+    again = again["question"]
+    assert (again["number"], again["text"]) == (question["number"], question["text"])
+    assert "It is not complete" in again["refused"]
+    assert "no complete JSON object" in again["complaint"], "for the chat"
+    same = by_hand.post(f"/api/jobs/{job}/answer", json={"text": "Alice, I think."})
+    assert same.status_code == 422
+    assert "the same answer as before" in same.json()["detail"]
     by_hand.post(f"/api/jobs/{job}/answer", json={"text": '{"names": ["Alice"]}'})
     done = follow(by_hand, job)[-1]
     assert (done["state"], done["question"]) == ("succeeded", None)
@@ -221,10 +214,12 @@ def test_a_question_is_answered_inside_the_app(by_hand: TestClient) -> None:
     assert late.status_code == 409
 
 
-def test_nothing_queues_behind_a_question_and_stop_stops_it(by_hand: TestClient) -> None:
+def test_nothing_queues_behind_a_question_and_stop_stops_it(
+    by_hand: TestClient, book: dict
+) -> None:
     job = by_hand.post("/api/projects/the-house/analyse").json()["id"]
     wait_for(by_hand, job, lambda j: j["question"])
-    other = by_hand.post("/api/projects", files=UPLOAD).json()["id"]
+    other = by_hand.post("/api/projects", json=book).json()["project"]["id"]
     path = f"/api/projects/{other}"
     assert finish(by_hand, f"{path}/analyse", {"provider": "none"})["state"] == "succeeded"
     second = by_hand.post(f"{path}/analyse").json()
@@ -235,3 +230,45 @@ def test_nothing_queues_behind_a_question_and_stop_stops_it(by_hand: TestClient)
     assert follow(by_hand, job)[-1]["state"] == "cancelled"
     assert time.monotonic() - began < 2
     by_hand.delete(f"/api/jobs/{second['id']}")
+
+
+# --- Two books at once --------------------------------------------------
+
+
+@pytest.mark.parametrize("way", ["export", "make"])
+def test_finished_files_do_not_wait_for_the_recording_of_another_book(
+    make_client, book: dict, monkeypatch, way: str
+) -> None:
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "")
+    begun, go_on = threading.Event(), threading.Event()
+    slow: list[str] = []
+
+    def record(chapter, *args, **kwargs):
+        if slow:
+            begun.set()
+            go_on.wait(60)
+        return render_chapter(chapter, *args, **kwargs)
+
+    client = make_client(ToneEngine("tones"), tools={"render_chapter": record})
+    ids = [client.post("/api/projects", json=book).json()["project"]["id"] for _ in range(2)]
+    ready, long = (f"/api/projects/{name}" for name in ids)
+    for path in (ready, long):
+        finish(client, f"{path}/analyse", {"provider": "none"})
+    finish(client, f"{ready}/render")
+    slow.append("from now on")
+    recording = client.post(f"{long}/render").json()["id"]
+    assert begun.wait(60)
+    own = client.post(f"{long}/export").json()
+    assert own["message"] == f"Waits until recording “{ids[1]}” is finished."
+    done = finish(client, f"{ready}/{way}")
+    assert done["state"] == "succeeded", done["error"]
+    assert client.get(f"{ready}/output").json()
+    assert client.get(f"/api/jobs/{recording}").json()["state"] == "running"
+    if way == "make":
+        # With a line changed there is something to record, and that has to wait.
+        line = client.get(f"{ready}/script/0").json()["segments"][1]["id"]
+        client.patch(f"{ready}/script/0/segments/{line}", json={"speaker": "narrator"})
+        waits = client.post(f"{ready}/make").json()
+        assert waits["message"] == f"Waits until recording “{ids[1]}” is finished."
+    go_on.set()
+    assert follow(client, own["id"])[-1]["state"] == "succeeded"

@@ -14,6 +14,10 @@ _THINKING = re.compile(r"<think(?:ing)?>.*?</think(?:ing)?>", re.DOTALL)
 _KEPT_KEYWORDS = {"type", "enum", "const", "anyOf", "description", "items"}
 
 
+class IncompleteAnswerError(ValueError):
+    """There is no whole JSON object in an answer. Often the end was cut off."""
+
+
 @dataclass(frozen=True, slots=True)
 class Message:
     """One turn of the conversation."""
@@ -55,7 +59,7 @@ class ChatModel(ABC):
         except ValueError as problem:
             conversation += [
                 Message("assistant", answer or "(no answer)"),
-                Message("user", _repair_request(problem)),
+                Message("user", repair_request(problem)),
             ]
         answer = self._ask(system, conversation, shape, max_output_tokens)
         try:
@@ -117,7 +121,7 @@ def find_json(text: str, *, expected: set[str]) -> dict[str, Any]:
         position = text.find("{", end)
     if fallback is not None:
         return fallback
-    raise ValueError("the answer contains no complete JSON object")
+    raise IncompleteAnswerError("the answer contains no complete JSON object")
 
 
 def plain_schema(schema: type[BaseModel]) -> dict[str, Any]:
@@ -150,7 +154,8 @@ def plain_schema(schema: type[BaseModel]) -> dict[str, Any]:
     return simplify({**full, "description": None})
 
 
-def _repair_request(problem: ValueError) -> str:
+def repair_request(problem: ValueError) -> str:
+    """Tell a model what was wrong with its answer."""
     return (
         f"That answer could not be used: {problem}\n\n"
         "Please answer the original request again, completely, as one JSON object in the "

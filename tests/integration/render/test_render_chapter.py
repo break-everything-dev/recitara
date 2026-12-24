@@ -5,6 +5,7 @@ import shutil
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +16,9 @@ from conftest import SlowStarter, ToneLibrary, VowelEngine
 from manuscripts import build
 from scipy.signal import butter, sosfiltfilt
 
-from recitara import casting
+from recitara import casting, validation
 from recitara.audio.loudness import LoudnessMeter, integrated_loudness, true_peak_dbtp
+from recitara.contract.errors import explain
 from recitara.domain.cast import Cast
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Loudness
@@ -32,6 +34,7 @@ from recitara.domain.settings import (
 from recitara.domain.voice import EngineVoice
 from recitara.ports import CancelledByUserError, HeardWord, RecitaraError, SoundAsset, SpeechRequest
 from recitara.render import RenderedChapter, RenderError, render_chapter, render_segment
+from recitara.speechtext import Lexicon, PlacedSound
 
 pytestmark = pytest.mark.usefixtures("neighbours")
 
@@ -39,6 +42,8 @@ EXACT = ProductionSettings(variation=0)
 QUIET = EXACT.model_copy(update={"soundscape": SoundscapeSettings(enabled=False)})
 DRY = EXACT.model_copy(update={"soundscape": SoundscapeSettings(room_acoustics=False)})
 LINE = "the old clock on the stairs had stopped long before anybody came home"
+
+REAL_CHECK = validation.check_clip
 
 Render = Callable[..., RenderedChapter]
 
@@ -102,6 +107,25 @@ def test_the_master_has_the_loudness_the_peak_and_the_format_asked_for(render: R
     assert true_peak_dbtp(samples) <= -3.0
     assert result.report.loudness_lufs == pytest.approx(-19.0, abs=0.5)
     assert result.duration_s == pytest.approx(info.duration, abs=0.001)
+
+
+def test_a_full_disk_is_called_that(render: Render, tmp_path: Path, monkeypatch) -> None:
+    write = soundfile.SoundFile.write
+
+    def refuse(file: soundfile.SoundFile, data: np.ndarray) -> None:
+        if isinstance(file.name, BytesIO):
+            write(file, data)
+        else:
+            raise soundfile.LibsndfileError(2)  # All it says is "System error".
+
+    monkeypatch.setattr(soundfile.SoundFile, "write", refuse)
+    with pytest.raises(soundfile.LibsndfileError):
+        render(build("The rain fell."))
+    monkeypatch.setattr(shutil, "disk_usage", lambda _: shutil._ntuple_diskusage(9, 9, 0))
+    with pytest.raises(OSError, match="No space left") as full:
+        render(build("The rain fell."))
+    assert "The disk is full" in (explain(full.value) or "")
+    assert not list(tmp_path.rglob("*.part"))
 
 
 def test_a_loud_target_is_reached_without_going_over_the_peak(render: Render) -> None:
@@ -725,3 +749,125 @@ def test_leftovers_of_a_killed_render_are_removed_but_not_those_of_a_running_one
     render(build(f"{LINE}."))
     assert not any(path.exists() for path in (*abandoned, abandoned[0].parent))
     assert all(path.exists() for path in running)
+
+
+# --- Sounds of words --------------------------------------------------------------------
+
+
+def told(**sounds: str) -> Lexicon:
+    return Lexicon(
+        sounds=sounds, places=(PlacedSound(chapter=0, start=6, written="read", ipa="rɛd"),)
+    )
+
+
+def test_the_voice_is_told_the_sounds_and_the_text_stays_as_it_is(
+    render: Render, engine: VowelEngine
+) -> None:
+    render(
+        build("Ann’s read what Siobhán’s cook wrote, every word of it."),
+        lexicon=told(Siobhán="ʃɪˈvɔːn"),
+    )
+    (request,) = engine.requests
+    marked = [(request.text[s.start : s.end], s.ipa) for s in request.sounds]
+    assert marked == [("read", "rɛd"), ("Siobhán's", "ʃɪˈvɔːnz")]
+
+
+def test_another_sound_for_a_word_records_only_the_lines_that_have_it(
+    render: Render, engine: VowelEngine
+) -> None:
+    pages = build(f"{LINE}.", f"Siobhán said {LINE}.", f"{LINE} again.")
+    render(pages, lexicon=Lexicon(sounds={"Siobhán": "ˈʃaʊbɑːn"}))
+    assert len(engine.requests) == 3
+    render(pages, lexicon=Lexicon(sounds={"Siobhán": "ʃɪˈvɔːn"}))
+    assert ["Siobhán" in request.text for request in engine.requests[3:]] == [True]
+    render(pages, lexicon=Lexicon(sounds={"Siobhán": "ʃɪˈvɔːn", "Nobody": "x"}))
+    assert len(engine.requests) == 4
+
+
+def test_a_line_tried_again_in_pieces_keeps_its_sounds(render: Render) -> None:
+    engine = VowelEngine(deterministic=True)
+    line = f"Then Siobhán came, {LINE}, and Siobhán left."
+    engine.mumbles[line] = 1
+    render(build(line), engine=engine, lexicon=Lexicon(sounds={"Siobhán": "ʃɪˈvɔːn"}))
+    assert len(engine.requests) > 2
+    for request in engine.requests:
+        words = [request.text[s.start : s.end] for s in request.sounds]
+        assert words == ["Siobhán"] * request.text.count("Siobhán")
+
+
+class Ears:
+    """Hears the last thing the engine said; a word it was given phonemes for as letters."""
+
+    name = "test:ears"
+
+    def __init__(self, engine: VowelEngine) -> None:
+        self.engine = engine
+
+    def transcribe(self, clip: AudioClip, *, language: str = "en") -> list[HeardWord]:
+        request = self.engine.requests[-1]
+        text = request.text
+        for said in reversed(request.sounds):
+            text = f"{text[: said.start]}{'K. V. S.' if said.ipa else 'Kvaseer'}{text[said.end :]}"
+        words = text.split()
+        step = clip.duration_s / len(words)
+        return [HeardWord(w, i * step, (i + 1) * step) for i, w in enumerate(words)]
+
+
+@pytest.mark.parametrize("deterministic", [False, True])
+@pytest.mark.parametrize(("phonemes", "second"), [(True, [""]), (False, [])])
+def test_a_name_that_is_spelt_out_is_said_again_in_the_other_way(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    deterministic: bool,
+    phonemes: bool,
+    second: list[str],
+) -> None:
+    """From its respelling after phonemes, and as it is written after a respelling."""
+    monkeypatch.setattr(validation, "check_clip", REAL_CHECK)
+    engine = VowelEngine(phonemes=phonemes, deterministic=deterministic)
+    done = render_chapter(
+        *build(f"Then Kvasir said {LINE}."),
+        Cast(),
+        QUIET,
+        engine=engine,
+        sounds=None,
+        recogniser=Ears(engine),
+        target=tmp_path / "one.flac",
+        cache_dir=tmp_path / "cache",
+        lexicon=Lexicon(sounds={"Kvasir": "ˈkvɑːsɪər"}),
+    )
+    assert [[s.ipa for s in r.sounds] for r in engine.requests] == [["ˈkvɑːsɪər"], second]
+    (clip,) = done.report.clips
+    assert (clip.verdict, clip.attempts) == (Verdict.PASS, 2)
+    assert clip.words[0].heard in {"Kvaseer", "Kvasir"}
+
+
+@pytest.mark.parametrize("phonemes", [True, False])
+def test_a_stammer_that_went_wrong_is_left_out_the_second_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, phonemes: bool
+) -> None:
+    monkeypatch.setattr(validation, "check_clip", REAL_CHECK)
+
+    class MumblesAttempts(Ears):
+        def transcribe(self, clip: AudioClip, *, language: str = "en") -> list[HeardWord]:
+            text = self.engine.requests[-1].text.replace("N-n-no", "None on ill")
+            return [HeardWord(w, i * 0.2, i * 0.2 + 0.2) for i, w in enumerate(text.split())]
+
+    engine = VowelEngine(phonemes=phonemes)
+    done = render_chapter(
+        *build(f"N-n-no, said Wemyss, {LINE}."),
+        Cast(),
+        QUIET,
+        engine=engine,
+        sounds=None,
+        recogniser=MumblesAttempts(engine),
+        target=tmp_path / "one.flac",
+        cache_dir=tmp_path / "cache",
+        lexicon=Lexicon(sounds={"Wemyss": "wiːmz"}),
+    )
+    first, second = engine.requests
+    assert first.text.startswith("N-n-no, said Wemyss")
+    assert [first.text[s.start : s.end] for s in first.sounds] == ["N-n", "Wemyss"]
+    assert second.text.startswith("no, said Wemyss")
+    assert [second.text[s.start : s.end] for s in second.sounds] == ["Wemyss"] * phonemes
+    assert done.report.clips[0].attempts == 2

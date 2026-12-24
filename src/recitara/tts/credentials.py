@@ -3,9 +3,10 @@
 Kept in memory only. Never log a value, and never put one into an error message.
 """
 
-import os
 from collections.abc import Mapping
 from threading import Lock
+
+from recitara.surroundings import environment
 
 _given: dict[str, dict[str, str]] = {}
 _lock = Lock()
@@ -21,7 +22,14 @@ def set_credentials(engine_id: str, values: Mapping[str, str]) -> None:
 
 
 def credential(engine_id: str, name: str, *variables: str) -> str:
-    """Return a setting, or the first of ``variables`` that is set, or an empty string."""
+    """Return a setting, or an empty string.
+
+    A variable meant for us (``RECITARA_OPENAI_API_KEY``) beats what the user stored, and
+    that beats one that may be meant for other programs (``OPENAI_API_KEY``).
+    """
+    around = environment()
     with _lock:
         given = _given.get(engine_id, {}).get(name, "")
-    return given or next((os.environ[v].strip() for v in variables if os.environ.get(v)), "")
+    ours = (around.get(f"RECITARA_{variable}", "") for variable in variables)
+    others = (around.get(variable, "") for variable in variables)
+    return next((value.strip() for value in (*ours, given, *others) if value.strip()), "")

@@ -1,20 +1,24 @@
-"""What every command shares: output, the studio, and how failures end."""
+"""What every command shares: output, the studio, the service, and how failures end."""
 
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import IntEnum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import typer
 from pydantic import BaseModel, TypeAdapter
 from rich.console import Console
 from typer.core import TyperGroup
 
+from recitara.contract.errors import BugError, explain
+from recitara.paths import logs_dir
 from recitara.ports import RecitaraError
-from recitara.project.errors import explain
-from recitara.project.studio import Studio
+
+if TYPE_CHECKING:  # Slow to import, and few commands need both.
+    from recitara.client import Client
+    from recitara.project.studio import Studio
 
 
 class Exit(IntEnum):
@@ -34,22 +38,58 @@ def _console(*, stderr: bool = False) -> Console:
     return Console(stderr=stderr, markup=False, highlight=False, emoji=False)
 
 
+def _make_studio() -> "Studio":
+    from recitara.project.studio import Studio
+
+    return Studio()
+
+
+def _reach_service(start: bool) -> "Client":
+    from recitara.client import connect
+
+    return connect(start=start)
+
+
 @dataclass
 class Session:
-    """One run of the program. Tests pass their own ``make_studio``."""
+    """One run of the program. Tests pass their own ``make_studio`` and ``reach_service``."""
 
-    make_studio: Callable[[], Studio] = Studio
+    make_studio: Callable[[], "Studio"] = _make_studio
+    reach_service: Callable[[bool], "Client"] = _reach_service
     debug: bool = False
     out: Console = field(default_factory=_console)
     err: Console = field(default_factory=lambda: _console(stderr=True))
-    _studio: Studio | None = None
+    _studio: "Studio | None" = None
+    _client: "Client | None" = None
 
     @property
-    def studio(self) -> Studio:
-        """The studio, created when a command first needs it."""
+    def studio(self) -> "Studio":
+        """The studio, for reading and editing projects right here.
+
+        Files are locked and replaced as a whole, so this is safe next to a running service.
+        Whatever computes for long, or loads a speech model, belongs to the ``client``.
+        """
         if self._studio is None:
             self._studio = self.make_studio()
         return self._studio
+
+    @property
+    def client(self) -> "Client":
+        """The background service, which is started if it is not running."""
+        if self._client is None:
+            with self.err.status("Starting the background service …"):
+                self._client = self.reach_service(True)
+        return self._client
+
+    def running_service(self) -> "Client | None":
+        """Return the background service if it is running, without starting it."""
+        from recitara.client import ServiceGoneError
+
+        try:
+            self._client = self.reach_service(False)
+        except ServiceGoneError:
+            return None
+        return self._client
 
     def note(self, text: str) -> None:
         """Tell the person something that is not the result; it goes to standard error."""
@@ -69,6 +109,8 @@ class Session:
         """Release whatever the command used."""
         if self._studio is not None:
             self._studio.close()
+        if self._client is not None:
+            self._client.close()
 
 
 def session(ctx: typer.Context) -> Session:
@@ -95,17 +137,18 @@ class PoliteGroup(TyperGroup):
             if run.debug or isinstance(error, typer.Abort) or hasattr(error, "exit_code"):
                 raise
             message = explain(error)
-            if message is None:
-                kind = type(error).__name__
-                run.err.print(
-                    f"Something went wrong inside Recitara ({kind}: {error}). "
-                    "Run it again with `recitara --debug …` for details.",
-                    style="red",
-                    soft_wrap=True,
+            if isinstance(error, BugError):
+                told = f"{message} It is {logs_dir() / 'recitara.log'}."
+            elif message is None:
+                told = (
+                    f"Something went wrong inside Recitara ({type(error).__name__}: {error}). "
+                    "Run it again with `recitara --debug …` for details."
                 )
-                raise typer.Exit(Exit.BUG) from error
-            run.err.print(f"Error: {message}", style="red", soft_wrap=True)
-            raise typer.Exit(Exit.FAILED) from error
+            else:
+                run.err.print(f"Error: {message}", style="red", soft_wrap=True)
+                raise typer.Exit(Exit.FAILED) from error
+            run.err.print(told, style="red", soft_wrap=True)
+            raise typer.Exit(Exit.BUG) from error
         finally:
             run.close()
 

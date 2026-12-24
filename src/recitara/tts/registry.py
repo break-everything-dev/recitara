@@ -42,10 +42,6 @@ _ENGINES: tuple[Callable[[], Engine], ...] = (
 )
 """In the order we recommend them."""
 
-_AUTOMATIC = ("kokoro", "piper", "pocket", "system", "flite", "espeak")
-"""What ``auto`` may choose, best first. Never an engine that costs money, one that needs a
-graphics card to be bearable, or one with a single voice."""
-
 
 def list_engines() -> list[EngineInfo]:
     """Every engine for this operating system, installed or not, most recommended first."""
@@ -110,12 +106,14 @@ def _find(engine_id: str) -> Engine:
 def _best_available(language: str) -> Engine:
     able = [
         engine
-        for engine in map(_find, _AUTOMATIC)
-        if engine.info.capabilities.speaks(language or "en")
+        for engine in _all().values()
+        if engine.info.automatic and engine.info.capabilities.speaks(language or "en")
     ]
     if not able:
         raise EngineUnavailableError(_who_reads(language))
-    ready = next((engine for engine in able if engine.status().available), None)
+    # A better engine that only lacks its files comes before a worse one that has them, or
+    # everybody's first audiobook would be read by the robot that came with their system.
+    ready = next((engine for engine in able if engine.status().is_at_hand), None)
     if ready is None:
         fix = able[0].status().fix
         raise EngineUnavailableError(f"No suitable speech engine is installed yet. Run: {fix}")

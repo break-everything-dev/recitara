@@ -1,6 +1,7 @@
 """Each provider's own dialect, spoken to a pretend server."""
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -41,10 +42,8 @@ def model(provider: str, **settings: Any) -> LanguageModel:
     )
 
 
-def ask(client: LanguageModel) -> str:
-    answer = client.complete(
-        system="Be brief.", prompt="Who?", schema=Answer, max_output_tokens=100
-    )
+def ask(client: LanguageModel, what: str = "Who?") -> str:
+    answer = client.complete(system="Be brief.", prompt=what, schema=Answer, max_output_tokens=100)
     return answer.speaker
 
 
@@ -239,16 +238,80 @@ def test_relay_writes_a_page_and_picks_the_answer_up_later(tmp_path: Path) -> No
     assert len(list((tmp_path / "relay").glob("*.prompt.md"))) == 1
 
 
-def test_relay_asks_about_a_bad_answer_on_a_new_page(tmp_path: Path) -> None:
+def test_relay_shows_a_page_only_when_it_is_complete(tmp_path: Path, monkeypatch) -> None:
+    sync, seen = os.fsync, []
+
+    def look_meanwhile(handle: int) -> None:
+        seen.append(list(tmp_path.glob("*.prompt.md")))
+        sync(handle)
+
+    monkeypatch.setattr(os, "fsync", look_meanwhile)
     client = model("relay", base_url=str(tmp_path), timeout_s=0)
-    with pytest.raises(LanguageModelError):
+    with pytest.raises(LanguageModelError, match="Nobody has answered yet"):
         ask(client)
-    (first,) = tmp_path.glob("*.prompt.md")
-    first.with_name(first.name.replace(".prompt.md", ".answer.json")).write_text('{"who": 1}')
-    with pytest.raises(LanguageModelError):
+    assert seen == [[]], "written once, and nothing to be seen until then"
+    (page,) = tmp_path.glob("*.prompt.md")
+    os.utime(page, ns=(1, 1))
+    with pytest.raises(LanguageModelError, match="Nobody has answered yet"):
         ask(client)
-    second = max(tmp_path.glob("0002-*.prompt.md"))
-    assert "speaker: Field required" in second.read_text(encoding="utf-8")
+    assert page.stat().st_mtime_ns > 1, "asked again, it is the newest page"
+
+
+def carried_by_hand(folder: Path, *answers: str) -> tuple[RelayModel, list[HandQuestion]]:
+    """A person who gives one answer after the other, and notes what they were asked."""
+    asked: list[HandQuestion] = []
+    left = iter(answers)
+
+    def person(question: HandQuestion) -> None:
+        if not asked or question is not asked[-1]:
+            asked.append(question)
+            question.answer_file.write_text(next(left), encoding="utf-8")
+
+    client = RelayModel(folder, "", 100_000, timeout_s=60, sleep=lambda _: None)
+    client.while_waiting = person
+    return client, asked
+
+
+def test_relay_refuses_a_bad_answer_with_a_reason_and_asks_the_same_again(tmp_path: Path) -> None:
+    client, asked = carried_by_hand(tmp_path, GOOD[:-2], '{"who": 1}', GOOD)
+    assert ask(client) == "virginia"
+    first, second, third = asked
+    assert first.refused == ""
+    assert "Copy the whole answer, from the first { to the last }" in second.refused
+    assert "speaker: Field required" in third.refused
+    assert {(q.number, q.text, q.answer_file) for q in asked} == {
+        (1, first.text, first.answer_file)
+    }
+    assert len(list(tmp_path.glob("*.prompt.md"))) == 1
+
+
+def test_relay_never_takes_an_answer_twice_that_it_has_refused(tmp_path: Path) -> None:
+    client, asked = carried_by_hand(tmp_path, "no", "no idea")
+    with pytest.raises(StopIteration):
+        ask(client)
+    kept = asked[0].answer_file
+    assert kept.read_text() == "no idea", "it stays where it can be mended"
+    kept.with_name(kept.name.replace(".json", ".txt")).write_text("no")
+    again, asked = carried_by_hand(tmp_path, GOOD)
+    assert ask(again) == "virginia"
+    assert "It is not complete" in asked[0].refused, "also after a break"
+
+
+def test_relay_goes_on_after_three_bad_answers_and_says_so(tmp_path: Path) -> None:
+    client, asked = carried_by_hand(tmp_path, "no", "never", "nothing", GOOD)
+    with pytest.raises(UnusableAnswerError, match="3 answers"):
+        ask(client)
+    assert ask(client, "Who else?") == "virginia"
+    assert "None of 3 answers to the question before could be used" in asked[-1].note
+    assert (asked[-1].number, asked[-1].refused) == (2, "")
+    fresh, asked = carried_by_hand(tmp_path)
+    with pytest.raises(UnusableAnswerError):
+        ask(fresh)
+    assert asked == [], "nobody is asked a fourth time when the reading goes on later"
+    asked_first = next(tmp_path.glob("0001-*.prompt.md"))
+    mended = asked_first.with_name(asked_first.name.replace(".prompt.md", ".answer.json"))
+    mended.write_text(GOOD)
+    assert ask(fresh) == "virginia"
 
 
 def test_relay_says_at_once_what_it_waits_for_and_can_be_stopped(tmp_path: Path) -> None:

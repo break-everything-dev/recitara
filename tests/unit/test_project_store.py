@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from recitara.contract.errors import BrokenProjectError, BusyError, NotFoundError
 from recitara.domain.book import Book, BookMetadata, Chapter, Paragraph, SourceRef
-from recitara.project.errors import BrokenProjectError, BusyError, NotFoundError
-from recitara.project.files import write_atomically
+from recitara.files import read_replaceable, write_atomically
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
 from recitara.project.store import ProjectStore
@@ -170,6 +170,43 @@ def test_an_interrupted_write_keeps_the_old_file(tmp_path: Path, monkeypatch) ->
         write_atomically(file, b"new")
     assert file.read_bytes() == b"old"
     assert list(tmp_path.iterdir()) == [file]
+
+
+def test_a_file_that_somebody_is_reading_is_replaced_as_soon_as_they_are_done(
+    tmp_path: Path, monkeypatch
+) -> None:
+    file = tmp_path / "a.json"
+    write_atomically(file, b"old")
+    refusals = iter([PermissionError("in use"), PermissionError("in use")])
+    replace = Path.replace
+
+    def refuse_twice(self: Path, target: Path) -> Path:
+        for refusal in refusals:
+            raise refusal
+        return replace(self, target)
+
+    monkeypatch.setattr("recitara.files._PATIENCE_S", 5.0)
+    monkeypatch.setattr(Path, "replace", refuse_twice)
+    write_atomically(file, b"new")
+    assert file.read_bytes() == b"new"
+
+
+def test_a_file_that_is_being_replaced_is_read_as_soon_as_the_new_one_is_there(
+    tmp_path: Path, monkeypatch
+) -> None:
+    file = tmp_path / "a.json"
+    write_atomically(file, b"new")
+    refusals = iter([PermissionError("in use"), PermissionError("in use")])
+    read = Path.read_bytes
+
+    def refuse_twice(self: Path) -> bytes:
+        for refusal in refusals:
+            raise refusal
+        return read(self)
+
+    monkeypatch.setattr("recitara.files._PATIENCE_S", 5.0)
+    monkeypatch.setattr(Path, "read_bytes", refuse_twice)
+    assert read_replaceable(file) == b"new"
 
 
 def test_edits_from_many_threads_all_arrive(store: ProjectStore) -> None:

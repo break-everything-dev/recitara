@@ -14,7 +14,9 @@ import numpy as np
 import soundfile
 
 from recitara.analysis import Analysis
-from recitara.casting import MergeAction, MergeEntry, MergeReport
+from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
+from recitara.contract.projects import TimelineEntry
+from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import (
     Book,
     BookMetadata,
@@ -28,6 +30,7 @@ from recitara.domain.cast import Cast, Character, CharacterRole
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.evidence import Attributed, Basis, Evidence
+from recitara.domain.pronunciation import WordList
 from recitara.domain.report import (
     AudibilityCheck,
     ChapterReport,
@@ -39,7 +42,6 @@ from recitara.domain.script import ChapterScript, Scene, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard
 from recitara.export import FinishedChapter
-from recitara.ingest.gutenberg import CatalogueEntry
 from recitara.llm import ProviderInfo
 from recitara.ports import (
     EngineUnavailableError,
@@ -50,7 +52,7 @@ from recitara.ports import (
     SpeechRequest,
 )
 from recitara.project.toolbox import Toolbox
-from recitara.render import RenderedChapter, SoundCredit, TimelineEntry
+from recitara.render import RenderedChapter, SoundCredit
 
 RATE = 8000
 
@@ -255,6 +257,7 @@ class ToneEngine:
             capabilities=EngineCapabilities(deterministic=True, languages=languages),
         )
         self.available = True
+        self.is_only_a_download_away = False
         self.closed = 0
         self.said: list[SpeechRequest] = []
 
@@ -266,7 +269,10 @@ class ToneEngine:
         if self.available:
             return EngineStatus(available=True)
         return EngineStatus(
-            available=False, reason="It is not installed.", fix="Run: recitara engines install"
+            available=False,
+            reason="It is not installed.",
+            fix="Run: recitara engines install",
+            fetched_when_needed=self.is_only_a_download_away,
         )
 
     def voices(self, language: str = "en") -> list[VoiceCard]:
@@ -276,6 +282,11 @@ class ToneEngine:
         used = {voice.params["hz"] for voice in taken}
         hertz = next(h for h in range(165 + design.age.value + seed, 4000, 10) if h not in used)
         return EngineVoice(engine=self.info.id, params={"hz": hertz}, label=f"{hertz} Hz")
+
+    def foretell(self, words: Sequence[str]) -> dict[str, str]:
+        """It would name the letters of 'Zbx', and says 'Zorblax' in a way of its own."""
+        ways = {"Zorblax": "ˈzoʊrblæʃ", "Mbwetu": "ˌɛmˈbiːˈwɛtuː"}
+        return {word: ways[word] for word in words if word in ways}
 
     def synthesise(self, request: SpeechRequest) -> AudioClip:
         self.said.append(request)
@@ -443,10 +454,15 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
             if language and known[engine_id] not in able:
                 raise EngineUnavailableError(f"{engine_id} cannot read this language.")
             return known[engine_id]
-        found = next((e for e in able if e.available), None)
+        found = next((e for e in able if e.status().is_at_hand), None)
         if found is None:
             raise EngineUnavailableError("No speech engine is installed.")
         return found
+
+    def install_engine(engine_id: str, progress=None) -> None:
+        if progress:
+            progress.update("download", 1, 2, "voices.bin")
+        known[engine_id].available = True
 
     tools: dict[str, object] = {
         "load_book": load_book,
@@ -465,6 +481,7 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
         "create_language_model": lambda config: FakeModel(),
         "list_models": lambda config: ["small", "smaller"],
         "analyse_book": analyse_book,
+        "list_words": lambda book, model, **_: WordList(),
         "design_voice": design_voice,
         "assign_voices": assign_voices,
         "export_cast": export_cast,
@@ -472,7 +489,7 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
         "merge_cast": merge_cast,
         "list_engines": lambda: [engine.info for engine in known.values()],
         "get_engine": get_engine,
-        "install_engine": lambda engine_id, progress=None: None,
+        "install_engine": install_engine,
         "remove_engine": lambda engine_id: None,
         "set_speech_keys": keys.__setitem__,
         "create_recogniser": lambda name: PerfectEars(),

@@ -8,12 +8,13 @@ from typing import TypeVar
 from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 
 from recitara.casting import with_located_recordings, with_portable_recordings
+from recitara.contract.errors import BrokenProjectError, InvalidChangeError, NotFoundError
 from recitara.domain.book import Book, Chapter
 from recitara.domain.cast import Cast
+from recitara.domain.pronunciation import WordList
 from recitara.domain.report import ChapterReport
 from recitara.domain.script import ChapterScript
-from recitara.project.errors import BrokenProjectError, InvalidChangeError, NotFoundError
-from recitara.project.files import exclusive, write_atomically
+from recitara.files import exclusive, read_replaceable, write_atomically
 from recitara.project.manifest import SCHEMA_VERSION, Manifest, RenderRecord, now
 from recitara.project.stages import current_stages, included, lines_to_check
 
@@ -47,7 +48,7 @@ class ModelCache:
         entry = self._entries.get(path)
         if entry is not None and entry[0] == stamp and isinstance(entry[1], model):
             return entry[1]
-        value = model.model_validate_json(path.read_bytes())
+        value = model.model_validate_json(read_replaceable(path))
         if len(self._entries) >= self._limit:
             self._entries.clear()
         self._entries[path] = (stamp, value)
@@ -138,7 +139,7 @@ class Project:
     def manifest(self) -> Manifest:
         """Return ``project.json``, upgraded to the current schema if it is older."""
         try:
-            raw = _json_object.validate_json((self.root / MANIFEST).read_bytes())
+            raw = _json_object.validate_json(read_replaceable(self.root / MANIFEST))
             raw = self._migrated(raw)
             # The folder may have been renamed or copied by hand; its name is what counts.
             return Manifest.model_validate({**raw, "id": self.id})
@@ -180,6 +181,10 @@ class Project:
     def script(self, chapter: int) -> ChapterScript | None:
         """Return a chapter's script, or ``None`` before the analysis."""
         return self._read_optional(self._script_path(chapter), ChapterScript)
+
+    def words(self) -> WordList | None:
+        """Return the names and unusual words, or ``None`` if nobody has looked for them."""
+        return self._read_optional(self.root / "words.json", WordList)
 
     def report(self, chapter: int) -> ChapterReport | None:
         """Return what the checks found, or ``None`` before the chapter is recorded."""
@@ -235,6 +240,10 @@ class Project:
     def save_cast(self, cast: Cast) -> None:
         """Store the cast."""
         self._write(self.root / "cast.json", with_portable_recordings(cast, self.root))
+
+    def save_words(self, words: WordList) -> None:
+        """Store the names and unusual words."""
+        self._write(self.root / "words.json", words)
 
     def save_script(self, script: ChapterScript) -> None:
         """Store a script. Callers verify its coverage first; see ``scripts.checked``."""

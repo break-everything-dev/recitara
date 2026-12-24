@@ -35,6 +35,42 @@ child. `quiet=True` accepts a whisper.
 
 The recogniser is never told what to expect. With the text as a hint it would confirm it.
 
+## Names and unusual words
+
+A recogniser that has never met Siobhán writes "Shivawn", and that is right; "S. H. H." for "Shh"
+is wrong, although the letters are the same. So for a word whose sound the voice was told
+(`SpeechRequest.sounds`), spellings are not compared. `validation/by_ear.py` finds what was heard
+in its place, turns that back into sounds with the dictionary and the letter model of
+[pronunciation](pronunciation.md), and holds them against the sounds that were meant. A word that
+was named letter by letter, or of which more than 60 % of the sounds are wrong, is a `FAIL`; more
+than 45 % is a `WARN`. Then the word counts as said for the transcript check above, whatever its
+spelling. `ClipReport.words` keeps what was meant and what was heard.
+
+After a `FAIL` the next attempt goes the other way: the respelling in the text instead of
+phonemes, or, with a voice that takes no phonemes, the word as it is written. If no attempt passes,
+the best one is kept and the line is shown to the user with the word, how it should sound and what
+was heard.
+
+**Letters that are meant as letters** are found in the line and in the transcript, and count as the
+same however they are written: "V, G, V, O, K" may come back as "VGVOK", "V.G.V.O.K." or
+"V-G-V-O-K", and "Ps" as "P's" or "peas" (`validation/on_purpose.py`). "PS" is wrong, because it is
+the name of another letter, and so is "cat" for "C-A-T". Of a **stammer** the word has to come out
+at last. "No, no, no", "N-n-no" and plain "no" are all right for "N-n-no"; "None on ill" is not.
+
+The limits are wide because the recogniser is no phonetician. Judged on the words of the
+[test set](pronunciation.md#how-well-it-works) as Kokoro says them, with and without being told:
+
+| The voice said | Words | FAIL | WARN | PASS |
+|---|---|---|---|---|
+| the right sounds, as told | 160 | 2 | 3 | 155 |
+| letters | 19 | 14 | 1 | 4 |
+| something with more than 40 % wrong sounds | 18 | 8 | 3 | 7 |
+| something with fewer wrong sounds | 54 | 1 | 3 | 50 |
+
+So this finds letters and garbled words. **It does not find a wrong vowel or a wrong stress**, and
+a name that was guessed wrongly and said as guessed passes. That is what the list of
+[names and unusual words](pronunciation.md#the-list) is for.
+
 ## Who checks the rules?
 
 The transcript is compared with the *spoken form* of a line, because the voice was asked to say

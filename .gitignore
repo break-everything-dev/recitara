@@ -10,11 +10,6 @@ __pycache__/
 htmlcov/
 dist/
 build/
-node_modules/
-*.tsbuildinfo
-web/dist/
-src/recitara/server/static/*
-!src/recitara/server/static/.gitkeep
 # Generated audio, downloaded models and projects never belong in git.
 *.onnx
 *.wav

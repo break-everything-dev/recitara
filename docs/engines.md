@@ -17,13 +17,20 @@ lists them, `recitara engines install <id>` sets one up.
 
 `auto` takes the first available of `kokoro`, `piper`, `pocket`, `system`, `flite` and
 `espeak` that reads the language of the book. It never chooses an engine that costs money or
-crawls without a graphics card.
+crawls without a graphics card. Kokoro and Piper count as available as soon as their package is
+installed: the first recording downloads their voices (354 MB for Kokoro). Before that they cannot
+be heard, and the window offers to fetch them. To record at once without them, choose another
+engine by its name.
 
 **Other languages than English:** the free choices are `qwen3` (German, French, Spanish,
 Italian, Portuguese, Russian, Japanese, Korean, Chinese) and `espeak` (34 languages, all of
 them spoken by a robot). The remote engines read most. Everything else reads English only and
 says so instead of reading German with an English accent. Single Greek and Russian words in
 an English book are respelt by sound (`tts/letters.py`).
+
+**Names and invented words:** `kokoro`, `piper`, `espeak`, `flite`, `pico` and `elevenlabs` (version
+4) can be told how a word sounds. The others get it respelt, which works less often. What that
+means in numbers is in [pronunciation.md](pronunciation.md#how-well-it-works).
 
 ## All engines
 
@@ -114,7 +121,8 @@ and slow.
 
 ## Adding an engine
 
-Write `src/recitara/tts/acme.py`, add the class to `_ENGINES` in `tts/registry.py`, done.
+Write `src/recitara/tts/acme.py`, add the class to `_ENGINES` in `tts/registry.py`, done. Set
+`automatic=True` in its `EngineInfo` only if `auto` may choose it.
 An engine with ready-made voices needs this much:
 
 ```python
@@ -182,6 +190,12 @@ The base class splits long text, trims silence, keeps callers in line and casts.
   from `recitara.extras`, which knows how Recitara was installed.
 - Whatever takes memory is let go in `_release()`. `close()` calls it, possibly from another
   thread while a line is being spoken; that is how a cancelled job stops an engine.
+- An engine that can be told the sounds of a word says `phonemes=True` and returns its notation
+  from `_phonemes(ipa, request)`; `pronunciation/notations.py` has several. Without that, words the
+  voice cannot know arrive respelt, "her-my-uh-nee". An engine that takes directions sets
+  `sounds_in_direction` and mentions them there. See [pronunciation.md](pronunciation.md).
+- An engine with a stage of its own for phonemes tells in `foretell(words)` how it will read words
+  that nobody helps it with. That is shown to people, and keeps it from naming letters.
 - `_known_voice` checks the voice against `voices()`. Casts can come from strangers.
 - `tested=True` is for engines whose speech was heard and understood, not for passing tests.
 - Anything that needs PyTorch derives from `IsolatedEngine` and brings a script in

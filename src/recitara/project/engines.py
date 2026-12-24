@@ -2,7 +2,7 @@
 
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
@@ -47,6 +47,10 @@ class SharedEngine:
         """Say it."""
         with self._slots:
             return self._engine.synthesise(request)
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Say how it would read words by itself, those it can tell."""
+        return self._engine.foretell(words)
 
     def close(self) -> None:
         """Release models and processes."""

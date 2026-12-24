@@ -6,7 +6,6 @@ line is recorded again.
 
 import hashlib
 import json
-import uuid
 from dataclasses import astuple, dataclass, replace
 from io import BytesIO
 from pathlib import Path
@@ -17,11 +16,12 @@ import soundfile
 from recitara.domain.base import Model
 from recitara.domain.clip import AudioClip
 from recitara.domain.report import ClipReport
+from recitara.files import write_atomically
 from recitara.ports import SpeechRequest
 from recitara.render.leftovers import remove_leftovers
 from recitara.render.nuance import Nuance
 
-PIPELINE_VERSION = 4
+PIPELINE_VERSION = 5
 """Raise it whenever a change to the code alters how takes sound. They are then recorded again."""
 
 
@@ -80,17 +80,16 @@ class ClipCache:
     def store(self, key: str, clip: AudioClip, record: TakeRecord) -> StoredTake:
         """Save a take. The record is written last: if it is there, so is the sound."""
         audio = self._audio(key)
-        audio.parent.mkdir(parents=True, exist_ok=True)
         buffer = BytesIO()
         soundfile.write(buffer, clip.samples, clip.sample_rate, format="FLAC", subtype="PCM_24")
         data = buffer.getvalue()
-        _write(audio, data)
+        write_atomically(audio, data, lasting=False)
         self.update(key, record)
         return StoredTake(_take_id(key, data), audio, clip, record)
 
     def update(self, key: str, record: TakeRecord) -> None:
         """Replace what is known about a take."""
-        _write(self._record(key), record.model_dump_json().encode())
+        write_atomically(self._record(key), record.model_dump_json().encode(), lasting=False)
 
     def _audio(self, key: str) -> Path:
         return self._folder / key[:2] / f"{key}.flac"
@@ -123,6 +122,8 @@ def take_key(request: SpeechRequest, nuance: Nuance, written: str) -> str:
         "language": request.language,
         "seed": request.seed,
     }
+    if request.sounds:  # Lines without any keep the names they had before there were some.
+        facts["sounds"] = [[*astuple(said)] for said in request.sounds]
     text = json.dumps(facts, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -134,13 +135,3 @@ def _decoded(source: Path | BytesIO) -> AudioClip:
 
 def _take_id(key: str, data: bytes) -> str:
     return f"{key[:16]}-{hashlib.sha256(data).hexdigest()[:16]}"
-
-
-def _write(target: Path, data: bytes) -> None:
-    """Write a file so that it is either there completely or not at all."""
-    temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
-    try:
-        temporary.write_bytes(data)
-        temporary.replace(target)
-    finally:
-        temporary.unlink(missing_ok=True)

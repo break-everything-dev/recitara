@@ -23,6 +23,10 @@ listens to every line to make sure that nothing was dropped or changed.
 - **Voices that travel and voices that age.** Take a cast to the next book of a series, except
   the voices you do not want to reuse. Let a character grow old within one book, suddenly or
   little by little.
+- **Names it has never seen.** Words that no dictionary knows are found before the recording
+  starts. How they sound comes from you, from the book, from the language model or from rules,
+  and is checked by ear afterwards. Nothing is spelt out letter by letter, and the few doubtful
+  ones are listed for you, the most frequent first.
 - **Scenes you can hear.** Ambience stays at the edge of attention, swells when the text
   mentions it and settles again. All recordings are CC0 or public domain, and you can change
   every sound beside the line that asked for it.
@@ -32,29 +36,36 @@ listens to every line to make sure that nothing was dropped or changed.
   an old computer to a fast graphics card or a paid service.
 - **Files that work everywhere.** MP3 per chapter by default; M4B with chapter marks, M4A,
   Opus, FLAC or WAV up to 24 bit / 192 kHz if you like.
+- **Out of your way.** A book takes hours. Close the window and the recording goes on, with an
+  icon in the system tray that shows how far it is.
+- **A window or a terminal.** A book can be made from the command line from start to finish, and
+  both see the same work: start in one, watch or stop in the other.
 
 ![The script: who speaks, how, and what is heard](docs/images/script.png)
 
 ## Start
 
 You need Python 3.11 to 3.13, [ffmpeg](https://ffmpeg.org/download.html) and
-[uv](https://docs.astral.sh/uv/getting-started/installation/). The web app is built once, with
-[Node.js](https://nodejs.org) 22.
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
 git clone https://github.com/break-everything-dev/recitara.git
 cd recitara
-uv sync --extra recommended                          # Kokoro voices and the checker
-(cd web && npm ci && npm run build)                  # the web app
-uv run recitara doctor                               # is everything in place?
-uv run recitara                                      # opens the web app
+uv sync --extra recommended      # Kokoro voices, the checker, the window
+uv run recitara doctor           # is everything in place?
+uv run recitara                  # opens the window
+uv run recitara menu-entry add   # puts it into the application menu, on Linux
 ```
 
-Or without the web app, from a Gutenberg number to finished files:
+Or in the terminal, from a Gutenberg number to finished files:
 
 ```bash
-uv run recitara make gutenberg:14522
+uv run recitara make gutenberg:14522               # and follow it
+uv run recitara make gutenberg:14522 --background  # or let it work …
+uv run recitara jobs                               # … and look in now and then
 ```
+
+On a computer without a screen, `uv sync --extra kokoro --extra asr` leaves the window out.
 
 Models are downloaded the first time they are needed (about 0.5 GB for the recommended set).
 Books, models and sounds are kept in your user data folder; set `RECITARA_HOME` to keep them
@@ -64,7 +75,7 @@ anywhere else.
 
 | You have | Use | |
 |---|---|---|
-| An ordinary computer | **Kokoro** | the default; about as fast as listening, or faster |
+| An ordinary computer | **Kokoro** | the default; an hour of audio takes one to two hours |
 | An old computer, or no patience | **Piper** | 15 times faster than listening, hundreds of speakers, plainer |
 | A recent graphics card | **Qwen3-TTS** | makes a new voice for each character from its description |
 | A budget | **ElevenLabs**, OpenAI, Gemini | text goes to the service; you need a key |
@@ -96,7 +107,7 @@ More in [docs/language-models.md](docs/language-models.md).
   pace, pauses and signal processing. The larger engines go further.
 - **English first.** Other languages can be read by engines that speak them, but speaker rules,
   number reading and the checker are tuned for English.
-- **Time.** On a computer without a graphics card, count on roughly the length of the audiobook.
+- **Time.** Without a graphics card, count on one to two hours for an hour of audio, checks included.
   You can stop at any time and go on later.
 - **Rights.** Make audiobooks of books you may copy. Gutenberg's books are free of copyright in
   the United States; check your own country. If you publish the result, read
@@ -109,7 +120,7 @@ More in [docs/language-models.md](docs/language-models.md).
 | [Command line](docs/cli.md) | [Architecture](docs/architecture.md) and [decisions](docs/decisions/) |
 | [Input formats](docs/input-formats.md) and [output formats](docs/output-formats.md) | [How a book is read](docs/analysis.md) |
 | [Engines](docs/engines.md) and [language models](docs/language-models.md) | [Casting](docs/casting.md), [rendering](docs/rendering.md), [validation](docs/validation.md) |
-| [Sounds](docs/sounds.md) | [Web app](docs/web.md) and [HTTP API](docs/api.md) |
+| [Sounds](docs/sounds.md) and [pronunciation](docs/pronunciation.md) | [The window](docs/window.md) and [the service](docs/api.md) |
 | [Licensing](docs/licensing.md) | [Contributing](CONTRIBUTING.md) |
 
 ## Licence

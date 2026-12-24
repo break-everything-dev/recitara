@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import soundfile
 
+from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.domain.book import Chapter, Paragraph, SourceRef
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
 from recitara.domain.clip import AudioClip
@@ -13,12 +14,12 @@ from recitara.domain.delivery import Delivery
 from recitara.domain.script import ChapterScript, Segment, SegmentKind
 from recitara.domain.settings import CastMode
 from recitara.project.casts import Casts, require_character
-from recitara.project.errors import InvalidChangeError, NotFoundError
 from recitara.project.folder import Project
+from recitara.project.lexicon import lexicon_for
 from recitara.project.production import speech_cache
 from recitara.project.scripts import require_script, require_segment
+from recitara.project.words import Words
 from recitara.project.workspace import Workspace
-from recitara.speechtext import Lexicon
 
 _GOOD_LENGTH = range(40, 200)
 _LONGEST = 600
@@ -35,9 +36,10 @@ class Audition:
 class Listening:
     """Use cases that return sound at once instead of writing chapters."""
 
-    def __init__(self, workspace: Workspace, casts: Casts) -> None:
+    def __init__(self, workspace: Workspace, casts: Casts, words: Words) -> None:
         self._ws = workspace
         self._casts = casts
+        self._words = words
 
     def audition(
         self,
@@ -72,9 +74,45 @@ class Listening:
                 manifest.settings.model_copy(update={"cast_mode": CastMode.FULL_CAST}),
                 engine=engine,
                 cache_dir=project.cache_dir / "auditions",
-                lexicon=Lexicon(entries=manifest.pronunciations),
+                lexicon=lexicon_for(manifest, cast, project.words()).model_copy(
+                    update={"places": ()}
+                ),
             )
         return Audition(line, clip)
+
+    def word(
+        self, project_id: str, written: str, *, said: str = "", in_sentence: bool = True
+    ) -> Audition:
+        """Let the narrator say a word, alone or in the first sentence that has it.
+
+        ``said`` is tried without being kept; empty means as the word is said now.
+        """
+        project = self._ws.store.open(project_id)
+        self._words.ensure(project)
+        text = written
+        if in_sentence and (place := self._words.get(project_id, written).sentence):
+            text = place
+        with self._ws.engine_for(project) as engine:
+            cast = self._casts.complete(project, engine)
+            self._words.ask_the_voice(project, engine)
+            manifest = project.manifest()
+            if said.strip():
+                chosen = {**manifest.pronunciations, written: said.strip()}
+                manifest = manifest.model_copy(update={"pronunciations": chosen})
+            lexicon = lexicon_for(manifest, cast, project.words())
+            page, script = _one_line(text, NARRATOR_ID, None)
+            clip = self._ws.tools.render_segment(
+                page,
+                script,
+                script.segments[0].id,
+                cast,
+                manifest.settings,
+                engine=engine,
+                cache_dir=project.cache_dir / "auditions",
+                # The places belong to the book, and this page has only one line.
+                lexicon=lexicon.model_copy(update={"places": ()}),
+            )
+        return Audition(text, clip)
 
     def preview(self, project_id: str, chapter: int, segment_id: str) -> AudioClip:
         """Return one line of the script as it sounds in the chapter, without ambience."""
@@ -83,15 +121,16 @@ class Listening:
         require_segment(script, segment_id)
         with self._ws.engine_for(project) as engine:
             manifest = project.manifest()
+            cast = self._casts.complete(project, engine)
             return self._ws.tools.render_segment(
                 project.chapter(chapter),
                 script,
                 segment_id,
-                self._casts.complete(project, engine),
+                cast,
                 manifest.settings,
                 engine=engine,
                 cache_dir=speech_cache(project, chapter),
-                lexicon=Lexicon(entries=manifest.pronunciations),
+                lexicon=lexicon_for(manifest, cast, project.words()),
             )
 
 

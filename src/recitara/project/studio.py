@@ -1,4 +1,4 @@
-"""The one object behind both the web server and the command line."""
+"""The one object behind both the background service and the command line."""
 
 from recitara.project.casts import Casts
 from recitara.project.checks import Checks
@@ -6,6 +6,8 @@ from recitara.project.config import ConfigStore
 from recitara.project.details import Details
 from recitara.project.intake import Intake
 from recitara.project.listening import Listening
+from recitara.project.making import Making
+from recitara.project.newcomers import Newcomers
 from recitara.project.production import Production
 from recitara.project.publishing import Publishing
 from recitara.project.reading import Reading
@@ -14,6 +16,7 @@ from recitara.project.services import Services
 from recitara.project.sounds import Sounds
 from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
+from recitara.project.words import Words
 from recitara.project.workspace import Workspace
 
 
@@ -35,13 +38,16 @@ class Studio:
         self.casts = Casts(self._workspace)
         self.intake = Intake(self._workspace)
         self.details = Details(self._workspace, self.casts)
-        self.reading = Reading(self._workspace, self.casts)
+        self.words = Words(self._workspace)
+        self.reading = Reading(self._workspace, self.casts, self.words)
         self.scripts = Scripts(self._workspace)
+        self.newcomers = Newcomers(self._workspace, self.casts, self.scripts)
         self.sounds = Sounds(self._workspace)
         self.checks = Checks(self._workspace)
-        self.production = Production(self._workspace, self.casts)
-        self.listening = Listening(self._workspace, self.casts)
+        self.production = Production(self._workspace, self.casts, self.words)
+        self.listening = Listening(self._workspace, self.casts, self.words)
         self.publishing = Publishing(self._workspace)
+        self.making = Making(self._workspace, self.reading, self.production, self.publishing)
         self.services = Services(self._workspace)
 
     def release_unused(self) -> None:

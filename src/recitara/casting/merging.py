@@ -3,8 +3,8 @@
 from typing import TypeVar
 
 from recitara.casting.matching import Matches
-from recitara.casting.report import MergeAction, MergeEntry, MergeReport
-from recitara.domain.cast import Cast, Character, Trait, VoicePhase
+from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
+from recitara.domain.cast import Cast, Character, SeriesWord, Trait, VoicePhase
 from recitara.domain.evidence import Attributed, Basis
 from recitara.domain.voice import EngineVoice, VoiceDesign
 
@@ -52,9 +52,19 @@ def merge_cast(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
         if character.id not in matched
     ]
     cast = current.model_copy(
-        update={"characters": tuple(characters), "series": current.series or imported.series}
+        update={
+            "characters": tuple(characters),
+            "series": current.series or imported.series,
+            "words": _joined_words(current, imported),
+        }
     )
     return cast, MergeReport(entries=(*entries, *absent))
+
+
+def _joined_words(current: Cast, imported: Cast) -> tuple[SeriesWord, ...]:
+    """Take over how words are said, except those that came with an earlier import."""
+    known = {word.written for word in current.words}
+    return (*current.words, *(word for word in imported.words if word.written not in known))
 
 
 def _adopt_everyone(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
@@ -73,6 +83,7 @@ def _adopt_everyone(current: Cast, imported: Cast) -> tuple[Cast, MergeReport]:
         update={
             "characters": characters,
             "series": current.series or imported.series,
+            "words": _joined_words(current, imported),
         }
     )
     return cast, MergeReport(entries=entries)

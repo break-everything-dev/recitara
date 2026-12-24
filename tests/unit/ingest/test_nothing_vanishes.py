@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 from books import PROSE, gutenberg, spoken, write
 
+from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Book
-from recitara.ingest import IngestOptions, load_book
+from recitara.ingest import load_book
 
 MESSY = gutenberg(
     f"""Produced by some volunteers

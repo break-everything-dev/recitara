@@ -1,7 +1,7 @@
 """Records one line: speak it, check it, try again if need be, keep the best take."""
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Lock
 
 import numpy as np
@@ -25,9 +25,12 @@ from recitara.ports import (
     EngineUnavailableError,
     RecitaraError,
     Recogniser,
+    SaidAs,
     SpeechEngine,
     SpeechRequest,
 )
+from recitara.pronunciation.marking import sounds_between
+from recitara.pronunciation.on_purpose import fluent
 from recitara.render.cache import TakeRecord
 from recitara.render.melody import draw_melody
 from recitara.render.nuance import Nuance
@@ -55,6 +58,8 @@ class _Attempt:
     seed: int
     texts: tuple[str, ...]
     pace: float = 1.0
+    other_way: bool = False
+    """Tell the voice differently how the unusual words sound, because it made a mess of them."""
 
 
 class Recorder:
@@ -85,8 +90,12 @@ class Recorder:
         best: tuple[AudioClip, TakeRecord] | None = None
         problem: RecitaraError | None = None
         made = 0
+        names_failed = changed = False
         for attempt in self._attempts(request):
             made += 1
+            if names_failed and not changed:
+                attempt = replace(attempt, texts=(request.text,), pace=1.0, other_way=True)
+                changed = True
             try:
                 clip = self._speak(request, attempt, nuance)
             except (EngineUnavailableError, CancelledByUserError):
@@ -94,7 +103,8 @@ class Recorder:
             except RecitaraError as error:
                 problem = error
                 continue
-            record = self.judge(utterance, written, clip)
+            record = self.judge(utterance, written, clip, request)
+            names_failed = any(word.verdict is Verdict.FAIL for word in record.report.words)
             if best is None or _quality(record.report) > _quality(best[1].report):
                 best = clip, record
             if record.report.verdict is not Verdict.FAIL:
@@ -105,8 +115,10 @@ class Recorder:
         report = record.report.model_copy(update={"attempts": made})
         return clip, record.model_copy(update={"report": report})
 
-    def judge(self, utterance: Utterance, written: str, clip: AudioClip) -> TakeRecord:
-        """Check a take against the page."""
+    def judge(
+        self, utterance: Utterance, written: str, clip: AudioClip, request: SpeechRequest
+    ) -> TakeRecord:
+        """Check a take against the page, and its unusual words against what was asked for."""
         settings = self._settings
         if settings.validation.enabled:
             with self._listening:
@@ -121,6 +133,8 @@ class Recorder:
                     language=settings.language,
                     quiet=utterance.delivery.loudness is Loudness.WHISPER,
                     heading=utterance.kind is SegmentKind.HEADING,
+                    line=request.text,
+                    sounds=request.sounds,
                 )
         else:
             report = _unchecked(utterance, written.strip())
@@ -146,7 +160,8 @@ class Recorder:
 
         A new seed first, because most failures are bad luck; then shorter pieces, because
         the rest are engines losing their way in a long sentence. An engine that always
-        gives the same answer skips the first remedy.
+        gives the same answer skips the first remedy. (If it was the unusual words that went
+        wrong, ``record`` has them said from a respelling before anything else is tried.)
         """
         repeats = self._engine.info.capabilities.deterministic
         texts: tuple[str, ...] = (request.text,)
@@ -166,17 +181,25 @@ class Recorder:
         if attempt.pace != 1.0:
             slower = max(0.6, delivery.pace * attempt.pace)
             delivery = delivery.model_copy(update={"pace": slower})
+        texts, sounds = attempt.texts, request.sounds
+        if attempt.other_way:
+            text, sounds = told_otherwise(request, phonemes=capabilities.phonemes)
+            texts = (text,)
         parts: list[AudioClip] = []
-        for index, text in enumerate(attempt.texts):
+        at = 0
+        for index, text in enumerate(texts):
+            start = at + len(text) - len(text.lstrip())
+            at += len(text)
             clip = self._engine.synthesise(
                 SpeechRequest(
                     text=text.strip(),
+                    sounds=sounds_between(sounds, start, at),
                     voice=request.voice,
                     delivery=delivery,
                     language=request.language,
                     seed=attempt.seed,
-                    previous_text=" ".join(attempt.texts[:index]) or request.previous_text,
-                    next_text=" ".join(attempt.texts[index + 1 :]) or request.next_text,
+                    previous_text=" ".join(texts[:index]) or request.previous_text,
+                    next_text=" ".join(texts[index + 1 :]) or request.next_text,
                 )
             )
             if len(clip.samples) == 0:
@@ -214,6 +237,18 @@ def _without_overs(clip: AudioClip) -> AudioClip:
     if peak <= ceiling:
         return clip
     return AudioClip(clip.samples * np.float32(ceiling / peak), clip.sample_rate)
+
+
+def told_otherwise(request: SpeechRequest, *, phonemes: bool) -> tuple[str, tuple[SaidAs, ...]]:
+    """Return a line whose unusual words went wrong, with other help for the voice.
+
+    After phonemes it gets respellings. After respellings it gets the words as they are written,
+    because it may know a name, which nobody can tell before. And nobody stammers any more.
+    """
+    text, sounds = fluent(request.text, request.sounds)
+    if phonemes:
+        return text, tuple(replace(s, ipa="") if s.respelling else s for s in sounds)
+    return text, tuple(s for s in sounds if s.on_purpose)
 
 
 def _quality(report: ClipReport) -> tuple[int, float]:

@@ -1,7 +1,9 @@
 """``recitara engines``: see, install, remove and try speech engines."""
 
+import io
 import tempfile
 import time
+import wave
 from pathlib import Path
 from typing import Annotated
 
@@ -9,10 +11,9 @@ import typer
 from rich.table import Table
 from rich.text import Text
 
-from recitara.cli.display import showing_progress
-from recitara.cli.options import JsonOption
+from recitara.cli.following import announce, stay_with
+from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
-from recitara.project.listening import to_wav
 
 app = typer.Typer(help="See, install, remove and try speech engines.")
 
@@ -52,8 +53,10 @@ def _print(run: Session) -> None:
     for entry in run.studio.services.engines():
         info, status = entry.info, entry.status
         ready = Text("yes", style="green") if status.available else Text("no", style="yellow")
+        if status.fetched_when_needed:
+            ready = Text("on first use", style="green")
         table.add_row(info.id, info.tier.value, ready, info.summary)
-        if not status.available:
+        if not status.is_at_hand:
             needed.append(f"{info.id}: {status.reason} {status.fix}".strip())
     run.out.print(table)
     if needed:
@@ -65,11 +68,14 @@ def _print(run: Session) -> None:
 
 
 @app.command()
-def install(ctx: typer.Context, engine: EngineArg) -> None:
+def install(ctx: typer.Context, engine: EngineArg, background: BackgroundOption = False) -> None:
     """Install an engine into an environment of its own."""
     run = session(ctx)
-    with showing_progress(run.err) as progress:
-        run.studio.services.install_engine(engine, progress)
+    job = run.client.install_engine(engine)
+    if background:
+        announce(run, job, as_json=False)
+        return
+    stay_with(run, job)
     run.out.print(f"Installed. Try it with: recitara engines test {engine}")
 
 
@@ -77,7 +83,7 @@ def install(ctx: typer.Context, engine: EngineArg) -> None:
 def remove(ctx: typer.Context, engine: EngineArg) -> None:
     """Delete what the installation created."""
     run = session(ctx)
-    run.studio.services.remove_engine(engine)
+    run.client.remove_engine(engine)
     run.out.print(f"Removed {engine}.")
 
 
@@ -92,13 +98,16 @@ def try_engine(
 ) -> None:
     """Let an engine say a sentence and measure how fast it is here."""
     run = session(ctx)
+    client = run.client  # Reached before the clock starts.
     began = time.perf_counter()
-    clip = run.studio.services.try_engine(engine, text)
+    recording = client.try_engine(engine, text)
     took = time.perf_counter() - began
     file = out or Path(tempfile.gettempdir()) / f"recitara-{engine}.wav"
-    file.write_bytes(to_wav(clip))
+    file.write_bytes(recording)
+    with wave.open(io.BytesIO(recording)) as sound:
+        length = sound.getnframes() / sound.getframerate()
     run.out.print(
-        f"{clip.duration_s:.1f} s of speech in {took:.1f} s, loading included "
-        f"({clip.duration_s / took:.1f} times as fast as speaking)."
+        f"{length:.1f} s of speech in {took:.1f} s, loading included "
+        f"({length / took:.1f} times as fast as speaking)."
     )
     run.out.print(str(file), soft_wrap=True)

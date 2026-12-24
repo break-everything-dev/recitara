@@ -18,11 +18,15 @@ from recitara.domain.clip import AudioClip, Samples
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineTier
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
+from recitara.pronunciation.notations import espeak_ipa
+from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError, to_clip
 from recitara.tts.downloads import DownloadedEngine, ModelFile
+from recitara.tts.foretelling import from_espeak
 from recitara.tts.kokoro_model import SAMPLE_RATE, KokoroModel, cut_out
 from recitara.tts.letters import respell_foreign_letters
+from recitara.tts.marked import fenced, without_fences
 from recitara.tts.matching import Candidate
 from recitara.tts.memory import give_back
 from recitara.tts.residual import shaping_for
@@ -82,12 +86,14 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             pace=True,
             deterministic=True,
             speaks_in_context=True,
+            phonemes=True,
             melody_sameness=0.67,
             max_chars=400,
         ),
         download_mb=354,
         realtime_factor=0.6,
         tested=True,
+        automatic=True,
         recommended_for="Most books on most computers.",
     )
     package = "kokoro_onnx"
@@ -96,6 +102,16 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
     def __init__(self) -> None:
         super().__init__()
         self._model: KokoroModel | None = None
+
+    def foretell(self, words: Sequence[str]) -> Mapping[str, str]:
+        """Ask the phoneme stage, which works without the network."""
+        if not self.status().available:
+            return {}
+        from kokoro_onnx.tokenizer import Tokenizer
+
+        logging.getLogger("phonemizer").setLevel(logging.ERROR)
+        reader = Tokenizer()
+        return from_espeak({word: str(reader.phonemize(word, "en-us")) for word in words})
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The English voices, best first."""
@@ -131,6 +147,10 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             label=match.card.name,
         )
 
+    def _phonemes(self, ipa: str, request: SpeechRequest) -> str:
+        british = _dialect(_blend(request.voice.params)) == "en-gb"
+        return fenced(espeak_ipa(parse(ipa), british=british))
+
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
         blend = _blend(request.voice.params)
         speed = number(request.voice.params, "speed", 1.0) * request.delivery.pace
@@ -141,7 +161,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
         style = _mixed_style(model, tuple(sorted(blend.items())))
         style = _with_borrowed_melody(model, style, blend, f"{request.seed}|{text}")
         phonemes = model.phonemes(text, dialect)
-        if len(text) <= _SHORT_LINE:
+        if len(without_fences(text, lambda sounds: sounds)) <= _SHORT_LINE:
             samples = _in_context(model, phonemes, dialect, style, speed, request)
         else:
             pieces = [model.speak(p, style, speed).samples for p in model.split(phonemes)]
