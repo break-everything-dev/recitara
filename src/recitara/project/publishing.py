@@ -1,18 +1,19 @@
 """Writing the files the user takes away."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from recitara.contract.errors import NotReadyError
 from recitara.contract.outcomes import ExportOutcome
 from recitara.contract.projects import OutputFile
-from recitara.domain.book import Chapter
+from recitara.contract.wording.format import join
+from recitara.domain.book import BookMetadata, Chapter
 from recitara.domain.engine import EngineInfo
 from recitara.domain.settings import AudioFormat, OutputSettings
 from recitara.export import FinishedChapter
 from recitara.ports import Progress
 from recitara.project.folder import Project
-from recitara.project.manifest import ExportedFile, ExportRecord, now
+from recitara.project.manifest import ExportedFile, ExportRecord, RenderRecord, now
 from recitara.project.naming import natural_order
 from recitara.project.stages import current_stages, export_fingerprint, included
 from recitara.project.wording import chapters_text, duration_text
@@ -56,13 +57,16 @@ class Publishing:
             # Digested first: what changes while we encode makes the result out of date.
             indexes = tuple(c.index for c in chosen)
             fingerprint = export_fingerprint(project, manifest, indexes)
+            metadata = project.book().metadata
+            if not manifest.settings.output.name_source:
+                metadata = metadata.model_copy(update={"source_url": ""})
             files = self._ws.tools.export_book(
-                project.book().metadata,
+                metadata,
                 finished,
                 manifest.settings.output,
                 target,
                 cover=project.cover,
-                credits=self._credits(project, indexes, manifest.engine),
+                credits=_credits(metadata, _records(project, indexes), self._engines()),
                 progress=progress,
             )
             record = ExportRecord(
@@ -110,10 +114,8 @@ class Publishing:
             if path.is_file() and path.suffix.lower() in _FORMATS and not path.name.startswith(".")
         ]
 
-    def _credits(self, project: Project, chapters: Iterable[int], engine_id: str) -> str:
-        infos = self._ws.tools.list_engines()
-        engine = next((info for info in infos if info.id == engine_id), None)
-        return _credits(project, chapters, engine_id, engine)
+    def _engines(self) -> dict[str, EngineInfo]:
+        return {info.id: info for info in self._ws.tools.list_engines()}
 
 
 def _by_name(path: Path) -> list[tuple[int, int | str]]:
@@ -173,20 +175,28 @@ def _remove_replaced(folder: Path, before: ExportRecord, after: ExportRecord) ->
             (folder / file.name).unlink(missing_ok=True)
 
 
+def _records(project: Project, chapters: Iterable[int]) -> list[RenderRecord]:
+    return [record for index in chapters if (record := project.render_record(index))]
+
+
 def _credits(
-    project: Project, chapters: Iterable[int], engine_id: str, engine: EngineInfo | None
+    metadata: BookMetadata, records: Sequence[RenderRecord], engines: Mapping[str, EngineInfo]
 ) -> str:
-    metadata = project.book().metadata
+    """Name whoever has to be named. Chapters may have been recorded with different engines."""
     author = f" by {metadata.author}" if metadata.author else ""
-    reader = engine.name if engine else engine_id
-    lines = [f"{metadata.title}{author}", f"Read by {reader}, produced with Recitara."]
+    used = list(dict.fromkeys(record.engine for record in records))
+    known = [engines[engine] for engine in used if engine in engines]
+    readers = join([engines[e].name if e in engines else e for e in used])
+    lines = [f"{metadata.title}{author}", f"Read by {readers}, produced with Recitara."]
     if metadata.source_url:
         lines.append(f"Text: {metadata.source_url}")
-    if engine and engine.credit:
-        lines += ["", f"Voices: {engine.credit}"]
-    if engine and engine.private_use:
-        lines += ["", f"For private listening. {engine.licence}"]
-    records = [r for index in chapters if (r := project.render_record(index))]
+    for engine in known:
+        if engine.credit:
+            lines += ["", engine.credit]
+    for engine in known:
+        if engine.private_use:
+            voices = f"The voices of {engine.name} are for" if len(used) > 1 else "For"
+            lines += ["", f"{voices} private listening. {engine.licence}"]
     sounds = dict.fromkeys(credit for record in records for credit in record.credits)
     if sounds:
         lines += ["", "Sounds:", *(_credit(sound) for sound in sounds)]

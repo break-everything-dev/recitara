@@ -21,7 +21,8 @@ macOS and Linux. Otherwise, and for M4B, the one file is named after the book.
 ## Tags
 
 Title, album (the book), artist and album artist (the author), composer (`Recitara`, as
-narrator), genre `Audiobook`, year, track number, and the source web address as a comment.
+narrator), genre `Audiobook`, year, track number, and the source web address as a comment, unless
+`output.name_source` is off.
 Series go in `SERIES` and `SERIES-PART`, or in the grouping field for MP4. M4B files are
 marked as audiobooks. Tags never contain paths from your computer.
 
@@ -30,4 +31,5 @@ marked as audiobooks. Tags never contain paths from your computer.
 - `audiobook.json`: book details and, per chapter, its duration, its file in each format and
   where it starts within that file (`start_s`). Only file names are recorded.
 - `playlist.m3u8` for chapter-per-file output (one per format if there are several).
-- `credits.txt` when credits are given, for example for sounds used.
+- `credits.txt`: the book, the engines whose voices were recorded, whoever has to be named for them,
+  and the sounds.

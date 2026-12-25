@@ -86,9 +86,10 @@ GROUPS = (
     ),
     Group(
         "files",
-        "Number of files and loudness",
+        "The finished files",
         (
             Words("output.one_file_per_chapter", "One file for each chapter", Control.SWITCH),
+            Words("output.name_source", "Say where the text came from", Control.SWITCH),
             Words("output.loudness_lufs", "Loudness as a whole", Control.AMOUNT, 0.5),
             Words("output.peak_dbtp", "Loudest moment", Control.AMOUNT, 0.5),
         ),

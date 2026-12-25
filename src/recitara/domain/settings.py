@@ -167,6 +167,12 @@ class OutputSettings(Model):
         description="One file for each chapter; off writes the whole book into one. M4B is "
         "always one file with chapter marks.",
     )
+    name_source: bool = Field(
+        default=True,
+        description="The web address that the text came from goes into the files and into "
+        "credits.txt. Switch it off before you pass on a book of Project Gutenberg: their name may "
+        "only go along under their terms.",
+    )
     sample_rate: int = Field(
         default=44100,
         ge=16000,

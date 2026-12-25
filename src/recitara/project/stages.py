@@ -252,10 +252,13 @@ def export_fingerprint(
     titles = {c.index: c.title for c in book.chapters}
     records = {index: project.render_record(index) for index in chapters}
     cover = project.cover
+    outputs = (output or manifest.settings.output).model_dump(mode="json")
+    if outputs["name_source"]:
+        del outputs["name_source"]  # As it was before there was a choice: those files are current.
     return _digest(
         {
             "metadata": book.metadata.model_dump(mode="json"),
-            "output": (output or manifest.settings.output).model_dump(mode="json"),
+            "output": outputs,
             "cover": hashlib.sha256(cover.read_bytes()).hexdigest() if cover else "",
             "chapters": [
                 [index, titles.get(index), record.finished_at.isoformat() if record else None]

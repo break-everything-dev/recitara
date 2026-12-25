@@ -14,8 +14,12 @@ check translators and illustrators too.
 "Project Gutenberg" is a trademark. Recitara leaves Gutenberg's header and licence out of the
 reading and lists them under *what will not be read*. If you give the audiobook away or sell it,
 do not use the Gutenberg name for it unless you follow
-[their licence](https://www.gutenberg.org/policy/license.html). `credits.txt` names the address the
-text came from, for you; take that line out of a copy that you pass on.
+[their licence](https://www.gutenberg.org/policy/license.html). So that you know where a text came
+from, its web address is in `credits.txt`, in `audiobook.json` and in the tags of the audio. Before
+you pass a book on, switch that off and write the files again; it takes seconds and records nothing:
+
+    recitara settings BOOK output.name_source off
+    recitara export BOOK
 
 Recitara fetches single books that you ask for. It is not made for bulk downloads; for those,
 Gutenberg asks people to use [its mirrors](https://www.gutenberg.org/policy/robot_access.html).

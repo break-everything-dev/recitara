@@ -1,13 +1,15 @@
 """From a text file to finished files, with everything the user may do in between."""
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import soundfile
-from studio_fakes import BOOK, ToneEngine, analyse_book, render_chapter, toolbox
+from studio_fakes import BOOK, ToneEngine, analyse_book, export_book, render_chapter, toolbox
 
 from recitara.contract.errors import InvalidChangeError, NotFoundError, NotReadyError
+from recitara.domain.book import BookMetadata
 from recitara.domain.cast import Character
 from recitara.domain.delivery import Delivery, Emotion
 from recitara.domain.evidence import Attributed, Basis
@@ -82,7 +84,54 @@ def credits_of(studio: Studio, book_file: Path) -> str:
 
 def test_the_credits_say_what_the_terms_of_the_voices_ask_for(make_studio, book_file: Path) -> None:
     asked = "Voices from the Tone Corpus, under CC BY 4.0."
-    assert f"Voices: {asked}\n" in credits_of(make_studio(ToneEngine(credit=asked)), book_file)
+    assert f"\n\n{asked}\n" in credits_of(make_studio(ToneEngine(credit=asked)), book_file)
+
+
+def test_everybody_who_read_is_named(make_studio, book_file: Path) -> None:
+    corpus = "Voices from the Tone Corpus, under CC BY 4.0."
+    studio = make_studio(ToneEngine(credit=corpus), ToneEngine("beeps", private_use=True))
+    project = studio.intake.from_paths([book_file])
+    studio.reading.analyse(project.id)
+    studio.production.render(project.id, chapters=[0])
+    studio.details.update(project.id, settings={"engine": "beeps"})
+    studio.production.render(project.id, chapters=[1, 2])
+    studio.publishing.export(project.id)
+    text = (project.output_dir / "credits.txt").read_text(encoding="utf-8")
+    assert "Read by Tones and Beeps, produced" in text
+    assert corpus in text
+    assert "The voices of Beeps are for private listening." in text
+    # Only who can be heard: one chapter by itself has one reader.
+    studio.publishing.export(project.id, chapters=[0])
+    text = (project.output_dir / "credits.txt").read_text(encoding="utf-8")
+    assert "Read by Tones, produced" in text
+    assert "Beeps" not in text
+
+
+def test_files_say_where_the_text_came_from_unless_told_not_to(
+    make_studio, book_file: Path
+) -> None:
+    told: list[str] = []
+
+    def export(metadata: BookMetadata, *given, **named) -> list[Path]:
+        told.append(metadata.source_url)
+        return export_book(metadata, *given, **named)
+
+    studio = make_studio(export_book=export)
+    project = studio.intake.from_paths([book_file])
+    book = project.book()
+    metadata = book.metadata.model_copy(update={"source_url": "https://www.gutenberg.org/ebooks/9"})
+    project.save_book(book.model_copy(update={"metadata": metadata}))
+    studio.reading.analyse(project.id)
+    studio.production.render(project.id)
+    studio.publishing.export(project.id)
+    credits = project.output_dir / "credits.txt"
+    assert f"Text: {metadata.source_url}\n" in credits.read_text(encoding="utf-8")
+    studio.details.update(project.id, settings={"output": {"name_source": False}})
+    assert studio.details.get(project.id).stages.exported.stale
+    studio.publishing.export(project.id)
+    assert "gutenberg" not in credits.read_text(encoding="utf-8")
+    assert told == [metadata.source_url, ""]
+    assert studio.details.get(project.id).metadata.source_url == metadata.source_url
 
 
 def test_the_credits_warn_of_voices_that_are_for_oneself(make_studio, book_file: Path) -> None:

@@ -162,7 +162,8 @@ same for one command.
 - **Rights.** Make audiobooks of books you may copy. Nearly all of Gutenberg's books are free of
   copyright in the United States; the few that are not say so in their header, and other countries
   have other rules. If you publish the result, read [docs/licensing.md](docs/licensing.md) first,
-  ship the `credits.txt` that comes with it, and tell listeners that the voices are synthetic.
+  switch off `output.name_source` for a book of Gutenberg's, ship the `credits.txt` that comes with
+  it, and tell listeners that the voices are synthetic.
 
 ## Removing Recitara
 
