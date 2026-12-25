@@ -1,8 +1,9 @@
 """What ``project.json`` and the records next to the audio hold."""
 
 from datetime import UTC, datetime
+from typing import Any
 
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, model_validator
 
 from recitara.contract.projects import AnalysisRecord, Stages, TimelineEntry
 from recitara.domain.base import Model
@@ -81,6 +82,17 @@ class Manifest(Model):
     analysis: AnalysisRecord | None = None
     export: ExportRecord | None = None
     stages: Stages = Stages()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bring_the_seed_within_its_limits(cls, raw: Any) -> Any:
+        """Any number was taken once. A book that has one of those still has to open."""
+        settings = raw.get("settings") if isinstance(raw, dict) else None
+        if isinstance(settings, dict):
+            seed = settings.get("seed")
+            if isinstance(seed, int) and not 0 <= seed < 2**32:
+                return {**raw, "settings": {**settings, "seed": seed % 2**32}}
+        return raw
 
     @property
     def engine(self) -> str:

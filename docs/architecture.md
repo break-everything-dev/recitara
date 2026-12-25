@@ -92,12 +92,14 @@ and the command line are its clients. They can come and go.
   `jobs.json`. One long job runs at a time, because speech models want the whole machine. Writing
   the finished files takes a moment and goes on beside it, and so do questions that a person
   answers by hand. Two jobs about the same book never run at once: the later one waits.
-- **Found through a file.** `service.json` in the data folder holds process, port, version and
-  a secret token, and only its owner can read it. The port is any free one on `127.0.0.1`.
+- **Found through a file.** `service.json` in the data folder holds process, port, version, a
+  digest of everything that can be asked and answered, and a secret token. Only its owner can read
+  it. The port is any free one on `127.0.0.1`.
 - **Started by whoever comes first.** `recitara.client.connect()` reads the file, has whoever
   answers there prove that it is the service, and otherwise starts `python -m recitara.service`
-  in a session of its own. A lock keeps two clients from starting two. A service of another
-  version is replaced if it has nothing to do; if it is at work, the client says so.
+  in a session of its own. A lock keeps two clients from starting two. A service from
+  before an update is replaced if it has nothing to do; if it is at work, the client says so. An
+  update shows in the version or in the digest: a copy of the source changes between versions, too.
 - **Ends by itself** after five minutes without a job, a request or a client that listens to
   `/api/events`. `POST /api/quit` ends it at once, but not over unfinished work unless told to.
 - **A crash loses little.** What was running is marked as interrupted by the next service;

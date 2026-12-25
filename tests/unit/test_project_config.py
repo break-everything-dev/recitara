@@ -157,6 +157,48 @@ def test_a_key_that_cannot_be_moved_is_not_lost(
     assert config.key("cloud") == "sk-1"
 
 
+def test_a_store_that_does_not_answer_keeps_nobody_else_waiting(
+    config: ConfigStore, drawer: Drawer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    without_store(tmp_path).update(keys={"cloud": "sk-1"}, keys_in_file=True)
+    other = without_store(tmp_path)
+
+    def owner_is_away() -> None:
+        # Meanwhile somebody else changes something, and takes the key back.
+        other.update(Preferences(engine="tones"))
+        other.update(keys={"cloud": ""})
+
+    monkeypatch.setattr(drawer, "wake", owner_is_away)
+    assert config.move_keys() == ()
+    assert (config.load().engine, config.key("cloud"), drawer.secrets) == ("tones", "", {})
+
+
+def test_a_locked_store_can_be_done_without_if_the_owner_agrees(
+    config: ConfigStore, drawer: Drawer
+) -> None:
+    drawer.locked = True
+    with pytest.raises(KeyStoreError, match="locked"):
+        config.update(keys={"cloud": "sk-1"})
+    config.update(keys={"cloud": "sk-1"}, keys_in_file=True)
+    assert (config.key("cloud"), config.keys_to_move()) == ("sk-1", ("cloud",))
+    config.update(keys={"cloud": ""})  # It has nothing to do with the store.
+    config.update(keys={"cloud": "sk-2"}, keys_in_file=True)
+    drawer.locked = False
+    config.move_keys()
+    assert (config.keys_to_move(), drawer.secrets) == ((), {"cloud": "sk-2"})
+
+
+def test_a_key_out_of_reach_is_not_said_to_be_deleted(
+    config: ConfigStore, drawer: Drawer, tmp_path: Path
+) -> None:
+    config.update(keys={"cloud": "sk-1"})
+    with pytest.raises(KeyStoreError, match="it was not deleted"):
+        without_store(tmp_path).update(keys={"cloud": ""})
+    assert config.load().keys_in_store == ("cloud",)
+    config.update(keys={"cloud": ""})
+    assert drawer.secrets == {}
+
+
 def test_the_store_is_asked_once_and_only_for_the_key_itself(
     config: ConfigStore, drawer: Drawer
 ) -> None:

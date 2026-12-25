@@ -72,6 +72,8 @@ class _Partial:
 
     Files change on their servers. The end of a new version behind the beginning of an old one
     would be a file that never existed, so we go on only if the server says that ours is current.
+    Not every server listens to that condition, www.gutenberg.org for one. So the version that
+    comes with the rest is compared as well.
     """
 
     def __init__(self, target: Path) -> None:
@@ -94,16 +96,26 @@ class _Partial:
     def begin(self, headers: httpx.Headers) -> None:
         """Note the version that is about to arrive. Without a mark it cannot be continued."""
         self.forget()
-        tag = headers.get("etag", "")
-        # A weak tag promises the same content but not the same bytes.
-        version = headers.get("last-modified", "") if not tag or tag.startswith("W/") else tag
-        if version and version.isascii():
+        if version := _version_in(headers):
             self._version.write_text(version, encoding="ascii")
+
+    def is_of(self, headers: httpx.Headers) -> bool:
+        """Whether an answer to ``request`` is about the version that we have the beginning of."""
+        # A server that kept to our condition need not repeat the version.
+        return _version_in(headers) in {"", self._version.read_text(encoding="ascii")}
 
     def forget(self) -> None:
         """Delete it."""
         self.path.unlink(missing_ok=True)
         self._version.unlink(missing_ok=True)
+
+
+def _version_in(headers: httpx.Headers) -> str:
+    """Return the mark by which a file with these very bytes is known, or ``""``."""
+    tag = headers.get("etag", "")
+    # A weak tag promises the same content but not the same bytes.
+    version = headers.get("last-modified", "") if not tag or tag.startswith("W/") else tag
+    return version if version.isascii() else ""
 
 
 def _receive_all(url: str, partial: _Partial, report: Progress, name: str, patience: int) -> int:
@@ -164,11 +176,11 @@ def _receive(url: str, partial: _Partial, report: Progress, name: str) -> bool:
     headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity", **partial.request()}
     with httpx.stream("GET", url, headers=headers, follow_redirects=True, timeout=60) as response:
         place = response.headers.get("content-range", "")
-        if response.status_code == 416:
-            return bool(place == f"bytes */{have}")  # Everything had arrived already.
+        if response.status_code == 416:  # Perhaps everything had arrived already.
+            return place == f"bytes */{have}" and partial.is_of(response.headers)
         response.raise_for_status()
         if response.status_code == 206:
-            if not place.startswith(f"bytes {have}-"):
+            if not (place.startswith(f"bytes {have}-") and partial.is_of(response.headers)):
                 return False
             done = have
         else:

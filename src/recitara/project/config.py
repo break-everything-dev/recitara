@@ -75,6 +75,10 @@ class ConfigStore:
         """What keeps the keys, or ``""`` if this computer has no credential store."""
         return self._vault.name if self._vault else ""
 
+    def keys_to_move(self) -> tuple[str, ...]:
+        """Return the names of keys that lie in the file although there is a better place."""
+        return tuple(sorted(self.load().keys)) if self._vault else ()
+
     def version(self) -> tuple[int, ...]:
         """Return something that differs whenever the file does, whoever wrote it."""
         try:
@@ -106,8 +110,8 @@ class ConfigStore:
         """Store new preferences and keys.
 
         A key given as ``"set"`` is left alone, so that a client can send back what it
-        got; an empty one is forgotten. Without a credential store a new key is refused,
-        unless the user agreed to ``keys_in_file``.
+        got; an empty one is forgotten. Without a credential store, or if it does not answer, a
+        new key is refused, unless the user agreed to ``keys_in_file``.
         """
         given = {name: value.strip() for name, value in (keys or {}).items()}
         for name in given:
@@ -119,23 +123,26 @@ class ConfigStore:
                 "This computer has no credential store that Recitara can use, so the key could "
                 "only be kept in a file. Agree to that, or give the key in an environment variable."
             )
+        vault = self._awake(keys_in_file) if self._concerns_the_store(given) else None
         with self._locked():
             current = self.load()
             chosen = preferences or current
             fields = {name: getattr(chosen, name) for name in Preferences.model_fields}
-            return self._write(current.model_copy(update=fields), given)
+            changed = current.model_copy(update=fields)
+            return self._write(_with_keys(changed, given, vault) if given else changed)
 
     def move_keys(self) -> tuple[str, ...]:
         """Move keys that lie in the file into the credential store. Return their names.
 
         They got there while there was no such store, or before we used one.
         """
-        if not self.load().keys or self._vault is None:
+        if not self.load().keys or (vault := self._awake()) is None:
             return ()
         with self._locked():
             current = self.load()
-            self._write(current, {n: key.get_secret_value() for n, key in current.keys.items()})
-        return tuple(sorted(current.keys))
+            lying = {name: key.get_secret_value() for name, key in current.keys.items()}
+            self._write(_with_keys(current, lying, vault))
+        return tuple(sorted(lying))
 
     def forget_keys(self) -> tuple[str, ...]:
         """Delete every key, wherever it is kept. Return their names."""
@@ -148,31 +155,28 @@ class ConfigStore:
         lock = self._path.with_name(".config.lock")
         return exclusive(lock, wait_s=10, busy="The configuration is in use. Please try again.")
 
-    def _write(self, config: UserConfig, changed: Mapping[str, str]) -> UserConfig:
-        """Put changed keys where they belong and write the file, which must not lose any."""
-        in_file, in_store = dict(config.keys), set(config.keys_in_store)
-        for name, value in changed.items():
-            if value and self._vault:
-                self._vault.put(name, value)
-                in_store.add(name)
-                in_file.pop(name, None)
-            elif value:
-                in_file[name] = SecretStr(value)
-                in_store.discard(name)
-            else:
-                if name in in_store and self._vault:
-                    self._vault.drop(name)
-                in_store.discard(name)
-                in_file.pop(name, None)
-        updated = config.model_copy(
-            update={
-                "keys": in_file,
-                "keys_in_store": tuple(sorted(in_store)),
-                "key_changes": config.key_changes + (1 if changed else 0),
-            }
-        )
-        write_atomically(self._path, updated.model_dump_json(indent=2).encode(), private=True)
-        return updated
+    def _concerns_the_store(self, changed: Mapping[str, str]) -> bool:
+        kept_there = self.load().keys_in_store if changed else ()
+        return any(value or name in kept_there for name, value in changed.items())
+
+    def _awake(self, keys_in_file: bool = False) -> KeyVault | None:
+        """Return the credential store once it answers.
+
+        It may have to ask its owner first, and that can take until they are back. So this comes
+        before anything is locked: nobody else has to wait.
+        """
+        if self._vault is not None:
+            try:
+                self._vault.wake()
+            except KeyStoreError:
+                if not keys_in_file:
+                    raise
+                return None
+        return self._vault
+
+    def _write(self, config: UserConfig) -> UserConfig:
+        write_atomically(self._path, config.model_dump_json(indent=2).encode(), private=True)
+        return config
 
     def _stored(self, name: str) -> str:
         """Return a key that the user gave us, from wherever it is kept.
@@ -231,3 +235,40 @@ class ConfigStore:
         """Say for each name whether there is a key, without giving it away."""
         everything = sorted({*names, *self.load().key_names})
         return {name: KEY_IS_SET if self.has_key(name) else "" for name in everything}
+
+
+def _with_keys(
+    config: UserConfig, changed: Mapping[str, str], vault: KeyVault | None
+) -> UserConfig:
+    """Put changed keys where they belong, and note in ``config`` where that is."""
+    in_file, in_store = dict(config.keys), set(config.keys_in_store)
+    for name, value in changed.items():
+        if value and vault:
+            vault.put(name, value)
+            in_store.add(name)
+            in_file.pop(name, None)
+        elif value:
+            in_file[name] = SecretStr(value)
+            in_store.discard(name)
+        else:
+            if name in in_store:
+                _drop(name, vault)
+            in_store.discard(name)
+            in_file.pop(name, None)
+    return config.model_copy(
+        update={
+            "keys": in_file,
+            "keys_in_store": tuple(sorted(in_store)),
+            "key_changes": config.key_changes + 1,
+        }
+    )
+
+
+def _drop(name: str, vault: KeyVault | None) -> None:
+    if vault is None:
+        raise KeyStoreError(
+            f"The key for {name} is in the credential store of your system, which cannot be "
+            "reached from here, so it was not deleted. Try again in a session with a desktop, and "
+            "without RECITARA_KEY_STORE=off."
+        )
+    vault.drop(name)

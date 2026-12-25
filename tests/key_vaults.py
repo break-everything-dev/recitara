@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from recitara.project.vault import KeyStoreError
+
 
 class Drawer:
     """Keeps secrets in memory, like a credential store that is open."""
@@ -11,6 +13,11 @@ class Drawer:
     def __init__(self) -> None:
         self.secrets: dict[str, str] = {}
         self.asked: list[str] = []
+        self.locked = False
+
+    def wake(self) -> None:
+        if self.locked:
+            raise KeyStoreError("The drawer is locked.")
 
     def get(self, key: str) -> str:
         self.asked.append(key)

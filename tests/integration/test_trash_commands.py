@@ -9,6 +9,7 @@ from terminal import Run, complaint, ok
 
 from recitara.client import Client
 from recitara.contract.errors import NotFoundError
+from recitara.files import DELETING
 
 
 @pytest.fixture
@@ -68,6 +69,15 @@ def test_nothing_is_deleted_without_a_yes(run: Run, house: str, monkeypatch) -> 
     assert "the-house" in ok(run("trash"))
     assert "Deleted “The House”." in ok(run("trash", "empty", house, stdin="y\n"))
     assert ok(run("trash")) == ok(run("trash", "empty")) == "The trash is empty.\n"
+
+
+def test_what_an_interrupted_deletion_left_goes_as_well(run: Run, tmp_path: Path) -> None:
+    half = tmp_path / "home" / "trash" / f"{DELETING}emma"
+    half.mkdir(parents=True)
+    (half / "chapter.flac").write_bytes(bytes(5000))
+    assert ok(run("trash", "empty", "--yes")) == (
+        "Deleted what is left over there. 5 kB are free again.\n"
+    )
 
 
 def test_a_client_can_do_all_of_it(make_service, book_file: Path) -> None:

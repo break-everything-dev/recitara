@@ -31,7 +31,7 @@ Rectangle {
 
         Paragraph {
             Layout.fillWidth: true
-            text: "More than 75,000 books, nearly all of them free of copyright in the United States. Laws differ elsewhere."
+            text: "More than 75,000 books, nearly all of them free of copyright in the United States. Laws differ elsewhere. Recitara is independent and not affiliated with Project Gutenberg."
             color: Theme.soft
         }
 

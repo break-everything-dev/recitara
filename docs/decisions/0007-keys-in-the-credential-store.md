@@ -18,7 +18,8 @@ work everywhere and are never written down. Keys that lie in the file move as so
 store.
 
 A locked store may ask its owner, so it is asked late (when a service is really used), once per
-change, in a thread of its own, and is given up after a while. That an engine's key cannot be read
+change, in a thread of its own, and is given up after a while. Nothing is locked meanwhile, and the
+background service does not wait for it when it starts. That an engine's key cannot be read
 must never keep another engine from working.
 
 **Consequences.** Ten more packages, all under permissive licences. A key that was stored on a desktop

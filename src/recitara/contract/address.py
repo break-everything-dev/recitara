@@ -8,6 +8,8 @@ told it.
 
 import hashlib
 import hmac
+from functools import cache
+from pathlib import Path
 
 from pydantic import Field
 
@@ -25,11 +27,29 @@ class Address(Model):
     port: int
     token: str = Field(repr=False)
     version: str
+    language: str = Field(
+        default="", description="Digest of all that can be asked and answered, see `language`"
+    )
 
     @property
     def url(self) -> str:
         """Base address for requests."""
         return f"http://127.0.0.1:{self.port}"
+
+
+@cache
+def language() -> str:
+    """Return a digest of everything that a client can ask and the service can answer.
+
+    Whoever works from a copy of the source gets new code long before it has a new version number.
+    A client and a service with the same number may then no longer understand each other.
+    """
+    package = Path(__file__).parents[1]
+    digest = hashlib.sha256()
+    for folder in ("contract", "domain", "service/routes"):
+        for file in sorted((package / folder).rglob("*.py")):
+            digest.update(file.read_bytes())
+    return digest.hexdigest()
 
 
 def proof(token: str, challenge: str) -> str:

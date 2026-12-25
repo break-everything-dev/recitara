@@ -130,6 +130,29 @@ def test_whoever_got_the_port_of_a_crashed_service_hears_no_secrets(monkeypatch)
     assert not stranger.knows("old-token", to_header({"OPENAI_API_KEY": "sk-secret"}))
 
 
+def test_a_locked_credential_store_does_not_keep_it_from_starting(home: Path, monkeypatch) -> None:
+    config = home / "config.json"
+    home.mkdir()
+    config.write_text('{"keys": {"openai": "sk-secret"}}')
+    # A keyring that never answers, for a service that is a process of its own.
+    library = home.parent / "library"
+    (library / "keyring" / "backends").mkdir(parents=True)
+    (library / "keyring" / "__init__.py").touch()
+    (library / "keyring" / "backends" / "__init__.py").touch()
+    never = "import threading\nclass Keyring:\n    priority = 5\n"
+    never += "    def get_password(self, *_): threading.Event().wait()\n"
+    for name in ("SecretService", "macOS", "Windows"):
+        text = never.replace("Keyring", "WinVaultKeyring") if name == "Windows" else never
+        (library / "keyring" / "backends" / f"{name}.py").write_text(text)
+    monkeypatch.setenv("PYTHONPATH", str(library))
+    monkeypatch.delenv("RECITARA_KEY_STORE", raising=False)
+    client = connect()
+    providers = {provider.id: provider for provider in client.providers()}
+    assert providers["openai"].configured
+    assert client.config().keys_to_move == ("openai",)
+    assert client.update_config({"engine": "auto"}).engine == "auto"
+
+
 def test_no_answer_waits_for_another(home: Path) -> None:
     # What asyncio goes by when it decides whether to send every piece of an answer at once. If it
     # does not, each request takes 40 milliseconds longer.
@@ -137,14 +160,18 @@ def test_no_answer_waits_for_another(home: Path) -> None:
         assert listener.proto == socket.IPPROTO_TCP
 
 
-def test_another_version_makes_room_unless_it_is_at_work(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("what", ["__version__", "language"])
+def test_one_from_before_an_update_makes_room_unless_it_is_at_work(
+    tmp_path: Path, monkeypatch, what: str
+) -> None:
     old = connect()
     address = Address.model_validate_json(address_file().read_bytes())
     _, job = at_work(old, tmp_path)
-    monkeypatch.setattr("recitara.client.starting.__version__", "99.0")
-    # There is no version 99 to start, but this is where it would happen.
+    new = "99.0" if what == "__version__" else lambda: "another one"
+    monkeypatch.setattr(f"recitara.client.starting.{what}", new)
+    # There is no other one to start, but this is where it would happen.
     monkeypatch.setattr("recitara.client.starting._start", lambda: address)
-    with pytest.raises(BusyError, match=r"still version .* reading “book”.* recitara service stop"):
+    with pytest.raises(BusyError, match=r"was updated.* reading “book”.* recitara service stop"):
         connect()
     old.cancel(job)
     assert old.finish(job).state == "cancelled"

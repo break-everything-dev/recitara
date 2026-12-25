@@ -170,6 +170,7 @@ After a change you are told which chapters no longer fit. Nothing is recorded be
 | `validation.max_retries` | How often a line that failed is recorded again before it is shown to you. | a whole number from 0 to 10 times |
 | `output.formats` | Which kinds of audio file are written. mp3 plays everywhere, m4b is one file with chapter marks, opus is the smallest, flac and wav lose nothing. | one or more of mp3, m4b, m4a, opus, flac, wav, with commas between them |
 | `output.one_file_per_chapter` | One file for each chapter; off writes the whole book into one. M4B is always one file with chapter marks. | on or off |
+| `output.name_source` | The web address that the text came from goes into the files and into credits.txt. Switch it off before you pass on a book of Project Gutenberg: their name may only go along under their terms. | on or off |
 | `output.sample_rate` | Resolution of the sound in time. 44100 is that of a CD, and more is hardly ever heard. Only FLAC and WAV keep more than 48000. | a whole number from 16000 to 192000 Hz |
 | `output.bit_depth` | Resolution of the loudness in FLAC and WAV files. 16 is that of a CD; 24 is for people who go on working with the sound. | 16 or 24 bit |
 | `output.bitrate_kbps` | Quality of MP3, M4B, M4A and Opus files, and their size. 64 is small, 128 good, 320 the best. | a whole number from 32 to 320 kbit/s |

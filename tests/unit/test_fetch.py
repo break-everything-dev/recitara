@@ -23,6 +23,7 @@ class Shelf:
         self.breaks_after: int | None = None
         self.asked: list[dict[str, str]] = []
         self.knows_ranges = True
+        self.keeps_to_conditions = True
         self.pauses: list[dict[str, str]] = []
         """Headers with which it asks to be left alone, before it answers."""
         shelf = self
@@ -49,6 +50,7 @@ class Shelf:
         size, start = len(self.content), 0
         wanted = re.fullmatch(r"bytes=(\d+)-", request.headers.get("Range", ""))
         current = request.headers.get("If-Range") in {None, *self.version.values()}
+        current = current or not self.keeps_to_conditions
         if wanted and current and self.knows_ranges:
             start = int(wanted[1])
             if start >= size:
@@ -104,7 +106,7 @@ def test_the_rest_is_fetched_if_the_file_is_still_the_same(shelf: Shelf, target:
     assert [file.name for file in target.parent.iterdir()] == ["book.txt"]
 
 
-@pytest.mark.parametrize(
+VERSIONS = pytest.mark.parametrize(
     ("first", "second"),
     [
         ({"ETag": '"one"'}, {"ETag": '"two"'}),
@@ -116,6 +118,9 @@ def test_the_rest_is_fetched_if_the_file_is_still_the_same(shelf: Shelf, target:
         ({}, {}),
     ],
 )
+
+
+@VERSIONS
 def test_a_file_that_has_changed_is_fetched_anew_and_whole(
     shelf: Shelf, target: Path, first: dict[str, str], second: dict[str, str]
 ) -> None:
@@ -123,6 +128,23 @@ def test_a_file_that_has_changed_is_fetched_anew_and_whole(
     interrupted(shelf, target)
     shelf.content, shelf.version = NEW, second
     assert fetch(shelf.url, target).read_bytes() == NEW
+
+
+@VERSIONS
+def test_a_server_that_continues_whatever_it_is_told_is_found_out(
+    shelf: Shelf, target: Path, first: dict[str, str], second: dict[str, str]
+) -> None:
+    shelf.version, shelf.keeps_to_conditions = first, False
+    interrupted(shelf, target)
+    shelf.content, shelf.version = NEW, second
+    assert fetch(shelf.url, target).read_bytes() == NEW
+
+
+def test_a_rest_that_does_not_name_its_version_is_taken(shelf: Shelf, target: Path) -> None:
+    interrupted(shelf, target)
+    shelf.keeps_to_conditions, shelf.version = False, {}
+    assert fetch(shelf.url, target).read_bytes() == OLD
+    assert len(shelf.asked) == 2
 
 
 def test_a_file_that_became_shorter_is_not_taken_for_complete(shelf: Shelf, target: Path) -> None:

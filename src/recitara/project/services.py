@@ -134,6 +134,7 @@ class Services:
             **chosen,
             keys=self._ws.config.known_keys(services),
             key_store=self._ws.config.key_store,
+            keys_to_move=self._ws.config.keys_to_move(),
         )
 
     def update_config(

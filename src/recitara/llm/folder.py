@@ -11,7 +11,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from recitara.domain.base import Model
-from recitara.files import write_atomically
+from recitara.files import read_replaceable, write_atomically
 
 _PROMPT = ".prompt.md"
 _REMARK = ".remark.json"
@@ -78,16 +78,22 @@ class RelayFolder:
         """Return an answer that has not been refused yet."""
         refused = self.remark(stem).refused
         files = [self.path / f"{stem}{suffix}" for suffix in _ANSWERS]
-        texts = [file.read_text(encoding="utf-8-sig") for file in files if file.is_file()]
+        texts = [_read(file) for file in files if file.is_file()]
         return next((text for text in texts if text.strip() and text not in refused), None)
 
     def remark(self, stem: str) -> Remark:
         """Return what there is to say about a question."""
         try:
-            return Remark.model_validate_json((self.path / f"{stem}{_REMARK}").read_bytes())
+            return Remark.model_validate_json(read_replaceable(self.path / f"{stem}{_REMARK}"))
         except (FileNotFoundError, ValidationError):
             return Remark()
 
     def say(self, stem: str, remark: Remark) -> None:
         """Write down what there is to say about a question."""
         write_atomically(self.path / f"{stem}{_REMARK}", remark.model_dump_json(indent=2).encode())
+
+
+def _read(file: Path) -> str:
+    """Read an answer that somebody may be saving at this very moment, with any editor."""
+    text = read_replaceable(file).decode("utf-8-sig")
+    return text.replace("\r\n", "\n")

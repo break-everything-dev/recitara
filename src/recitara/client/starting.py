@@ -15,7 +15,7 @@ from recitara import __version__
 from recitara.client.calls import ServiceGoneError
 from recitara.client.client import Client
 from recitara.client.line import open_line
-from recitara.contract.address import Address
+from recitara.contract.address import Address, language
 from recitara.contract.errors import BusyError
 from recitara.contract.keys import KEY_VARIABLES, keys_in
 from recitara.paths import address_file, home_dir, logs_dir
@@ -31,7 +31,7 @@ def connect(*, start: bool = True) -> Client:
     """Return a client for the service of this data folder.
 
     The service is started if it is not running, unless ``start`` is false; then
-    ``ServiceGoneError`` is raised. One of another version is replaced if it has nothing to
+    ``ServiceGoneError`` is raised. One from before an update is replaced if it has nothing to
     do, and otherwise named in a ``BusyError``.
     """
 
@@ -43,7 +43,7 @@ def connect(*, start: bool = True) -> Client:
 
 def _reach(start: bool, *, replace: bool) -> httpx.Client:
     address = _running()
-    if address is not None and (not start or address.version == __version__):
+    if address is not None and (not start or _understands_us(address)):
         return _line(address)
     if not start:
         raise ServiceGoneError("The background service is not running.")
@@ -61,10 +61,14 @@ def _reach(start: bool, *, replace: bool) -> httpx.Client:
         ) from None
     with ours:
         address = _running()  # Somebody else may have started one while we waited.
-        if address is not None and address.version != __version__:
+        if address is not None and not _understands_us(address):
             _end(address)
             address = None
         return _line(address or _start())
+
+
+def _understands_us(address: Address) -> bool:
+    return (address.version, address.language) == (__version__, language())
 
 
 def _line(address: Address) -> httpx.Client:
@@ -99,9 +103,9 @@ def _end(address: Address) -> None:
         answer = line.post("/api/quit", timeout=_ANSWER_S)
         if answer.status_code == httpx.codes.CONFLICT:
             raise BusyError(
-                f"The background service is still version {address.version}, this is "
-                f"{__version__}. {answer.json()['detail']} Wait until it has finished, or stop "
-                "it with: recitara service stop --now"
+                "Recitara was updated, but the background service is still the one from before. "
+                f"{answer.json()['detail']} Wait until it has finished, or stop it with: "
+                "recitara service stop --now"
             )
     deadline = time.monotonic() + _STOP_S
     while _running() is not None and time.monotonic() < deadline:

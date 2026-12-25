@@ -95,6 +95,12 @@ class DefaultsBridge(Bridge):
         """What keeps the keys, e.g. "the Keychain of macOS"; empty if only a file could."""
         return self._value.key_store
 
+    @Property(str, notify=changed)
+    def keysToMove(self) -> str:  # noqa: N802
+        """The services whose keys still wait in a file for the store to be unlocked."""
+        names = {row["key"]: row["name"] for row in self._keys.rows}
+        return ", ".join(names.get(key, key) for key in self._value.keys_to_move)
+
     @Property(bool, notify=changed)
     def keysInFile(self) -> bool:  # noqa: N802
         """Whether the user agreed to a file, now or by a key that lies there already."""

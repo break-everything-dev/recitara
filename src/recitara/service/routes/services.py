@@ -97,7 +97,8 @@ def get_config(studio: StudioDep) -> ConfigView:
 @router.patch("/config")
 def update_config(studio: StudioDep, update: ConfigUpdate) -> ConfigView:
     """Change defaults and keys."""
-    changes = update.model_dump(exclude_unset=True, exclude={"keys", "keys_in_file", "key_store"})
+    about_keys = {"keys", "keys_in_file", "key_store", "keys_to_move"}
+    changes = update.model_dump(exclude_unset=True, exclude=about_keys)
     return studio.services.update_config(changes, update.keys, keys_in_file=update.keys_in_file)
 
 
