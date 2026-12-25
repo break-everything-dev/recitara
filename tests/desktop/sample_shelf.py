@@ -464,10 +464,12 @@ def sample_tools(pace_s: float = 0.0, *, new: bool = False) -> Toolbox:
         fetch_listening_model=lambda name="auto", language="en", progress=None: internet.fetch(
             LISTENING, progress
         ),
-        sounds_to_fetch=lambda library, wishes: internet.describe(SOUNDS)
-        if wishes is None
-        else internet.describe(SOUNDS).model_copy(
-            update={"name": "background sounds for this book", "size_mb": 12, "at_most": True}
+        sounds_to_fetch=lambda library, wishes: (
+            internet.describe(SOUNDS)
+            if wishes is None
+            else internet.describe(SOUNDS).model_copy(
+                update={"name": "background sounds for this book", "size_mb": 12, "at_most": True}
+            )
         ),
         fetch_all_sounds=lambda progress: internet.fetch(SOUNDS, progress),
         catalogue=lambda: internet.describe(CATALOGUE),

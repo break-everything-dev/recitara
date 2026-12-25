@@ -86,6 +86,7 @@ class MakeBridge(Bridge):
         # What is installed or allowed decides what has to be fetched.
         hub.services.engines.changed.connect(book.coming.refresh_if_wanted)
         hub.services.config.changed.connect(book.coming.refresh_if_wanted)
+        hub.services.configured.connect(book.coming.refresh_if_wanted)
         book.job_changed.connect(self._update)
         self._studio.changed.connect(self._show_chapters)
 

@@ -72,6 +72,16 @@ def name_of(subject: str) -> str:
     return _NAMES.get(subject, subject)
 
 
+def about_hearing(sounds: Download | None, *, allowed: bool) -> str:
+    """Say that trying a sound may fetch its recording, as long as not all of them are here."""
+    if sounds is None or sounds.here or not allowed:
+        return ""
+    return (
+        "To play it, Recitara may download the recording, at most 3 MB from "
+        f"{' or '.join(sounds.hosts)}."
+    )
+
+
 def about_searching(catalogue: Download | None, *, offline: bool) -> str:
     """Say what the search in Project Gutenberg fetches, before somebody searches."""
     stays = "What you search for stays on this computer."

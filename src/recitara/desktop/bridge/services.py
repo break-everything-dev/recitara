@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, Signal
 
 from recitara.contract.downloads import Download
 from recitara.contract.events import News
@@ -21,6 +21,10 @@ from recitara.desktop.bridge.link import Link
 
 class Services(QObject):
     """A ``Document`` for each. They are read when somebody first ``want``s them."""
+
+    configured = Signal()
+    """The service has agreed to a change of the defaults. ``config`` shows it before that, when
+    asking the service what follows from it would still get the old answer."""
 
     def __init__(self, link: Link, jobs: Jobs, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -66,6 +70,7 @@ class Services(QObject):
             self.downloads.refresh_if_wanted()
             for models in self._models.values():
                 models.forget()  # Whoever is on this computer is asked again by itself.
+            self.configured.emit()
             if settled:
                 settled()
 

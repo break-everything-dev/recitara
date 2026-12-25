@@ -62,7 +62,8 @@ HOSTS = (
     Host(
         "huggingface.co",
         "Voices, the listening model that checks recordings, and most background sounds",
-        "A recording that needs one of them, fetching them in advance, or installing an engine",
+        "A recording that needs one of them, trying out a sound or a voice, fetching them in "
+        "advance, or installing an engine",
         also=(".huggingface.co", ".hf.co"),
     ),
     Host(
@@ -74,7 +75,7 @@ HOSTS = (
     Host(
         "upload.wikimedia.org",
         "A few of the background sounds",
-        "A recording that needs one of them, or fetching the sounds in advance",
+        "A recording that needs one of them, trying out a sound, or fetching them in advance",
     ),
     Host(
         "www.gutenberg.org",

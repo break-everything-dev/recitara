@@ -91,6 +91,7 @@ def test_voices_that_are_missing_can_be_fetched_with_one_click(
     wait_until(lambda: notices.rows.rows, "the offer")
     offer = notices.rows.rows[0]
     assert (offer["action"], offer["problem"]) == ("Download them now", False)
+    assert "They are 1.2 GB from huggingface.co, pypi.org and " in offer["text"]
 
     window.click(window.item("Link", text="Download them now"))
     wait_until(lambda: "You can hear them now." in window.words(), "the voices")

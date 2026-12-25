@@ -77,7 +77,7 @@ ColumnLayout {
     Words {
         Layout.fillWidth: true
         visible: text !== ""
-        text: field.found
+        text: field.found || field.sounds.mayFetch
         font: Theme.small
         color: Theme.soft
     }

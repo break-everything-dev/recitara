@@ -276,6 +276,12 @@ defaults are is in `hub.services`, a `Document` for each.
 `navigation.openTextAt(chapter, start)` the script where a quotation stands: `detail` is then
 `place_in_text(start)`, which `offset_of` reads.
 
+**Nobody is contacted because a page is open.** What goes over the internet begins with a click, and
+the page says beforehand what is fetched, how much, and from whom. `hub.services.downloads` has what
+can be fetched in advance, `book.coming` what the next step for a book fetches; `model/internet.py`
+turns both into words, and `InternetBridge` is the page *Internet* of the settings. A language model
+is asked for its list only if it is on this computer, or by a button (`ModelChoice.askForModels`).
+
 A change that is sent as a whole, such as a character, must be built when its turn comes, on
 `document.known`: what the change in front of it has led to would otherwise be taken back.
 

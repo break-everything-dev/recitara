@@ -68,7 +68,7 @@ Rectangle {
             visible: sheet.bridge.doubts.length > 0
             color: Theme.waitTint
             Accessible.role: Accessible.Note
-            Accessible.name: "Please look at the chapters"
+            Accessible.name: "Worth a look before you go on"
 
             Rectangle {
                 width: 4
@@ -86,7 +86,7 @@ Rectangle {
 
                 Heading {
                     Layout.fillWidth: true
-                    text: "Please look at the chapters"
+                    text: "Worth a look before you go on"
                 }
 
                 Repeater {

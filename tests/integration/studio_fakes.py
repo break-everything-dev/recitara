@@ -442,7 +442,11 @@ class Sounds:
             return None
         clip = AudioClip(np.zeros((RATE * 60, 2), dtype=np.float32), RATE)
         return SoundAsset(
-            id="wind", title="Wind – très léger", clip=clip, loopable=loop, licence="CC0",
+            id="wind",
+            title="Wind – très léger",
+            clip=clip,
+            loopable=loop,
+            licence="CC0",
             server="files.test",
         )
 

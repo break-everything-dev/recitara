@@ -60,7 +60,17 @@ The first version.
   model, background sounds, the catalogue of Project Gutenberg.
 - A recording fetches what it lacks before the book is read, and not in the middle. Without the
   listening model it is made all the same; the next run checks it.
+- The window says the same above the button that makes the audiobook. Its settings have a page
+  *Internet*: a switch to stay offline, everything that can be fetched in advance, and a list of
+  everybody Recitara can contact, with what for and when.
+- Where a language model or a speaking service on the internet can be chosen, it says that the text
+  of the book is sent there, and to whom. No company is contacted because a page is open: a button
+  asks for its list of models.
 - Searching Project Gutenberg happens on your computer. Their website is no longer asked for it.
+  Nothing is fetched while you type, and the window says beforehand what the first search downloads.
+- A book of Project Gutenberg that is under copyright says so when it is added.
+- Where a sound comes from is told completely: the page that states its licence, and the server that
+  the file was downloaded from.
 - Chatterbox brings along the recordings of everybody it can imitate when it is installed.
 - The libraries behind the voices no longer report anything to their makers. ONNX Runtime, on which
   Kokoro and Piper run, did.

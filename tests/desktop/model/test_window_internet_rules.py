@@ -6,11 +6,18 @@ from window_builders import engine
 from recitara.contract.downloads import CATALOGUE, Download
 from recitara.contract.services import ProviderEntry
 from recitara.desktop.model.engines import needs_of
-from recitara.desktop.model.internet import about_searching, contacts, items, name_of
+from recitara.desktop.model.internet import (
+    about_hearing,
+    about_searching,
+    contacts,
+    items,
+    name_of,
+)
 from recitara.desktop.model.providers import tells_its_models, where_the_text_goes
 from recitara.desktop.model.script_notes import found_words
 from recitara.domain.engine import EngineTier
 from recitara.internet import HOSTS
+from recitara.soundscape.catalogue import load_catalogue
 
 
 def catalogue(**changes) -> Download:
@@ -53,6 +60,17 @@ def test_offline_the_search_says_what_still_works() -> None:
         catalogue(here=True), offline=True
     )
     assert "which is not on this computer yet" in about_searching(catalogue(), offline=True)
+
+
+def test_trying_a_sound_says_that_a_recording_may_be_fetched() -> None:
+    sounds = catalogue(id="sounds", hosts=("huggingface.co", "upload.wikimedia.org"))
+    assert about_hearing(sounds, allowed=True) == (
+        "To play it, Recitara may download the recording, at most 3 MB from huggingface.co or "
+        "upload.wikimedia.org."
+    )
+    assert max(recording.bytes for recording in load_catalogue()) < 3_500_000
+    assert about_hearing(sounds, allowed=False) == ""
+    assert about_hearing(sounds.model_copy(update={"here": True}), allowed=True) == ""
 
 
 def test_what_can_be_fetched_is_described_in_whole_sentences() -> None:
