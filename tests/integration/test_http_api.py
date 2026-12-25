@@ -294,6 +294,10 @@ def test_one_job_goes_the_whole_way(
     again = finish(client, f"{path}/make", {"chapters": [1, 2]})
     assert (again["result"]["analysed"], again["step"]["of"]) == (None, 1)
     assert again["result"]["rendered"]["unchanged"] == [1, 2]
+    afresh = finish(client, f"{path}/make", {"chapters": [2], "force": True})
+    assert afresh["result"]["rendered"]["recorded"] == [2]
+    # Two chapters have no files: nobody has asked for them.
+    assert client.get(path).json()["stages"]["exported"]["pending"] == [0, 1]
     relative = client.post(f"{path}/make", json={"folder": "Audiobooks"})
     assert relative.status_code == 422
 

@@ -230,6 +230,7 @@ when each of them begins, which is finer than the lines of the script.
 | `ModelPicker` | `ModelChoice` | `ModelChoice(hub, value, choose, self)` |
 | `JobStatus` | none | hand it the words from `model/job_progress.py` |
 | `OwnServer` | none | the address of a server of the user's own |
+| `ChaptersDialog` | `ChapterChoice` | `ChapterChoice(hub, book, read, make, self)`; without `make` it only reads |
 
 ```python
 self._engine = EngineChoice(
@@ -258,6 +259,17 @@ defaults are is in `hub.services`, a `Document` for each.
 
 A change that is sent as a whole, such as a character, must be built when its turn comes, on
 `document.known`: what the change in front of it has led to would otherwise be taken back.
+
+### Settings of a book
+
+The Make page asks the few big questions itself. Everything else a person may choose is under *More
+settings*, in groups that say how they stand (`Checking  on`). What a setting does, its limits and
+its unit are in `domain/settings.py`, and both interfaces show those words. `model/book_settings.py`
+adds what only a page needs: the group, a short label, the kind of control. **A new setting has to be
+put into a group there or among `BIG_CHOICES`**; a test sees to it.
+
+Every change goes through `ChoicesBridge.put`. If chapters no longer fit because of it, a message
+says so, in the words of `contract/consequences.py`, with *Take it back* on it.
 
 ### The cast as an example of a page with parts
 

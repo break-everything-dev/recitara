@@ -37,8 +37,10 @@ class NextStep(NamedTuple):
 def next_step(book: ProjectSummary) -> NextStep:
     """Return the one thing to do next for a book."""
     stages = book.stages
-    recorded = book.chapters - len(stages.rendered.pending)
-    if not stages.analysed.done:
+    begun = stages.rendered.done or stages.rendered.pending
+    # A chapter that was tried first can be heard before the others have been read.
+    recorded = book.chapters - len(stages.rendered.pending) if begun else 0
+    if not stages.analysed.done and not recorded:
         status = f"{count(book.chapters, 'chapter')}, not read yet"
         return NextStep(Section.TEXT, status, "Check the text", 1)
     if stages.rendered.done:

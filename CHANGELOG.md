@@ -72,8 +72,12 @@ The first version.
 - Every choice about a book has a name and a description, and can be changed at any time: the
   length of pauses, how much the voices vary, how strictly the recording is checked, or not at all,
   the loudness of the finished files, the language of a book whose file names none or the wrong one.
-  `recitara settings` shows them, `--set NAME=VALUE` changes them on the way, and you are told which
-  chapters have to be made again.
+  In the window they are under *More settings* where the recording is made; `recitara settings` shows
+  them, and `--set NAME=VALUE` changes them on the way. You are told which chapters have to be made
+  again, and in the window one click takes the change back.
+- The first chapter can be made alone, to hear how the book will sound before hours are spent on it.
+  So can any others (`--chapters 1-3,7`, or *Choose chapters* in the window), and the whole book can
+  be recorded again from the beginning (`--force`, or *Record it all again*).
 - A removed book can be put back from the trash, and the trash can be emptied, for one book or for
   all: in the library of the window, or with `recitara remove` and `recitara trash`. You see how
   much space it takes.

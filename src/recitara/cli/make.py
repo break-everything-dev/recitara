@@ -87,6 +87,9 @@ def make(
     footnotes: FootnotesOption = False,
     captions: CaptionsOption = False,
     yes: DownloadOption = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="Record from scratch, even what is up to date.")
+    ] = False,
     background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
@@ -115,7 +118,9 @@ def make(
             print_merge(run, report)
     coming = run.client.will_fetch(project, provider=provider, model=model, chapters=wanted)
     agree_on_downloads(run, coming, yes=yes)
-    job = run.client.make(project, provider=provider, model=model, chapters=wanted, folder=folder)
+    job = run.client.make(
+        project, provider=provider, model=model, chapters=wanted, folder=folder, force=force
+    )
     if background:
         announce(run, job, as_json=as_json)
         return

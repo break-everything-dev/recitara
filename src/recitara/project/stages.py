@@ -149,7 +149,9 @@ def _exported(project: "Project", manifest: Manifest) -> StageState:
     )
     stale = others or export.fingerprint != export_fingerprint(project, manifest, export.chapters)
     message = "Something changed since the last export." if stale else ""
-    return StageState(done=True, stale=stale, message=message)
+    # Some chapters were asked for by name, so that is done. The others have no files yet.
+    without = () if export.whole else tuple(sorted(wanted.difference(export.chapters)))
+    return StageState(done=True, stale=stale, pending=without, message=message)
 
 
 # --- Fingerprints --------------------------------------------------------------------

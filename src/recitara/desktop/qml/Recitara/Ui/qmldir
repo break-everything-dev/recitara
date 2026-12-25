@@ -60,6 +60,7 @@ TextField 1.0 controls/TextField.qml
 Tip 1.0 controls/Tip.qml
 Wheel 1.0 controls/Wheel.qml
 Words 1.0 controls/Words.qml
+ChaptersDialog 1.0 parts/ChaptersDialog.qml
 ChosenEngine 1.0 parts/ChosenEngine.qml
 EngineList 1.0 parts/EngineList.qml
 EnginePicker 1.0 parts/EnginePicker.qml
@@ -116,7 +117,9 @@ MakeChoices 1.0 pages/make/MakeChoices.qml
 MakeFiles 1.0 pages/make/MakeFiles.qml
 MakeNews 1.0 pages/make/MakeNews.qml
 MakePage 1.0 pages/MakePage.qml
+MakePartly 1.0 pages/make/MakePartly.qml
 MergeBox 1.0 pages/cast/MergeBox.qml
+MoreSettings 1.0 pages/make/MoreSettings.qml
 NamesDialog 1.0 pages/cast/NamesDialog.qml
 NewBookPage 1.0 pages/NewBookPage.qml
 Omissions 1.0 pages/text/Omissions.qml
@@ -139,6 +142,7 @@ ScriptPage 1.0 pages/ScriptPage.qml
 ScriptSceneNote 1.0 pages/script/ScriptSceneNote.qml
 ScriptSheet 1.0 pages/script/ScriptSheet.qml
 ScriptToolbar 1.0 pages/script/ScriptToolbar.qml
+SettingField 1.0 pages/make/SettingField.qml
 SettingsPage 1.0 pages/SettingsPage.qml
 SettingsTab 1.0 pages/settings/SettingsTab.qml
 ShelfBook 1.0 pages/ShelfBook.qml

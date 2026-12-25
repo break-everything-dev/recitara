@@ -147,7 +147,11 @@ def make_project(
     folder = usable_folder(request.folder)
     studio.making.check_ready(project_id)
     first = studio.making.begins_with(
-        project_id, provider=request.provider, model=request.model, chapters=request.chapters
+        project_id,
+        provider=request.provider,
+        model=request.model,
+        chapters=request.chapters,
+        force=request.force,
     )
     return runner.submit(
         JobKind.MAKE,
@@ -158,6 +162,7 @@ def make_project(
             model=request.model,
             chapters=request.chapters,
             folder=folder,
+            force=request.force,
             progress=progress,
         ),
         request=request.model_dump_json(),

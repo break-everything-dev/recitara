@@ -30,10 +30,18 @@ class ProductionCalls(Calls):
         model: str = "",
         chapters: Iterable[int] | None = None,
         folder: Path | str | None = None,
+        force: bool = False,
     ) -> Job:
-        """Start going the whole way: read, record, write the files."""
+        """Start going the whole way: read, record, write the files.
+
+        ``force`` records from scratch, also what is up to date.
+        """
         request = MakeRequest(
-            provider=provider, model=model, chapters=_listed(chapters), folder=_folder(folder)
+            provider=provider,
+            model=model,
+            chapters=_listed(chapters),
+            folder=_folder(folder),
+            force=force,
         )
         return self._send("POST", Job, at("projects", project, "make"), request)
 

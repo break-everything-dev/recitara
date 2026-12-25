@@ -98,6 +98,8 @@ def test_chapters_that_are_left_out_do_not_count() -> None:
     assert (done.need, button(done)) == (Need.NOTHING, "")
     old = project(exported=StageState(done=True, stale=True))
     assert button(plan_of(old, chapters)) == "Write the files"
+    tried = project(exported=StageState(done=True, pending=(1,)))
+    assert button(plan_of(tried, [recorded(0), recorded(1)])) == "Write the files"
 
 
 def test_the_choices_are_said_in_one_breath() -> None:

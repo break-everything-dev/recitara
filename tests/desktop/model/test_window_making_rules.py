@@ -7,7 +7,7 @@ import pytest
 from window_builders import START, book, chapter, clip, engine, job, stages
 
 from recitara.contract.jobs import JobKind, JobState, Question, Step
-from recitara.contract.projects import CheckCounts
+from recitara.contract.projects import CheckCounts, ProjectSummary
 from recitara.contract.services import ProviderEntry
 from recitara.contract.wording.format import chapter_name, clock, count, join, length, size
 from recitara.desktop.model.chapter_pattern import preview_pattern
@@ -144,6 +144,8 @@ def test_a_job_of_several_parts_says_what_it_is_doing_now():
         (book(analysed=True, lines_to_check=12), "script", "Check the script"),
         (book(analysed=True), "cast", "Meet the cast"),
         (book(analysed=True, pending=(2,)), "make", "Record the rest"),
+        (book(pending=(1, 2)), "make", "Record the rest"),
+        (ProjectSummary(id="b", title="B", chapters=3), "text", "Check the text"),
         (book(analysed=True, pending=()), "listen", "Listen"),
     ],
 )
