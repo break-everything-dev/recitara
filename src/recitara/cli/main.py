@@ -32,6 +32,7 @@ from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
 from recitara.cli.settings import settings
 from recitara.cli.trash import remove
+from recitara.cli.uninstall import uninstall
 from recitara.cli.window import open_window, show_window
 from recitara.cli.words import words
 
@@ -103,6 +104,7 @@ _COMMANDS: dict[str, tuple[Callable[..., None] | tuple[str, typer.Typer], ...]] 
         licences,
         ("service", service.app),
         ("menu-entry", menu_entry.app),
+        uninstall,
     ),
 }
 """By what somebody wants to do, in the order `recitara --help` shows them."""

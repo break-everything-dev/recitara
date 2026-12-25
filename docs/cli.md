@@ -396,6 +396,7 @@ one yourself.
 | `recitara` | open the window, or bring it to the front |
 | `recitara open PROJECT` | the same, at this book |
 | `recitara menu-entry add` | put Recitara into the menu of your desktop (Linux); `remove` takes it out |
+| `recitara uninstall` | delete everything Recitara keeps on this computer except your books, after showing it: voices, engines, settings, stored keys, menu entry. `--with-books` takes the books as well |
 
 The window comes with the extra `desktop`, which is part of `recommended`. What is started here
 shows there, and the other way round: both are clients of the same service.

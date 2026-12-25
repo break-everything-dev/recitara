@@ -137,6 +137,13 @@ class ConfigStore:
             self._write(current, {n: key.get_secret_value() for n, key in current.keys.items()})
         return tuple(sorted(current.keys))
 
+    def forget_keys(self) -> tuple[str, ...]:
+        """Delete every key, wherever it is kept. Return their names."""
+        names = tuple(sorted(self.load().key_names))
+        if names:
+            self.update(keys=dict.fromkeys(names, ""))
+        return names
+
     def _locked(self) -> AbstractContextManager[object]:
         lock = self._path.with_name(".config.lock")
         return exclusive(lock, wait_s=10, busy="The configuration is in use. Please try again.")
