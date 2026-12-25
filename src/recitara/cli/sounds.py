@@ -98,15 +98,20 @@ def try_sound(
 ) -> None:
     """Write the sound that some words lead to into a file, before a book uses it.
 
-    A recording that is not on this computer yet is fetched from the internet. If `offline` is on
-    or `allow_sound_download` is off in `recitara config`, Recitara makes a sound of its own.
+    A recording that is not on this computer yet is downloaded, most of them from huggingface.co and
+    a few from upload.wikimedia.org. If `offline` is on or `allow_sound_download` is off in
+    `recitara config`, Recitara makes a sound of its own.
     """
     run = session(ctx)
+    if coming := run.studio.downloads.for_sound(sound, loop=throughout):
+        run.note(f"Downloading the recording, {coming.amount}.")
     found = run.client.sound(sound, loop=throughout)
     file = out or Path(f"{slugify(sound)}.wav")
     file.write_bytes(found.wav)
     by = f" by {found.author}" if found.author else ""
-    run.note(f"{found.title}{by}, {found.licence}. {found.source_url}".rstrip())
+    page = f" Licence stated at {found.source_url}" if found.source_url else ""
+    server = f", file from {found.server}" if page and found.server else ""
+    run.note(f"{found.title}{by}, {found.licence}.{page}{server}")
     run.out.print(str(file), soft_wrap=True)
 
 

@@ -95,7 +95,7 @@ voices nothing is begun.
 | `recitara export PROJECT` | write the audio files |
 | `recitara projects` | list all projects and what each one needs next |
 | `recitara remove PROJECT` | move a book to the trash (below) |
-| `recitara gutenberg search WORDS…` | search the catalogue of Project Gutenberg, which is fetched from www.gutenberg.org once a week (5.6 MB) |
+| `recitara gutenberg search WORDS…` | search the catalogue of Project Gutenberg, which is fetched from www.gutenberg.org once a week (6 MB). Asks before the first time unless `--yes` is given |
 | `recitara gutenberg get NUMBER` | fetch a book and create a project |
 
 A complete book is exported or none: if chapters are missing, `export` says so. To export a
@@ -142,7 +142,7 @@ After a change you are told which chapters no longer fit. Nothing is recorded be
 | `recitara settings PROJECT NAME` | one, or a group such as `pauses` |
 | `recitara settings PROJECT NAME VALUE` | change one |
 | `recitara settings PROJECT --set NAME=VALUE` | the same; repeat it to change several at once |
-| `recitara settings PROJECT --reset NAME` | back to the default; also for a group |
+| `recitara settings PROJECT --reset NAME` | back to the default; also for a group. The language is that of the book and has none |
 
 `make`, `new`, `render` and `export` take `--set NAME=VALUE`, too.
 
@@ -337,7 +337,7 @@ settings of the book (`validation.*`, above).
 | `recitara engines` | every engine, whether it is ready, and if not, what to do |
 | `recitara engines list --licences` | what you may do with the finished audio |
 | `recitara licences` | everything this installation of Recitara is made of; `recitara licences NAME` prints one licence |
-| `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
+| `recitara engines install ID`, `… remove ID` | engines that live in their own environment. Says first how much is downloaded and from whom, and asks in a terminal unless `--yes` is given |
 | `recitara engines test ID` | say a sentence and measure the speed on this computer. Without `--out` the recording goes to a new temporary file, which is yours to delete |
 | `recitara download` | what can be fetched from the internet in advance, how much it is, from whom, and what of it is here |
 | `recitara download NAME…` | fetch it: `voices` (of the engine for new books), any engine, `listening`, `sounds`, `catalogue`, or `all` |

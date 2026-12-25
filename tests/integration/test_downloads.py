@@ -280,3 +280,57 @@ def test_the_doctor_tells_installed_from_ready(
     assert "ready: ears" in ok(run("doctor"))
     monkeypatch.setenv("RECITARA_OFFLINE", "1")
     assert "Recitara is set to stay offline" in ok(run("doctor"))
+
+
+@pytest.mark.usefixtures("somebody")
+def test_an_engine_says_what_it_brings_before_it_is_installed(run: Run, internet: Internet) -> None:
+    refused = run("engines", "install", "tones", stdin="n\n")
+    assert refused.exit_code == 1
+    assert "  The voices of Tones, 354 MB from huggingface.co and github.com" in refused.stderr
+    assert "Download it now?" in refused.stderr
+    assert "Nothing was downloaded." in refused.stderr
+    assert "engines` shows which are ready" in refused.stderr
+    assert internet.fetched == []
+    ok(run("engines", "install", "tones", "--yes"))
+    assert internet.fetched == ["tones"]
+    assert "downloaded" not in run("engines", "install", "tones").stderr, "it is here by now"
+
+
+@pytest.mark.usefixtures("somebody")
+def test_what_is_fetched_by_name_is_not_asked_about_but_said(run: Run, internet: Internet) -> None:
+    fetched = run("download", "listening")
+    assert "  The listening model, 148 MB from huggingface.co" in fetched.stderr
+    assert "now?" not in fetched.stderr
+    assert internet.fetched == ["listening"]
+
+
+@pytest.mark.usefixtures("somebody")
+def test_the_first_search_says_what_it_fetches_and_later_ones_do_not_ask(
+    make_run: Callable[..., Run], internet: Internet
+) -> None:
+    first = Download(
+        id="catalogue",
+        name="the catalogue of Project Gutenberg",
+        size_mb=5.6,
+        hosts=("www.gutenberg.org",),
+    )
+    now = [first]
+    run = make_run(internet.engine, **{**internet.tools(), "catalogue": lambda: now[0]})
+    refused = run("gutenberg", "search", "canterville", stdin="n\n")
+    assert refused.exit_code == 1
+    assert "  The catalogue of Project Gutenberg, 6 MB from www.gutenberg.org" in refused.stderr
+    assert "books are fetched by their number" in refused.stderr
+    assert "14522" in ok(run("gutenberg", "search", "canterville", stdin="y\n"))
+    now[0] = first.model_copy(update={"here": True})
+    assert run("gutenberg", "search", "canterville").stderr.startswith("Next:")
+    now[0] = first.model_copy(update={"here": True, "state": "It is more than a week old"})
+    renewed = run("gutenberg", "search", "canterville")
+    assert "It is more than a week old: 6 MB from www.gutenberg.org." in renewed.stderr
+    assert "now?" not in renewed.stderr
+
+
+def test_a_sound_says_whom_it_comes_from_before_it_is_fetched(run: Run, tmp_path: Path) -> None:
+    heard = run("script", "try-sound", "wind", "--out", tmp_path / "wind.wav")
+    before, after = heard.stderr.splitlines()
+    assert before.startswith("Downloading the recording, 12 MB from huggingface.co")
+    assert after == "Wind – très léger, CC0."

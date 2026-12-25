@@ -30,7 +30,7 @@ The first version.
   ears only are never chosen for you while there are others, and Piper's large American cast has
   to be asked for by name, because of how it was trained.
 - `credits.txt`, next to the finished files, names whoever has to be named for the voices and the
-  sounds, in words you can pass on as they are.
+  sounds, in words you can pass on as they are. The web address of the text can be left out.
 - Names and unusual words are found, looked up or worked out, said the same way throughout the
   book and the series, checked by ear, and listed for you to correct. A word is read letter by
   letter only where the book means letters.
@@ -67,14 +67,14 @@ The first version.
 - Where a language model or a speaking service on the internet can be chosen, it says that the text
   of the book is sent there, and to whom. No company is contacted because a page is open: a button
   asks for its list of models.
-- Searching Project Gutenberg happens on your computer. Their website is no longer asked for it.
-  Nothing is fetched while you type, and the window says beforehand what the first search downloads.
+- Searching Project Gutenberg happens on your computer, in their catalogue. Nothing is fetched while
+  you type, and the window says beforehand what the first search downloads.
 - A book of Project Gutenberg that is under copyright says so when it is added.
 - Where a sound comes from is told completely: the page that states its licence, and the server that
   the file was downloaded from.
 - Chatterbox brings along the recordings of everybody it can imitate when it is installed.
-- The libraries behind the voices no longer report anything to their makers. ONNX Runtime, on which
-  Kokoro and Piper run, did.
+- The libraries behind the voices report nothing to their makers. ONNX Runtime, on which Kokoro and
+  Piper run, would do so unless told not to.
 
 ### Working with it
 

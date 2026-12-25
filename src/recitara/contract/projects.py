@@ -62,6 +62,7 @@ class ProjectSummary(Model):
     author: str = ""
     words: int = 0
     chapters: int = 0
+    left_out: int = Field(default=0, description="Chapters that the user does not want to hear")
     duration_s: float = Field(default=0.0, description="Of what is recorded so far")
     lines_to_check: int = Field(default=0, description="Lines with an uncertain speaker")
     stages: Stages = Stages()
