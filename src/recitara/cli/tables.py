@@ -237,22 +237,25 @@ def print_report(console: Console, title: str, report: ChapterReport) -> None:
             style="dim",
         )
     )
-    noteworthy = [c for c in report.clips if c.needs_attention]
-    if not noteworthy:
-        return
-    table = _table("", "At>", "Result", "Speaker", "Text", "What is wrong")
-    for clip in noteworthy:
+    if noteworthy := [c for c in report.clips if c.needs_attention]:
+        console.print(clips(noteworthy))
+
+
+def clips(found: Sequence[ClipReport]) -> Table:
+    """List recorded lines with what the check has to say about them."""
+    table = _table("Line", "At>", "Result", "Speaker", "Text", "What is wrong")
+    for clip in found:
         word, colour = _VERDICT[clip.verdict]
         minutes, seconds = divmod(int(clip.start_s), 60)
         table.add_row(
-            "",
+            clip.utterance_id,
             f"{minutes}:{seconds:02}",
             Text(word, style=colour),
             clip.speaker,
             clip.expected,
-            _problems(clip),
+            _problems(clip) if clip.verdict in {Verdict.WARN, Verdict.FAIL} else "",
         )
-    console.print(table)
+    return table
 
 
 def _problems(clip: ClipReport) -> str:

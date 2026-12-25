@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from sampled import SampledWindow, wait_until
 
 from recitara.contract.services import ConfigView
-from recitara.desktop.licences import components
+from recitara.licences import components
 
 SECRET = "sample-key-for-tests"
 

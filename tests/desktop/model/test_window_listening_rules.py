@@ -12,6 +12,7 @@ from window_builders import (
     segment,
 )
 
+from recitara.contract.editing.lines import TextRange
 from recitara.contract.projects import CheckCounts, OutputFile, StageState, TimelineEntry
 from recitara.desktop.bridge.copying import copy_files
 from recitara.desktop.model.following import Passage, heard_at, moment_of, passages
@@ -22,7 +23,6 @@ from recitara.desktop.model.listening import (
     position_words,
     rate_choices,
 )
-from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.taking_away import band, folder_name
 from recitara.domain.report import (
     ChapterReport,

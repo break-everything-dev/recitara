@@ -1,10 +1,15 @@
 # The command line
 
-Everything the window can start can also be started here. Both work on the same projects.
+What the window can do can be done here as well, and both work on the same projects. Only a few
+things need the window, because they are about it: playing the finished audiobook with the text
+beside it, leafing through the script as through a book, and how the window looks and behaves.
+Here you get files instead, to be played with whatever you like: `cast hear`, `script hear` and
+`words --hear` write one.
 
 ```
 recitara                       open the window
 recitara make BOOK             from a book to audio files in one go
+recitara projects              your books, and what each one needs next
 recitara doctor                check that everything needed is in place
 ```
 
@@ -65,12 +70,9 @@ is added. With other values the same file becomes another project.
 | `recitara cast export PROJECT [FILE]` | write the cast to a file for the next book |
 | `recitara cast import PROJECT SOURCE` | bring in a cast from a file or another project |
 | `recitara words PROJECT` | names and unusual words: how they are said, heard and changed (below) |
-| `recitara script show PROJECT --chapter N` | speakers, direction, scenes and sounds, with reasons; `--ids` names the lines |
-| `recitara script change-sound PROJECT SOUND` | `--to "owl hooting"`, `--level 30` (per cent) |
-| `recitara script remove-sound PROJECT SOUND` | take a sound out for good |
-| `recitara script scene PROJECT SCENE` | `--background "forest wind"`, `--silent`, `--room cave` |
+| `recitara script show PROJECT --chapter N` | speakers, direction, scenes and sounds, with reasons, and correcting them (below); `--ids` names the lines |
 | `recitara render PROJECT` | record what is missing or out of date; `--force` records anew |
-| `recitara check PROJECT` | show every line that did not simply pass its check |
+| `recitara check PROJECT` | show every line that did not simply pass its check, accept it or record it again (below) |
 | `recitara export PROJECT` | write the audio files |
 | `recitara projects` | list all projects and what each one needs next |
 | `recitara remove PROJECT` | move a book to the trash (below) |
@@ -271,12 +273,50 @@ Recitara works out what fits. `--line` gives them a line at once. It takes the i
 `recitara script show PROJECT --chapter N --ids` prints after each line. A new analysis keeps them,
 and their line.
 
+### Correcting a script
+
+Lines are named by the ids that `script show --ids` and `check` print, such as `c0-p5-s0`.
+
+| Command | What it does |
+|---|---|
+| `recitara script show PROJECT --doubtful` | the lines of the whole book whose speaker is little more than a guess |
+| `recitara script confirm PROJECT LINE…` | they are with the right speaker |
+| `recitara script speaker PROJECT LINE WHO` | somebody else says it; for somebody new: `cast add --line` |
+| `recitara script direct PROJECT LINE --mood sad` | also `--strength 80`, `--loudness whisper`, `--pace 0.9`, `--state sighing`, `--note "to herself"`; `--plain` takes everything back |
+| `recitara script hear PROJECT LINE` | write the line as it will sound to `LINE.wav`, or to `--out FILE` |
+| `recitara script add-sound PROJECT LINE SOUND` | a sound at this line; `--at "door creaked"` names the words, `--level 30` how loud it is in per cent of the voice |
+| `recitara script change-sound PROJECT SOUND_ID` | `--to "owl hooting"`, `--level 30` |
+| `recitara script remove-sound PROJECT SOUND_ID` | take a sound out for good |
+| `recitara script scene PROJECT SCENE` | `--background "forest wind"` replaces all of them; `--silent`, `--room cave`, `--setting "an attic"` |
+| `recitara script add-background PROJECT SCENE SOUND` | one more background; `… remove-background …` takes one away |
+| `recitara script try-sound WORDS` | write the sound that these words lead to into a file, and say whose it is; `--throughout` for a background |
+
+### Settling what the check found
+
+```
+$ recitara check canterville --chapters 1
+1. I  9 min, 76 ok, 1 doubtful, 1 failed, 0 unchecked
+Line           At  Result   Speaker          Text                  What is wrong
+c0-p3-s2-u0  1:12  failed   mr-otis          "I will take the …    “ghost” is missing
+c0-p9-s1-u0  4:05  warning  washington-otis  "What a horrid …      “stein” instead of “stain”
+```
+
+| Command | What it does |
+|---|---|
+| `recitara script hear PROJECT LINE` | listen to it |
+| `recitara check accept PROJECT LINE…` | it is fine, whatever the check says; `--undo` takes that back |
+| `recitara check retake PROJECT LINE…` | record these lines again, and nothing that is up to date |
+
+How strict the check is, how often a line is tried again and whether anything is checked at all are
+settings of the book (`validation.*`, above).
+
 ## Speech engines and settings
 
 | Command | What it does |
 |---|---|
 | `recitara engines` | every engine, whether it is ready, and if not, what to do |
 | `recitara engines list --licences` | what you may do with the finished audio |
+| `recitara licences` | everything this installation of Recitara is made of; `recitara licences NAME` prints one licence |
 | `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
 | `recitara engines test ID` | say a sentence and measure the speed on this computer. Without `--out` the recording goes to a new temporary file, which is yours to delete |
 | `recitara config` | show the defaults for new projects and what each one does (below) |

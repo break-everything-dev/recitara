@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
 
-from recitara.desktop.model.prose import TextRange
+from recitara.contract.editing.lines import TextRange
 from recitara.desktop.press.layout import SetChapter, SetParagraph, Stretch
 from recitara.domain.book import ParagraphKind
 

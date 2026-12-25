@@ -52,7 +52,8 @@ The first version.
 
 ### Working with it
 
-- A window for Linux, Windows and macOS, and a command line that can do the same work.
+- A window for Linux, Windows and macOS, and a command line that can do the same work, except for
+  playing the finished audiobook.
 - Every choice about a book has a name and a description, and can be changed at any time: the
   length of pauses, how much the voices vary, how strictly the recording is checked, or not at all,
   the loudness of the finished files, the language of a book whose file names none or the wrong one.
@@ -62,8 +63,9 @@ The first version.
   all: `recitara remove`, `recitara trash`. You see how much space it takes.
 - The command line corrects what the window corrects: title, author and cover of a book, names of
   chapters and which are left out, names and parts of characters, two entries that are the same
-  person, who tells the story, how somebody sounds and where in the book that changes. A voice can
-  be heard before anything is recorded. Footnotes and captions can be read, too.
+  person, who tells the story, how somebody sounds and where in the book that changes; who says a
+  line and how, the sounds around it, and what to do about a line that failed its check. Voices,
+  lines and sounds can be heard before anything is recorded. Footnotes and captions can be read, too.
 - `recitara config` says what each default does and what it takes. The model of your own speech
   server is one of them (`speech_model`).
 - Recording goes on in the background when the window is closed, and both the window and the

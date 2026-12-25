@@ -38,8 +38,8 @@ listens to every line to make sure that nothing was dropped or changed.
   Opus, FLAC or WAV up to 24 bit / 192 kHz if you like.
 - **Out of your way.** A book takes hours. Close the window and the recording goes on, with an
   icon in the system tray that shows how far it is.
-- **A window or a terminal.** A book can be made from the command line from start to finish, and
-  both see the same work: start in one, watch or stop in the other.
+- **A window or a terminal.** A book can be made, corrected and checked from the command line from
+  start to finish, and both see the same work: start in one, watch or stop in the other.
 
 ![The script: who speaks, how, and what is heard](docs/images/script.png)
 

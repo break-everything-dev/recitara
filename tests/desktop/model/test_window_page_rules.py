@@ -5,13 +5,13 @@ import re
 import pytest
 from window_builders import canterville_chapters, canterville_scripts, segment
 
+from recitara.contract.editing.lines import TextRange
 from recitara.contract.projects import TimelineEntry
 from recitara.contract.requests import BackgroundRequest, CuePatch, ScenePatch, SegmentPatch
 from recitara.desktop.model.attribution import lines_to_check, neighbour_to_check
 from recitara.desktop.model.following import heard_at, passages, sentences
 from recitara.desktop.model.live_line import LiveLine, live_line
 from recitara.desktop.model.margin import MarginNote, stack_notes
-from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.script_changes import add_cue, change_cue, change_line, change_scene
 from recitara.desktop.model.sounds import describe_atmosphere, whole_words
 from recitara.desktop.model.typeset import dress, typeset

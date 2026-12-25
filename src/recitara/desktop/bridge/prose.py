@@ -13,11 +13,10 @@ from PySide6.QtGui import QGuiApplication, QImage
 from PySide6.QtQml import QmlElement
 from PySide6.QtQuick import QQuickImageProvider
 
+from recitara.contract.editing.lines import TextRange, words_of
 from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
-from recitara.desktop.model.prose import TextRange
-from recitara.desktop.model.sounds import words_of
 from recitara.desktop.model.voice_colour import VoiceColours
 from recitara.desktop.press.layout import SetChapter
 from recitara.desktop.press.page import PrintedPage

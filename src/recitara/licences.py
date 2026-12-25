@@ -11,9 +11,10 @@ from functools import cache
 from importlib.metadata import Distribution, PackageNotFoundError, distribution
 from pathlib import Path
 
-from recitara.desktop.engine import UI_FOLDER
-
-_CMUDICT = Path(__file__).parents[1] / "pronunciation/data/LICENSE-CMUdict.txt"
+_HERE = Path(__file__).parent
+_WINDOW = _HERE / "desktop/qml/Recitara/Ui"
+"""Named here and not asked of the window, which may be missing with all of Qt."""
+_CMUDICT = _HERE / "pronunciation/data/LICENSE-CMUdict.txt"
 _LONGEST = 100_000
 """Somebody who wants to read more than a book of licences is better served by the file."""
 
@@ -77,7 +78,7 @@ def components() -> tuple[Component, ...]:
 
 
 def _own_parts() -> Iterator[Component]:
-    fonts = UI_FOLDER / "fonts"
+    fonts = _WINDOW / "fonts"
     ours = _distribution("recitara")
     yield Component(
         "Recitara",
@@ -92,7 +93,7 @@ def _own_parts() -> Iterator[Component]:
         ("Literata", "The typeface of words from a book"),
     ):
         yield Component(name, "", "OFL-1.1", use, (fonts / f"LICENSE-{name}-OFL.txt",))
-    yield Component("Lucide", "", "ISC", "The symbols", (UI_FOLDER / "LICENSE-Lucide-ISC.txt",))
+    yield Component("Lucide", "", "ISC", "The symbols", (_WINDOW / "LICENSE-Lucide-ISC.txt",))
     yield Component(
         "CMU Pronouncing Dictionary", "", "BSD-2-Clause", "How English words sound", (_CMUDICT,)
     )

@@ -6,8 +6,8 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from recitara.contract.editing.lines import TextRange
 from recitara.contract.projects import TimelineEntry
-from recitara.desktop.model.prose import TextRange
 from recitara.domain.report import ClipReport
 from recitara.domain.script import Segment
 

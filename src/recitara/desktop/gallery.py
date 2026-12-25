@@ -10,13 +10,13 @@ from PySide6.QtCore import QObject, Slot
 from PySide6.QtQml import QmlElement, QQmlEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 
+from recitara.contract.editing.lines import TextRange
 from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.bridge.books import binding_of
 from recitara.desktop.bridge.notices import Notices
 from recitara.desktop.bridge.prose import ProseText
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.engine import UI_FOLDER, load, make_engine
-from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.voice_colour import VoiceColour
 from recitara.domain.book import Chapter, Emphasis, Paragraph, ParagraphKind, SourceRef
 from recitara.domain.evidence import Basis
