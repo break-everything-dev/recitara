@@ -20,12 +20,16 @@ if [ ! -d "$folder" ]; then
     echo "Attempt $attempt did not finish."
     [ "$attempt" -lt 4 ] || exit 1
   done
-  sudo rm -rf "$folder/partial" "$folder/lock"
-  sudo chown -R "$USER" "$folder"
 fi
 
 shopt -s nullglob
 packages=("$folder"/*.deb)
 if [ ${#packages[@]} -gt 0 ]; then
-  sudo apt-get install -yq "${packages[@]}"
+  # The folder is named once more: apt prefers a mirror to a file of the same version otherwise.
+  mkdir -p "$folder/partial"
+  sudo apt-get install -yq -o Dir::Cache::archives="$folder" "${packages[@]}"
 fi
+
+# Otherwise the folder could not be kept for the next time.
+sudo rm -rf "$folder/partial" "$folder/lock"
+sudo chown -R "$USER" "$folder"
