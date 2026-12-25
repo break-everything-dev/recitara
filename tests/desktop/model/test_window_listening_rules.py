@@ -167,6 +167,18 @@ def test_the_band_says_what_there_is_and_what_is_missing() -> None:
     assert after.stale == "Something changed since these files were written."
 
 
+def test_files_of_some_chapters_are_not_the_whole_book() -> None:
+    chapters = [chapter(index, has_audio=index < 3) for index in range(4)]
+    some = StageState(done=True, pending=(0, 1, 3))
+    told = band(output("3.mp3"), chapters, some, OutputSettings())
+    assert told.title == "A part of your audiobook is ready"
+    assert told.text == "1 file, 6 MB. 1 chapter is not recorded yet and missing."
+    assert told.stale == "2 more chapters are recorded and not in these files."
+    assert told.write == "Write the files again"
+    told = band(output("3.mp3"), chapters[:3], some, OutputSettings())
+    assert (told.text, told.write) == ("1 file, 6 MB.", "Write all chapters")
+
+
 @pytest.mark.parametrize(
     ("title", "name"),
     [

@@ -93,7 +93,7 @@ def test_not_everything_can_be_left_out(run: Run, house: str) -> None:
 
 def test_a_part_that_was_exported_on_purpose_is_not_out_of_date(run: Run, house: str) -> None:
     run("export", house, "--chapters", "1-2")
-    assert "Finished." in ok(run("book", house))
+    assert "The finished files do not have 1 chapter yet." in ok(run("book", house))
     ok(run("chapters", "leave-out", house, "3"))
     assert "Finished." in ok(run("book", house))
     ok(run("chapters", "leave-out", house, "2"))

@@ -23,6 +23,7 @@ from recitara.domain.settings import CastMode, OutputSettings, ProductionSetting
 from recitara.domain.voice import EngineVoice
 from recitara.project.lexicon import audible_in
 from recitara.project.manifest import Manifest, RenderRecord
+from recitara.project.wording import chapters_text
 from recitara.render import SOUND_VERSION
 
 if TYPE_CHECKING:
@@ -148,9 +149,11 @@ def _exported(project: "Project", manifest: Manifest) -> StageState:
         wanted != set(export.chapters) if export.whole else not wanted.issuperset(export.chapters)
     )
     stale = others or export.fingerprint != export_fingerprint(project, manifest, export.chapters)
-    message = "Something changed since the last export." if stale else ""
     # Some chapters were asked for by name, so that is done. The others have no files yet.
     without = () if export.whole else tuple(sorted(wanted.difference(export.chapters)))
+    message = "Something changed since the last export." if stale else ""
+    if without and not stale:
+        message = f"The finished files do not have {chapters_text(len(without))} yet."
     return StageState(done=True, stale=stale, pending=without, message=message)
 
 

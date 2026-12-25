@@ -42,7 +42,7 @@ Rectangle {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: away.width < 620 ? 1 : 2
+            columns: away.width < 760 ? 1 : 2
             columnSpacing: Theme.gap6
             rowSpacing: Theme.gap3
 

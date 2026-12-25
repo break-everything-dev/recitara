@@ -205,7 +205,7 @@ def test_a_newer_recording_is_offered_and_not_forced_upon_the_listener(listen) -
 
 def test_files_are_written_here_and_copied_to_a_folder(listen, tmp_path: Path) -> None:
     listen.click(listen.item("Button", text="Write MP3 files"))
-    wait_until(lambda: "Your audiobook is ready" in listen.words(), "the files")
+    wait_until(lambda: "A part of your audiobook is ready" in listen.words(), "the files")
     wait_until(lambda: "Write the files again" in listen.words(), "the end")
     page_of(listen).takeAway.copyTo(QUrl.fromLocalFile(str(tmp_path / "stick")))
     wait_until(lambda: "2 files copied to" in listen.words(), "the copies")
