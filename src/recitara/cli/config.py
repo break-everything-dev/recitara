@@ -28,7 +28,7 @@ def config(ctx: typer.Context, as_json: JsonOption = False) -> None:
     if as_json:
         run.print_json(current)
         return
-    chosen = Preferences(**current.model_dump(exclude={"keys"}))
+    chosen = Preferences(**current.model_dump(include=set(Preferences.model_fields)))
     run.out.print(tables.settings(list_settings(chosen, Preferences())))
     run.out.print()
     for name, state in current.keys.items():

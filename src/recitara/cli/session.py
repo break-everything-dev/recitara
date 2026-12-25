@@ -153,6 +153,16 @@ class PoliteGroup(TyperGroup):
             run.close()
 
 
+class ShowGroup(TyperGroup):
+    """Lets people leave out ``show``: ``recitara book emma`` means ``recitara book show emma``."""
+
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        """Put in what was left out."""
+        if args and not args[0].startswith("-") and args[0] not in self.commands:
+            args = ["show", *args]
+        return super().parse_args(ctx, args)
+
+
 def chapter_numbers(text: str | None) -> list[int] | None:
     """Turn '1-3,7' as people write it into indexes counted from 0."""
     if text is None:

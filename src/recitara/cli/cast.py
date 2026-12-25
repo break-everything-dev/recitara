@@ -7,13 +7,22 @@ import typer
 
 from recitara.cli import tables
 from recitara.cli.options import JsonOption, ProjectArg, chapter_of
-from recitara.cli.session import Session, session
+from recitara.cli.session import Session, ShowGroup, session
 from recitara.contract.casts import MergeAction, MergeReport, VoiceKind
+from recitara.contract.editing.characters import who_is
 from recitara.contract.requests import LineRef, NewCharacterRequest
 
 app = typer.Typer(
-    no_args_is_help=True, help="Show the cast, add to it, or carry it to another book."
+    cls=ShowGroup,
+    no_args_is_help=True,
+    help="Show the cast, correct who is in it and how they sound, or carry it to another book.",
 )
+WHOLE, SOUND, LATER = (
+    "Who is in the book",
+    "How they sound",
+    "A voice that changes in the course of the book",
+)
+"""The parts of ``recitara cast --help``. ``people``, ``voices`` and ``stretches`` add to them."""
 
 _ACTIONS = {
     MergeAction.REUSED: "keeps the voice",
@@ -23,27 +32,25 @@ _ACTIONS = {
 }
 
 
-@app.command()
+@app.command(rich_help_panel=WHOLE)
 def show(
     ctx: typer.Context,
     project: ProjectArg,
-    character: Annotated[str, typer.Option(help="Only this character id.")] = "",
+    character: Annotated[str, typer.Option(help="Only this one, by name or id.")] = "",
     as_json: JsonOption = False,
 ) -> None:
     """Print the dictionary: what is documented, what is inferred, and where to check."""
     run = session(ctx)
     cast = run.studio.casts.get(project)
     if character:
-        from recitara.project.casts import require_character
-
-        cast = cast.model_copy(update={"characters": (require_character(cast, character),)})
+        cast = cast.model_copy(update={"characters": (who_is(cast, character),)})
     if as_json:
         run.print_json(cast)
     else:
         tables.print_cast(run.out, cast, run.studio.details.get(project).engine)
 
 
-@app.command("add")
+@app.command("add", rich_help_panel=WHOLE)
 def add_character(
     ctx: typer.Context,
     project: ProjectArg,
@@ -68,7 +75,7 @@ def add_character(
     run.out.print(f"{added.name} is in the cast now{says}. Next: recitara cast show {project}")
 
 
-@app.command("export")
+@app.command("export", rich_help_panel=WHOLE)
 def export_cast(
     ctx: typer.Context,
     project: ProjectArg,
@@ -80,7 +87,7 @@ def export_cast(
     run.out.print(str(target), soft_wrap=True)
 
 
-@app.command("import")
+@app.command("import", rich_help_panel=WHOLE)
 def import_cast(
     ctx: typer.Context,
     project: ProjectArg,

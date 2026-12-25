@@ -1,6 +1,7 @@
 """How things look on the terminal."""
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from rich.console import Console
@@ -9,9 +10,11 @@ from rich.text import Text
 
 from recitara.contract.projects import ChapterInfo, CheckCounts, ProjectDetail, ProjectSummary
 from recitara.contract.settings import Setting, in_words
+from recitara.contract.wording.format import count
 from recitara.contract.words import WordInfo
 from recitara.domain.cast import Cast, Character
 from recitara.domain.evidence import Attributed, Basis
+from recitara.domain.languages import language_name
 from recitara.domain.report import ChapterReport, ClipReport, Verdict, WordIssueKind
 from recitara.domain.voice import VoiceDesign
 from recitara.project.wording import duration_text
@@ -68,6 +71,69 @@ def chapters(detail: ProjectDetail, listed: Sequence[ChapterInfo]) -> Table:
     return table
 
 
+def book(about: ProjectDetail, recorded_s: float, cover: Path | None) -> Table:
+    """Show what is known about a book, one thing on each line."""
+    known, stages = about.metadata, about.stages
+    steps = (stages.analysed, stages.cast, stages.rendered, stages.exported)
+    series = f"{known.series}, {known.series_index}" if known.series_index else known.series
+    recorded = f", {duration_text(recorded_s)} recorded" if recorded_s else ""
+    read_by = about.analysis.model or "rules, without a language model" if about.analysis else ""
+    rows = {
+        "Title": known.title,
+        "Author": known.author,
+        "Translator": known.translator,
+        "Year": known.year,
+        "Series": series,
+        "Language": language_name(known.language),
+        "Source": known.source_url,
+        "Cover": str(cover or ""),
+        "Length": f"{about.chapters} chapters, {about.words:,} words{recorded}",
+        "Read by": read_by,
+        "Voices": about.engine,
+        "State": " ".join(step.message for step in steps if step.message) or "Finished.",
+        "Files": about.output_folder,
+        "Made from": ", ".join(about.source_files),
+        "Changed": f"{about.updated_at.astimezone():%d %b %Y %H:%M}",
+    }
+    table = Table(box=None, pad_edge=False, show_header=False)
+    for name, value in rows.items():
+        if value:
+            table.add_row(name, Text(value, overflow="fold"))
+    return table
+
+
+def chapter_list(listed: Sequence[ChapterInfo]) -> Table:
+    """List chapters with how far each one is."""
+    table = _table("No.>", "Chapter", "Words>", "Length>", "State")
+    for chapter in listed:
+        length = duration_text(chapter.duration_s) if chapter.duration_s else ""
+        style = "dim" if chapter.excluded else ""
+        table.add_row(
+            str(chapter.index + 1),
+            chapter.title,
+            f"{chapter.words:,}",
+            length,
+            _chapter_state(chapter),
+            style=style,
+        )
+    return table
+
+
+def _chapter_state(chapter: ChapterInfo) -> str:
+    if chapter.excluded:
+        return "left out"
+    if not chapter.has_script:
+        return "not analysed yet"
+    doubtful = chapter.checks.warnings + chapter.checks.failed if chapter.checks else 0
+    states = [
+        "" if chapter.has_audio else "not recorded yet",
+        "" if not chapter.stale else "changed since" if not chapter.remix_only else "to be mixed",
+        f"{count(chapter.lines_to_check, 'speaker')} to confirm" if chapter.lines_to_check else "",
+        f"{count(doubtful, 'line')} to hear" if doubtful else "",
+    ]
+    return ", ".join(state for state in states if state) or "recorded"
+
+
 def settings(listed: Sequence[Setting]) -> Table:
     """List settings with their values, what they do and what they take."""
     table = _table("Name", "Value", "What it does")
@@ -109,10 +175,10 @@ def _print_character(console: Console, cast: Cast, character: Character, engine:
         table.add_row(*_claim(trait.attribute, trait.detail))
     for row in _design_rows(character.design):
         table.add_row(*row)
-    for phase in character.phases:
+    for number, phase in enumerate(character.phases, 1):
         since = f"from chapter {phase.chapter + 1}, paragraph {phase.paragraph + 1}"
         manner = "changing gradually until then" if phase.glide else ""
-        table.add_row("", phase.label, since, "", manner)
+        table.add_row("", f"{number}. {phase.label}", since, "", manner)
         for row in _design_rows(phase.design):
             table.add_row(*row)
     if table.row_count:

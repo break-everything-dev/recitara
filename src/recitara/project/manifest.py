@@ -31,6 +31,7 @@ class ExportRecord(Model):
     chapters: tuple[int, ...]
     files: tuple[ExportedFile, ...]
     finished_at: AwareDatetime
+    whole: bool = Field(default=False, description="All chapters were wanted, and not some")
 
 
 class RenderRecord(Model):

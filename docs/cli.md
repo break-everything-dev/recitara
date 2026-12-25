@@ -44,8 +44,12 @@ decided in the meantime stays.
 | `--format mp3,m4b` | any of mp3, m4b, m4a, opus, flac, wav |
 | `--out DIR` | write the files there instead of the project's `output` folder |
 | `--chapter-pattern REGEX` | how chapter headings look, if they are not found |
+| `--footnotes`, `--captions` | read footnotes, or the captions of pictures, aloud as well |
 | `--set NAME=VALUE` | any other setting of the book, such as `pauses.sentence=0.8`; may be repeated |
 | `-b`, `--background` | start it and return at once |
+
+`--chapter-pattern`, `--footnotes` and `--captions` belong to how the file is read, once, when the book
+is added. With other values the same file becomes another project.
 
 ## Step by step
 
@@ -54,7 +58,9 @@ decided in the meantime stays.
 | `recitara new FILES…` | create a project; shows the chapters that were found |
 | `recitara settings PROJECT` | every choice about the book, what it does, and changing it (below) |
 | `recitara analyse PROJECT` | find out who speaks, how, and what is heard |
-| `recitara cast show PROJECT` | the characters, with the source of every claim (below) |
+| `recitara book PROJECT` | title, author, files and what is done; `recitara book edit` corrects them (below) |
+| `recitara chapters PROJECT` | the chapters and how far each one is; rename them or leave them out (below) |
+| `recitara cast show PROJECT` | the characters, with the source of every claim, and correcting them (below) |
 | `recitara cast add PROJECT NAME --voice KIND` | add somebody the reading missed (below) |
 | `recitara cast export PROJECT [FILE]` | write the cast to a file for the next book |
 | `recitara cast import PROJECT SOURCE` | bring in a cast from a file or another project |
@@ -73,6 +79,23 @@ decided in the meantime stays.
 
 A complete book is exported or none: if chapters are missing, `export` says so. To export a
 part on purpose, name the chapters with `--chapters`.
+
+`recitara book emma`, `chapters emma`, `cast emma` and `script emma` are short for `… show emma`.
+What you correct counts as decided by you: a new analysis does not touch it. If a correction puts
+something out of date, you are told what, and which command makes it right.
+
+### The book and its chapters
+
+| Command | What it does |
+|---|---|
+| `recitara book show PROJECT` | what is known about the book, where its files are, what is still to do |
+| `recitara book edit PROJECT --title TITLE` | also `--author`, `--translator`, `--year`, `--series`, `--number`: what is written into the finished files; `""` empties a field |
+| `recitara book edit PROJECT --cover FILE` | set the cover, a JPEG or PNG picture |
+| `recitara chapters show PROJECT` | the chapters, their length, and what each one still needs |
+| `recitara chapters rename PROJECT N TITLE` | another name in the player and for the file; the heading that is read stays |
+| `recitara chapters leave-out PROJECT 1-3,7` | leave chapters out of the audiobook; nothing is deleted |
+| `recitara chapters put-back PROJECT 2` | take them in again |
+| `recitara chapters unread PROJECT` | the passages that are not read, and why; `--reason footnote`, `--all` in full |
 
 ### The settings of a book
 
@@ -202,6 +225,39 @@ Virginia E. Otis  virginia, main, 41 lines
 *documented* means the quotation was found in the book, at that line. *inferred* gives a
 reason you can disagree with. *yours* is what you decided; a new analysis does not touch it.
 Values that nobody chose are not listed.
+
+### Correcting a cast
+
+Characters are named by their id, their name or one of their other names, in small or capital
+letters.
+
+| Command | What it does |
+|---|---|
+| `recitara cast hear PROJECT WHO` | write their voice to `WHO.wav`, or to `--out FILE`; `--text`, `--manner whisper` |
+| `recitara cast voice PROJECT WHO --age 70` | also `--gender`, `--pitch`, `--pace`, `--energy`, `--timbre warm,dark`, `--accent`, `--description`; a voice that fits is found at once |
+| `recitara cast recast PROJECT WHO` | another voice for the same description |
+| `recitara cast lock PROJECT WHO`, `… unlock …` | keep a voice whatever happens, or not any longer |
+| `recitara cast reuse PROJECT WHO --no` | give them a new voice in the next book of the series; `--yes` keeps it |
+| `recitara cast rename PROJECT WHO --name NAME` | also `--also OTHER_NAME` and `--part main`: a larger part chooses its voice first |
+| `recitara cast merge PROJECT WHO SAME_AS` | two entries are the same person; the second one stays and says all the lines |
+| `recitara cast teller PROJECT WHO` | who tells the story, in books that say “I”; `narrator` gives it a voice of its own |
+
+```
+$ recitara cast voice canterville "mrs umney" --age 80 --timbre creaky,thin
+Voice of Mrs. Umney: Lily 80 % + Alice 20 %. A new voice was chosen to fit the description.
+Listen to it: recitara cast hear canterville mrs-umney
+2 chapters have to be recorded again. Next: recitara render canterville
+```
+
+A voice can change in the course of the book, because somebody grows up or falls ill. `cast show`
+numbers these stretches.
+
+| Command | What it does |
+|---|---|
+| `recitara cast add-stretch PROJECT WHO --chapter 5` | from there on it can sound different; `--line ID` begins at a line, `--name`, `--glide` gets there little by little |
+| `recitara cast voice PROJECT WHO --stretch 1 --age 60` | how it sounds there; `hear` takes `--stretch`, too |
+| `recitara cast change-stretch PROJECT WHO 1` | `--chapter`, `--line`, `--name`, `--glide` or `--no-glide` |
+| `recitara cast remove-stretch PROJECT WHO 1` | go on as before it |
 
 ### Somebody the reading missed
 

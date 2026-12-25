@@ -52,6 +52,10 @@ The first version.
   chapters have to be made again.
 - A removed book can be put back from the trash, and the trash can be emptied, for one book or for
   all: `recitara remove`, `recitara trash`. You see how much space it takes.
+- The command line corrects what the window corrects: title, author and cover of a book, names of
+  chapters and which are left out, names and parts of characters, two entries that are the same
+  person, who tells the story, how somebody sounds and where in the book that changes. A voice can
+  be heard before anything is recorded. Footnotes and captions can be read, too.
 - `recitara config` says what each default does and what it takes. The model of your own speech
   server is one of them (`speech_model`).
 - Recording goes on in the background when the window is closed, and both the window and the

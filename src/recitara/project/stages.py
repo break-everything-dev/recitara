@@ -148,7 +148,11 @@ def _exported(project: "Project", manifest: Manifest) -> StageState:
     export = manifest.export
     if export is None:
         return StageState(message="Nothing has been exported yet.")
-    stale = export.fingerprint != export_fingerprint(project, manifest, export.chapters)
+    wanted = {chapter.index for chapter in included(project, manifest)}
+    others = (
+        wanted != set(export.chapters) if export.whole else not wanted.issuperset(export.chapters)
+    )
+    stale = others or export.fingerprint != export_fingerprint(project, manifest, export.chapters)
     message = "Something changed since the last export." if stale else ""
     return StageState(done=True, stale=stale, message=message)
 

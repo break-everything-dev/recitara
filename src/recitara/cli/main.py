@@ -7,16 +7,21 @@ import typer
 
 from recitara import __version__
 from recitara.cli import (
+    book,
     cast,
+    chapters,
     config,
     engines,
     gutenberg,
     jobs,
     menu_entry,
+    people,
     script,
     service,
     steps,
+    stretches,
     trash,
+    voices,
 )
 from recitara.cli.doctor import doctor
 from recitara.cli.make import make
@@ -59,11 +64,21 @@ def main(
         show_window([])
 
 
+_PARTS_OF_CAST = (people, voices, stretches)
+"""Modules that add their commands to ``cast.app`` when they are imported."""
+
 _MAKE, _CORRECT, _BOOKS, _PROGRAM = "Make a book", "Correct it", "Books and files", "The program"
 
 _COMMANDS: dict[str, tuple[Callable[..., None] | tuple[str, typer.Typer], ...]] = {
     _MAKE: (make, steps.new, steps.analyse, steps.render, steps.check, steps.export),
-    _CORRECT: (("cast", cast.app), ("script", script.app), words, settings),
+    _CORRECT: (
+        ("book", book.app),
+        ("chapters", chapters.app),
+        ("cast", cast.app),
+        ("script", script.app),
+        words,
+        settings,
+    ),
     _BOOKS: (steps.projects, remove, ("trash", trash.app), ("gutenberg", gutenberg.app)),
     _PROGRAM: (
         open_window,

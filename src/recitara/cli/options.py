@@ -27,6 +27,12 @@ JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JS
 OutOption = Annotated[
     Path | None, typer.Option("--out", help="Write here instead of the project's output folder.")
 ]
+FootnotesOption = Annotated[
+    bool, typer.Option("--footnotes", help="Read footnotes aloud, too, where the text has them.")
+]
+CaptionsOption = Annotated[
+    bool, typer.Option("--captions", help="Read the captions of pictures aloud, too.")
+]
 YesOption = Annotated[bool, typer.Option("--yes", "-y", help="Do it without asking.")]
 BackgroundOption = Annotated[
     bool,
