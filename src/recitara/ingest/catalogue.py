@@ -17,12 +17,13 @@ import httpx
 from recitara.contract.services import CatalogueEntry
 from recitara.fetch import DownloadError, fetch
 from recitara.ingest.archive import xml
+from recitara.internet import USER_AGENT, OfflineError, allow
 from recitara.paths import home_dir
 from recitara.ports import Progress, RecitaraError
 
 SITE = "https://www.gutenberg.org"
-USER_AGENT = "recitara (audiobook maker; one book at a time, at the user's request)"
 _CATALOGUE_URL = f"{SITE}/cache/epub/feeds/pg_catalog.csv"
+_CATALOGUE = "Project Gutenberg's catalogue"
 _WEEK = 7 * 24 * 3600
 
 
@@ -76,8 +77,8 @@ def _cached_catalogue(progress: Progress | None) -> Path:
     fresh = path.with_suffix(".new")
     fresh.unlink(missing_ok=True)  # a finished download from an interrupted refresh
     try:
-        fetch(_CATALOGUE_URL, fresh, progress=progress).replace(path)
-    except (DownloadError, OSError):
+        fetch(_CATALOGUE_URL, fresh, progress=progress, what=_CATALOGUE).replace(path)
+    except (DownloadError, OfflineError, OSError):
         if not path.exists():
             raise
     return path
@@ -142,6 +143,7 @@ def rank(entries: Iterable[CatalogueEntry], words: list[str]) -> list[CatalogueE
 
 def _search_feed(query: str, timeout: float = 30) -> list[CatalogueEntry]:
     """Gutenberg's OPDS search, most downloaded first."""
+    allow(SITE, "search Project Gutenberg")
     address = f"{SITE}/ebooks/search.opds/?query={quote_plus(query)}&sort_order=downloads"
     try:
         response = httpx.get(

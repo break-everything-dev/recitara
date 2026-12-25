@@ -11,6 +11,7 @@ import numpy as np
 from scipy.signal import resample_poly
 
 from recitara.domain.clip import AudioClip, Samples
+from recitara.internet import OfflineError, allow
 from recitara.paths import models_dir
 from recitara.ports import HeardWord, RecitaraError, Recogniser
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from faster_whisper.transcribe import Segment
 
 BACKEND = "faster-whisper"
+_WEIGHTS = "https://huggingface.co"
 _SAMPLE_RATE = 16_000
 _MARGIN_S = 0.3
 """Silence added around a clip. Whisper misses words that touch the edge of a recording."""
@@ -132,9 +134,12 @@ def _load(name: str, device: str) -> "WhisperModel":
         try:
             folder = download_model(name, local_files_only=True, **options)
         except OSError:  # Not on disk yet. Asking first saves a network call per start.
+            allow(_WEIGHTS, f"download the listening model {name}")
             folder = download_model(name, **options)
         compute = "float16" if device == "cuda" else "int8"
         return WhisperModel(folder, device=device, compute_type=compute)
+    except OfflineError:
+        raise
     except Exception as error:
         raise RecogniserError(
             f"The recognition model '{name}' could not be loaded: {error}. Check the name "

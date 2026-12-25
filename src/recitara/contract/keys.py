@@ -4,6 +4,9 @@ Somebody who sets ``OPENAI_API_KEY`` in a terminal expects a command there to us
 another process does the work and may have been started from somewhere else. So a client sends
 the keys it finds along with every request, and the service uses them for that request and for
 the job it starts. They are never written down, logged or shown, and end with the job.
+
+The wish to stay offline travels the same way: a command that was told so in its environment must
+not have the work done by a service that was not.
 """
 
 import base64
@@ -11,6 +14,7 @@ import json
 from collections.abc import Mapping
 
 KEYS_HEADER = "X-Recitara-Keys"
+OFFLINE_VARIABLE = "RECITARA_OFFLINE"
 
 _VARIABLES = (
     "ANTHROPIC_API_KEY",
@@ -22,12 +26,14 @@ _VARIABLES = (
     "OPENAI_COMPATIBLE_BASE_URL",
     "OPENAI_COMPATIBLE_MODEL",
 )
-KEY_VARIABLES = frozenset(_VARIABLES) | {f"RECITARA_{name}" for name in _VARIABLES}
+KEY_VARIABLES = (
+    frozenset(_VARIABLES) | {f"RECITARA_{name}" for name in _VARIABLES} | {OFFLINE_VARIABLE}
+)
 """Nothing else of the environment is ever sent."""
 
 
 def keys_in(environ: Mapping[str, str]) -> dict[str, str]:
-    """Return the variables that hold keys."""
+    """Return the variables to send along."""
     return {name: environ[name] for name in sorted(KEY_VARIABLES) if environ.get(name)}
 
 

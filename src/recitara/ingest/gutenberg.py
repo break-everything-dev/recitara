@@ -27,7 +27,12 @@ def download(ebook_id: int, dest_dir: Path, *, progress: Progress | None = None)
     for remote, local in _CHOICES:
         url = f"{SITE}/cache/epub/{ebook_id}/{remote.format(id=ebook_id)}"
         try:
-            return fetch(url, dest_dir / local.format(id=ebook_id), progress=progress)
+            return fetch(
+                url,
+                dest_dir / local.format(id=ebook_id),
+                progress=progress,
+                what=f"Project Gutenberg book {ebook_id}",
+            )
         except DownloadError as error:
             failure = error
     raise RecitaraError(

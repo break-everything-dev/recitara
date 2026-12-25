@@ -12,11 +12,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from recitara.internet import OFFLINE_SWITCHES, allow
 from recitara.paths import engines_dir
 from recitara.ports import Progress, RecitaraError
 
 _PYTHON = "3.12"
 """All engines offer wheels for it. Used when uv, which can fetch it, is available."""
+_PACKAGES = "https://pypi.org"
 
 
 class InstallError(RecitaraError):
@@ -53,15 +55,20 @@ class PrivateEnvironment:
         marker = self._marker
         return marker.exists() and marker.read_text(encoding="utf-8") == self._fingerprint
 
-    def variables(self) -> dict[str, str]:
-        """Process environment: ours, minus Python's, with downloads kept in the folder."""
+    def variables(self, *, fetching: bool = False) -> dict[str, str]:
+        """Process environment: ours, minus Python's, with downloads kept in the folder.
+
+        Unless it is ``fetching``, the process has no business on the internet, whatever the
+        user has set: all it needs came with the installation.
+        """
         keep = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "VIRTUAL_ENV"))}
-        return {**keep, "HF_HOME": str(self.models), "HF_HUB_DISABLE_TELEMETRY": "1"}
+        return {**keep, "HF_HOME": str(self.models), **({} if fetching else OFFLINE_SWITCHES)}
 
     def create(self, progress: Progress) -> None:
         """Install the packages, or do nothing if they are already there."""
         if self.ready:
             return
+        allow(_PACKAGES, f"install {self.engine}")
         env = self.folder / "env"
         shutil.rmtree(env, ignore_errors=True)
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -103,7 +110,7 @@ class PrivateEnvironment:
             text=True,
             encoding="utf-8",
             errors="replace",
-            env={**self.variables(), "UV_NO_PROGRESS": "1"},
+            env={**self.variables(fetching=True), "UV_NO_PROGRESS": "1"},
         )
         lines: deque[str] = deque(["Preparing"], maxlen=15)
         assert process.stdout is not None

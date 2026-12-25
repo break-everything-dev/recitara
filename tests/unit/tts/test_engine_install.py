@@ -90,3 +90,12 @@ def test_the_engine_does_not_inherit_our_python_settings(
     variables = PrivateEnvironment("toy", ()).variables()
     assert "PYTHONPATH" not in variables
     assert variables["HF_HOME"].endswith("toy/models")
+
+
+def test_only_an_engine_that_is_being_installed_may_use_the_internet(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    environment = PrivateEnvironment("toy", ())
+    assert environment.variables()["HF_HUB_OFFLINE"] == "1"
+    assert "HF_HUB_OFFLINE" not in environment.variables(fetching=True)

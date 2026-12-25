@@ -42,6 +42,14 @@ The first version.
 - Every line is transcribed and compared with the page; what differs is recorded again.
 - MP3, M4B with chapter marks, M4A, Opus, FLAC and WAV.
 
+### Privacy
+
+- Recitara can be told to stay offline, with `recitara config set offline on` or the variable
+  `RECITARA_OFFLINE`. What would need the internet then says so instead of trying. Models and servers
+  on your own computer can still be used.
+- The libraries behind the voices no longer report anything to their makers. ONNX Runtime, on which
+  Kokoro and Piper run, did.
+
 ### Working with it
 
 - A window for Linux, Windows and macOS, and a command line that can do the same work.

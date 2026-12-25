@@ -29,4 +29,5 @@ def reference_voices() -> Sequence[VoiceCard]:
 def reference_clip(speaker: str) -> Path:
     """Return about ten seconds of ``speaker``, downloading them the first time."""
     target = models_dir() / "voices" / f"vctk-{speaker}.wav"
-    return fetch(f"{_HOST}/vctk/{speaker}_023.wav", target)
+    what = f"the recording of the reader {speaker}, whom Chatterbox was to imitate"
+    return fetch(f"{_HOST}/vctk/{speaker}_023.wav", target, what=what)

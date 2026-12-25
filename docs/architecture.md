@@ -54,6 +54,7 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `client` | One typed method per route; finds the service or starts it | `connect() -> Client`, `Client.events()` |
 | `desktop` | The window: Qt, a client of the service; see [window.md](window.md) | `recitara-window` |
 | `cli` | The command line | `recitara …` |
+| `internet` | Every host there is and what for, whether we may go online, and the refusal if not | `allow(address, what)`, `HOSTS`, `is_offline()` |
 | `paths`, `files`, `surroundings`, `fetch`, `extras` | Single modules for everybody: where data is kept, how files are written and locked, whose environment counts, downloads, how to install what is missing | |
 
 ## Project folder
@@ -110,6 +111,18 @@ and the command line are its clients. They can come and go.
 
 `contract`, `client` and `desktop` import neither numpy nor any feature package, which keeps the
 start of the window and of small commands quick. The layer rules check that, too.
+
+## The internet
+
+Every request to another computer goes through `internet.allow` first, which refuses it if Recitara
+is set to stay offline: by the setting `offline`, or by the variable `RECITARA_OFFLINE`, which
+travels with a request like a key. `internet.HOSTS` is the list of everybody we contact.
+`tests/unit/test_internet.py` finds a new way out that does not ask, or a host that is not listed;
+`tests/integration/test_offline.py` makes a book while Python refuses every connection.
+
+Libraries are not to go online behind our back either. `recitara/__init__.py` switches off what they
+would report to their makers, before they can be loaded. The process of an isolated engine cannot
+reach other computers at all, except while the engine is being installed.
 
 ## HTTP API
 

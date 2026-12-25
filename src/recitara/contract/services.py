@@ -101,6 +101,12 @@ class Preferences(Model):
         "after what they are, such as “church bells.wav”.",
         json_schema_extra={"accepts": "the path of a folder, or nothing"},
     )
+    offline: bool = Field(
+        default=False,
+        description="Whether Recitara stays off the internet altogether. On, it uses only what is "
+        "on this computer, and what would need more says so instead of trying. The environment "
+        "variable RECITARA_OFFLINE does the same and beats this.",
+    )
 
 
 class ConfigView(Preferences):

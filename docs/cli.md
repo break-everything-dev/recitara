@@ -302,6 +302,11 @@ New books start with these. Those you have already keep what they have.
 | `speech_model` | Which model your own speech server uses for new voices. Only the engine openai-compatible uses it. | a name the server knows, or nothing for tts-1 |
 | `allow_sound_download` | Whether recordings of background sounds are fetched from the internet (huggingface.co, upload.wikimedia.org) when a book needs them. Off, Recitara makes its own sounds. | on or off |
 | `sound_folder` | A folder with sounds of your own. It is searched first; name the files after what they are, such as “church bells.wav”. | the path of a folder, or nothing |
+| `offline` | Whether Recitara stays off the internet altogether. On, it uses only what is on this computer, and what would need more says so instead of trying. The environment variable RECITARA_OFFLINE does the same and beats this. | on or off |
+
+With `offline` on, a language model or a speech server that runs on this computer can still be used.
+`RECITARA_OFFLINE=1 recitara make BOOK` does without the internet once, `RECITARA_OFFLINE=0` allows
+it once.
 
 ### Environment variables
 
@@ -312,6 +317,7 @@ it, what is stored beats them.
 | Name | What it is for |
 |---|---|
 | `RECITARA_HOME` | the folder for all data: projects, models, settings |
+| `RECITARA_OFFLINE` | `1` keeps Recitara off the internet, `0` allows it; both beat the setting `offline` |
 | `ANTHROPIC_API_KEY` | key for reading books with Claude |
 | `OPENAI_API_KEY` | key for OpenAI, for reading books and for voices |
 | `ELEVENLABS_API_KEY` | key for the voices of ElevenLabs |

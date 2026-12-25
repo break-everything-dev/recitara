@@ -11,6 +11,7 @@ import numpy as np
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineStatus
 from recitara.extras import recitara_command
+from recitara.internet import allow, how_to_go_online, is_offline
 from recitara.ports import Progress
 from recitara.tts.base import Engine
 from recitara.tts.clips import to_clip
@@ -22,6 +23,7 @@ _SPEAK_TIMEOUT_S = 15 * 60
 """Generous: a slow computer without a graphics card may need minutes for a paragraph."""
 _DOWNLOAD_TIMEOUT_S = 6 * 3600
 _PROGRESS_EVERY_S = 2.0
+_WEIGHTS = "https://huggingface.co"
 
 
 class IsolatedEngine(Engine):
@@ -35,17 +37,27 @@ class IsolatedEngine(Engine):
 
     def __init__(self) -> None:
         super().__init__()
-        self._worker = Worker(
+        self._worker = self._process(fetching=False)
+
+    def _process(self, *, fetching: bool) -> Worker:
+        return Worker(
             self.info.name,
             self.environment.python,
             _GUESTS / f"{self.info.id}.py",
-            self.environment.variables(),
+            self.environment.variables(fetching=fetching),
+            may_go_online=fetching,
         )
 
     def status(self) -> EngineStatus:
         """Available once the environment is complete and the weights have arrived."""
         if self.environment.ready and self._downloaded.exists():
             return EngineStatus(available=True, can_remove=True)
+        if is_offline():
+            return EngineStatus(
+                available=False,
+                reason=f"{self.info.name} is not installed, and Recitara is set to stay offline.",
+                fix=how_to_go_online(),
+            )
         return EngineStatus(
             available=False,
             reason=f"{self.info.name} is not installed. It needs about "
@@ -59,6 +71,7 @@ class IsolatedEngine(Engine):
         self.environment.create(progress)
         if self._downloaded.exists():
             return
+        allow(_WEIGHTS, f"download the voices of {self.info.name}")
         folder, expected = self.environment.folder, self.info.download_mb
         checked = 0.0
 
@@ -69,12 +82,17 @@ class IsolatedEngine(Engine):
                 have = min(_megabytes(folder), expected)
                 progress.update("download", have, expected, f"{have} of about {expected} MB")
 
-        self._worker.call(
-            "download",
-            self._download_params(),
-            timeout_s=_DOWNLOAD_TIMEOUT_S,
-            while_waiting=report,
-        )
+        # A process of its own: the one that speaks is started without the internet.
+        errand = self._process(fetching=True)
+        try:
+            errand.call(
+                "download",
+                self._download_params(),
+                timeout_s=_DOWNLOAD_TIMEOUT_S,
+                while_waiting=report,
+            )
+        finally:
+            errand.close()
         self._downloaded.parent.mkdir(parents=True, exist_ok=True)
         self._downloaded.touch()
 
