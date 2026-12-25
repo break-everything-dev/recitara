@@ -73,7 +73,9 @@ class Making:
         """Say what reading, recording or both would fetch from the internet."""
         first = kind
         if kind is JobKind.MAKE:
-            first = self.begins_with(project_id, provider=provider, model=model, chapters=chapters)
+            first = self.begins_with(
+                project_id, provider=provider, model=model, chapters=chapters, force=force
+            )
         if first is JobKind.EXPORT:
             return Announcement()
         return self._downloads.for_work(

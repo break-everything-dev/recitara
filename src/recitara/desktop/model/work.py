@@ -16,6 +16,7 @@ _WAS = {
     JobKind.EXPORT: "Wrote the files of “{}”",
     JobKind.MAKE: "Made “{}”",
     JobKind.INSTALL_ENGINE: "Installed {}",
+    JobKind.DOWNLOAD: "Downloaded {}",
 }
 
 

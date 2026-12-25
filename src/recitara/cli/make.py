@@ -116,7 +116,9 @@ def make(
         report = bring_in(run, project, cast_from)
         if not as_json:
             print_merge(run, report)
-    coming = run.client.will_fetch(project, provider=provider, model=model, chapters=wanted)
+    coming = run.client.will_fetch(
+        project, provider=provider, model=model, chapters=wanted, force=force
+    )
     agree_on_downloads(run, coming, yes=yes)
     job = run.client.make(
         project, provider=provider, model=model, chapters=wanted, folder=folder, force=force

@@ -14,8 +14,8 @@ from recitara.cli.following import announce, stay_with
 from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
 from recitara.contract.downloads import listed, megabytes
-from recitara.extras import recitara_command
 from recitara.contract.wording.trying import how_fast
+from recitara.extras import recitara_command
 
 app = typer.Typer(help="See, install, remove and try speech engines.")
 

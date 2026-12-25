@@ -56,10 +56,11 @@ class WorkBridge(Bridge):
         super()._update()
 
     def _name(self, job: Job) -> str:
-        if job.kind is not JobKind.INSTALL_ENGINE:
-            return self._title_of(job.subject)
         engines = self.hub.services.engines.value or []
-        return next((e.info.name for e in engines if e.info.id == job.subject), job.subject)
+        known = next((e.info.name for e in engines if e.info.id == job.subject), "")
+        return (
+            known if job.kind is JobKind.INSTALL_ENGINE and known else self._title_of(job.subject)
+        )
 
     def _with_titles(self, message: str) -> str:
         """Call the books that others wait for by their titles. The service knows only ids."""
