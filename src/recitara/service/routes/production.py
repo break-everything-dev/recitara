@@ -1,7 +1,10 @@
 """The long jobs of a project and what comes out of them."""
 
-from fastapi import APIRouter
+from typing import Annotated
 
+from fastapi import APIRouter, Query
+
+from recitara.contract.downloads import Announcement
 from recitara.contract.errors import NotFoundError
 from recitara.contract.jobs import Job, JobKind
 from recitara.contract.projects import LocalFile, OutputFile, TimelineEntry
@@ -58,6 +61,22 @@ def render_project(
             project_id, chapters=request.chapters, force=request.force, progress=progress
         ),
         request=request.model_dump_json(),
+    )
+
+
+@router.get("/downloads")
+def announce_downloads(
+    studio: StudioDep,
+    project_id: str,
+    work: JobKind = JobKind.MAKE,
+    provider: str = "",
+    model: str = "",
+    chapters: Annotated[list[int] | None, Query()] = None,
+    force: bool = False,
+) -> Announcement:
+    """Say what a job would fetch from the internet, and what it would go without."""
+    return studio.making.will_fetch(
+        project_id, work, provider=provider, model=model, chapters=chapters, force=force
     )
 
 

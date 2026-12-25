@@ -22,7 +22,7 @@ from recitara.soundscape.catalogue import load_catalogue
 from recitara.surroundings import lending
 from recitara.tts import elevenlabs, gemini, kokoro, openai, piper, references, web
 from recitara.tts.worker import engine, environment
-from recitara.validation import recogniser
+from recitara.validation import model_files
 
 SOURCE = Path(recitara.__file__).parent
 
@@ -139,7 +139,7 @@ def test_every_address_that_recitara_uses_is_on_the_list() -> None:
         *(recording.url for recording in load_catalogue()),
         *(address for address in providers if address and not internet.is_here(address)),
         *(catalogue.SITE, elevenlabs._API, gemini._URL, openai._URL, references._HOST),
-        *(engine._WEIGHTS, environment._PACKAGES, recogniser._WEIGHTS),
+        *(engine._WEIGHTS, environment._PACKAGES, model_files._HUB),
     ]
     assert [address for address in used if internet.known_host(address) is None] == []
 
@@ -160,10 +160,9 @@ def test_whoever_can_send_requests_asks_first() -> None:
     }
     assert ways_out == {
         str(Path("fetch.py")): True,
-        str(Path("ingest/catalogue.py")): True,
         str(Path("llm/http.py")): True,
         str(Path("tts/web.py")): True,
-        str(Path("validation/recogniser.py")): True,
+        str(Path("validation/model_files.py")): True,
     }
 
 

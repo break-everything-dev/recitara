@@ -42,6 +42,7 @@ def recording(content: bytes, **changes: object) -> Recording:
         "source": f"{HOST}/gate",
         "url": f"{HOST}/gate.wav",
         "sha256": hashlib.sha256(content).hexdigest(),
+        "bytes": len(content),
         "licence": "CC0-1.0",
         "author": "A. Smith",
     }

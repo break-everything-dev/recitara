@@ -6,7 +6,7 @@ compares the two. Tests pass a box of fakes; nothing is ever patched.
 
 # ruff: noqa: D102 -- the protocols say where to read about their one method.
 
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -14,6 +14,7 @@ from typing import Protocol
 from recitara import analysis, casting, export, ingest, llm, render, soundscape, validation
 from recitara.analysis.words import list_words
 from recitara.contract.casts import MergeReport
+from recitara.contract.downloads import Download
 from recitara.contract.projects import IngestOptions
 from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import Book, BookMetadata, Chapter
@@ -24,7 +25,14 @@ from recitara.domain.pronunciation import WordList
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import OutputSettings, ProductionSettings
 from recitara.ingest import gutenberg
-from recitara.ports import LanguageModel, Progress, Recogniser, SoundLibrary, SpeechEngine
+from recitara.ports import (
+    LanguageModel,
+    Progress,
+    Recogniser,
+    SoundLibrary,
+    SoundWish,
+    SpeechEngine,
+)
 from recitara.speechtext import Lexicon
 from recitara.tts import credentials, registry
 
@@ -145,6 +153,20 @@ class ExportBook(Protocol):
     ) -> list[Path]: ...
 
 
+class ListeningModel(Protocol):
+    """See ``recitara.validation.listening_model``."""
+
+    def __call__(self, name: str = "auto", language: str = "en") -> Download | None: ...
+
+
+class FetchListeningModel(Protocol):
+    """See ``recitara.validation.fetch_listening_model``."""
+
+    def __call__(
+        self, name: str = "auto", language: str = "en", *, progress: Progress | None = None
+    ) -> None: ...
+
+
 class InstallEngine(Protocol):
     """See ``recitara.tts.registry.install_engine``."""
 
@@ -157,6 +179,8 @@ class Toolbox:
 
     load_book: LoadBook = ingest.load_book
     search_gutenberg: Callable[[str], list[CatalogueEntry]] = gutenberg.search
+    catalogue: Callable[[], Download] = gutenberg.describe_catalogue
+    fetch_catalogue: Callable[[Progress], None] = gutenberg.fetch_catalogue
     download_gutenberg: Callable[[int, Path], Path] = gutenberg.download
     extract_cover: Callable[[Path], bytes | None] = ingest.extract_cover
     list_providers: Callable[[], list[llm.ProviderInfo]] = llm.list_providers
@@ -177,9 +201,15 @@ class Toolbox:
     remove_engine: Callable[[str], None] = registry.remove_engine
     set_speech_keys: Callable[[str, Mapping[str, str]], None] = credentials.set_credentials
     create_recogniser: Callable[[str], Recogniser | None] = validation.create_recogniser
+    listening_model: ListeningModel = validation.listening_model
+    fetch_listening_model: FetchListeningModel = validation.fetch_listening_model
     create_sound_library: Callable[[soundscape.SoundscapeConfig], SoundLibrary] = (
         soundscape.create_library
     )
+    sounds_to_fetch: Callable[[SoundLibrary, Iterable[SoundWish] | None], Download | None] = (
+        soundscape.sounds_to_fetch
+    )
+    fetch_all_sounds: Callable[[Progress], None] = soundscape.fetch_all_sounds
     render_chapter: RenderChapter = render.render_chapter
     render_segment: RenderSegment = render.render_segment
     export_book: ExportBook = export.export_book

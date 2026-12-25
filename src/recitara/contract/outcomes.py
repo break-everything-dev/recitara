@@ -26,6 +26,9 @@ class RenderOutcome(Outcome):
 
     recorded: tuple[int, ...] = ()
     remixed: tuple[int, ...] = Field(default=(), description="Only put together again")
+    checked: tuple[int, ...] = Field(
+        default=(), description="Recorded earlier without the listening model, and checked now"
+    )
     unchanged: tuple[int, ...] = Field(default=(), description="Chapters that were up to date")
     duration_s: float = Field(default=0.0, description="Of all requested chapters together")
     checks: CheckCounts = CheckCounts()

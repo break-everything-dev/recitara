@@ -1,7 +1,7 @@
 """One request and its answer: retrying, versions, errors."""
 
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
@@ -16,7 +16,7 @@ from recitara.domain.base import Model
 from recitara.ports import RecitaraError
 
 T = TypeVar("T")
-Params = Mapping[str, str | int | bool]
+Params = Mapping[str, str | int | bool | Sequence[int]]
 Renew = Callable[[bool], httpx.Client]
 """Finds the service again after it went away; ``True`` allows starting another one."""
 

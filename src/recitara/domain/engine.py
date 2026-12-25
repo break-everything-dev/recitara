@@ -77,6 +77,11 @@ class EngineInfo(Model):
     capabilities: EngineCapabilities
     needs_gpu: bool = False
     download_mb: int = 0
+    hosts: tuple[str, ...] = Field(
+        default=(),
+        description="Whom it contacts: where its download comes from or, for a service, who gets "
+        "the text. Empty if that depends on an address of the user's, or nobody is",
+    )
     realtime_factor: float | None = Field(
         default=None,
         description="Computing time divided by playing time on two processor cores; "
@@ -102,6 +107,11 @@ class EngineStatus(Model):
         default=False,
         description="Only files are missing, and the first recording downloads them",
     )
+    still_to_fetch: str = Field(
+        default="",
+        description="What it will download when somebody is cast, although it can be used already",
+    )
+    still_to_fetch_mb: float = 0
     can_remove: bool = Field(
         default=False, description="Recitara installed it, and can free the space again"
     )

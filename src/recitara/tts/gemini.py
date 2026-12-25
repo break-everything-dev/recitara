@@ -72,6 +72,7 @@ class GeminiEngine(CastFromCards):
         id="gemini",
         name="Google Gemini",
         tier=EngineTier.REMOTE,
+        hosts=("generativelanguage.googleapis.com",),
         summary="Thirty voices that follow direction for character, accent and mood.",
         licence="Commercial API. Google claims no rights to the audio; check its terms "
         "before selling.",

@@ -4,6 +4,7 @@ from recitara.project.casts import Casts
 from recitara.project.checks import Checks
 from recitara.project.config import ConfigStore
 from recitara.project.details import Details
+from recitara.project.downloads import Downloads
 from recitara.project.intake import Intake
 from recitara.project.listening import Listening
 from recitara.project.making import Making
@@ -49,7 +50,10 @@ class Studio:
         self.production = Production(self._workspace, self.casts, self.words)
         self.listening = Listening(self._workspace, self.casts, self.words)
         self.publishing = Publishing(self._workspace)
-        self.making = Making(self._workspace, self.reading, self.production, self.publishing)
+        self.downloads = Downloads(self._workspace, self.production)
+        self.making = Making(
+            self._workspace, self.reading, self.production, self.publishing, self.downloads
+        )
         self.services = Services(self._workspace)
 
     def release_unused(self) -> None:

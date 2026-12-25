@@ -306,7 +306,7 @@ def test_the_doctor_says_what_to_do(make_run) -> None:
     healthy = ok(run("doctor"))
     assert "uv sync --extra recommended" in healthy
     engine.available, engine.is_only_a_download_away = False, True
-    assert "Tones (the first recording downloads 0 MB)" in ok(run("doctor"))
+    assert "voices not downloaded yet: Tones" in ok(run("doctor"))
     assert re.search(r"tones +local +on first use", ok(run("engines")))
     assert "What the others need" not in ok(run("engines"))
     engine.is_only_a_download_away = False

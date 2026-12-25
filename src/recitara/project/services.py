@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 
+from recitara.contract.downloads import Download
 from recitara.contract.errors import InvalidChangeError, NotFoundError
 from recitara.contract.services import (
     NO_MODEL,
@@ -14,6 +15,7 @@ from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineStatus, EngineTier
 from recitara.domain.evidence import Attributed
 from recitara.domain.voice import Gender, VoiceCard, VoiceDesign
+from recitara.internet import host_of, is_here
 from recitara.llm import LanguageModelConfig, ProviderInfo
 from recitara.ports import EngineUnavailableError, Progress, SoundAsset, SpeechRequest
 from recitara.project.config import UserConfig
@@ -74,6 +76,10 @@ class Services:
         recogniser = self._ws.recogniser()
         return recogniser.name if recogniser else ""
 
+    def listening_model(self) -> Download | None:
+        """Describe the model that checks English books, or ``None`` if nothing is installed."""
+        return self._ws.tools.listening_model()
+
     # --- Language models ---------------------------------------------------------------
 
     def providers(self) -> list[ProviderEntry]:
@@ -107,6 +113,13 @@ class Services:
                 timeout_s=10,
             )
         )
+
+    def model_host(self, provider_id: str) -> str:
+        """Return who gets the text if this provider reads; empty if it stays on this computer."""
+        config = self._ws.config.load()
+        found = next((p for p in self._ws.tools.list_providers() if p.id == provider_id), None)
+        address = _address(found, config) if found else ""
+        return "" if not address or is_here(address) else host_of(address)
 
     # --- Configuration -----------------------------------------------------------------
 

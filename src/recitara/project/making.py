@@ -4,11 +4,13 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TypeVar
 
+from recitara.contract.downloads import Announcement
 from recitara.contract.errors import NotReadyError
 from recitara.contract.jobs import JobKind
 from recitara.contract.outcomes import AnalyseOutcome, MakeOutcome
 from recitara.ports import Progress
 from recitara.project import ffmpeg
+from recitara.project.downloads import Downloads
 from recitara.project.production import Production
 from recitara.project.progress import Stepper
 from recitara.project.publishing import Publishing
@@ -23,9 +25,15 @@ class Making:
     """The use case behind one button: read, record, write the files."""
 
     def __init__(
-        self, workspace: Workspace, reading: Reading, production: Production, publishing: Publishing
+        self,
+        workspace: Workspace,
+        reading: Reading,
+        production: Production,
+        publishing: Publishing,
+        downloads: Downloads,
     ) -> None:
         self._ws = workspace
+        self._downloads = downloads
         self._reading = reading
         self._production = production
         self._publishing = publishing
@@ -51,6 +59,30 @@ class Making:
             return JobKind.RENDER
         return JobKind.EXPORT
 
+    def will_fetch(
+        self,
+        project_id: str,
+        kind: JobKind,
+        *,
+        provider: str = "",
+        model: str = "",
+        chapters: Sequence[int] | None = None,
+        force: bool = False,
+    ) -> Announcement:
+        """Say what reading, recording or both would fetch from the internet."""
+        first = kind
+        if kind is JobKind.MAKE:
+            first = self.begins_with(project_id, provider=provider, model=model, chapters=chapters)
+        if first is JobKind.EXPORT:
+            return Announcement()
+        return self._downloads.for_work(
+            project_id,
+            reads=first is JobKind.ANALYSE,
+            records=kind is not JobKind.ANALYSE,
+            chapters=chapters,
+            force=force,
+        )
+
     def make(
         self,
         project_id: str,
@@ -70,6 +102,9 @@ class Making:
         rendered = None if reads else self._production.as_recorded(project_id, chapters)
         steps = [JobKind.ANALYSE] if reads else []
         steps += [JobKind.EXPORT] if rendered else [JobKind.RENDER, JobKind.EXPORT]
+        if not rendered:
+            # First of all: a reading may take an hour, and must not end at a missing connection.
+            self._downloads.fetch_for_recording(project_id, progress)
 
         def step(kind: JobKind, work: Callable[[], T]) -> T:
             if isinstance(progress, Stepper):

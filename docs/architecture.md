@@ -139,6 +139,8 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 | `GET /api/engines/{engine}/voices?language=en` | `VoiceCard[]` |
 | `POST /api/engines/{engine}/install` | installs an isolated engine; returns a job |
 | `DELETE /api/engines/{engine}/install` | deletes what that created |
+| `GET /api/downloads` | what can be fetched in advance: name, size, hosts, whether it is here |
+| `POST /api/downloads/{what}` | fetches `listening`, `sounds`, `catalogue`, `voices` or an engine; returns a job |
 | `POST /api/engines/{engine}/try` | `{text}`; returns `audio/wav` |
 | `GET /api/llm/providers` | providers with `{id, name, models, configured, needs_key, base_url}` |
 | `GET /api/llm/providers/{provider}/models` | what the service offers right now |
@@ -184,6 +186,7 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 | `POST /api/projects/{id}/script/{n}/cues` | `{at, until, sound, level?}`: a sound at a place in the text |
 | `PATCH /api/projects/{id}/script/{n}/cues/{cue}`, `DELETE …/script/{n}/cues/{cue}` | `{sound?, level?}` |
 | `PATCH /api/projects/{id}/script/{n}/scenes/{scene}` | `{setting?, mood?, room?, ambience?}` |
+| `GET /api/projects/{id}/downloads?work=make` | what `make`, `render` or `analyse` would fetch from the internet, and what it would go without |
 | `POST /api/projects/{id}/render` | `{chapters?, force?}`; returns a job |
 | `GET /api/projects/{id}/reports/{n}` | `ChapterReport` |
 | `POST /api/projects/{id}/reports/{n}/accept` | `{utterance_id, accepted}`: somebody listened, and it is fine |

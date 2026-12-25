@@ -15,6 +15,7 @@ import soundfile
 
 from recitara.analysis import Analysis
 from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
+from recitara.contract.downloads import Download
 from recitara.contract.projects import TimelineEntry
 from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import (
@@ -447,6 +448,11 @@ class FakeModel:
         raise AssertionError("the fake analysis does not ask")
 
 
+CATALOGUE_FILE = Download(
+    id="catalogue", name="the catalogue", size_mb=5.6, hosts=("www.gutenberg.org",), here=True
+)
+
+
 def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
     """A box of fakes with the given engines; single tools can be replaced by name."""
     known = {engine.info.id: engine for engine in engines or (ToneEngine(),)}
@@ -497,6 +503,11 @@ def toolbox(*engines: ToneEngine, **replaced: object) -> Toolbox:
         "remove_engine": lambda engine_id: None,
         "set_speech_keys": keys.__setitem__,
         "create_recogniser": lambda name: PerfectEars(),
+        "listening_model": lambda name="auto", language="en": None,
+        "fetch_listening_model": lambda name="auto", language="en", progress=None: None,
+        "catalogue": lambda: CATALOGUE_FILE,
+        "fetch_catalogue": lambda progress: None,
+        "fetch_all_sounds": lambda progress: None,
         "create_sound_library": lambda config: Sounds(),
         "render_chapter": render_chapter,
         "render_segment": render_segment,

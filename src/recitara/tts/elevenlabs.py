@@ -62,6 +62,7 @@ class ElevenLabsEngine(CastFromCards):
         id="elevenlabs",
         name="ElevenLabs",
         tier=EngineTier.REMOTE,
+        hosts=("api.elevenlabs.io",),
         summary="Voices that act: they whisper, sob, laugh and change mood on direction.",
         licence="Commercial API. You may sell the audio on a paid plan, not on the free one.",
         homepage="https://elevenlabs.io/docs/overview/models",

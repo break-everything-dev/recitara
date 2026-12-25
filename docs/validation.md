@@ -113,6 +113,19 @@ only if it may not judge missing or extra words; it hid two more of the 36 dropp
 0.5 GB of memory more and three seconds for each question. For one-word lines, where most alarms
 are, it hears no better.
 
+## Where the model comes from
+
+`validation/model_files.py` lists every model we know with the revision that is fetched from
+huggingface.co, and for `base.en`, `base` and `small.en` the digest of each file as well. Those three
+go into `models/listening`; a copy that the library behind them (faster-whisper) has kept from before
+goes on being used. The library fetches the others, at our revision but without comparing digests,
+and any other repository or folder that a setting names, as it finds it. A recording fetches the
+model before it begins, `recitara download listening` at any time.
+
+To renew a revision, take `sha` from `https://huggingface.co/api/models/REPOSITORY`, the digests from
+`…/tree/main` (`lfs.oid`; `sha256sum` for the small files), and measure again as described below: a
+model that hears differently shifts the thresholds.
+
 ## How well it works
 
 Measured on clips of *The Canterville Ghost*: 175 different lines, read by Kokoro and Piper in

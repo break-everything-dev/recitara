@@ -61,11 +61,30 @@ wrong.
 
 ## Project Gutenberg
 
-`recitara.ingest.gutenberg.search` uses Gutenberg's offline catalogue (about 20 MB), kept in
-`RECITARA_HOME/catalogue` and refreshed weekly. The site's OPDS search is asked for the most
-downloaded matches, which are listed first; if the catalogue cannot be fetched, the OPDS
-results are used alone. `download` takes one book: plain text if available, otherwise EPUB.
+`recitara.ingest.gutenberg.search` looks through Gutenberg's own catalogue on this computer. The
+file, `pg_catalog.csv.gz` (5.6 MB), is fetched from www.gutenberg.org for the first search, kept in
+`catalogue` in the data folder, and renewed by the first search after a week. What somebody searches
+for is sent nowhere. `download` fetches one book: plain text if there is any, otherwise EPUB.
 
-Project Gutenberg's [robot policy](https://www.gutenberg.org/policy/robot_access.html) does
-not allow bulk downloading from the main site. Use a
-[mirror](https://www.gutenberg.org/MIRRORS.ALL) for that.
+The catalogue does not say how much a book is read. Books are therefore ranked by what goes with it:
+shelves they were put on by hand, the number of editions, an early number. Compared with the order by
+downloads on Gutenberg's website, for ten titles and names in December 2026, 96 % of the five most
+read matches were among the first twenty; without these signs it was 80 %.
+
+### What Gutenberg asks of programs, and how we keep to it
+
+As read in December 2026 in their [rules for robots](https://www.gutenberg.org/policy/robot_access.html),
+[terms of use](https://www.gutenberg.org/policy/terms_of_use.html),
+[catalogues and feeds](https://www.gutenberg.org/ebooks/offline_catalogs.html) and `robots.txt`:
+
+| They ask | We |
+|---|---|
+| The website is for people. Automated tools are blocked | fetch a book only when a person asks for that one. There is no command for several, and nothing is fetched ahead |
+| Many books, more than about 100 a day, come from a [mirror](https://www.gutenberg.org/MIRRORS.ALL) | leave that to other programs |
+| Programs that search use the catalogue file, which is new once a week | do, and ask for it once a week at most |
+| `robots.txt` closes `/ebooks/search` to programs. The OPDS feed is under that address and will end in 2027 | do not use either |
+| Programs say who they are, with an address to complain to | send `recitara/VERSION (+https://github.com/break-everything-dev/recitara)` with every request |
+| Links lead to the page of a book, not to its files | keep and show `https://www.gutenberg.org/ebooks/NUMBER` |
+
+`internet.USER_AGENT` is that name, and `tests/unit/ingest/test_gutenberg.py` keeps watch over it and
+over the addresses.

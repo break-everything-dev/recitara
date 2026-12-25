@@ -40,7 +40,7 @@ class MatchingLibrary:
     """Implements the ``SoundLibrary`` port over a fixed list of sounds."""
 
     def __init__(self, sounds: Sequence[Sound], shelf: Shelf) -> None:
-        self._sounds = tuple(sounds)
+        self.sounds = tuple(sounds)
         self._shelf = shelf
 
     def find(self, description: str, *, loop: bool, seed: int = 0) -> SoundAsset | None:
@@ -72,7 +72,7 @@ class MatchingLibrary:
         """
         wanted = concepts(description)
         count = strokes_in(description)
-        miscounting = {s.id for s in self._sounds if not loop and not _can_strike(s, count)}
+        miscounting = {s.id for s in self.sounds if not loop and not _can_strike(s, count)}
         without = miscounting.union(without)
         for offer in self._ranked(wanted, loop=loop, seed=seed, without=without):
             missing = wanted - offer.match.covered
@@ -97,7 +97,7 @@ class MatchingLibrary:
     def _offers(self, wanted: frozenset[str], *, loop: bool) -> Iterator[_Offer]:
         if not wanted:
             return
-        for sound in self._sounds:
+        for sound in self.sounds:
             found = match(wanted, sound.tags)
             if found is None:
                 continue

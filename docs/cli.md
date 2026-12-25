@@ -51,10 +51,21 @@ decided in the meantime stays.
 | `--chapter-pattern REGEX` | how chapter headings look, if they are not found |
 | `--footnotes`, `--captions` | read footnotes, or the captions of pictures, aloud as well |
 | `--set NAME=VALUE` | any other setting of the book, such as `pauses.sentence=0.8`; may be repeated |
+| `-y`, `--yes` | download what is missing without asking (below) |
 | `-b`, `--background` | start it and return at once |
 
 `--chapter-pattern`, `--footnotes` and `--captions` belong to how the file is read, once, when the book
 is added. With other values the same file becomes another project.
+
+**What has to be downloaded is said first**: voices, the listening model that checks the recording,
+background sounds, each with its size and the host it comes from. In a terminal you are asked once,
+and "no" ends with what to do instead. A script is not asked. Once everything is on your computer,
+nothing is said and nothing is contacted. `analyse` and `render` do the same.
+
+If the listening model cannot be had, for want of a connection or because Recitara is to stay
+offline, the book is recorded all the same, and its lines count as unchecked. The same command makes
+up for it later: it fetches the model and listens, and only lines that fail are spoken anew. Without
+voices nothing is begun.
 
 ## Step by step
 
@@ -76,7 +87,7 @@ is added. With other values the same file becomes another project.
 | `recitara export PROJECT` | write the audio files |
 | `recitara projects` | list all projects and what each one needs next |
 | `recitara remove PROJECT` | move a book to the trash (below) |
-| `recitara gutenberg search WORDS…` | search the Project Gutenberg catalogue |
+| `recitara gutenberg search WORDS…` | search the catalogue of Project Gutenberg, which is fetched from www.gutenberg.org once a week (5.6 MB) |
 | `recitara gutenberg get NUMBER` | fetch a book and create a project |
 
 A complete book is exported or none: if chapters are missing, `export` says so. To export a
@@ -146,7 +157,7 @@ After a change you are told which chapters no longer fit. Nothing is recorded be
 | `pauses.after_heading` | Silence after the title of a chapter has been read. | a number from 0 to 10 seconds |
 | `pauses.chapter_end` | Silence after the last word of a chapter, before the next one begins. | a number from 0 to 10 seconds |
 | `validation.enabled` | Every recorded line is listened to and compared with the text, and recorded again if it does not match. Off is quicker, but nobody notices a wrong or missing word. | on or off |
-| `validation.recogniser` | Which speech recognition model listens. auto takes the one that finds mistakes best; others can be slower or overlook more. | auto, none, or the name of a Whisper model such as small.en |
+| `validation.recogniser` | Which speech recognition model listens. auto takes the one that finds mistakes best; others can be slower or overlook more. | auto, none, or the name of a Whisper model such as small.en; that of a repository on huggingface.co or a folder works, too, but nobody has verified those |
 | `validation.min_match` | How much of a line has to be understood for it to count as right. Higher finds more slips of the tongue, and doubts more lines that are fine. | 0 to 1, or 0% to 100% |
 | `validation.max_retries` | How often a line that failed is recorded again before it is shown to you. | a whole number from 0 to 10 times |
 | `output.formats` | Which kinds of audio file are written. mp3 plays everywhere, m4b is one file with chapter marks, opus is the smallest, flac and wav lose nothing. | one or more of mp3, m4b, m4a, opus, flac, wav, with commas between them |
@@ -319,6 +330,8 @@ settings of the book (`validation.*`, above).
 | `recitara licences` | everything this installation of Recitara is made of; `recitara licences NAME` prints one licence |
 | `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
 | `recitara engines test ID` | say a sentence and measure the speed on this computer. Without `--out` the recording goes to a new temporary file, which is yours to delete |
+| `recitara download` | what can be fetched from the internet in advance, how much it is, from whom, and what of it is here |
+| `recitara download NAME…` | fetch it: `voices` (of the engine for new books), any engine, `listening`, `sounds`, `catalogue`, or `all` |
 | `recitara config` | show the defaults for new projects and what each one does (below) |
 | `recitara config set NAME VALUE` | change one, e.g. `llm_provider ollama` |
 | `recitara config key SERVICE` | store a key; `--forget` deletes it |

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import unquote
 
 from recitara.client.calls import Calls, Params, at
+from recitara.contract.downloads import Download
 from recitara.contract.jobs import Job
 from recitara.contract.requests import QuitRequest, TryRequest
 from recitara.contract.services import (
@@ -52,6 +53,14 @@ class ServiceCalls(Calls):
     def install_engine(self, engine: str) -> Job:
         """Start installing an engine that lives in its own environment."""
         return self._send("POST", Job, at("engines", engine, "install"))
+
+    def downloads(self) -> list[Download]:
+        """List what can be fetched in advance, and what of it is here already."""
+        return self._get(list[Download], at("downloads"))
+
+    def download(self, what: str) -> Job:
+        """Start fetching one of these, or the voices of an engine."""
+        return self._send("POST", Job, at("downloads", what))
 
     def remove_engine(self, engine: str) -> None:
         """Delete what the installation created."""

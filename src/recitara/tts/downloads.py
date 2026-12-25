@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from importlib.util import find_spec
 from pathlib import Path
 
+from recitara.contract.downloads import listed, megabytes
 from recitara.domain.engine import EngineStatus
 from recitara.extras import install_command, recitara_command
 from recitara.fetch import fetch
@@ -58,7 +59,7 @@ class DownloadedEngine(Engine):
             return EngineStatus(
                 available=False,
                 reason=f"The {self.info.name} voices have not been downloaded "
-                f"({self.info.download_mb} MB).",
+                f"({megabytes(self.info.download_mb)} from {listed(self.info.hosts)}).",
                 fix=self._download_command,
                 can_install=True,
                 fetched_when_needed=True,

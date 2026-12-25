@@ -33,14 +33,15 @@ def fetch(
         return target
     what = what or target.name
     allow(url, f"download {what}")
+    message = f"{what}, from {host_of(url)}"
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = _Partial(target)
     report = progress or NullProgress()
     try:
         # A second time only if what we had turned out to be the beginning of something else.
-        if not _receive(url, partial, report, target.name):
+        if not _receive(url, partial, report, message):
             partial.forget()
-            _receive(url, partial, report, target.name)
+            _receive(url, partial, report, message)
     except httpx.HTTPError as error:
         raise DownloadError(f"Could not download {what} from {host_of(url)}: {error}") from error
     if sha256 is not None and _digest(partial.path) != sha256:

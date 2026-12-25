@@ -21,6 +21,8 @@ class JobKind(StrEnum):
     MAKE = "make"
     """All three, one after the other, as far as they are needed."""
     INSTALL_ENGINE = "install_engine"
+    DOWNLOAD = "download"
+    """Fetching something in advance that is no engine."""
 
     @property
     def words(self) -> str:
@@ -31,6 +33,7 @@ class JobKind(StrEnum):
             JobKind.EXPORT: "exporting",
             JobKind.MAKE: "making",
             JobKind.INSTALL_ENGINE: "installing",
+            JobKind.DOWNLOAD: "downloading",
         }[self]
 
 
@@ -74,7 +77,7 @@ class Job(Model):
 
     id: str
     kind: JobKind
-    subject: str = Field(description="Project id, or engine id for an installation")
+    subject: str = Field(description="Project id; engine id for an installation; id of a download")
     state: JobState = JobState.QUEUED
     step: Step | None = Field(
         default=None, description="Set for a job with several parts; `done` counts within it"

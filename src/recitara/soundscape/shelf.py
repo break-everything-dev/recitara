@@ -21,10 +21,17 @@ class Shelf:
     def __init__(self, folder: Path) -> None:
         self._folder = folder
 
+    def has(self, name: str, ingredients: object) -> bool:
+        """Whether ``get`` would find the sound instead of making it."""
+        return self._path(name, ingredients).exists()
+
+    def _path(self, name: str, ingredients: object) -> Path:
+        digest = hashlib.sha256(repr((PREPARATION, ingredients)).encode()).hexdigest()[:12]
+        return self._folder / f"{re.sub(r'[^a-z0-9]+', '-', name.lower())[:60]}-{digest}.flac"
+
     def get(self, name: str, ingredients: object, make: Callable[[], Samples]) -> Samples:
         """Return the sound made from ``ingredients``, making it if it is not there yet."""
-        digest = hashlib.sha256(repr((PREPARATION, ingredients)).encode()).hexdigest()[:12]
-        path = self._folder / f"{re.sub(r'[^a-z0-9]+', '-', name.lower())[:60]}-{digest}.flac"
+        path = self._path(name, ingredients)
         if not path.exists():
             self._folder.mkdir(parents=True, exist_ok=True)
             unfinished = path.with_suffix(f".{uuid4().hex}.part")

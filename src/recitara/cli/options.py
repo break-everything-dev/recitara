@@ -34,6 +34,9 @@ CaptionsOption = Annotated[
     bool, typer.Option("--captions", help="Read the captions of pictures aloud, too.")
 ]
 YesOption = Annotated[bool, typer.Option("--yes", "-y", help="Do it without asking.")]
+DownloadOption = Annotated[
+    bool, typer.Option("--yes", "-y", help="Download what is missing without asking.")
+]
 BackgroundOption = Annotated[
     bool,
     typer.Option("--background", "-b", help="Start it and return at once; see `recitara jobs`."),

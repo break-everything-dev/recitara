@@ -27,6 +27,7 @@ from recitara.cli import (
     voices,
 )
 from recitara.cli.doctor import doctor
+from recitara.cli.downloads import download
 from recitara.cli.licences import licences
 from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
@@ -100,6 +101,7 @@ _COMMANDS: dict[str, tuple[Callable[..., None] | tuple[str, typer.Typer], ...]] 
         ("jobs", jobs.app),
         ("engines", engines.app),
         ("config", config.app),
+        download,
         doctor,
         licences,
         ("service", service.app),

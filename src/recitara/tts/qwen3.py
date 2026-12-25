@@ -47,6 +47,7 @@ class Qwen3Engine(IsolatedEngine):
         ),
         needs_gpu=True,
         download_mb=7400,
+        hosts=("huggingface.co", "pypi.org", "download.pytorch.org"),
         realtime_factor=7,
         tested=True,
         recommended_for="Best local quality, on a recent graphics card.",

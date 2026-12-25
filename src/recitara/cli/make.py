@@ -9,11 +9,13 @@ import typer
 from pydantic import JsonValue
 
 from recitara.cli.cast import bring_in, print_merge
+from recitara.cli.downloads import agree_on_downloads
 from recitara.cli.following import announce, result_of
 from recitara.cli.options import (
     BackgroundOption,
     CaptionsOption,
     ChaptersOption,
+    DownloadOption,
     FootnotesOption,
     FormatOption,
     JsonOption,
@@ -84,6 +86,7 @@ def make(
     ] = "",
     footnotes: FootnotesOption = False,
     captions: CaptionsOption = False,
+    yes: DownloadOption = False,
     background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
@@ -110,6 +113,8 @@ def make(
         report = bring_in(run, project, cast_from)
         if not as_json:
             print_merge(run, report)
+    coming = run.client.will_fetch(project, provider=provider, model=model, chapters=wanted)
+    agree_on_downloads(run, coming, yes=yes)
     job = run.client.make(project, provider=provider, model=model, chapters=wanted, folder=folder)
     if background:
         announce(run, job, as_json=as_json)

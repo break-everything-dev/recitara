@@ -57,6 +57,7 @@ def commons_file(**facts: str) -> dict[str, Any]:
     return {
         "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Owl.ogg?utm_source=api",
         "sha1": "0" * 40,
+        "size": 1000,
         "extmetadata": {name: {"value": value} for name, value in facts.items()},
     }
 
@@ -66,6 +67,7 @@ def test_a_free_file_is_accepted_with_its_author(script: ModuleType) -> None:
     origin = script.commons_origin("File:Owl.ogg", info)
     assert (origin.licence, origin.author) == ("CC0-1.0", "Jo Bloggs")
     assert origin.url == "https://upload.wikimedia.org/wikipedia/commons/a/ab/Owl.ogg"
+    assert origin.bytes == 1000
 
 
 @pytest.mark.parametrize(

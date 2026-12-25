@@ -116,6 +116,11 @@ class ChapterReport(Model):
     chapter: int
     clips: tuple[ClipReport, ...]
     recogniser: str = ""
+    waits_for_check: bool = Field(
+        default=False,
+        description="The words were to be compared with the page, but the listening model was not "
+        "there. The next recording makes up for it",
+    )
     duration_s: float = 0.0
     loudness_lufs: float | None = None
     peak_dbtp: float | None = None

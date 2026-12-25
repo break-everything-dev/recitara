@@ -54,6 +54,14 @@ The first version.
 - Recitara can be told to stay offline, with `recitara config set offline on` or the variable
   `RECITARA_OFFLINE`. What would need the internet then says so instead of trying. Models and servers
   on your own computer can still be used.
+- Before a book is read or recorded, `make`, `analyse` and `render` say what has to be downloaded, how
+  much it is and from whom. In a terminal they ask once; `--yes` answers beforehand.
+- `recitara download` lists what can be fetched in advance and fetches it: voices, the listening
+  model, background sounds, the catalogue of Project Gutenberg.
+- A recording fetches what it lacks before the book is read, and not in the middle. Without the
+  listening model it is made all the same; the next run checks it.
+- Searching Project Gutenberg happens on your computer. Their website is no longer asked for it.
+- Chatterbox brings along the recordings of everybody it can imitate when it is installed.
 - The libraries behind the voices no longer report anything to their makers. ONNX Runtime, on which
   Kokoro and Piper run, did.
 

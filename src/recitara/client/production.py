@@ -5,7 +5,8 @@ from pathlib import Path
 
 from recitara.client.calls import Calls, at
 from recitara.client.projects import whole
-from recitara.contract.jobs import Job
+from recitara.contract.downloads import Announcement
+from recitara.contract.jobs import Job, JobKind
 from recitara.contract.projects import LocalFile, OutputFile, TimelineEntry
 from recitara.contract.requests import (
     AcceptRequest,
@@ -35,6 +36,21 @@ class ProductionCalls(Calls):
             provider=provider, model=model, chapters=_listed(chapters), folder=_folder(folder)
         )
         return self._send("POST", Job, at("projects", project, "make"), request)
+
+    def will_fetch(
+        self,
+        project: str,
+        work: JobKind = JobKind.MAKE,
+        *,
+        provider: str = "",
+        model: str = "",
+        chapters: Iterable[int] | None = None,
+        force: bool = False,
+    ) -> Announcement:
+        """Ask what making, reading or recording a book would download, before it is started."""
+        params = {"work": work.value, "provider": provider, "model": model, "force": force}
+        some = {} if chapters is None else {"chapters": list(chapters)}
+        return self._get(Announcement, at("projects", project, "downloads"), {**params, **some})
 
     def analyse(
         self,

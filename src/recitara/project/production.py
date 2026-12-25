@@ -9,8 +9,7 @@ from recitara.contract.outcomes import RenderOutcome
 from recitara.contract.projects import CheckCounts
 from recitara.domain.book import Chapter
 from recitara.domain.script import verify_coverage
-from recitara.domain.settings import ProductionSettings
-from recitara.ports import NullProgress, Progress, RecitaraError, Recogniser, SpeechEngine
+from recitara.ports import NullProgress, Progress, RecitaraError, SpeechEngine
 from recitara.project.casts import Casts, require_cast
 from recitara.project.checks import keep_acceptance
 from recitara.project.folder import Project
@@ -28,6 +27,12 @@ from recitara.project.stages import (
 from recitara.project.wording import chapters_text, duration_text
 from recitara.project.words import Words
 from recitara.project.workspace import Workspace
+
+_CHECK_LATER = (
+    "The lines were not compared with the text, because the listening model is not on this "
+    "computer. Start the recording again once you can go online. That fetches the model and only "
+    "listens: nothing that is fine is spoken anew."
+)
 
 
 class Production:
@@ -64,9 +69,14 @@ class Production:
             wanted = self._wanted(project, chapters)
             for chapter in wanted:
                 require_script(project, chapter.index)
+            self._ws.fetch_readers(project, progress or NullProgress())
             self._casts.complete(project, engine)
             self._words.ask_the_voice(project, engine)
-            todo = [c for c in wanted if force or not self._up_to_date(project, c)]
+            if force or not all(self._is_done(project, c) for c in wanted):
+                self._ws.fetch_ears(project.manifest().settings, progress or NullProgress())
+            # Without a connection, there is still nobody to catch up on the checks.
+            todo = [c for c in wanted if force or not self._is_done(project, c, for_now=True)]
+            checked = [c.index for c in todo if not force and self._up_to_date(project, c)]
             remix = [c.index for c in todo if not force and self._speech_is_current(project, c)]
             steps = ChapterProgress(progress or NullProgress(), todo, "render")
             for chapter in todo:
@@ -74,7 +84,19 @@ class Production:
                     shutil.rmtree(speech_cache(project, chapter.index), ignore_errors=True)
                 self._record(project, chapter.index, engine, steps.start(chapter))
             steps.finish()
-        return _outcome(project, wanted, todo, remix)
+        return _outcome(project, wanted, todo, remix, checked)
+
+    def todo(
+        self, project_id: str, chapters: Sequence[int] | None = None, *, force: bool = False
+    ) -> list[int]:
+        """Return the chapters that ``render`` would work on, by their index."""
+        project = self._ws.store.open(project_id)
+        everything = force or project.cast() is None
+        return [
+            c.index
+            for c in self._wanted(project, chapters)
+            if everything or not self._is_done(project, c)
+        ]
 
     def as_recorded(
         self, project_id: str, chapters: Sequence[int] | None = None
@@ -82,7 +104,7 @@ class Production:
         """Return what is there if nothing has to be recorded, or else ``None``."""
         project = self._ws.store.open(project_id)
         wanted = self._wanted(project, chapters)
-        if project.cast() is None or not all(self._up_to_date(project, c) for c in wanted):
+        if project.cast() is None or not all(self._is_done(project, c) for c in wanted):
             return None
         return _outcome(project, wanted, [], [])
 
@@ -94,6 +116,12 @@ class Production:
         if left_out:
             raise InvalidChangeError(f"Chapter {left_out[0] + 1} is left out of this audiobook.")
         return [project.chapter(n) for n in sorted(set(chapters))]
+
+    def _is_done(self, project: Project, chapter: Chapter, *, for_now: bool = False) -> bool:
+        """Whether a chapter needs nothing; ``for_now``: nothing that could be done right away."""
+        return self._up_to_date(project, chapter) and not self._ws.can_catch_up(
+            project.manifest().settings, project.report(chapter.index), at_once=for_now
+        )
 
     def _up_to_date(self, project: Project, chapter: Chapter) -> bool:
         record = project.render_record(chapter.index)
@@ -125,6 +153,7 @@ class Production:
         target = project.audio_path(index)
         draft = target.with_name(f".new-{target.name}")
         draft.parent.mkdir(exist_ok=True)
+        recogniser, waits = self._ws.ears(settings)
         try:
             result = self._ws.tools.render_chapter(
                 chapter,
@@ -133,7 +162,7 @@ class Production:
                 settings,
                 engine=engine,
                 sounds=self._ws.sounds() if settings.soundscape.enabled else None,
-                recogniser=self._recogniser(settings),
+                recogniser=recogniser,
                 target=draft,
                 cache_dir=speech_cache(project, index),
                 lexicon=lexicon_for(manifest, cast, words),
@@ -151,13 +180,10 @@ class Production:
             with project.changing():
                 result.path.replace(target)
                 report = keep_acceptance(project.report(index), result.report)
+                report = report.model_copy(update={"waits_for_check": waits})
                 project.save_render(record, report)
         finally:
             draft.unlink(missing_ok=True)
-
-    def _recogniser(self, settings: ProductionSettings) -> Recogniser | None:
-        checks = settings.validation
-        return self._ws.recogniser(checks.recogniser) if checks.enabled else None
 
 
 def speech_cache(project: Project, chapter: int) -> Path:
@@ -170,9 +196,11 @@ def _outcome(
     wanted: Sequence[Chapter],
     todo: Sequence[Chapter],
     remixed: Sequence[int],
+    checked: Sequence[int] = (),
 ) -> RenderOutcome:
     done = [c.index for c in todo]
     recorded = [index for index in done if index not in remixed]
+    remixed = [index for index in remixed if index not in checked]
     records = [record for c in wanted if (record := project.render_record(c.index))]
     reports = [report for c in wanted if (report := project.report(c.index))]
     counts = [CheckCounts.of(report) for report in reports]
@@ -189,13 +217,16 @@ def _outcome(
         )
     asked = project.manifest().settings.validation
     listens = asked.enabled and asked.recogniser != "none"
-    if listens and any(not r.recogniser for r in reports):
+    if listens and any(r.waits_for_check for r in reports):
+        warnings.append(_CHECK_LATER)
+    elif listens and any(not r.recogniser for r in reports):
         warnings.append(
             "No speech recogniser is installed, so the words were not compared with the text."
         )
     what = [
         f"recorded {chapters_text(len(recorded))}" if recorded else "",
         f"put {chapters_text(len(remixed))} together again" if remixed else "",
+        f"checked {chapters_text(len(checked))}" if checked else "",
     ]
     summary = " and ".join(part for part in what if part) or "everything was up to date"
     return RenderOutcome(
@@ -203,6 +234,7 @@ def _outcome(
         warnings=tuple(warnings),
         recorded=tuple(recorded),
         remixed=tuple(remixed),
+        checked=tuple(checked),
         unchanged=tuple(c.index for c in wanted if c.index not in done),
         duration_s=duration,
         checks=checks,
