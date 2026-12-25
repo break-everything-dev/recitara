@@ -5,11 +5,11 @@ the book only single names go in here, with how they are said.
 """
 
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
+from recitara.domain.languages import NAMES
 from recitara.domain.voice import Gender, Timbre, VoiceDesign
 from recitara.ports import SpeechRequest
 from recitara.pronunciation.respelling import respelling
 from recitara.pronunciation.sounds import parse
-from recitara.tts.languages import NAMES
 
 _PERSON = {Gender.FEMALE: "woman", Gender.MALE: "man", Gender.NEUTRAL: "person"}
 _CHILD = {Gender.FEMALE: "girl", Gender.MALE: "boy", Gender.NEUTRAL: "child"}

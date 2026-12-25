@@ -17,7 +17,9 @@ from recitara.cli.options import (
     JsonOption,
     LlmOption,
     OutOption,
+    SetOption,
     audio_formats,
+    chosen_settings,
 )
 from recitara.cli.session import (
     Exit,
@@ -31,6 +33,7 @@ from recitara.cli.steps import require_ffmpeg, show_files
 from recitara.contract.outcomes import MakeOutcome
 from recitara.contract.projects import IngestOptions
 from recitara.contract.requests import ProjectPatch
+from recitara.contract.settings import as_change
 from recitara.project.wording import duration_text
 
 _GUTENBERG = re.compile(r"(?:gutenberg:|https?://(?:www\.)?gutenberg\.org/ebooks/)(\d+)/?")
@@ -67,6 +70,7 @@ def make(
         bool | None, typer.Option("--sounds/--no-sounds", help="Ambience and sound effects.")
     ] = None,
     formats: FormatOption = None,
+    put: SetOption = None,
     out: OutOption = None,
     llm: LlmOption = None,
     chapters: ChaptersOption = None,
@@ -86,14 +90,15 @@ def make(
     """
     run = session(ctx)
     wanted = chapter_numbers(chapters)
-    settings = _settings(engine, cast, style, sounds, formats)
+    settings = chosen_settings(put) | _settings(engine, cast, style, sounds, formats)
     provider, model = model_choice(llm)
     require_ffmpeg()
     folder = existing_folder(out)
 
     project = _project_for(run, book, IngestOptions(chapter_pattern=chapter_pattern))
     if settings:
-        run.client.update_project(project, ProjectPatch.model_validate({"settings": settings}))
+        patch = ProjectPatch.model_validate({"settings": as_change(settings)})
+        run.client.update_project(project, patch)
     if cast_from:
         report = bring_in(run, project, cast_from)
         if not as_json:
@@ -143,7 +148,7 @@ def _settings(
     sounds: bool | None,
     formats: str | None,
 ) -> dict[str, JsonValue]:
-    """Collect only what was asked for, so that a second run keeps earlier choices."""
+    """Collect only what was asked for, by name, so that a second run keeps earlier choices."""
     chosen: dict[str, JsonValue] = {}
     if engine is not None:
         chosen["engine"] = engine
@@ -152,9 +157,9 @@ def _settings(
     if style is not None:
         chosen["reading_style"] = style.value
     if sounds is not None:
-        chosen["soundscape"] = {"enabled": sounds}
+        chosen["soundscape.enabled"] = sounds
     if formats is not None:
-        chosen["output"] = {"formats": [f.value for f in audio_formats(formats)]}
+        chosen["output.formats"] = [f.value for f in audio_formats(formats)]
     return chosen
 
 

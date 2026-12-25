@@ -187,7 +187,9 @@ def _outcome(
             if doubtful == 1
             else f"{doubtful} lines may not say exactly what is written. Listen to them."
         )
-    if project.manifest().settings.validation.enabled and any(not r.recogniser for r in reports):
+    asked = project.manifest().settings.validation
+    listens = asked.enabled and asked.recogniser != "none"
+    if listens and any(not r.recogniser for r in reports):
         warnings.append(
             "No speech recogniser is installed, so the words were not compared with the text."
         )

@@ -16,7 +16,9 @@ from recitara.cli.options import (
     LlmOption,
     OutOption,
     ProjectArg,
+    SetOption,
     audio_formats,
+    chosen_settings,
 )
 from recitara.cli.session import (
     Exit,
@@ -29,6 +31,8 @@ from recitara.cli.session import (
 from recitara.contract.errors import NotReadyError
 from recitara.contract.outcomes import AnalyseOutcome, ExportOutcome, Outcome, RenderOutcome
 from recitara.contract.projects import IngestOptions
+from recitara.contract.requests import ProjectPatch
+from recitara.contract.settings import as_change
 from recitara.project import ffmpeg
 
 
@@ -40,12 +44,19 @@ def new(
     chapter_pattern: Annotated[
         str, typer.Option(help="Regular expression for chapter headings, if detection fails.")
     ] = "",
+    put: SetOption = None,
     as_json: JsonOption = False,
 ) -> None:
     """Create a project from a book."""
     run = session(ctx)
     options = IngestOptions(title=title, author=author, chapter_pattern=chapter_pattern)
-    show_new_project(run, run.studio.intake.from_paths(files, options).id, as_json=as_json)
+    settings = chosen_settings(put)
+    details = run.studio.details
+    details.require_engine(str(settings.get("engine", "auto")))  # Before there is a project.
+    project = run.studio.intake.from_paths(files, options).id
+    if settings:
+        details.update(project, settings=as_change(settings))
+    show_new_project(run, project, as_json=as_json)
 
 
 def show_new_project(run: Session, project_id: str, *, as_json: bool) -> None:
@@ -61,6 +72,8 @@ def show_new_project(run: Session, project_id: str, *, as_json: bool) -> None:
     run.warn(detail.warnings)
     if detail.passed_over:
         run.warn([f"Not books, so not read: {', '.join(detail.passed_over)}"])
+    if detail.obstacle:
+        run.warn([detail.obstacle])
     run.out.print(f"Created {project_id}. Next: recitara analyse {project_id}")
 
 
@@ -103,11 +116,13 @@ def render(
     force: Annotated[
         bool, typer.Option("--force", help="Record from scratch, even what is up to date.")
     ] = False,
+    put: SetOption = None,
     background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Record every chapter that is missing or out of date."""
     run = session(ctx)
+    _apply(run, project, put)
     job = run.client.render(project, chapters=chapter_numbers(chapters), force=force)
     if background:
         announce(run, job, as_json=as_json)
@@ -140,6 +155,11 @@ def check(
     else:
         for chapter in reports:
             tables.print_report(run.out, titles[chapter.chapter], chapter)
+        if not folder.manifest().settings.validation.enabled:
+            run.note(
+                "Checking is switched off for this book, so new recordings are not compared with "
+                f"the text. Switch it on: recitara settings {project} validation.enabled on"
+            )
     if any(chapter.failed for chapter in reports):
         raise typer.Exit(Exit.CHECKS_FAILED)
 
@@ -148,6 +168,7 @@ def export(
     ctx: typer.Context,
     project: ProjectArg,
     formats: FormatOption = None,
+    put: SetOption = None,
     chapters: ChaptersOption = None,
     out: OutOption = None,
     background: BackgroundOption = False,
@@ -156,6 +177,7 @@ def export(
     """Write the finished audio files."""
     run = session(ctx)
     require_ffmpeg()
+    _apply(run, project, put)
     output = None
     if formats is not None:
         current = run.client.project(project).settings.output
@@ -170,6 +192,13 @@ def export(
     report(run, outcome, as_json=as_json)
     if not as_json:
         show_files(run, outcome.files)
+
+
+def _apply(run: Session, project: str, put: Sequence[str] | None) -> None:
+    """Change the settings that were given with ``--set``."""
+    if settings := chosen_settings(put):
+        patch = ProjectPatch.model_validate({"settings": as_change(settings)})
+        run.client.update_project(project, patch)
 
 
 def show_files(run: Session, names: Sequence[str]) -> None:

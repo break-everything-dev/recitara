@@ -14,6 +14,7 @@ from pydantic import JsonValue
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineInfo, EngineStatus
+from recitara.domain.languages import language_name, primary
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
 from recitara.ports import (
     CancelledByUserError,
@@ -23,7 +24,6 @@ from recitara.ports import (
     SpeechRequest,
 )
 from recitara.tts.clips import SpeechError, join, trim_silence
-from recitara.tts.languages import language_name, primary
 from recitara.tts.letters import respell_foreign_letters
 from recitara.tts.marked import MarkedText, respelt
 from recitara.tts.matching import Candidate, HeardVoice, best_match, singles

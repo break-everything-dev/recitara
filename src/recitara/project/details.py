@@ -10,9 +10,11 @@ from recitara.contract.errors import InvalidChangeError
 from recitara.contract.projects import ChapterInfo, ProjectDetail, ProjectSummary
 from recitara.domain.base import Model
 from recitara.domain.book import Omission, OmissionReason
+from recitara.domain.languages import language_tag, primary
 from recitara.ports import EngineUnavailableError
 from recitara.project import views
 from recitara.project.casts import Casts
+from recitara.project.manifest import Manifest
 from recitara.project.stages import current_stages
 from recitara.project.workspace import Workspace
 
@@ -34,7 +36,21 @@ class Details:
     def get(self, project_id: str) -> ProjectDetail:
         """Describe a project as its files are now, even if they were edited by hand."""
         project = self._ws.store.open(project_id)
-        return views.detail(project, current_stages(project, project.manifest()))
+        manifest = project.manifest()
+        return views.detail(project, current_stages(project, manifest), self._obstacle(manifest))
+
+    def _obstacle(self, manifest: Manifest) -> str:
+        """Say why no line of the book could be recorded, whatever is installed."""
+        language = manifest.settings.language
+        engine = manifest.engine or "auto"
+        able = [e.id for e in self._ws.tools.list_engines() if e.capabilities.speaks(language)]
+        if engine in able or (engine == "auto" and able):
+            return ""
+        try:
+            self._ws.tools.get_engine(engine, language=language)
+        except EngineUnavailableError as error:
+            return str(error)
+        return ""
 
     def chapters(self, project_id: str) -> list[ChapterInfo]:
         """Describe every chapter."""
@@ -50,30 +66,37 @@ class Details:
         """Change only the given fields, however deeply nested.
 
         A new engine gives everyone a voice there at once. The voices on the old engine are
-        kept, so switching back restores them.
+        kept, so switching back restores them. The language of the book and that of the reading
+        are one thing: changing either changes both. For another one 'auto' chooses again; an
+        engine that was chosen by name stays, and ``obstacle`` tells if it cannot read it.
         """
         project = self._ws.store.open(project_id)
         with project.changing() as changes:
             old = changes.manifest.settings
             new = _patched(old, settings or {})
             if new.engine != old.engine:
-                self._require_engine(new.engine)
+                self.require_engine(new.engine)
             book = project.book()
-            if metadata:
-                described = _patched(book.metadata, metadata)
-                if described.language != book.metadata.language and "language" not in (
-                    settings or {}
-                ):
-                    new = new.model_copy(update={"language": described.language})
+            described = _patched(book.metadata, metadata or {})
+            chosen = new.language if new.language != old.language else described.language
+            if chosen not in {old.language, book.metadata.language}:
+                language = {"language": _tag(chosen)}
+                described = described.model_copy(update=language)
+                new = new.model_copy(update=language)
+            if described != book.metadata:
                 project.save_book(book.model_copy(update={"metadata": described}))
+            # Another language has everything recorded again, so nothing speaks for the old one.
+            other = primary(new.language) != primary(old.language)
+            afresh = new.engine != old.engine or (new.engine == "auto" and other)
             changes.set(settings=new)
-            if new.engine != old.engine:
+            if afresh:
                 changes.set(engine_in_use="")  # 'auto' may choose afresh
-        if new.engine != old.engine and project.cast() is not None:
+        if afresh and project.cast() is not None:
             self._voice_everyone(project_id)
         return self.get(project_id)
 
-    def _require_engine(self, engine_id: str) -> None:
+    def require_engine(self, engine_id: str) -> None:
+        """Raise unless there is a speech engine of this name, ready or not."""
         known = [info.id for info in self._ws.tools.list_engines()]
         if engine_id != "auto" and engine_id not in known:
             raise InvalidChangeError(
@@ -148,6 +171,16 @@ class Details:
         with self._ws.store.open(project_id).changing() as changes:
             changes.set(pronunciations=cleaned)
         return cleaned
+
+
+def _tag(language: str) -> str:
+    tag = language_tag(language)
+    if tag is None:
+        raise InvalidChangeError(
+            f"“{language}” is not a language we know. Write its English name, such as German, or "
+            "its code, such as de or en-GB."
+        )
+    return tag
 
 
 def _patched(current: ModelT, patch: Patch) -> ModelT:

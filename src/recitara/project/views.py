@@ -32,8 +32,8 @@ def summary(listed: ListedProject) -> ProjectSummary:
     )
 
 
-def detail(project: Project, stages: Stages) -> ProjectDetail:
-    """Describe a project."""
+def detail(project: Project, stages: Stages, obstacle: str) -> ProjectDetail:
+    """Describe a project. ``obstacle`` says why it cannot be recorded as it is, if so."""
     manifest = project.manifest()
     book = project.book()
     sources = (p for p in sorted(project.source_dir.rglob("*")) if p.is_file())
@@ -51,6 +51,7 @@ def detail(project: Project, stages: Stages) -> ProjectDetail:
         source_files=tuple(p.relative_to(project.source_dir).as_posix() for p in sources),
         passed_over=manifest.passed_over,
         warnings=book.warnings,
+        obstacle=obstacle,
         output_folder=str(project.output_dir),
         analysis=manifest.analysis,
     )

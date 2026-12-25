@@ -6,6 +6,7 @@ from typing import Literal, NamedTuple
 
 from recitara.desktop.model.format import join
 from recitara.domain.evidence import Basis
+from recitara.domain.languages import NAMES
 from recitara.domain.voice import Gender, VoiceDesign
 
 VoiceAttribute = Literal["gender", "age", "pitch", "timbre", "pace", "energy", "accent"]
@@ -66,17 +67,6 @@ def gender_word(gender: Gender, age: int) -> str:
     return "a woman’s voice" if gender is Gender.FEMALE else "a man’s voice"
 
 
-_LANGUAGES = {
-    "ar": "Arabic", "bg": "Bulgarian", "ca": "Catalan", "cs": "Czech", "cy": "Welsh",
-    "da": "Danish", "de": "German", "el": "Greek", "en": "English", "es": "Spanish",
-    "et": "Estonian", "fi": "Finnish", "fr": "French", "ga": "Irish", "gd": "Scottish Gaelic",
-    "he": "Hebrew", "hi": "Hindi", "hr": "Croatian", "hu": "Hungarian", "is": "Icelandic",
-    "it": "Italian", "ja": "Japanese", "ko": "Korean", "la": "Latin", "lt": "Lithuanian",
-    "lv": "Latvian", "nb": "Norwegian", "nl": "Dutch", "no": "Norwegian", "pl": "Polish",
-    "pt": "Portuguese", "ro": "Romanian", "ru": "Russian", "sk": "Slovak", "sl": "Slovenian",
-    "sr": "Serbian", "sv": "Swedish", "tr": "Turkish", "uk": "Ukrainian", "vi": "Vietnamese",
-    "yi": "Yiddish", "zh": "Chinese",
-}  # fmt: skip
 _COUNTRIES = {
     "AT": "Austrian", "AU": "Australian", "BE": "Belgian", "BR": "Brazilian", "CA": "Canadian",
     "CH": "Swiss", "GB": "British", "IE": "Irish", "IN": "Indian", "JM": "Jamaican",
@@ -97,7 +87,7 @@ def accent_word(accent: str) -> str:
     if match is None:
         return accent
     code, region, note = match[1].lower(), (match[2] or "").upper(), match[3]
-    language = _LANGUAGES.get(code)
+    language = NAMES.get(code)
     if language is None:
         return accent
     name = language

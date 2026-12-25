@@ -162,8 +162,10 @@ class Workspace:
             if info.tier is not EngineTier.REMOTE:
                 continue
             values = self.config.stored_keys_of(info.id)
-            if info.id == _SERVER_OF_YOUR_OWN and (url := self.config.load().speech_base_url):
-                values["base_url"] = url
+            if info.id == _SERVER_OF_YOUR_OWN:
+                config = self.config.load()
+                own = {"base_url": config.speech_base_url, "model": config.speech_model}
+                values |= {name: value for name, value in own.items() if value}
             self.tools.set_speech_keys(info.id, values)
             if not first:
                 self.engines.forget(info.id)

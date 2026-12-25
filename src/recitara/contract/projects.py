@@ -86,6 +86,11 @@ class ProjectDetail(Model):
     source_files: tuple[str, ...]
     passed_over: tuple[str, ...] = Field(description="Files that came along but are not books")
     warnings: tuple[str, ...] = Field(description="Doubts about how the book was read")
+    obstacle: str = Field(
+        default="",
+        description="Why nothing can be recorded with these settings, and what to do: the speech "
+        "engine does not read the language of the book",
+    )
     output_folder: str = Field(description="Where finished files are, for people to find them")
     analysis: AnalysisRecord | None = None
 

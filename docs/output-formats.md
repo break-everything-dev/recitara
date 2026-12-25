@@ -12,10 +12,11 @@
 | `wav` | per chapter or one | PCM, 16 or 24 bit | no | up to 192 kHz |
 
 A sample rate that a lossy codec cannot carry is lowered to the nearest one it can.
-Reducing to 16 bit uses triangular dither. `bitrate_kbps` applies to lossy formats.
+Reducing to 16 bit uses triangular dither. `output.bitrate_kbps` applies to lossy formats.
 
-With `one_file_per_chapter` the files are named `01 - Chapter title.mp3`, safe on Windows,
+With `output.one_file_per_chapter`, which is on unless you change it, the files are named `01 - Chapter title.mp3`, safe on Windows,
 macOS and Linux. Otherwise, and for M4B, the one file is named after the book.
+`recitara settings BOOK output` shows and changes all of this; see [cli.md](cli.md).
 
 ## Tags
 

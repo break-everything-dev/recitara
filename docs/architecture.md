@@ -36,7 +36,7 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 |---|---|---|
 | `domain` | Immutable value types | everything |
 | `ports` | Protocols: `LanguageModel`, `SpeechEngine`, `Recogniser`, `SoundLibrary`, `Progress` | everything |
-| `contract` | What the service and its clients say to each other: jobs, summaries, requests, errors | everything |
+| `contract` | What the service and its clients say to each other: jobs, summaries, requests, errors, and settings by name with their descriptions | everything |
 | `speechtext` | Written to spoken form: numbers, abbreviations, pronunciations | `to_spoken(text, *, language, lexicon) -> SpokenText` |
 | `pronunciation` | How words sound: dictionary, guesses, notations of the engines; see [pronunciation.md](pronunciation.md) | `suggest(word)`, `Glossary.in_line(...) -> tuple[SaidAs, ...]` |
 | `audio` | Signal processing on `AudioClip` | `shaping`, `effects`, `loudness`, `resample`, `treatment` |

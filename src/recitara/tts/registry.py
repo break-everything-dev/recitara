@@ -8,6 +8,7 @@ from collections.abc import Callable
 from functools import cache
 
 from recitara.domain.engine import EngineInfo
+from recitara.domain.languages import language_name
 from recitara.ports import EngineUnavailableError, NullProgress, Progress, SpeechEngine
 from recitara.tts.base import Engine, Installable
 from recitara.tts.chatterbox import ChatterboxEngine
@@ -16,7 +17,6 @@ from recitara.tts.espeak import EspeakEngine
 from recitara.tts.flite import FliteEngine
 from recitara.tts.gemini import GeminiEngine
 from recitara.tts.kokoro import KokoroEngine
-from recitara.tts.languages import language_name
 from recitara.tts.openai import OpenAIEngine
 from recitara.tts.openai_compatible import OpenAICompatibleEngine
 from recitara.tts.pico import PicoEngine

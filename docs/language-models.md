@@ -45,18 +45,18 @@ graphics card):
 
 ## Setting up
 
-**Anthropic, OpenAI.** Create a key in the vendor's console and enter it in the settings.
-Keys are never written to logs or error messages.
+**Anthropic, OpenAI.** Create a key in the vendor's console and enter it in the settings,
+or in the terminal with `recitara config key anthropic`. Keys are never written to logs or error messages.
 
 **Ollama.** Install it from <https://ollama.com/download>, then `ollama pull qwen3.5:9b`.
 Recitara asks for a context window of 16,384 tokens, because Ollama's own default is small
 and silently drops the beginning of longer prompts. If memory allows, a larger
-`context_tokens` means fewer questions. A prompt that does not fit is refused, never cut.
+`llm_context_tokens` means fewer questions. A prompt that does not fit is refused, never cut.
 
 **Another server** (LM Studio, llama.cpp, vLLM, OpenRouter …). Give its address including
 `/v1` and the name of the model. Recitara asks for structured output by JSON schema, then
 for plain JSON, then for text it can find JSON in, and remembers what worked. Set
-`context_tokens` to the window the server was started with; 16,384 is assumed.
+`llm_context_tokens` to the window the server was started with; 16,384 is assumed.
 
 **By hand (relay).** Every question becomes a file such as `0003-1f2e3d4c.prompt.md` in the
 folder given as the address (default: `relay` in Recitara's home). Paste it into a chat
