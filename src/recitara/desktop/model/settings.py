@@ -19,7 +19,6 @@ class Group(StrEnum):
     KEYS = "keys"
     SOUNDS = "sounds"
     INTERNET = "internet"
-    ),
     WORK = "work"
     CHECKUP = "checkup"
     ABOUT = "about"

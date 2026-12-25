@@ -84,9 +84,10 @@ class MakeBridge(Bridge):
         self._needs(book.project, book.chapters)
         self._likes(book.output, book.coming, hub.services.engines, hub.services.config)
         # What is installed or allowed decides what has to be fetched.
-        hub.services.engines.changed.connect(book.coming.refresh_if_wanted)
-        hub.services.config.changed.connect(book.coming.refresh_if_wanted)
-        hub.services.configured.connect(book.coming.refresh_if_wanted)
+        services = hub.services
+        for changed in (services.engines.changed, services.config.changed, services.configured):
+            changed.connect(book.coming.refresh_if_wanted)
+            changed.connect(book.coming_again.refresh_if_wanted)
         book.job_changed.connect(self._update)
         self._studio.changed.connect(self._show_chapters)
 

@@ -93,6 +93,21 @@ def test_what_the_button_fetches_stands_above_it(open_window) -> None:
     assert fetched(window) == set()
 
 
+def test_recording_it_all_again_says_what_it_fetches(open_window) -> None:
+    window = new_computer(open_window)
+    window.show("make", GHOST)
+    window.click(window.item("Button", text="Record it all again…"))
+    wait_until(lambda: "Downloads first: the voices of Kokoro (354 MB" in window.words())
+    window.click(window.item("Button", text="Keep the recording"))
+    window.click(window.item("Button", text="Choose chapters…"))
+    some = window.recitara.bridge.book.make.partly.some
+    some.settle("1")
+    window.settle()
+    assert "Downloads first" not in some.summary
+    window.click(window.item("Switch", label="Record again what is finished"))
+    wait_until(lambda: "Downloads first: the voices of Kokoro" in some.summary, "the downloads")
+
+
 def test_with_everything_here_nothing_is_said(window) -> None:
     window.show("make", GHOST)
     assert "Download" not in window.words()

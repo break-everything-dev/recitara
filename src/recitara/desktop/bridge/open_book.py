@@ -55,6 +55,9 @@ class OpenBook(QObject):
         self.coming: Document[Announcement] = self._document(
             "downloads", lambda c: c.will_fetch(book)
         )
+        self.coming_again: Document[Announcement] = self._document(
+            "downloads again", lambda c: c.will_fetch(book, force=True)
+        )
         self.output: Document[list[OutputFile]] = self._document("output", lambda c: c.output(book))
         jobs.changed.connect(self._job_changed)
         link.news.connect(self._hear)
