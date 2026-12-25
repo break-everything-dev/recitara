@@ -15,9 +15,13 @@ from pathlib import Path
 from recitara.internet import OFFLINE_SWITCHES, allow
 from recitara.paths import engines_dir
 from recitara.ports import Progress, RecitaraError
+from recitara.tts.worker.cards import suitable_build
 
 _PYTHON = "3.12"
-"""All engines offer wheels for it. Used when uv, which can fetch it, is available."""
+"""All engines offer wheels for it. The installer fetches it if it is not there."""
+_LISTS = Path(__file__).with_name("lists")
+_LIST_FILES = ("pyproject.toml", "uv.lock")
+_ONLY_FOR_INSTALLING = ("cache", "uv")
 _PACKAGES = "https://pypi.org"
 
 
@@ -27,12 +31,18 @@ class InstallError(RecitaraError):
 
 @dataclass(frozen=True, slots=True)
 class PrivateEnvironment:
-    """One folder per engine: ``env`` holds the packages, ``models`` the weights."""
+    """One folder per engine: ``env`` holds the packages, ``models`` the weights.
+
+    What is installed is written down in ``lists/<engine>``: every package, with its version and
+    digest, as it was when we tested the engine. A package that somebody publishes tomorrow
+    reaches nobody through us.
+    """
 
     engine: str
-    requirements: tuple[str, ...]
-    cuda: str = "auto"
-    """PyTorch build for NVIDIA cards, for engines pinned to an old PyTorch: ``cu124``."""
+    builds: tuple[str, ...] = ()
+    """Builds of PyTorch for NVIDIA cards that the list knows, best first, e.g. ``cu130``."""
+    before: tuple[str, ...] = ()
+    """What was asked for before there were lists. Such an environment still does."""
 
     @property
     def folder(self) -> Path:
@@ -51,9 +61,11 @@ class PrivateEnvironment:
 
     @property
     def ready(self) -> bool:
-        """True once this exact set of requirements has been installed completely."""
-        marker = self._marker
-        return marker.exists() and marker.read_text(encoding="utf-8") == self._fingerprint
+        """True once everything on the list has been installed completely."""
+        if not self._marker.exists():
+            return False
+        earlier = hashlib.sha256("\n".join(self.before).encode()).hexdigest()
+        return self._marker.read_text(encoding="utf-8") in {self._fingerprint, earlier}
 
     def variables(self, *, fetching: bool = False) -> dict[str, str]:
         """Process environment: ours, minus Python's, with downloads kept in the folder.
@@ -73,20 +85,31 @@ class PrivateEnvironment:
         shutil.rmtree(env, ignore_errors=True)
         self.folder.mkdir(parents=True, exist_ok=True)
         try:
-            uv = shutil.which("uv")
-            if uv:
-                self._run([uv, "venv", "--python", _PYTHON, str(env)], progress)
-            else:
-                self._run([sys.executable, "-m", "venv", str(env)], progress)
-                self._run([str(self.python), "-m", "pip", "install", "uv"], progress)
-                uv = str(_executable(env, "uv"))
-            build = self.cuda if shutil.which("nvidia-smi") else "cpu"
-            install = [uv, "pip", "install", "--python", str(self.python)]
-            self._run([*install, "--torch-backend", build, *self.requirements], progress)
+            for file in _LIST_FILES:
+                shutil.copyfile(self._list / file, self.folder / file)
+            build = suitable_build(self.builds)
+            wanted = ["--frozen", "--no-dev", "--extra", build, "--python", _PYTHON]
+            self._run(
+                [self._uv(progress), "sync", "--project", str(self.folder), *wanted], progress
+            )
         except BaseException:
             shutil.rmtree(env, ignore_errors=True)  # half an environment only confuses
             raise
+        finally:
+            for leftover in _ONLY_FOR_INSTALLING:
+                shutil.rmtree(self.folder / leftover, ignore_errors=True)
         self._marker.write_text(self._fingerprint, encoding="utf-8")
+
+    def _uv(self, progress: Progress) -> str:
+        """Return the installer: the one that is there, or one in a corner of its own."""
+        if uv := shutil.which("uv"):
+            return uv
+        corner = self.folder / "uv"
+        self._run([sys.executable, "-m", "venv", str(corner)], progress)
+        listed = ["--require-hashes", "--only-binary", ":all:", "-r", str(_LISTS / "uv.txt")]
+        pip = [str(_executable(corner, "python")), "-m", "pip", "install"]
+        self._run([*pip, *listed], progress)
+        return str(_executable(corner, "uv"))
 
     def delete(self) -> None:
         """Remove packages and weights."""
@@ -99,7 +122,24 @@ class PrivateEnvironment:
 
     @property
     def _fingerprint(self) -> str:
-        return hashlib.sha256("\n".join(self.requirements).encode()).hexdigest()
+        return hashlib.sha256((self._list / "uv.lock").read_bytes()).hexdigest()
+
+    @property
+    def _list(self) -> Path:
+        return _LISTS / self.engine
+
+    def _places(self) -> dict[str, str]:
+        """Keep the installer to this folder, so that deleting it leaves nothing elsewhere.
+
+        Packages that stay in its cache afterwards can be several gigabytes.
+        """
+        return {
+            "UV_NO_PROGRESS": "1",
+            "UV_PROJECT_ENVIRONMENT": str(self.folder / "env"),
+            "UV_CACHE_DIR": str(self.folder / "cache"),
+            "UV_PYTHON_INSTALL_DIR": str(self.folder / "python"),
+            "PIP_NO_CACHE_DIR": "1",
+        }
 
     def _run(self, command: Sequence[str], progress: Progress) -> None:
         """Run an installation step, passing on what it says and stopping if asked to."""
@@ -110,7 +150,7 @@ class PrivateEnvironment:
             text=True,
             encoding="utf-8",
             errors="replace",
-            env={**self.variables(fetching=True), "UV_NO_PROGRESS": "1"},
+            env={**self.variables(fetching=True), **self._places()},
         )
         lines: deque[str] = deque(["Preparing"], maxlen=15)
         assert process.stdout is not None

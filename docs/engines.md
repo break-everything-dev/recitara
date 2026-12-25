@@ -82,6 +82,21 @@ Things to know before you choose:
 - **Piper** and the pronunciation stage of **Kokoro** are GPL-3.0. That is why both are
   extras you install yourself (decision 3). It concerns the software, not your audiobook.
 
+## How the larger engines are installed
+
+`qwen3`, `pocket` and `chatterbox` get an environment of their own, `engines/<id>` in the data folder,
+because their packages would quarrel with ours. What is installed there is written down in Recitara:
+every package, with its version and its digest, as it was when we tested the engine. The installer
+refuses anything else. The weights come from fixed revisions, too.
+
+On an NVIDIA card, Recitara asks the driver which generation the card is and takes the newest build
+of PyTorch that knows both. A card that no build knows, or a driver that is too old, means the
+processor does the work. Chatterbox needs an old PyTorch that does not know the cards of 2025 and
+later.
+
+The installer keeps its cache inside that folder and deletes it when it is done, so `recitara engines
+remove` leaves nothing behind.
+
 ## How a character gets a voice
 
 Every engine that comes with ready-made voices describes them on `VoiceCard`s. Casting

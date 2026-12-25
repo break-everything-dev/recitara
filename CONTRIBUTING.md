@@ -28,6 +28,19 @@ All of the above must pass. CI runs everything except the `models` and `network`
   stay with the code wherever it goes. `main` is only ever added to: a mistake is corrected with
   a new commit, never by rewriting.
 - What users notice goes into `CHANGELOG.md`, under *Unreleased*.
-- What runs in CI is pinned: actions to a commit, with the version beside it, packages by `uv.lock`.
-  Dependabot proposes newer ones once a month.
+- **Whatever we fetch is pinned** (see below), so that nobody else decides what runs on the computers
+  of our users.
 - No personal data, host names, local paths or keys in code, tests, docs or commits.
+
+## What is pinned, and how it is renewed
+
+| What | Where | To renew it |
+|---|---|---|
+| Our own packages | `uv.lock` | Dependabot proposes it once a month; or `uv lock --upgrade` |
+| Actions of CI | the commit in each `uses:` line, with the version beside it | Dependabot, once a month |
+| Packages of the engines with an environment of their own | `src/recitara/tts/worker/lists/<engine>`: `pyproject.toml` names the versions we tested, `uv.lock` every package with its digest | change the versions, run `uv lock` in that folder, install the engine with `recitara engines install` and let it read a page (`uv run pytest -m models`) |
+| `uv` itself, for people who do not have it | `src/recitara/tts/worker/lists/uv.txt` | `echo "uv==VERSION" \| uv pip compile - --universal --generate-hashes -o …/uv.txt` |
+| Voices and models | the revision in the address and the SHA-256, in the engine's module or its guest script | take the newest revision of the repository, download, listen, write down the digests |
+
+An engine whose list changes is installed anew on the computers of those who have it, which can mean
+gigabytes. Do it for a reason.

@@ -117,7 +117,7 @@ def test_only_this_computer_can_be_asked_offline(address: str, here: bool) -> No
         lambda _: web.send("ElevenLabs", "GET", "https://api.elevenlabs.io/v2/voices", headers={}),
         lambda _: Service("OpenAI", "https://api.openai.com/v1").get("/models"),
         lambda _: references.reference_clip("p239"),
-        lambda _: environment.PrivateEnvironment("toy", ()).create(internet),  # type: ignore[arg-type]
+        lambda _: environment.PrivateEnvironment("toy").create(internet),  # type: ignore[arg-type]
     ],
 )
 def test_nothing_is_even_tried_offline(

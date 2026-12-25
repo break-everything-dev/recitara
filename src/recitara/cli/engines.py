@@ -82,7 +82,7 @@ def install(ctx: typer.Context, engine: EngineArg, background: BackgroundOption 
 
 @app.command()
 def remove(ctx: typer.Context, engine: EngineArg) -> None:
-    """Delete what the installation created."""
+    """Delete everything the installation brought: packages, voices and models."""
     run = session(ctx)
     run.client.remove_engine(engine)
     run.out.print(f"Removed {engine}.")

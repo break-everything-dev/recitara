@@ -68,7 +68,7 @@ class ChatterboxEngine(CastFromCards, IsolatedEngine):
     )
     # Its watermarking package needs pkg_resources, which newer setuptools no longer have.
     environment = PrivateEnvironment(
-        "chatterbox", ("chatterbox-tts==0.1.7", "setuptools<81"), cuda="cu124"
+        "chatterbox", builds=("cu124",), before=("chatterbox-tts==0.1.7", "setuptools<81")
     )
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
