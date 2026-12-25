@@ -14,8 +14,10 @@ from typing import Any
 
 import pytest
 
+from key_vaults import Drawer
 from recitara.contract.services import Preferences
 from recitara.internet import OfflineError
+from recitara.project.config import ConfigStore
 from recitara.project.studio import Studio
 from recitara.project.toolbox import Toolbox
 from recitara.tts import registry
@@ -69,7 +71,10 @@ def studio(
     monkeypatch.delenv("RECITARA_OFFLINE", raising=False)
     registry._all.cache_clear()
     # Its model is not on this computer, and there is no other way to say so yet.
-    studio = Studio(tools=replace(Toolbox(), create_recogniser=lambda _: None))
+    studio = Studio(
+        config=ConfigStore(find_vault=Drawer()),
+        tools=replace(Toolbox(), create_recogniser=lambda _: None),
+    )
     studio.config.update(Preferences(offline=True))
     yield studio
     studio.close()
