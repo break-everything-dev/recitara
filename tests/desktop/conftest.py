@@ -101,6 +101,9 @@ def qt_messages() -> Iterator[list[str]]:
 def _windows(home: Path, shelf: Path) -> Iterator[OpenWindow]:
     """Open windows on a shelf of their own, and leave nothing of them behind."""
     opened: list[SampledWindow] = []
+    # A lasting window can still be open: the tests are shared out among processes, and one that
+    # has nothing left to do takes over tests that stand further up.
+    others = set(threading.enumerate())
 
     def make(state: str = "shelf", **options: object) -> SampledWindow:
         if state not in {"empty", "damaged"} and not home.exists():
@@ -117,7 +120,8 @@ def _windows(home: Path, shelf: Path) -> Iterator[OpenWindow]:
         for window in opened:
             window.close()
     # Nobody may go on listening to a service that is gone.
-    listeners = [thread for thread in threading.enumerate() if thread.name == "events"]
+    ours = set(threading.enumerate()) - others
+    listeners = [thread for thread in ours if thread.name == "events"]
     for thread in listeners:
         thread.join(30)
     assert not any(thread.is_alive() for thread in listeners), whereabouts()
