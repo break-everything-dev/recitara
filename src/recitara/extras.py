@@ -12,6 +12,12 @@ from pathlib import Path
 
 REPOSITORY = "https://github.com/break-everything-dev/recitara"
 _SOURCE = Path(__file__).parents[2]
+_WHAT_UV_KEEPS = (
+    "Then `uv cache clean` frees what uv keeps of packages, up to several gigabytes; whatever else "
+    "you use uv for fetches its own again. If uv had to fetch Python as well, `uv python list "
+    "--managed-python --only-installed` shows it, and `uv python uninstall` with its version "
+    "removes it."
+)
 
 
 def install_command(extra: str) -> str:
@@ -31,11 +37,9 @@ def install_command(extra: str) -> str:
 def removal_advice() -> str:
     """Return how to delete the program itself, right for the way it was installed."""
     if _from_source():
-        return (
-            f"Delete the folder {_SOURCE}. Then `uv cache prune` frees what uv keeps of packages."
-        )
+        return f"Delete the folder {_SOURCE}. {_WHAT_UV_KEEPS}"
     if (Path(sys.prefix) / "uv-receipt.toml").is_file():
-        return "Run: uv tool uninstall recitara"
+        return f"Run: uv tool uninstall recitara\n{_WHAT_UV_KEEPS}"
     if (Path(sys.prefix) / "pipx_metadata.json").is_file():
         return "Run: pipx uninstall recitara"
     return "Run: pip uninstall recitara"

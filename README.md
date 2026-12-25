@@ -172,8 +172,15 @@ uv run recitara uninstall    # shows what goes and what stays, and asks
 
 It ends the background service and deletes voices, engines, sounds, settings, logs, your stored keys,
 the menu entry and the cache of the window. **Your books stay**: texts, casts, recordings and finished
-audio. `--with-books` deletes them as well. Then delete the folder you cloned, and `uv cache prune`
-frees what uv keeps of its packages. That is all; Recitara changes nothing else on your system.
+audio. `--with-books` deletes them as well. Then delete the folder you cloned. Two things may remain
+that belong to uv, and that other programs may use as well:
+
+- its cache of packages, up to several gigabytes. `uv cache clean` empties it; whatever else you use
+  uv for fetches its own again.
+- Python, if your computer did not have the right version. `uv python list --managed-python
+  --only-installed` shows it, `uv python uninstall 3.12`, or whichever it is, removes it.
+
+That is all; Recitara changes nothing else on your system.
 
 If the program is gone already, delete these by hand:
 
