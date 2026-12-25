@@ -154,6 +154,14 @@ def test_the_next_step_follows_from_what_is_done(project, section, action):
     assert (step.section, step.action) == (section, action)
 
 
+def test_chapters_that_are_left_out_do_not_count():
+    some = next_step(book(analysed=True, left_out=1, pending=(1,)))
+    assert (some.status, some.action) == ("1 of 2 chapters recorded", "Record the rest")
+    none = next_step(book(analysed=True, left_out=2, pending=(2,)))
+    assert none.section == "cast"
+    assert next_step(book(left_out=2, pending=(0,))).status == "1 chapter, not read yet"
+
+
 def test_the_spine_says_what_waits_in_every_part():
     chapters = [
         chapter(

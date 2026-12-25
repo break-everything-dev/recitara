@@ -39,15 +39,16 @@ def next_step(book: ProjectSummary) -> NextStep:
     stages = book.stages
     begun = stages.rendered.done or stages.rendered.pending
     # A chapter that was tried first can be heard before the others have been read.
-    recorded = book.chapters - len(stages.rendered.pending) if begun else 0
+    chapters = book.chapters - book.left_out
+    recorded = chapters - len(stages.rendered.pending) if begun else 0
     if not stages.analysed.done and not recorded:
-        status = f"{count(book.chapters, 'chapter')}, not read yet"
+        status = f"{count(chapters, 'chapter')}, not read yet"
         return NextStep(Section.TEXT, status, "Check the text", 1)
     if stages.rendered.done:
         long = f", {length(book.duration_s)}" if book.duration_s else ""
         return NextStep(Section.LISTEN, f"Ready to hear{long}", "Listen", 4)
     if recorded > 0:
-        status = f"{recorded} of {count(book.chapters, 'chapter')} recorded"
+        status = f"{recorded} of {count(chapters, 'chapter')} recorded"
         return NextStep(Section.MAKE, status, "Record the rest", 3)
     if book.lines_to_check:
         status = f"{count(book.lines_to_check, 'line')} to check"

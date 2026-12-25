@@ -30,6 +30,7 @@ def summary(listed: ListedProject) -> ProjectSummary:
         author=manifest.author,
         words=manifest.words,
         chapters=manifest.chapters,
+        left_out=len(manifest.excluded),
         duration_s=manifest.duration_s,
         lines_to_check=manifest.lines_to_check,
         stages=manifest.stages,
