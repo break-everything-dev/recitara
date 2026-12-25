@@ -9,6 +9,7 @@ from window_builders import START, book, chapter, clip, engine, job, stages
 from recitara.contract.jobs import JobKind, JobState, Question, Step
 from recitara.contract.projects import CheckCounts
 from recitara.contract.services import ProviderEntry
+from recitara.contract.wording.format import chapter_name, clock, count, join, length, size
 from recitara.desktop.model.chapter_pattern import preview_pattern
 from recitara.desktop.model.cover import binding_for, split_title, title_size
 from recitara.desktop.model.engines import (
@@ -21,7 +22,6 @@ from recitara.desktop.model.engines import (
     obstacle,
 )
 from recitara.desktop.model.files import select
-from recitara.desktop.model.format import chapter_name, clock, count, join, length, size
 from recitara.desktop.model.job_progress import (
     announcement,
     describe_job,

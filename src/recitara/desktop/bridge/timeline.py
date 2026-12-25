@@ -7,17 +7,18 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
-from recitara.desktop.bridge.document import Document
-from recitara.desktop.bridge.qt import Property, QmlUncreatable
-from recitara.desktop.model.character_changes import (
+from recitara.contract.editing.characters import (
     add_phase,
     change_phase,
     place_of_phase,
     remove_phase,
 )
+from recitara.contract.editing.phases import chapter_start, later_phase
+from recitara.contract.wording.format import chapter_name
+from recitara.desktop.bridge.document import Document
+from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model.engines import automatic_engine
-from recitara.desktop.model.format import chapter_name
-from recitara.desktop.model.phases import as_drawn, chapter_start, later_phase
+from recitara.desktop.model.stretches import as_drawn
 from recitara.desktop.model.typeset import typeset
 from recitara.domain.book import Chapter, ParagraphKind
 from recitara.domain.cast import VoicePhase

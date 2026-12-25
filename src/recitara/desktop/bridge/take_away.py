@@ -8,6 +8,7 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job, JobKind, JobState
 from recitara.contract.projects import OutputFile
+from recitara.contract.wording.format import count, size
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.copying import copy_files
 from recitara.desktop.bridge.folders import open_folder
@@ -15,7 +16,6 @@ from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
-from recitara.desktop.model.format import count, size
 from recitara.desktop.model.job_progress import current_kind
 from recitara.desktop.model.taking_away import Band, band, folder_name
 from recitara.ports import RecitaraError

@@ -27,6 +27,7 @@ JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JS
 OutOption = Annotated[
     Path | None, typer.Option("--out", help="Write here instead of the project's output folder.")
 ]
+YesOption = Annotated[bool, typer.Option("--yes", "-y", help="Do it without asking.")]
 BackgroundOption = Annotated[
     bool,
     typer.Option("--background", "-b", help="Start it and return at once; see `recitara jobs`."),

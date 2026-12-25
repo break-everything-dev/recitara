@@ -8,7 +8,7 @@ from recitara.contract.patterns import (
     HeadingPattern,
     UnfinishedPatternError,
 )
-from recitara.desktop.model.format import count
+from recitara.contract.wording.format import count
 
 
 @dataclass(frozen=True)

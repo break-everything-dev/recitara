@@ -5,7 +5,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 
-from recitara.desktop.model.format import count, join
+from recitara.contract.wording.format import count, join
 
 ACCEPTED = (".epub", ".txt", ".md", ".html", ".htm", ".xhtml", ".docx", ".pdf")
 

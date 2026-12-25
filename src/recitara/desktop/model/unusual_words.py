@@ -4,8 +4,8 @@ import unicodedata
 from collections.abc import Sequence
 from typing import Any
 
+from recitara.contract.wording.format import count
 from recitara.contract.words import WordInfo
-from recitara.desktop.model.format import count
 from recitara.domain.evidence import Basis
 
 AT_FIRST = 25

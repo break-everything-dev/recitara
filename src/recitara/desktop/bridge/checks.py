@@ -9,13 +9,13 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job
+from recitara.contract.wording.format import clock
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
-from recitara.desktop.model.format import clock
 from recitara.desktop.model.listening import RUN_UP_S, check_summary
 from recitara.desktop.model.report import describe_problem, lines_to_hear
 from recitara.desktop.model.typeset import typeset

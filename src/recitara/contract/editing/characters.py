@@ -7,8 +7,8 @@ whose voice was chosen by hand.
 
 from collections.abc import Callable, Sequence
 
-from recitara.desktop.model.phases import with_phase
-from recitara.desktop.model.voice_editing import changed_design
+from recitara.contract.editing.phases import with_phase
+from recitara.contract.editing.voices import changed_design
 from recitara.domain.cast import Cast, Character, CharacterRole, VoicePhase
 from recitara.domain.voice import VoiceDesign
 

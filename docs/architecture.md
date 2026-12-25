@@ -36,7 +36,7 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 |---|---|---|
 | `domain` | Immutable value types | everything |
 | `ports` | Protocols: `LanguageModel`, `SpeechEngine`, `Recogniser`, `SoundLibrary`, `Progress` | everything |
-| `contract` | What the service and its clients say to each other: jobs, summaries, requests, errors, and settings by name with their descriptions | everything |
+| `contract` | What the service and its clients say to each other: jobs, summaries, requests, errors; settings by name with their descriptions; and what both interfaces share: `wording`, `editing` | everything |
 | `speechtext` | Written to spoken form: numbers, abbreviations, pronunciations | `to_spoken(text, *, language, lexicon) -> SpokenText` |
 | `pronunciation` | How words sound: dictionary, guesses, notations of the engines; see [pronunciation.md](pronunciation.md) | `suggest(word)`, `Glossary.in_line(...) -> tuple[SaidAs, ...]` |
 | `audio` | Signal processing on `AudioClip` | `shaping`, `effects`, `loudness`, `resample`, `treatment` |
@@ -77,6 +77,10 @@ my-book/
 
 Files are written atomically (temporary file, then rename). Speech clips are cached under
 a hash of everything that shapes them, so changing one line re-records one line.
+
+Beside the projects is the folder `trash`. A removed project is moved there as it is, under its id
+and the time in UTC: `emma-20260131-184500`. That name is all the trash knows, so it needs no list
+that could be wrong. Folders that begin with `.deleting-` are on their way out and nobody's book.
 
 ## The background service
 
@@ -132,7 +136,12 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 | `POST /api/projects/from-gutenberg` | `{ebook_id, options?, reuse?}`; the same |
 | `GET /api/projects/{id}` | manifest, metadata, stages, settings |
 | `PATCH /api/projects/{id}` | `{metadata?, settings?}` |
-| `DELETE /api/projects/{id}` | moves it to the trash folder |
+| `DELETE /api/projects/{id}` | moves it to the trash; `Location` says where it is there |
+| `GET /api/trash` | `{folder, size, books: [{entry, project, title, author, discarded_at, size, path}]}` |
+| `DELETE /api/trash` | deletes everything in the trash for good |
+| `GET /api/trash/{entry}` | one book in the trash |
+| `DELETE /api/trash/{entry}` | deletes this one for good |
+| `POST /api/trash/{entry}/restore` | puts it back; returns its summary, with another id if the old one is taken |
 | `PUT /api/projects/{id}/cover` | `{path}` of an image |
 | `GET /api/projects/{id}/cover` | `{path, changed_at}` |
 | `GET /api/projects/{id}/chapters` | `[{index, title, words, has_script, has_audio, duration_s, excluded}]` |

@@ -4,7 +4,7 @@ from collections.abc import Iterable, Sequence
 
 from recitara.contract.jobs import Job, JobKind, JobState
 from recitara.contract.projects import AnalysisRecord, ChapterInfo
-from recitara.desktop.model.format import (
+from recitara.contract.wording.format import (
     chapter_name,
     count,
     estimated_length,

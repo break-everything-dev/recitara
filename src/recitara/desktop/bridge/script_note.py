@@ -8,10 +8,10 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.requests import SegmentPatch
+from recitara.contract.wording.format import capitalise
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model import delivery as says
 from recitara.desktop.model.attribution import needs_check
-from recitara.desktop.model.format import capitalise
 from recitara.desktop.model.script_notes import (
     NEWCOMER,
     NoteKind,

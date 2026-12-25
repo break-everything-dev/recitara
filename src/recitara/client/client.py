@@ -10,6 +10,7 @@ from recitara.client.production import ProductionCalls
 from recitara.client.projects import ProjectCalls
 from recitara.client.script import ScriptCalls
 from recitara.client.services import ServiceCalls
+from recitara.client.trash import TrashCalls
 from recitara.client.words import WordCalls
 from recitara.contract.events import Farewell, News
 from recitara.ports import RecitaraError
@@ -27,7 +28,14 @@ class ServiceLost:
 
 
 class Client(
-    ProjectCalls, CastCalls, WordCalls, ScriptCalls, ProductionCalls, ServiceCalls, JobCalls
+    ProjectCalls,
+    TrashCalls,
+    CastCalls,
+    WordCalls,
+    ScriptCalls,
+    ProductionCalls,
+    ServiceCalls,
+    JobCalls,
 ):
     """One method for every route. Get one from ``connect``.
 

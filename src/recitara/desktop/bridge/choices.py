@@ -7,12 +7,12 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.projects import ProjectDetail
 from recitara.contract.requests import ProjectPatch
+from recitara.contract.wording.format import percent
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model.changes import merged
-from recitara.desktop.model.format import percent
 from recitara.desktop.model.output import (
     format_choices,
     qualities,

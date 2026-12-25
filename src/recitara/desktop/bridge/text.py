@@ -7,6 +7,8 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.projects import ChapterInfo
 from recitara.contract.requests import ChapterPatch
+from recitara.contract.wording.format import chapter_name, count, number
+from recitara.contract.wording.omissions import REASONS, group_omissions
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.book_details import BookDetailsBridge
 from recitara.desktop.bridge.hub import Hub
@@ -15,8 +17,6 @@ from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.reading import ReadingBridge
 from recitara.desktop.bridge.rows import Rows
 from recitara.desktop.model import text_page as says
-from recitara.desktop.model.format import chapter_name, count, number
-from recitara.desktop.model.omissions import REASONS, group_omissions
 from recitara.domain.book import OmissionReason
 
 QML_IMPORT_NAME = "Recitara.Bridge"

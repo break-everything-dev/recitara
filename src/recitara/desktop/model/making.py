@@ -8,8 +8,7 @@ from typing import NamedTuple
 from recitara.contract.jobs import JobKind
 from recitara.contract.projects import ChapterInfo, OutputFile, ProjectDetail
 from recitara.contract.services import EngineEntry
-from recitara.desktop.model.engines import automatic_engine
-from recitara.desktop.model.format import (
+from recitara.contract.wording.format import (
     chapter_name,
     count,
     estimated_length,
@@ -17,6 +16,7 @@ from recitara.desktop.model.format import (
     length,
     size,
 )
+from recitara.desktop.model.engines import automatic_engine
 from recitara.domain.settings import AudioFormat, CastMode, ProductionSettings
 
 _EVERYTHING = "Every chapter is recorded."

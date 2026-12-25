@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, Signal
 
 from recitara.contract.projects import ChapterInfo, ProjectDetail
+from recitara.contract.wording.format import chapter_name
 from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.loudspeaker import Loudspeaker, Track
-from recitara.desktop.model.format import chapter_name
 from recitara.desktop.places import Heard, PlaceStore
 
 if TYPE_CHECKING:

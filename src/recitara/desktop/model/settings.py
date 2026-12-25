@@ -5,8 +5,8 @@ from enum import StrEnum
 from typing import NamedTuple
 
 from recitara.contract.services import EngineEntry, ProviderEntry
+from recitara.contract.wording.format import capitalise, join
 from recitara.desktop.model.engines import OWN_SERVER, key_page
-from recitara.desktop.model.format import capitalise, join
 
 
 class Group(StrEnum):

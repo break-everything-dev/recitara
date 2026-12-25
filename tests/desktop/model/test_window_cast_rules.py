@@ -4,32 +4,32 @@ import pytest
 from window_builders import canterville_cast, chapter, character, long_cast
 
 from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
-from recitara.desktop.model.cast_list import (
-    CastFilter,
-    filter_cast,
-    group_by_role,
-    is_mostly_inferred,
-)
-from recitara.desktop.model.cast_words import merge_headline, merge_line, part_line, place_of
-from recitara.desktop.model.character_changes import (
+from recitara.contract.editing.characters import (
     change_phase,
     in_cast,
     remove_phase,
     rename,
     set_attribute,
 )
-from recitara.desktop.model.phases import (
+from recitara.contract.editing.phases import (
     Outcome,
-    as_drawn,
     first_heard,
     later_phase,
     outcome,
     voice_stretches,
     with_phase,
 )
+from recitara.contract.editing.voices import accents, changed_design, summary_of, toggled
+from recitara.contract.wording.cast import merge_headline, merge_line, part_line, place_of
+from recitara.contract.wording.voices import accent_word, describe_voice, gender_word
+from recitara.desktop.model.cast_list import (
+    CastFilter,
+    filter_cast,
+    group_by_role,
+    is_mostly_inferred,
+)
+from recitara.desktop.model.stretches import as_drawn
 from recitara.desktop.model.voice_colour import assign_colours
-from recitara.desktop.model.voice_editing import accents, changed_design, summary_of, toggled
-from recitara.desktop.model.voice_words import accent_word, describe_voice, gender_word
 from recitara.domain.book import SourceRef, Span
 from recitara.domain.cast import CharacterRole, VoicePhase
 from recitara.domain.evidence import Basis, Evidence

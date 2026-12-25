@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.wording.format import chapter_name
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model.attribution import lines_to_check
-from recitara.desktop.model.format import chapter_name
 from recitara.desktop.model.next_step import Section
 from recitara.desktop.model.script_notes import checks_words
 

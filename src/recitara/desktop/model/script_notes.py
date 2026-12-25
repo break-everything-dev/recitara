@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
 
+from recitara.contract.wording.format import capitalise, chapter_name, count, number
 from recitara.desktop.model.attribution import goes_on, needs_check
 from recitara.desktop.model.delivery import describe_delivery
-from recitara.desktop.model.format import capitalise, chapter_name, count, number
 from recitara.desktop.model.prose import TextRange
 from recitara.domain.cast import UNKNOWN_ID, Cast
 from recitara.domain.evidence import Evidence

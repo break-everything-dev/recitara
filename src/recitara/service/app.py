@@ -23,6 +23,7 @@ from recitara.service.routes import (
     script,
     service,
     services,
+    trash,
     words,
 )
 from recitara.service.security import Gatekeeper
@@ -83,7 +84,7 @@ def make_routes(token: str) -> FastAPI:
         "4XX": {"model": ErrorMessage, "description": "Something for the user to correct"}
     }
     api = APIRouter(prefix="/api", responses=failure)
-    for module in (service, services, projects, cast, words, script, production, jobs):
+    for module in (service, services, projects, trash, cast, words, script, production, jobs):
         api.include_router(module.router)
     app.include_router(api)
     return app

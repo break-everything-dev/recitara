@@ -67,10 +67,6 @@ class ProjectCalls(Calls):
         """Change metadata or settings. What was not set in ``patch``, at any depth, stays."""
         return self._send("PATCH", ProjectDetail, at("projects", project), patch)
 
-    def discard_project(self, project: str) -> None:
-        """Move a project to the trash folder."""
-        self._ask("DELETE", at("projects", project))
-
     def cover(self, project: str) -> LocalFile:
         """Say where the cover image is."""
         return self._get(LocalFile, at("projects", project, "cover"))

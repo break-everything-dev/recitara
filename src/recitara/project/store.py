@@ -5,12 +5,13 @@ import shutil
 import tempfile
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from pathlib import Path
 
 from recitara.contract.errors import BrokenProjectError, NotFoundError
 from recitara.domain.base import Model
-from recitara.files import exclusive
+from recitara.files import DELETING, exclusive, move_folder
 from recitara.paths import projects_dir
 from recitara.project.folder import MANIFEST, Migration, ModelCache, Project
 from recitara.project.manifest import Manifest, now
@@ -20,6 +21,7 @@ from recitara.project.naming import first_free, is_slug, slugify
 # are archives, and people come back to them after years.
 MIGRATIONS: dict[int, Migration] = {}
 
+TRASH_STAMP = "%Y%m%d-%H%M%S"
 _DAY_S = 24 * 3600
 
 
@@ -54,6 +56,10 @@ class ProjectStore:
         if not is_slug(project_id) or not root.is_dir():
             raise NotFoundError(f"There is no project “{project_id}”.")
         return self._project(root)
+
+    def listed(self, project_id: str) -> ListedProject:
+        """Return a project as in the list, even if it cannot be read."""
+        return self._listed(self.open(project_id))
 
     def all(self) -> list[ListedProject]:
         """Return every project, last changed first. A broken one is listed as such."""
@@ -108,7 +114,7 @@ class ProjectStore:
         try:
             draft = self._project(staging)
             manifest = fill(draft)
-            with exclusive(self.root / ".create.lock", wait_s=20, busy="Please try again."):
+            with self._naming():
                 slug = first_free(slugify(manifest.title), lambda n: (self.root / n).exists())
                 draft.save_manifest(manifest.model_copy(update={"id": slug}))
                 staging.rename(self.root / slug)
@@ -122,14 +128,26 @@ class ProjectStore:
         project = self.open(project_id)
         with project.working():
             pass  # Only to find out whether a job is using it.
-        self.trash_dir.mkdir(parents=True, exist_ok=True)
-        stamp = now().strftime("%Y%m%d-%H%M%S")
-        name = first_free(f"{project_id}-{stamp}", lambda n: (self.trash_dir / n).exists())
-        return Path(shutil.move(project.root, self.trash_dir / name))
+        # The name says all there is to know: what it was called, and since when it is here.
+        name = f"{project_id}-{now().strftime(TRASH_STAMP)}"
+        target = self.trash_dir / first_free(name, lambda n: (self.trash_dir / n).exists())
+        move_folder(project.root, target)
+        return target
+
+    def take_back(self, folder: Path, project_id: str) -> str:
+        """Make a folder a project again, under its old id or the next one that is free."""
+        with self._naming():
+            free = first_free(slugify(project_id), lambda n: (self.root / n).exists())
+            move_folder(folder, self.root / free)
+        return free
+
+    def _naming(self) -> AbstractContextManager[None]:
+        """Hold this while choosing the id of a project, so that nobody else takes the same."""
+        return exclusive(self.root / ".create.lock", wait_s=20, busy="Please try again.")
 
     def _remove_leftovers(self) -> None:
-        """Delete what a crash in the middle of a creation left behind."""
-        for folder in self.root.glob(".new-*"):
+        """Delete what a crash in the middle of creating or moving a project left behind."""
+        for folder in (*self.root.glob(".new-*"), *self.root.glob(f"{DELETING}*")):
             if time.time() - folder.stat().st_mtime > _DAY_S:
                 shutil.rmtree(folder, ignore_errors=True)
 

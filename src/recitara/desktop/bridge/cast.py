@@ -6,8 +6,11 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.editing.phases import VoiceStretch, first_heard, voice_stretches
 from recitara.contract.errors import NotReadyError
 from recitara.contract.requests import NewCharacterRequest
+from recitara.contract.wording.format import capitalise, count, join
+from recitara.contract.wording.voices import describe_voice
 from recitara.desktop.bridge.audition import audition_track, track_id
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.cast_transfer import CastTransferBridge
@@ -25,11 +28,8 @@ from recitara.desktop.model.cast_list import (
     filter_cast,
     group_by_role,
 )
-from recitara.desktop.model.format import capitalise, count, join
 from recitara.desktop.model.next_step import Section
-from recitara.desktop.model.phases import VoiceStretch, first_heard, voice_stretches
 from recitara.desktop.model.voice_colour import VoiceColours, assign_colours
-from recitara.desktop.model.voice_words import describe_voice
 from recitara.domain.cast import NARRATOR_ID, Cast, Character, CharacterRole
 
 QML_IMPORT_NAME = "Recitara.Bridge"

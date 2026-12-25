@@ -1,7 +1,6 @@
 """Looks at projects and changes what is printed on the cover."""
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import TypeVar
 
 from pydantic import JsonValue, ValidationError
@@ -55,10 +54,6 @@ class Details:
     def chapters(self, project_id: str) -> list[ChapterInfo]:
         """Describe every chapter."""
         return views.chapters(self._ws.store.open(project_id))
-
-    def discard(self, project_id: str) -> Path:
-        """Move the project to the trash folder."""
-        return self._ws.store.discard(project_id)
 
     def update(
         self, project_id: str, *, metadata: Patch | None = None, settings: Patch | None = None
