@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 from recitara.contract.services import NO_MODEL
 from recitara.domain.engine import EngineTier
+from recitara.internet import is_offline
 from recitara.llm import LanguageModelConfig
 from recitara.ports import (
     EngineUnavailableError,
@@ -134,7 +135,8 @@ class Workspace:
         """Return the sound library."""
         config = self.config.load()
         wanted = SoundscapeConfig(
-            allow_download=config.allow_sound_download, user_folder=config.sound_folder
+            allow_download=config.allow_sound_download and not is_offline(),
+            user_folder=config.sound_folder,
         )
         if self._sounds is None or self._sounds[0] != wanted:
             self._sounds = (wanted, self.tools.create_sound_library(wanted))

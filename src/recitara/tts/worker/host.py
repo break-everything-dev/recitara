@@ -31,12 +31,23 @@ class Worker:
     """A process that answers one request at a time. Starts on first use.
 
     If it dies or hangs it is cleared away, so that the next request gets a fresh one.
-    ``close`` may be called from another thread, to stop a request that takes too long.
+    ``close`` may be called from another thread, to stop a request that takes too long. Only one
+    that ``may_go_online`` can reach other computers.
     """
 
-    def __init__(self, name: str, python: Path, script: Path, environment: Mapping[str, str]):
+    def __init__(
+        self,
+        name: str,
+        python: Path,
+        script: Path,
+        environment: Mapping[str, str],
+        *,
+        may_go_online: bool = False,
+    ) -> None:
         self._name = name
         self._command = [str(python), "-I", str(_GUEST), str(script)]
+        if may_go_online:
+            self._command.append("--may-go-online")
         self._environment = dict(environment)
         self._process: subprocess.Popen[str] | None = None
         self._replies: queue.Queue[str | None] = queue.Queue()

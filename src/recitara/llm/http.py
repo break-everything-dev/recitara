@@ -11,16 +11,19 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 
+from recitara.internet import USER_AGENT, allow, is_here
 from recitara.ports import LanguageModelError
 
 _ATTEMPTS = 5
 _LONGEST_WAIT_S = 120.0
 _RETRY_STATUSES = {408, 409, 429}
-_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+_WITHOUT = (
+    "A model on this computer can read the book instead, for example with Ollama, or the rules, "
+    "without any model."
+)
 
 
 class RejectedRequestError(LanguageModelError):
@@ -56,12 +59,11 @@ class Service:
         self._start_hint = start_hint
         self._sleep = sleep
         self._timeout_s = timeout_s
-        # A system-wide proxy cannot reach the user's own machine.
-        local = urlsplit(self.base_url).hostname in _LOCAL_HOSTS
         self._client = httpx.Client(
-            headers={"User-Agent": "recitara", **(headers or {})},
+            headers={"User-Agent": USER_AGENT, **(headers or {})},
             timeout=httpx.Timeout(timeout_s, connect=20),
-            trust_env=not local,
+            # A system-wide proxy cannot reach the user's own machine.
+            trust_env=not is_here(self.base_url),
         )
 
     def get(self, path: str) -> dict[str, Any]:
@@ -107,6 +109,7 @@ class Service:
     def _send_until_accepted(
         self, method: str, path: str, payload: Mapping[str, Any] | None
     ) -> httpx.Response:
+        allow(self.base_url, f"ask {self.name}", instead=_WITHOUT)
         for attempt in range(1, _ATTEMPTS + 1):
             last = attempt == _ATTEMPTS
             try:

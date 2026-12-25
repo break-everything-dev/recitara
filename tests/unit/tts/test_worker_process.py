@@ -1,5 +1,6 @@
 """The worker protocol, exercised with a real process that stands in for an engine."""
 
+import os
 import sys
 import threading
 import time
@@ -12,7 +13,7 @@ from recitara.ports import CancelledByUserError
 from recitara.tts.worker.host import Worker, WorkerCrashError, WorkerError
 
 SCRIPT = """
-import os, sys, time
+import os, socket, sys, time
 
 count = 0
 
@@ -32,6 +33,9 @@ def die():
 
 def hang():
     time.sleep(60)
+
+def go_online(host):
+    socket.create_connection((host, 9), timeout=1)
 
 def babble():
     sys.stderr.write("x" * 200_000 + "\\n")  # more than a pipe holds
@@ -102,3 +106,20 @@ def test_closing_twice_is_fine(worker: Worker) -> None:
     worker.call("add", {"a": 1, "b": 1}, timeout_s=20)
     worker.close()
     worker.close()
+
+
+def test_a_guest_that_only_speaks_cannot_reach_other_computers(tmp_path: Path) -> None:
+    script = tmp_path / "engine.py"
+    script.write_text(SCRIPT, encoding="utf-8")
+    # Without its usual variables, Windows has no sockets at all.
+    worker = Worker("Toy", Path(sys.executable), script, os.environ)
+    try:
+        for host in ("huggingface.co", "192.0.2.1"):
+            with pytest.raises(
+                WorkerError, match=f"no business on the internet, but wanted {host}"
+            ):
+                worker.call("go_online", {"host": host}, timeout_s=20)
+        with pytest.raises(WorkerError, match=r"ConnectionRefusedError|TimeoutError"):
+            worker.call("go_online", {"host": "127.0.0.1"}, timeout_s=20)
+    finally:
+        worker.close()

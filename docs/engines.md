@@ -202,8 +202,11 @@ The base class splits long text, trims silence, keeps callers in line and casts.
   that nobody helps it with. That is shown to people, and keeps it from naming letters.
 - `_known_voice` checks the voice against `voices()`. Casts can come from strangers.
 - `tested=True` is for engines whose speech was heard and understood, not for passing tests.
+- Whatever asks another computer calls `internet.allow` first; `fetch` and `web.send` do. Add the host
+  to `internet.HOSTS`, or a test fails.
 - Anything that needs PyTorch derives from `IsolatedEngine` and brings a script in
   `tts/worker/guests/` that defines `download()` and `speak(...)`. It runs in an
-  environment of its own (decision 2) and must not import Recitara.
+  environment of its own (decision 2) and must not import Recitara. `download()` has to bring
+  everything: while the engine speaks, its process cannot reach the internet.
 - Remote engines use `web.send`, which retries, and `credentials.credential`, so that keys
   come from the settings or the environment and never appear in a message.

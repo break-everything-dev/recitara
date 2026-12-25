@@ -12,6 +12,7 @@ from pydantic import JsonValue
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, Gender, VoiceCard, VoiceDesign
+from recitara.internet import is_here, is_offline
 from recitara.ports import EngineUnavailableError, SpeechRequest
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import decode_audio
@@ -20,7 +21,7 @@ from recitara.tts.direction import describe_delivery, describe_voice
 from recitara.tts.matching import Candidate
 from recitara.tts.residual import shaping_for
 from recitara.tts.voicedata import load_voices
-from recitara.tts.web import NotOfferedError, send
+from recitara.tts.web import NotOfferedError, offline_status, send
 
 _ID = "openai-compatible"
 
@@ -43,7 +44,9 @@ class OpenAICompatibleEngine(CastFromCards):
 
     def status(self) -> EngineStatus:
         """Usable once an address is known. Whether it answers shows on first use."""
-        if _address():
+        if address := _address():
+            if is_offline() and not is_here(address):
+                return offline_status(f"The server at {address}")
             return EngineStatus(available=True)
         return EngineStatus(
             available=False,

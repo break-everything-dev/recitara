@@ -8,6 +8,7 @@ from pathlib import Path
 from recitara.domain.engine import EngineStatus
 from recitara.extras import install_command, recitara_command
 from recitara.fetch import fetch
+from recitara.internet import how_to_go_online, is_offline
 from recitara.paths import models_dir
 from recitara.ports import EngineUnavailableError, Progress
 from recitara.tts.base import Engine
@@ -47,6 +48,13 @@ class DownloadedEngine(Engine):
                 fix=f"{install_command(self.extra or self.info.id)} && {self._download_command}",
             )
         if not all(file.path.exists() for file in self.essential or self.files):
+            if is_offline():
+                return EngineStatus(
+                    available=False,
+                    reason=f"The {self.info.name} voices are not on this computer, and Recitara "
+                    "is set to stay offline.",
+                    fix=how_to_go_online(),
+                )
             return EngineStatus(
                 available=False,
                 reason=f"The {self.info.name} voices have not been downloaded "
@@ -65,7 +73,13 @@ class DownloadedEngine(Engine):
                 f"Run: {install_command(self.extra or self.info.id)}"
             )
         for file in self.files:
-            fetch(file.url, file.path, sha256=file.sha256, progress=progress)
+            fetch(
+                file.url,
+                file.path,
+                sha256=file.sha256,
+                progress=progress,
+                what=f"the voices of {self.info.name}",
+            )
 
     def remove(self) -> None:
         """Delete the model files."""

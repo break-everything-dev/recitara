@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from recitara.domain.engine import EngineStatus
+from recitara.internet import USER_AGENT, allow, how_to_go_online, is_here, is_offline
 from recitara.ports import EngineUnavailableError
 from recitara.tts.clips import SpeechError
 
@@ -33,13 +34,21 @@ def send(
     """Send a request, retrying while the server is busy or out of order.
 
     ``service`` is the name used in messages. Headers carry the key, so they never are.
+    Raises ``OfflineError`` if Recitara is to stay offline and the server is elsewhere.
     """
+    allow(url, f"ask {service}")
     for attempt in range(1, _ATTEMPTS + 1):
         problem: str
         wait: float | None = None
         try:
             response = httpx.request(
-                method, url, headers=dict(headers), params=params, json=json, timeout=_TIMEOUT
+                method,
+                url,
+                headers={"User-Agent": USER_AGENT, **headers},
+                params=params,
+                json=json,
+                timeout=_TIMEOUT,
+                trust_env=not is_here(url),  # A proxy cannot reach the user's own computer.
             )
         except httpx.TransportError as error:
             problem = f"could not be reached ({type(error).__name__})"
@@ -57,13 +66,24 @@ def send(
 
 
 def key_status(service: str, key: str, variable: str, where: str) -> EngineStatus:
-    """Status of an engine that only needs a key."""
+    """Status of an engine that only needs a key, and the internet."""
+    if is_offline():
+        return offline_status(service)
     if key:
         return EngineStatus(available=True)
     return EngineStatus(
         available=False,
         reason=f"No {service} key has been set.",
         fix=f"Get a key at {where} and enter it in the settings, or set {variable}.",
+    )
+
+
+def offline_status(service: str) -> EngineStatus:
+    """Status of an engine that is out of reach because Recitara is to stay offline."""
+    return EngineStatus(
+        available=False,
+        reason=f"{service} is reached over the internet, and Recitara is set to stay offline.",
+        fix=how_to_go_online(),
     )
 
 
