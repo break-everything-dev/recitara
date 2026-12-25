@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).parents[1] / "integration"))
+sys.path.append(str(Path(__file__).parents[1]))
 
 from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, QPointF, Qt
 from PySide6.QtGui import QAccessible
@@ -14,6 +15,7 @@ from PySide6.QtTest import QTest
 from sample_shelf import build_shelf, sample_tools
 from served import PATIENCE_S, Served, whereabouts
 
+from key_vaults import Drawer
 from recitara.client import Client
 from recitara.contract.jobs import JobKind
 from recitara.desktop.app import RecitaraWindow, make_application
@@ -72,11 +74,13 @@ class SampledWindow:
         state: str = "shelf",
         pace_s: float = 0.02,
         has_tray: bool = False,
+        key_store: bool = True,
         **preferences: object,
     ) -> None:
         self.home = home
         self.state = state
         self.has_tray = has_tray
+        self.drawer = Drawer() if key_store else None
         self._closed = False
         self.app = make_application(["recitara-window"])
         if state != "empty" and not (home / "projects").exists():
@@ -97,7 +101,7 @@ class SampledWindow:
     def _serve(self, pace_s: float) -> Served:
         studio = Studio(
             ProjectStore(self.home / "projects"),
-            ConfigStore(self.home / "config.json", environ={}),
+            ConfigStore(self.home / "config.json", environ={}, find_vault=lambda _: self.drawer),
             sample_tools(pace_s),
         )
         return Served(studio, JobRunner(self.home / "jobs.json", wait_s=10), idle_s=1e9)

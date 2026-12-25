@@ -17,8 +17,10 @@ ColumnLayout {
 
     signal forgotten
 
+    readonly property bool hasPlace: bridge.keyStore !== "" || bridge.keysInFile
+
     function save() {
-        if (field.text.trim() !== "")
+        if (field.text.trim() !== "" && hasPlace)
             bridge.saveKey(key, field.text);
     }
 
@@ -49,7 +51,7 @@ ColumnLayout {
 
             Button {
                 text: "Save key"
-                enabled: field.text.trim() !== ""
+                enabled: field.text.trim() !== "" && row.hasPlace
                 Accessible.name: "Save key for " + row.name
                 onClicked: row.save()
             }

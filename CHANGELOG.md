@@ -35,6 +35,13 @@ The first version.
   book and the series, checked by ear, and listed for you to correct. A word is read letter by
   letter only where the book means letters.
 
+### Keys
+
+- Keys for paid services are kept by the credential store of the system: KWallet, GNOME Keyring and
+  the like on Linux, the Keychain on macOS, the Credential Manager on Windows. Without one, a key
+  goes into a file that only you can read, and only if you agree. Keys in environment variables are
+  never written down.
+
 ### Sound
 
 - Ambience and effects from 170 free recordings and from synthesis, quiet under the voice and

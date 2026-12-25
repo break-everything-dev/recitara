@@ -8,7 +8,7 @@ import typer
 from recitara.cli import tables
 from recitara.cli.options import JsonOption
 from recitara.cli.session import session
-from recitara.contract.errors import InvalidChangeError
+from recitara.contract.errors import InvalidChangeError, NoKeyStoreError
 from recitara.contract.services import Preferences
 from recitara.contract.settings import in_words, list_settings, understand
 
@@ -33,6 +33,8 @@ def config(ctx: typer.Context, as_json: JsonOption = False) -> None:
     run.out.print()
     for name, state in current.keys.items():
         run.out.print(f"{'key ' + name:22}{state or 'not set'}")
+    if any(current.keys.values()):
+        run.note(f"\nKeys are kept by {current.key_store or 'a file that only you can read'}.")
 
 
 @app.command("set")
@@ -59,12 +61,22 @@ def set_key(
     ctx: typer.Context,
     service: Annotated[str, typer.Argument(help="E.g. anthropic, openai or elevenlabs.")],
     forget: Annotated[bool, typer.Option("--forget", help="Delete the key.")] = False,
+    in_file: Annotated[
+        bool,
+        typer.Option(
+            "--in-file",
+            help="Agree to a file only you can read, if this computer has no credential store.",
+        ),
+    ] = False,
 ) -> None:
-    """Store a key. It is asked for, or read from a pipe, but never taken as an argument.
+    """Store a key, in the credential store of your system.
 
-    Arguments end up in the shell's history and in the list of processes.
+    It is asked for, or read from a pipe, but never taken as an argument: arguments end up in the
+    shell's history and in the list of processes.
     """
     run = session(ctx)
+    if not (forget or in_file or run.studio.services.config().key_store):
+        in_file = _agree_to_file(service)
     if forget:
         key = ""
     elif sys.stdin.isatty():
@@ -73,5 +85,20 @@ def set_key(
         key = sys.stdin.readline()
         if not key.strip():
             raise typer.BadParameter("No key arrived on standard input.")
-    run.studio.services.update_config({}, {service: key})
-    run.out.print(f"The key for {service} was {'deleted' if forget else 'stored'}.")
+    kept = run.studio.services.update_config({}, {service: key}, keys_in_file=in_file)
+    where = kept.key_store or "a file that only you can read"
+    run.out.print(f"The key for {service} was {'deleted' if forget else f'given to {where}'}.")
+
+
+def _agree_to_file(service: str) -> bool:
+    """Ask whether a key may lie in a file. Nobody to ask means no."""
+    variable = f"RECITARA_{service.upper().replace('-', '_')}_API_KEY"
+    if sys.stdin.isatty() and typer.confirm(
+        "This computer has no credential store that Recitara can use. Keep the key in a file that "
+        "only you can read?"
+    ):
+        return True
+    raise NoKeyStoreError(
+        "This computer has no credential store that Recitara can use, so nothing was stored. "
+        f"Set {variable} instead, or agree to a file that only you can read with --in-file."
+    )

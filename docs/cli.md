@@ -324,8 +324,13 @@ settings of the book (`validation.*`, above).
 | `recitara config key SERVICE` | store a key; `--forget` deletes it |
 
 A key is asked for, or read from a pipe (`pass show openai | recitara config key openai`),
-never given as an argument, because arguments end up in the shell's history. Keys are kept in
-`config.json` in the data folder, readable only by you, and are never printed.
+never given as an argument, because arguments end up in the shell's history. It is never printed.
+
+Keys are kept by the credential store of your system: the keyring of the desktop on Linux (KWallet,
+GNOME Keyring or another that offers the Secret Service), the Keychain on macOS, the Credential
+Manager on Windows. The data folder holds only their names. On a computer without such a store, for
+instance a server, Recitara stores nothing until you agree with `--in-file` to `config.json`, which
+only you can read. `RECITARA_KEY_STORE=off` keeps Recitara away from the store altogether.
 
 ### Defaults
 
@@ -358,6 +363,7 @@ it, what is stored beats them.
 |---|---|
 | `RECITARA_HOME` | the folder for all data: projects, models, settings |
 | `RECITARA_OFFLINE` | `1` keeps Recitara off the internet, `0` allows it; both beat the setting `offline` |
+| `RECITARA_KEY_STORE` | `off` keeps Recitara away from the credential store of the system |
 | `ANTHROPIC_API_KEY` | key for reading books with Claude |
 | `OPENAI_API_KEY` | key for OpenAI, for reading books and for voices |
 | `ELEVENLABS_API_KEY` | key for the voices of ElevenLabs |

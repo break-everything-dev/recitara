@@ -1,18 +1,24 @@
-"""The user's defaults and keys, in one private file.
+"""The user's defaults in one private file, and their keys in the credential store of the system.
 
-Keys go in and never come out: they are not part of any answer, log line or ``repr``.
+Keys go in and never come out: they are not part of any answer, log line or ``repr``. The file
+holds only their names. Where there is no credential store it holds the keys as well, but only if
+the user agreed to that.
 """
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
+from contextlib import AbstractContextManager
+from functools import cached_property
 from pathlib import Path
 
 from pydantic import Field, SecretStr, ValidationError, field_serializer
 
+from recitara.contract.errors import NoKeyStoreError
 from recitara.contract.services import KEY_IS_SET, Preferences
 from recitara.files import exclusive, read_replaceable, write_atomically
 from recitara.paths import config_file
 from recitara.ports import RecitaraError
+from recitara.project.vault import KeyStoreError, KeyVault, system_vault
 from recitara.surroundings import environment
 
 _KEY_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*(\.[a-z0-9_]+)?")
@@ -26,22 +32,48 @@ class UserConfig(Preferences):
     """
 
     keys: dict[str, SecretStr] = Field(default_factory=dict)
+    """Those that lie in the file itself."""
+    keys_in_store: tuple[str, ...] = ()
+    """Names of those that the credential store of the system keeps."""
+    key_changes: int = 0
+    """Counts them, so that everybody who holds a key notices that it was replaced."""
 
     @field_serializer("keys", when_used="json")
     def _reveal_for_the_file(self, keys: dict[str, SecretStr]) -> dict[str, str]:
         return {name: key.get_secret_value() for name, key in keys.items()}
 
+    @property
+    def key_names(self) -> set[str]:
+        """Every key there is, wherever it is kept."""
+        return {*self.keys, *self.keys_in_store}
+
 
 class ConfigStore:
     """Reads and writes ``config.json``; keys may also come from the environment."""
 
-    def __init__(self, path: Path | None = None, environ: Mapping[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        path: Path | None = None,
+        environ: Mapping[str, str] | None = None,
+        find_vault: Callable[[Path], KeyVault | None] | None = None,
+    ) -> None:
         self._path = path or config_file()
         self._own_environ = environ
+        self._find_vault = find_vault or system_vault
+        self._remembered: tuple[tuple[int, ...], dict[str, str]] = ((), {})
 
     @property
     def _environ(self) -> Mapping[str, str]:
         return environment() if self._own_environ is None else self._own_environ
+
+    @cached_property
+    def _vault(self) -> KeyVault | None:
+        return self._find_vault(self._path.parent)
+
+    @property
+    def key_store(self) -> str:
+        """What keeps the keys, or ``""`` if this computer has no credential store."""
+        return self._vault.name if self._vault else ""
 
     def version(self) -> tuple[int, ...]:
         """Return something that differs whenever the file does, whoever wrote it."""
@@ -58,36 +90,113 @@ class ConfigStore:
         try:
             return UserConfig.model_validate_json(read_replaceable(self._path))
         except ValidationError as error:
-            # The message must not quote the file: it holds keys.
+            # The message must not quote the file: it may hold keys.
             where = ".".join(str(part) for part in error.errors()[0]["loc"]) or "not valid JSON"
             raise RecitaraError(
                 f"The configuration file {self._path} is damaged ({where}). Fix or delete it."
             ) from None
 
     def update(
-        self, preferences: Preferences | None = None, keys: Mapping[str, str] | None = None
+        self,
+        preferences: Preferences | None = None,
+        keys: Mapping[str, str] | None = None,
+        *,
+        keys_in_file: bool = False,
     ) -> UserConfig:
         """Store new preferences and keys.
 
         A key given as ``"set"`` is left alone, so that a client can send back what it
-        got; an empty one is forgotten.
+        got; an empty one is forgotten. Without a credential store a new key is refused,
+        unless the user agreed to ``keys_in_file``.
         """
-        lock = self._path.with_name(".config.lock")
-        with exclusive(lock, wait_s=10, busy="The configuration is in use. Please try again."):
+        given = {name: value.strip() for name, value in (keys or {}).items()}
+        for name in given:
+            if not _KEY_NAME.fullmatch(name):
+                raise RecitaraError(f"“{name}” is not a name for a key.")
+        given = {name: value for name, value in given.items() if value != KEY_IS_SET}
+        if any(given.values()) and not (self._vault or keys_in_file):
+            raise NoKeyStoreError(
+                "This computer has no credential store that Recitara can use, so the key could "
+                "only be kept in a file. Agree to that, or give the key in an environment variable."
+            )
+        with self._locked():
             current = self.load()
-            stored = dict(current.keys)
-            for name, value in (keys or {}).items():
-                if not _KEY_NAME.fullmatch(name):
-                    raise RecitaraError(f"“{name}” is not a name for a key.")
-                if not value.strip():
-                    stored.pop(name, None)
-                elif value != KEY_IS_SET:
-                    stored[name] = SecretStr(value.strip())
             chosen = preferences or current
             fields = {name: getattr(chosen, name) for name in Preferences.model_fields}
-            updated = UserConfig(**fields, keys=stored)
-            write_atomically(self._path, updated.model_dump_json(indent=2).encode(), private=True)
+            return self._write(current.model_copy(update=fields), given)
+
+    def move_keys(self) -> tuple[str, ...]:
+        """Move keys that lie in the file into the credential store. Return their names.
+
+        They got there while there was no such store, or before we used one.
+        """
+        if not self.load().keys or self._vault is None:
+            return ()
+        with self._locked():
+            current = self.load()
+            self._write(current, {n: key.get_secret_value() for n, key in current.keys.items()})
+        return tuple(sorted(current.keys))
+
+    def _locked(self) -> AbstractContextManager[object]:
+        lock = self._path.with_name(".config.lock")
+        return exclusive(lock, wait_s=10, busy="The configuration is in use. Please try again.")
+
+    def _write(self, config: UserConfig, changed: Mapping[str, str]) -> UserConfig:
+        """Put changed keys where they belong and write the file, which must not lose any."""
+        in_file, in_store = dict(config.keys), set(config.keys_in_store)
+        for name, value in changed.items():
+            if value and self._vault:
+                self._vault.put(name, value)
+                in_store.add(name)
+                in_file.pop(name, None)
+            elif value:
+                in_file[name] = SecretStr(value)
+                in_store.discard(name)
+            else:
+                if name in in_store and self._vault:
+                    self._vault.drop(name)
+                in_store.discard(name)
+                in_file.pop(name, None)
+        updated = config.model_copy(
+            update={
+                "keys": in_file,
+                "keys_in_store": tuple(sorted(in_store)),
+                "key_changes": config.key_changes + (1 if changed else 0),
+            }
+        )
+        write_atomically(self._path, updated.model_dump_json(indent=2).encode(), private=True)
         return updated
+
+    def _stored(self, name: str) -> str:
+        """Return a key that the user gave us, from wherever it is kept.
+
+        What the credential store said is remembered until the file changes: it may ask its owner
+        every time.
+        """
+        version = self.version()
+        config = self.load()
+        if name in config.keys:
+            return config.keys[name].get_secret_value()
+        if name not in config.keys_in_store:
+            return ""
+        if self._remembered[0] != version:
+            self._remembered = (version, {})
+        known = self._remembered[1]
+        if name not in known:
+            if self._vault is None:
+                raise KeyStoreError(
+                    f"The key for {name} is in a credential store that is out of reach from here. "
+                    f"Give it as {self._variables(name)[0]}, or store it again."
+                )
+            known[name] = self._vault.get(name)
+        return known[name]
+
+    def _variables(self, name: str) -> tuple[str, str]:
+        """Return the environment variable meant for us, and the one that others use as well."""
+        variable = re.sub(r"[^A-Z0-9]+", "_", name.upper())
+        if "." not in name:
+            variable += "_API_KEY"
+        return f"RECITARA_{variable}", variable
 
     def key(self, name: str) -> str:
         """Return a key, or ``""``.
@@ -95,23 +204,23 @@ class ConfigStore:
         ``RECITARA_<NAME>_API_KEY`` beats the stored key, because somebody set it for us.
         The stored key beats ``<NAME>_API_KEY``, which may be meant for other programs.
         """
-        variable = re.sub(r"[^A-Z0-9]+", "_", name.upper())
-        if "." not in name:
-            variable += "_API_KEY"
-        if value := self._environ.get(f"RECITARA_{variable}", ""):
-            return value
-        stored = self.load().keys.get(name)
-        return stored.get_secret_value() if stored else self._environ.get(variable, "")
+        ours, others = self._variables(name)
+        return self._environ.get(ours, "") or self._stored(name) or self._environ.get(others, "")
+
+    def has_key(self, name: str) -> bool:
+        """Whether there is a key, without asking the credential store for it."""
+        around = any(self._environ.get(variable) for variable in self._variables(name))
+        return around or name in self.load().key_names
 
     def stored_keys_of(self, service: str) -> dict[str, str]:
         """Return every value stored for a service, by field; a bare key is ``api_key``."""
         return {
-            name.partition(".")[2] or "api_key": key.get_secret_value()
-            for name, key in self.load().keys.items()
+            name.partition(".")[2] or "api_key": self._stored(name)
+            for name in sorted(self.load().key_names)
             if name == service or name.startswith(f"{service}.")
         }
 
     def known_keys(self, names: Collection[str]) -> dict[str, str]:
         """Say for each name whether there is a key, without giving it away."""
-        everything = sorted({*names, *self.load().keys})
-        return {name: KEY_IS_SET if self.key(name) else "" for name in everything}
+        everything = sorted({*names, *self.load().key_names})
+        return {name: KEY_IS_SET if self.has_key(name) else "" for name in everything}

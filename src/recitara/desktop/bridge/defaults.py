@@ -35,6 +35,7 @@ class DefaultsBridge(Bridge):
     def __init__(self, hub: Hub, parent: QObject | None = None) -> None:
         super().__init__(hub, parent)
         self._keys = Rows(_FIELDS, key="key", parent=self)
+        self._agreed_to_file = False
         self._engine = EngineChoice(hub, lambda: self._value.engine, self._set_engine, parent=self)
         self._model = ModelChoice(
             hub, lambda: (self._value.llm_provider, self._value.llm_model), self._set_model, self
@@ -88,6 +89,24 @@ class DefaultsBridge(Bridge):
         """Every key we could use: ``key``, ``name``, ``saved``, ``use``, ``page``."""
         return self._keys
 
+    @Property(str, notify=changed)
+    def keyStore(self) -> str:  # noqa: N802
+        """What keeps the keys, e.g. "the Keychain of macOS"; empty if only a file could."""
+        return self._value.key_store
+
+    @Property(bool, notify=changed)
+    def keysInFile(self) -> bool:  # noqa: N802
+        """Whether the user agreed to a file, now or by a key that lies there already."""
+        return self._agreed_to_file or (
+            self.keyStore == "" and any(row["saved"] for row in self._keys.rows)
+        )
+
+    @Slot(bool)
+    def agreeToFile(self, agreed: bool) -> None:  # noqa: N802
+        """Take a yes, or take it back. Nothing is written yet."""
+        self._agreed_to_file = agreed
+        self.changed.emit()
+
     @Slot(str, str)
     def saveKey(self, key: str, secret: str) -> None:  # noqa: N802
         """Hand a key to the service. The window keeps no copy."""
@@ -98,7 +117,11 @@ class DefaultsBridge(Bridge):
             self.keySaved.emit(key)
 
         self.hub.services.configure(
-            {}, keys={key: secret.strip()}, refused=self.hub.notices.problem, settled=arrived
+            {},
+            keys={key: secret.strip()},
+            keys_in_file=self.keysInFile,
+            refused=self.hub.notices.problem,
+            settled=arrived,
         )
 
     @Slot(str)

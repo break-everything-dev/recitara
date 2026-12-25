@@ -1,5 +1,6 @@
 """A studio with real files and fake features."""
 
+import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from studio_fakes import BOOK, ToneEngine, toolbox
 from terminal import Run
 from typer.testing import CliRunner
 
+from key_vaults import Drawer
 from recitara.cli.main import app as commands
 from recitara.cli.session import Session
 from recitara.client import Client, ServiceGoneError
@@ -23,6 +25,9 @@ from recitara.project.store import ProjectStore
 from recitara.project.studio import Studio
 
 MakeStudio = Callable[..., Studio]
+
+# No test may touch the credential store of whoever runs it, nor may a service that a test starts.
+os.environ["RECITARA_KEY_STORE"] = "off"
 
 
 @pytest.fixture(autouse=True)
@@ -39,12 +44,13 @@ def no_real_service(monkeypatch) -> None:
 def make_studio(tmp_path: Path) -> Iterator[MakeStudio]:
     """Build studios that share one data folder, as after a restart."""
     made: list[Studio] = []
+    vault = Drawer()
 
     def make(*engines: ToneEngine, **replaced: object) -> Studio:
         home = tmp_path / "home"
         studio = Studio(
             ProjectStore(home / "projects"),
-            ConfigStore(home / "config.json", environ={}),
+            ConfigStore(home / "config.json", environ={}, find_vault=vault),
             toolbox(*engines, **replaced),
         )
         made.append(studio)
@@ -140,6 +146,7 @@ def make_run(make_studio, make_service, tmp_path: Path, monkeypatch) -> Callable
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RECITARA_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("COLUMNS", "200")
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
     monkeypatch.setattr(ffmpeg, "missing", lambda: "")
 
     def make(*engines: ToneEngine, **replaced: object) -> Run:

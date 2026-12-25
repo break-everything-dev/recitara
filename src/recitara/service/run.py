@@ -20,6 +20,7 @@ from recitara.contract.address import Address
 from recitara.contract.errors import explain
 from recitara.files import write_atomically
 from recitara.paths import address_file, logs_dir
+from recitara.ports import RecitaraError
 from recitara.project.jobs import JobRunner
 from recitara.project.studio import Studio
 from recitara.service.app import create_app
@@ -52,6 +53,7 @@ def serve(*, idle_s: float = IDLE_S) -> None:
     """Serve until somebody says stop, or until nobody has needed anything for ``idle_s``."""
     _log_to_file()
     studio = Studio()
+    _move_keys(studio)
     runner = JobRunner(on_quiet=studio.release_unused, wait_s=_PREDECESSOR_S)
     with _listen() as listener:
         address = Address(
@@ -73,6 +75,17 @@ def serve(*, idle_s: float = IDLE_S) -> None:
         log.info("version %s, process %s, port %s", __version__, address.pid, address.port)
         server.run(sockets=[listener])
         log.info("ended: %s", server.life.farewell)
+
+
+def _move_keys(studio: Studio) -> None:
+    """Take keys out of the file if the system has a better place for them by now."""
+    try:
+        moved = studio.config.move_keys()
+    except RecitaraError as error:  # They stay where they are, and usable.
+        log.warning("keys stay in the configuration file: %s", error)
+    else:
+        if moved:
+            log.info("moved to %s: the keys for %s", studio.config.key_store, ", ".join(moved))
 
 
 class _Server(uvicorn.Server):

@@ -21,6 +21,7 @@ from recitara.client import Client
 from recitara.contract.jobs import Job
 from recitara.domain.engine import EngineTier
 from recitara.project import ffmpeg
+from recitara.project.config import ConfigStore
 
 
 def _audio(result: Any) -> list[str]:
@@ -272,10 +273,7 @@ def test_engines_can_be_listed_and_tried(run: Run, tmp_path: Path) -> None:
     assert unknown.stderr.endswith("Error: There is no speech engine “ghost”.\n")
 
 
-def test_a_trial_without_a_place_goes_to_a_new_private_file(
-    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+def test_a_trial_without_a_place_goes_to_a_new_private_file(run: Run, tmp_path: Path) -> None:
     files = [Path(ok(run("engines", "test", "tones")).splitlines()[-1]) for _ in range(2)]
     assert files[0] != files[1]
     for file in files:
@@ -287,7 +285,8 @@ def test_a_trial_without_a_place_goes_to_a_new_private_file(
 def test_configuration_never_shows_a_key(run: Run) -> None:
     ok(run("config", "set", "llm_provider", "cloud"))
     ok(run("config", "set", "llm_context_tokens", "16000"))
-    ok(run("config", "key", "cloud", stdin="sk-secret\n"))
+    given = ok(run("config", "key", "cloud", stdin="sk-secret\n"))
+    assert given == "The key for cloud was given to the drawer.\n"
     shown = ok(run("config"))
     assert "sk-secret" not in shown
     assert [line.split()[:3] for line in shown.splitlines() if "cloud" in line] == [
@@ -478,6 +477,21 @@ def test_the_service_can_be_seen_and_ended(make_run, book_file: Path) -> None:
     assert "Not running." in ok(run("service"))
     # What was done is still known, although nobody is there to ask.
     assert "installing “tones”" in ok(run("jobs"))
+
+
+def test_a_key_is_not_put_into_a_file_unasked(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ConfigStore, "_vault", None)
+    file = tmp_path / "home" / "config.json"
+    refused = run("config", "key", "cloud", stdin="sk-secret\n")
+    assert refused.exit_code == 1
+    assert "RECITARA_CLOUD_API_KEY" in refused.stderr
+    assert "--in-file" in refused.stderr
+    assert not file.exists() or "sk-secret" not in file.read_text(encoding="utf-8")
+    agreed = ok(run("config", "key", "cloud", "--in-file", stdin="sk-secret\n"))
+    assert "a file that only you can read" in agreed
+    assert "sk-secret" in file.read_text(encoding="utf-8")
 
 
 def test_a_change_made_here_reaches_the_running_service(make_run, book_file: Path) -> None:

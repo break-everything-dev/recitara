@@ -20,6 +20,8 @@ os.environ["QT_QPA_FONTDIR"] = str(
     Path(__file__).parents[2] / "src/recitara/desktop/qml/Recitara/Ui/fonts"
 )
 os.environ.pop("XDG_CURRENT_DESKTOP", None)
+# No test may touch the credential store of whoever runs it, nor may a service that a test starts.
+os.environ["RECITARA_KEY_STORE"] = "off"
 if sys.platform == "darwin":
     # Without a screen, Qt asks for a typeface called "Sans Serif", which macOS does not have.
     os.environ["QT_LOGGING_RULES"] = "qt.qpa.fonts.warning=false"
