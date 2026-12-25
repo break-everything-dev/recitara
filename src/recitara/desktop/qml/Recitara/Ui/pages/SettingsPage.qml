@@ -25,39 +25,48 @@ FocusScope {
         navigation: page.navigation
     }
 
-    Column {
+    // It scrolls, too: in a small window with large letters there is no room for all of them.
+    Scroll {
         id: tabs
 
         x: head.x
-        y: head.y + head.height + Theme.gap5
+        y: head.y + head.height
         width: page.narrow ? 176 : 224
-        spacing: 2
+        height: page.height - y
+        bar.visible: false
 
-        Heading {
-            width: parent.width
-            level: 1
-            text: "Settings"
-        }
+        Column {
+            topPadding: Theme.gap5
+            bottomPadding: Theme.gap5
+            width: tabs.width
+            spacing: 2
 
-        Item {
-            width: 1
-            height: Theme.gap3
-        }
+            Heading {
+                width: parent.width
+                level: 1
+                text: "Settings"
+            }
 
-        Repeater {
-            model: page.bridge.groups
+            Item {
+                width: 1
+                height: Theme.gap3
+            }
 
-            SettingsTab {
-                required property var modelData
+            Repeater {
+                model: page.bridge.groups
 
-                width: tabs.width
-                label: modelData.label
-                symbol: modelData.symbol
-                current: modelData.group === page.bridge.group
-                reachable: current
-                focus: current
-                onClicked: page.bridge.openGroup(modelData.group)
-                onArrived: page.bridge.openGroup(modelData.group)
+                SettingsTab {
+                    required property var modelData
+
+                    width: tabs.width
+                    label: modelData.label
+                    symbol: modelData.symbol
+                    current: modelData.group === page.bridge.group
+                    reachable: current
+                    focus: current
+                    onClicked: page.bridge.openGroup(modelData.group)
+                    onArrived: page.bridge.openGroup(modelData.group)
+                }
             }
         }
     }
@@ -119,6 +128,7 @@ FocusScope {
                                 reading: reading,
                                 keys: keys,
                                 sounds: sounds,
+                                work: work,
                                 about: about
                             })[page.bridge.group]
                         onLoaded: scroll.toTop()
@@ -176,6 +186,14 @@ FocusScope {
 
         SoundSettings {
             bridge: page.bridge.defaults
+        }
+    }
+
+    Component {
+        id: work
+
+        WorkSettings {
+            bridge: page.bridge.work
         }
     }
 

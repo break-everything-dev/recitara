@@ -102,6 +102,10 @@ ColumnLayout {
                     chosen: list.bridge.value === engine
                     keysAreHere: list.navigation.page === "settings"
                     onStepped: by => list._step(radio, by)
+                    onTrialWanted: {
+                        list.bridge.trial.open(row.engine);
+                        trial.open();
+                    }
                     onKeyWanted: list.navigation.openSettings("keys")
                     onRemoved: {
                         removal.engine = row.engine;
@@ -111,6 +115,12 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    TryEngineDialog {
+        id: trial
+
+        trial: list.bridge.trial
     }
 
     ConfirmDialog {

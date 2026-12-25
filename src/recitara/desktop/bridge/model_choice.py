@@ -1,11 +1,13 @@
 """Who reads the book first, for ``parts/ModelPicker.qml``. Settings, Text and Make have one."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
-from recitara.contract.services import ProviderEntry
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.services import Preferences, ProviderEntry
+from recitara.contract.settings import list_settings, understand
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.hub import Hub
@@ -20,6 +22,12 @@ from recitara.desktop.model.providers import (
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
+
+_CONTEXT = next(
+    setting
+    for setting in list_settings(Preferences(), Preferences())
+    if setting.name == "llm_context_tokens"
+)
 
 
 @QmlElement
@@ -44,7 +52,9 @@ class ModelChoice(Bridge):
         self._value = value
         self._choose = choose
         self._offered: Document[list[str]] | None = None
+        self._wrong = ""
         self._needs(hub.services.providers)
+        self._likes(hub.services.config)
 
     @Slot()
     def renew(self) -> None:
@@ -127,6 +137,53 @@ class ModelChoice(Bridge):
         silent = self.hasAddress and self._offered is not None and self._offered.problem
         return str(self._offered.problem) if silent and self._offered else ""
 
+    # ---- how much it can take in ----
+
+    @Property(str, notify=changed)
+    def context(self) -> str:
+        """How many tokens the user has said that server can take in; empty for the usual."""
+        config = self.hub.services.config.value
+        known = config is not None and config.llm_provider == self._value()[0]
+        tokens = config.llm_context_tokens if config and known else None
+        return str(tokens or "")
+
+    @Property(str, constant=True)
+    def aboutContext(self) -> str:  # noqa: N802
+        """What that means, in the words of the setting."""
+        return _CONTEXT.about
+
+    @Property(str, notify=changed)
+    def contextProblem(self) -> str:  # noqa: N802
+        """Why what was typed cannot be it."""
+        return self._wrong
+
+    @Slot(str)
+    def saveContext(self, text: str) -> None:  # noqa: N802
+        """Remember how much the user's own server can take in. Nothing means the usual."""
+        try:
+            tokens = understand(Preferences, _CONTEXT.name, text)
+        except InvalidChangeError:
+            self._wrong = f"“{text.strip()}” does not fit. It takes {_CONTEXT.accepts}."
+        else:
+            self._wrong = ""
+            if str(tokens or "") != self.context:
+                self._remember({_CONTEXT.name: tokens})
+        self._update()
+
+    def _remember(self, about_server: Mapping[str, object], said: str = "") -> None:
+        """Keep something about the user's own server, which becomes the one for new books."""
+        config = self.hub.services.config.value
+        provider, model = self._value()
+        changes: dict[str, object] = {"llm_provider": provider}
+        if config is None or config.llm_provider != provider:
+            # What was said about another one does not hold here.
+            changes |= {"llm_model": model, "llm_base_url": "", "llm_context_tokens": None}
+        self.hub.services.configure(
+            changes | dict(about_server),
+            refused=self.hub.notices.problem,
+            settled=lambda: self.hub.notices.tell(said) if said else None,
+        )
+
     # ---- what the user can do ----
 
     @Slot(str)
@@ -145,8 +202,4 @@ class ModelChoice(Bridge):
     @Slot(str)
     def saveAddress(self, address: str) -> None:  # noqa: N802
         """Remember where the user's own server is."""
-        self.hub.services.configure(
-            {"llm_provider": self._value()[0], "llm_base_url": address.strip()},
-            refused=self.hub.notices.problem,
-            settled=lambda: self.hub.notices.tell("Address saved."),
-        )
+        self._remember({"llm_base_url": address.strip()}, said="Address saved.")

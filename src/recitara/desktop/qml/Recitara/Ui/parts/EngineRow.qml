@@ -42,6 +42,7 @@ Rectangle {
     signal stepped(int by)
     signal keyWanted
     signal removed
+    signal trialWanted
 
     implicitHeight: column.implicitHeight + 2 * Theme.gap4
     color: chosen ? Theme.well : "transparent"
@@ -146,11 +147,8 @@ Rectangle {
                 Layout.topMargin: Theme.gap2
                 active: row.ownServer
                 visible: active
-                sourceComponent: OwnServer {
-                    label: "Address of the speech server"
-                    placeholder: "http://localhost:8880/v1"
-                    address: row.bridge.serverAddress
-                    onSaved: address => row.bridge.saveServer(address)
+                sourceComponent: SpeechServer {
+                    bridge: row.bridge
                 }
             }
 
@@ -220,6 +218,14 @@ Rectangle {
                     what: row.name
                     sound: row.bridge.loudspeaker.track === row.track ? row.bridge.loudspeaker.state : "idle"
                     onClicked: row.bridge.hear(row.engine)
+                }
+
+                Button {
+                    visible: row.usable
+                    size: "small"
+                    text: "Try your own words…"
+                    Accessible.name: "Try your own words with " + row.name
+                    onClicked: row.trialWanted()
                 }
 
                 Button {

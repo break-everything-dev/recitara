@@ -89,6 +89,11 @@ The first version.
 - `recitara config` says what each default does and what it takes. The model of your own speech
   server is one of them (`speech_model`).
 - Recording goes on in the background when the window is closed, and both the window and the
-  command line can follow and stop it.
+  command line can follow and stop it. In the settings of the window, *Work* lists what is being done
+  for any book and what is over, with the reason if something stopped, and can end the background
+  service while the window stays.
+- A speech engine can be tried with words of your own: you hear it, see how quick it is on this
+  computer, and may keep the recording. The window also asks for the context size of a language model
+  on a server of your own, and for the model of your own speech server.
 
 [Unreleased]: https://github.com/break-everything-dev/recitara/commits/main

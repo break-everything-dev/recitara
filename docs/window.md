@@ -230,6 +230,7 @@ when each of them begins, which is finer than the lines of the script.
 | `ModelPicker` | `ModelChoice` | `ModelChoice(hub, value, choose, self)` |
 | `JobStatus` | none | hand it the words from `model/job_progress.py` |
 | `OwnServer` | none | the address of a server of the user's own |
+| `TryEngineDialog` | `EngineTrial` | the list of engines has one: `EngineChoice.trial` |
 | `ChaptersDialog` | `ChapterChoice` | `ChapterChoice(hub, book, read, make, self)`; without `make` it only reads |
 
 ```python
@@ -259,6 +260,12 @@ defaults are is in `hub.services`, a `Document` for each.
 
 A change that is sent as a whole, such as a character, must be built when its turn comes, on
 `document.known`: what the change in front of it has led to would otherwise be taken back.
+
+### Work in the background
+
+`WorkBridge` shows every job the service remembers, for any book: what runs or waits, and what is over,
+with its result or its error. It also ends the service. That is no trap: the window says so, and
+the next thing it asks for starts the service again.
 
 ### Settings of a book
 

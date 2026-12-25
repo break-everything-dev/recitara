@@ -60,6 +60,25 @@ Loaded {
             }
         }
 
+        // Only a server of one's own has to be told: the services know what their models can do.
+        TextField {
+            id: context
+
+            Layout.fillWidth: true
+            visible: picker.bridge.hasAddress
+            label: "Context size, in tokens"
+            hint: picker.bridge.aboutContext
+            error: picker.bridge.contextProblem
+            placeholder: "The usual size"
+            editor.inputMethodHints: Qt.ImhDigitsOnly
+            onSettled: text => picker.bridge.saveContext(text)
+
+            FieldValue {
+                into: context
+                value: picker.bridge.context
+            }
+        }
+
         RowLayout {
             Layout.fillWidth: true
             visible: picker.bridge.withoutKey !== ""

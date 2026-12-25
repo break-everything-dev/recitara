@@ -11,6 +11,7 @@ Disclosure {
     required property MakeBridge bridge
 
     signal readingWanted
+    signal pastWanted
 
     label: "One step at a time"
 
@@ -65,5 +66,11 @@ Disclosure {
                 }
             }
         }
+    }
+
+    Link {
+        Layout.topMargin: Theme.gap2
+        text: "What was done before"
+        onClicked: steps.pastWanted()
     }
 }

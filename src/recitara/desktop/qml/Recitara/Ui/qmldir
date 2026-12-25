@@ -69,6 +69,8 @@ JobStatus 1.0 parts/JobStatus.qml
 ModelPicker 1.0 parts/ModelPicker.qml
 NewCharacterDialog 1.0 parts/NewCharacterDialog.qml
 OwnServer 1.0 parts/OwnServer.qml
+SpeechServer 1.0 parts/SpeechServer.qml
+TryEngineDialog 1.0 parts/TryEngineDialog.qml
 Banner 1.0 shell/Banner.qml
 BookFrame 1.0 shell/BookFrame.qml
 Main 1.0 shell/Main.qml
@@ -167,3 +169,4 @@ VoiceSearch 1.0 pages/cast/VoiceSearch.qml
 VoiceTimeline 1.0 pages/cast/VoiceTimeline.qml
 WindowSettings 1.0 pages/settings/WindowSettings.qml
 WordPicker 1.0 pages/script/WordPicker.qml
+WorkSettings 1.0 pages/settings/WorkSettings.qml

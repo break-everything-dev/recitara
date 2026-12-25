@@ -252,6 +252,7 @@ FocusScope {
                                     visible: !page.working
                                     bridge: page.bridge
                                     onReadingWanted: page.navigation.openSection("text")
+                                    onPastWanted: page.navigation.openSettings("work")
                                 }
                             }
                         }

@@ -1,10 +1,8 @@
 """``recitara engines``: see, install, remove and try speech engines."""
 
-import io
 import os
 import tempfile
 import time
-import wave
 from pathlib import Path
 from typing import Annotated
 
@@ -17,6 +15,7 @@ from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
 from recitara.contract.downloads import listed, megabytes
 from recitara.extras import recitara_command
+from recitara.contract.wording.trying import how_fast
 
 app = typer.Typer(help="See, install, remove and try speech engines.")
 
@@ -116,12 +115,7 @@ def try_engine(
     took = time.perf_counter() - began
     file = out or _new_file(engine)
     file.write_bytes(recording)
-    with wave.open(io.BytesIO(recording)) as sound:
-        length = sound.getnframes() / sound.getframerate()
-    run.out.print(
-        f"{length:.1f} s of speech in {took:.1f} s, loading included "
-        f"({length / took:.1f} times as fast as speaking)."
-    )
+    run.out.print(how_fast(recording, took))
     run.out.print(str(file), soft_wrap=True)
     if out is None:
         run.note("Keep it or delete it: Recitara does not need it.")

@@ -79,7 +79,8 @@ class DefaultsBridge(Bridge):
     def _set_model(self, provider: str, model: str) -> None:
         changes: dict[str, Any] = {"llm_provider": provider, "llm_model": model}
         if provider != self._value.llm_provider:
-            changes["llm_base_url"] = ""  # It belongs to the provider it was entered for.
+            # Both belong to the provider they were entered for.
+            changes |= {"llm_base_url": "", "llm_context_tokens": None}
         self._save(changes)
 
     # ---- keys: they go in and never come out ----
