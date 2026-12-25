@@ -53,6 +53,18 @@ def test_spellings_that_engines_have_no_rule_for_are_never_left_to_them(word: st
     assert is_odd(word)
 
 
+@pytest.mark.parametrize("word", ["Q'uq'umatz", "Q’uq’umatz", "Q'eqchi'", "Q'anjob'al"])
+def test_a_q_before_an_apostrophe_is_a_k(word: str) -> None:
+    sounds = to_ipa(suggest(word).phones)
+    assert sounds.lstrip("ˈˌ").startswith("k")
+    assert "kj" not in sounds
+    assert not names_letters(word, suggest(word).phones)
+
+
+def test_a_q_before_an_ending_stays_as_it_was() -> None:
+    assert to_ipa(suggest("Tariq's").phones).endswith("riːks")
+
+
 @pytest.mark.parametrize(
     "word", ["Wemmick", "Defarge", "Heathcliff", "O'Brien", "McGregor", "Renée"]
 )
