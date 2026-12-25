@@ -34,6 +34,7 @@ Disclosure {
                 Layout.fillWidth: true
                 label: "Name of this stretch"
                 placeholder: "50 years old"
+                hint: "Only for you, to know this stretch again."
                 onSettled: text => part.timeline.rename(text)
 
                 FieldValue {
@@ -55,6 +56,7 @@ Disclosure {
                 Layout.fillWidth: true
                 visible: part.movable
                 label: "At the paragraph"
+                hint: "From here on the voice sounds like this."
                 options: part.timeline.paragraphs
                 value: part.phase.paragraph
                 onPicked: value => part.timeline.beginAtParagraph(value)
@@ -64,6 +66,7 @@ Disclosure {
                 Layout.fillWidth: true
                 visible: part.movable
                 label: "The voice changes"
+                hint: "Suddenly suits a cold or an injury, gradually somebody who grows older."
                 options: [
                     {
                         value: false,

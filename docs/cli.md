@@ -1,10 +1,17 @@
 # The command line
 
-What the window can do can be done here as well, and both work on the same projects. Only a few
-things need the window, because they are about it: playing the finished audiobook with the text
-beside it, leafing through the script as through a book, and how the window looks and behaves.
-Here you get files instead, to be played with whatever you like: `cast hear`, `script hear` and
-`words --hear` write one.
+What the window can do can be done here as well, and both work on the same projects.
+
+| Only in the window | Instead, here |
+|---|---|
+| playing the finished audiobook, with the text beside it and the place where you stopped | the files in the project's `output` folder, for any player |
+| hearing a voice, a line, a word or a sound at once | `cast hear`, `script hear`, `words --hear` and `script try-sound` write it to a file |
+| leafing through the script as through a book, with a colour for each voice | `script show` |
+| how the window looks and what closing it means | nothing: it is about the window |
+
+And only here, because they are for scripts and for looking after an installation: `--json`, `-b`,
+exit codes, `service run`, `uninstall`, a recording of a single line or word as a file, and another folder for
+the questions of a reading by hand (`llm_base_url`).
 
 ```
 recitara                       open the window

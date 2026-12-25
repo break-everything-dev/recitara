@@ -122,6 +122,14 @@ Rectangle {
                 text: "Contents"
             }
 
+            Words {
+                Layout.fillWidth: true
+                Layout.topMargin: -Theme.gap1
+                text: "A chapter without a tick is left out of the audiobook. Nothing is deleted."
+                font: Theme.small
+                color: Theme.soft
+            }
+
             Column {
                 Layout.fillWidth: true
                 Accessible.role: Accessible.List

@@ -19,6 +19,7 @@ class Group(StrEnum):
     KEYS = "keys"
     SOUNDS = "sounds"
     WORK = "work"
+    CHECKUP = "checkup"
     ABOUT = "about"
 
 
@@ -59,6 +60,9 @@ GROUPS = {
         "clock",
         "Work in the background",
         "Books are read and recorded one after the other, also while the window is closed.",
+    ),
+    Group.CHECKUP: GroupWords(
+        "Check-up", "circle-check", "Is everything in place?", "What Recitara needs, and how it is."
     ),
     Group.ABOUT: GroupWords("About", "info", "About Recitara", ""),
 }

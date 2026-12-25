@@ -10,6 +10,24 @@ uv run recitara                        # or `recitara-window`; `recitara open em
 uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 ```
 
+## What only one of the two can do
+
+Window and command line are equal clients of the service, and what one can do the other should be
+able to do as well. These are the exceptions, and there should be a reason for each new one.
+
+| Only in the window | Why |
+|---|---|
+| playing the finished audiobook with the text, and hearing voices, lines and sounds at once | a terminal has no player; there, the same is written to a file |
+| appearance, size of the letters, motion, tray, and what closing the window means | they are about the window |
+
+| Only on the command line | Why |
+|---|---|
+| results for programs (`--json`), exit codes, starting something and returning at once (`-b`) | for scripts |
+| `recitara service run` | runs the service in the foreground, on a server or to look at it |
+| `recitara uninstall` | a program cannot well remove itself while it runs |
+| a single line, word or sound as a file (`script hear`, `words --hear`, `script try-sound`) | the window plays them |
+| another folder for the questions of a reading by hand (`config set llm_base_url`) | for programs that answer them |
+
 ## Where things are
 
 | Place | Holds | May use |
@@ -266,6 +284,13 @@ A change that is sent as a whole, such as a character, must be built when its tu
 `WorkBridge` shows every job the service remembers, for any book: what runs or waits, and what is over,
 with its result or its error. It also ends the service. That is no trap: the window says so, and
 the next thing it asks for starts the service again.
+
+### Is everything in place?
+
+`project/checkup.py` looks at everything Recitara needs, for `recitara doctor` and for the page
+*Check-up* of the settings alike. `CheckupBridge` never lets it contact a service on the internet by
+itself: the finding then says whom it would take (`not_asked`), and there is a button for it. What to
+do is said for a terminal (`remedy`); `model/checkup.py` knows the page of the window instead.
 
 ### Settings of a book
 

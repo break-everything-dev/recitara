@@ -9,7 +9,7 @@ from PySide6.QtQml import QmlElement
 from recitara.contract.consequences import to_do_again
 from recitara.contract.projects import ProjectDetail
 from recitara.contract.requests import ProjectPatch
-from recitara.contract.settings import as_change, value_of
+from recitara.contract.settings import as_change, list_settings, value_of
 from recitara.contract.wording.format import percent
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
@@ -28,6 +28,9 @@ from recitara.domain.settings import AudioFormat, ProductionSettings
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
+
+_USUAL = ProductionSettings()
+_ABOUT = {setting.name: setting.about for setting in list_settings(_USUAL, _USUAL)}
 
 
 @QmlElement
@@ -122,6 +125,11 @@ class ChoicesBridge(Bridge):
             refused=self.hub.notices.problem,
             settled=settled,
         )
+
+    @Slot(str, result=str)
+    def about(self, name: str) -> str:
+        """Return what a setting does, in the words of the setting itself."""
+        return _ABOUT[name]
 
     @Slot(float, result=str)
     def percent(self, share: float) -> str:

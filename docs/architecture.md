@@ -134,6 +134,7 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 |---|---|
 | `GET /api/health` | version, process, ffmpeg found |
 | `GET /api/events` | server-sent events: all jobs and projects, whenever one changes |
+| `GET /api/checkup?ask=` | whether everything is in place: `[{part, condition, detail, remedy, not_asked}]`; a language model on the internet is contacted only with `ask` |
 | `POST /api/quit` | `{stop_work?}`: end the service; refused while there is work |
 | `GET /api/engines` | `[{info, status}]` for every speech engine |
 | `GET /api/engines/{engine}/voices?language=en` | `VoiceCard[]` |

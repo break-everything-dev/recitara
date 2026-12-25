@@ -163,10 +163,8 @@ class ScriptBridge(Bridge):
 
     @Property(bool, notify=changed)
     def blank(self) -> bool:
-        """Whether the book has not been read yet, so that there is no script."""
-        project = self.book.project.value
-        done = project is not None and project.stages.analysed.done
-        return not done or not self.readable()
+        """Whether no chapter has been read yet, so that there is no script."""
+        return not self.readable()
 
     @Property(bool, notify=changed)
     def set(self) -> bool:

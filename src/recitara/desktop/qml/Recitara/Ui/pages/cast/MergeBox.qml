@@ -45,6 +45,14 @@ ColumnLayout {
 
     Words {
         Layout.fillWidth: true
+        visible: part.keep === ""
+        text: "If the reading took one person for two, such as “Mr. Otis” and “the Minister”."
+        font: Theme.small
+        color: Theme.soft
+    }
+
+    Words {
+        Layout.fillWidth: true
         visible: part.keep !== ""
         text: "All lines of " + part.name + " go to " + part.keeper + ", who keeps their voice. This cannot be undone."
         font: Theme.small

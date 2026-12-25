@@ -23,11 +23,8 @@ from recitara.desktop.model.providers import (
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
 
-_CONTEXT = next(
-    setting
-    for setting in list_settings(Preferences(), Preferences())
-    if setting.name == "llm_context_tokens"
-)
+_DEFAULTS = {s.name: s for s in list_settings(Preferences(), Preferences())}
+_CONTEXT = _DEFAULTS["llm_context_tokens"]
 
 
 @QmlElement
@@ -104,6 +101,11 @@ class ModelChoice(Bridge):
     def withoutKey(self) -> str:  # noqa: N802
         """Who else could, given a key."""
         return without_key(self.hub.services.providers.value or [])
+
+    @Property(str, constant=True)
+    def aboutModel(self) -> str:  # noqa: N802
+        """What choosing a model means, in the words of the setting."""
+        return _DEFAULTS["llm_model"].about
 
     @Property(bool, notify=changed)
     def hasModels(self) -> bool:  # noqa: N802

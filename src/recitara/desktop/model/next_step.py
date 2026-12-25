@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import NamedTuple
 
 from recitara.contract.jobs import Job, JobKind
-from recitara.contract.projects import ChapterInfo, ProjectSummary, Stages
+from recitara.contract.projects import ChapterInfo, ProjectSummary
 from recitara.contract.wording.format import count, length
 
 
@@ -61,9 +61,7 @@ def section_of_work(job: Job) -> Section:
     return Section.TEXT if kind is JobKind.ANALYSE else Section.MAKE
 
 
-def section_status(
-    section: Section, stages: Stages, chapters: Sequence[ChapterInfo], voices: int | None
-) -> str:
+def section_status(section: Section, chapters: Sequence[ChapterInfo], voices: int | None) -> str:
     """Say what is worth knowing about a part of the book before it is opened."""
     included = [c for c in chapters if not c.excluded]
     recorded = sum(c.has_audio for c in included)
@@ -73,10 +71,14 @@ def section_status(
         case Section.CAST:
             return "after the first reading" if voices is None else count(voices, "voice")
         case Section.SCRIPT:
-            if not stages.analysed.done:
+            read = sum(c.has_script for c in included)
+            if not read:
                 return "after the first reading"
-            lines = sum(c.lines_to_check for c in included)
-            return f"{count(lines, 'line')} to check" if lines else "nothing to check"
+            if lines := sum(c.lines_to_check for c in included):
+                return f"{count(lines, 'line')} to check"
+            return (
+                "nothing to check" if read == len(included) else f"{read} of {len(included)} read"
+            )
         case Section.MAKE:
             return f"{recorded} of {len(included)} recorded" if recorded else "not recorded yet"
         case Section.LISTEN:

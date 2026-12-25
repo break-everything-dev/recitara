@@ -37,6 +37,12 @@ def test_one_click_makes_the_first_chapter_to_hear_how_it_sounds(window) -> None
     assert window.items("Button", text="Finish the audiobook")
     window.show("library")
     assert "1 of 10 chapters recorded" in window.words()
+    # What was read can be corrected before the rest follows.
+    window.show("script", WORLDS)
+    assert not window.recitara.bridge.book.script.blank
+    assert "1 of 10 read" in window.words() or "to check" in window.words()
+    window.show("text", WORLDS)
+    assert "1 of 10 chapters has been read so far." in window.words()
 
 
 def test_chapters_are_ticked_or_written_as_ranges(make) -> None:

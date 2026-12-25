@@ -21,6 +21,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
         label: "How loud"
+        hint: "Compared with the voices."
         words: Math.abs(moving - value) < 0.001 ? (field.amount.levelWords ?? "") : field.sounds.levelWords(moving)
         to: field.amount.most ?? 1
         step: field.amount.step ?? 0.05
