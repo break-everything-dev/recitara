@@ -43,6 +43,15 @@ FocusScope {
             onListenWanted: page.navigation.openSection("listen")
         }
 
+        // In a small window it stands at the top of the page, and not below all the choices.
+        Loader {
+            Layout.fillWidth: true
+            Layout.topMargin: -Theme.gap4
+            active: panel.withAction && !page.working && page.bridge.partly.ready
+            visible: active && item.any // qmllint disable missing-property
+            sourceComponent: Partly {}
+        }
+
         ColumnLayout {
             Layout.fillWidth: true
             visible: page.bridge.doubts !== "" && !page.working
@@ -65,6 +74,30 @@ FocusScope {
             bridge: page.bridge
             loudspeaker: page.loudspeaker
         }
+    }
+
+    component Partly: MakePartly {
+        bridge: page.bridge.partly
+        busy: page.bridge.busy
+        onChaptersWanted: chapters.open()
+        onAgainWanted: again.open()
+    }
+
+    // Here and not beside their buttons, which move when the window becomes narrow.
+    ChaptersDialog {
+        id: chapters
+
+        bridge: page.bridge.partly.some
+    }
+
+    ConfirmDialog {
+        id: again
+
+        title: "Record the whole book again?"
+        text: page.bridge.partly.beforeStartingOver
+        yes: "Record it all again"
+        no: "Keep the recording"
+        onAgreed: page.bridge.partly.startOver()
     }
 
     component Choices: ColumnLayout {
@@ -113,6 +146,11 @@ FocusScope {
             bridge: page.bridge.choices
             folder: page.bridge.folder
             onFolderWanted: page.bridge.openFolder()
+        }
+
+        MoreSettings {
+            Layout.fillWidth: true
+            bridge: page.bridge.more
         }
     }
 
@@ -167,6 +205,14 @@ FocusScope {
 
                                 Loader {
                                     Layout.fillWidth: true
+                                    Layout.topMargin: -Theme.gap5
+                                    active: page.narrow && !page.working && page.bridge.partly.ready
+                                    visible: active && item.any // qmllint disable missing-property
+                                    sourceComponent: Partly {}
+                                }
+
+                                Loader {
+                                    Layout.fillWidth: true
                                     active: page.working
                                     visible: active
                                     sourceComponent: Studio {
@@ -206,6 +252,7 @@ FocusScope {
                                     visible: !page.working
                                     bridge: page.bridge
                                     onReadingWanted: page.navigation.openSection("text")
+                                    onPastWanted: page.navigation.openSettings("work")
                                 }
                             }
                         }

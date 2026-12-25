@@ -42,6 +42,19 @@ ColumnLayout {
             busy: panel.reading.busy === "start"
             onClicked: panel.reading.start()
         }
+
+        Button {
+            size: "small"
+            text: "Read only some chapters…"
+            enabled: panel.reading.busy === ""
+            onClicked: chapters.open()
+        }
+    }
+
+    ChaptersDialog {
+        id: chapters
+
+        bridge: panel.reading.some
     }
 
     // ---- while it goes on ----

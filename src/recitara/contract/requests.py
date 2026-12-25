@@ -176,6 +176,9 @@ class MakeRequest(Model):
     model: str = ""
     chapters: list[int] | None = Field(default=None, description="Indexes; unset means all")
     folder: str = Field(default="", description=f"{_PATH}; empty: the project's output folder")
+    force: bool = Field(
+        default=False, description="Record from scratch, also what is up to date and still fits"
+    )
 
 
 class TryRequest(Model):

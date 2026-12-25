@@ -51,11 +51,12 @@ class Making:
         provider: str = "",
         model: str = "",
         chapters: Sequence[int] | None = None,
+        force: bool = False,
     ) -> JobKind:
         """Return the first step that is not done yet. Writing the files always is one."""
         if self._has_to_read(project_id, provider, model, chapters):
             return JobKind.ANALYSE
-        if self._production.as_recorded(project_id, chapters) is None:
+        if force or self._production.as_recorded(project_id, chapters) is None:
             return JobKind.RENDER
         return JobKind.EXPORT
 
@@ -72,7 +73,9 @@ class Making:
         """Say what reading, recording or both would fetch from the internet."""
         first = kind
         if kind is JobKind.MAKE:
-            first = self.begins_with(project_id, provider=provider, model=model, chapters=chapters)
+            first = self.begins_with(
+                project_id, provider=provider, model=model, chapters=chapters, force=force
+            )
         if first is JobKind.EXPORT:
             return Announcement()
         return self._downloads.for_work(
@@ -91,15 +94,18 @@ class Making:
         model: str = "",
         chapters: Sequence[int] | None = None,
         folder: Path | None = None,
+        force: bool = False,
         progress: Progress | None = None,
     ) -> MakeOutcome:
         """Do whatever is missing or no longer fits, up to the finished files.
 
         Naming another ``provider`` or ``model`` than last time has the book read again.
+        ``force`` records from scratch what is up to date as well.
         """
         self.check_ready(project_id)
         reads = self._has_to_read(project_id, provider, model, chapters)
-        rendered = None if reads else self._production.as_recorded(project_id, chapters)
+        anew = reads or force
+        rendered = None if anew else self._production.as_recorded(project_id, chapters)
         steps = [JobKind.ANALYSE] if reads else []
         steps += [JobKind.EXPORT] if rendered else [JobKind.RENDER, JobKind.EXPORT]
         if not rendered:
@@ -125,7 +131,9 @@ class Making:
             )
         rendered = rendered or step(
             JobKind.RENDER,
-            lambda: self._production.render(project_id, chapters=chapters, progress=progress),
+            lambda: self._production.render(
+                project_id, chapters=chapters, force=force, progress=progress
+            ),
         )
         exported = step(
             JobKind.EXPORT,

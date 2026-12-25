@@ -22,6 +22,7 @@ FIELDS = {
     "translator": "Translator",
     "year": "Year",
     "series": "Series",
+    "series_index": "Number in the series",
 }
 PICTURES = {".jpg", ".jpeg", ".png"}
 

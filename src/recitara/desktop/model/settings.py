@@ -18,6 +18,7 @@ class Group(StrEnum):
     READING = "reading"
     KEYS = "keys"
     SOUNDS = "sounds"
+    WORK = "work"
     ABOUT = "about"
 
 
@@ -53,6 +54,12 @@ GROUPS = {
         "a key is not shown again.",
     ),
     Group.SOUNDS: GroupWords("Sounds", "trees", "Background sounds", ""),
+    Group.WORK: GroupWords(
+        "Work",
+        "clock",
+        "Work in the background",
+        "Books are read and recorded one after the other, also while the window is closed.",
+    ),
     Group.ABOUT: GroupWords("About", "info", "About Recitara", ""),
 }
 """In the order of the list."""

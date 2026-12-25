@@ -1,5 +1,6 @@
 """The settings: how the window looks and behaves, and the pages about everything else."""
 
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
@@ -11,6 +12,7 @@ from recitara.desktop.bridge.defaults import DefaultsBridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.navigation import Place
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
+from recitara.desktop.bridge.work import WorkBridge
 from recitara.desktop.menu_entry import (
     add_menu_entry,
     has_menu_entry,
@@ -71,8 +73,12 @@ class SettingsBridge(Bridge):
 
     changed = Signal()
 
-    def __init__(self, hub: Hub, parent: QObject | None = None) -> None:
+    def __init__(
+        self, hub: Hub, title_of: Callable[[str], str], parent: QObject | None = None
+    ) -> None:
         super().__init__(hub, parent)
+        self._title_of = title_of
+        self._work: WorkBridge | None = None
         self._defaults: DefaultsBridge | None = None
         self._about: AboutBridge | None = None
         self._open = True
@@ -115,6 +121,12 @@ class SettingsBridge(Bridge):
         """What this program is and what it is made of."""
         self._about = self._about or AboutBridge(self.hub, self)
         return self._about
+
+    @Property(WorkBridge, constant=True)
+    def work(self) -> Bridge:
+        """What goes on in the background, and what did."""
+        self._work = self._work or WorkBridge(self.hub, self._title_of, self)
+        return self._work
 
     # ---- the window ----
 

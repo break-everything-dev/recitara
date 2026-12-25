@@ -57,7 +57,7 @@ def plan_of(project: ProjectDetail, chapters: Sequence[ChapterInfo]) -> Plan:
         need = Need.READING
     elif pending:
         need = Need.MIXING if all(c.remix_only for c in pending) else Need.RECORDING
-    elif not exported.done or exported.stale:
+    elif not exported.done or exported.stale or exported.pending:
         need = Need.FILES
     else:
         need = Need.NOTHING

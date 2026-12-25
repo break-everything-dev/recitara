@@ -44,6 +44,14 @@ GridLayout {
             font: Theme.small
             color: Theme.soft
         }
+
+        Words {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: next.bridge.obstacle
+            color: Theme.wait
+            Accessible.role: Accessible.AlertMessage
+        }
     }
 
     Button {

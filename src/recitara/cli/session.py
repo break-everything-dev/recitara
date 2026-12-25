@@ -12,7 +12,8 @@ from pydantic import BaseModel, TypeAdapter
 from rich.console import Console
 from typer.core import TyperGroup
 
-from recitara.contract.errors import BugError, explain
+from recitara.contract.editing.chapters import chapters_meant
+from recitara.contract.errors import BugError, InvalidChangeError, explain
 from recitara.paths import logs_dir
 from recitara.ports import RecitaraError
 
@@ -167,17 +168,10 @@ def chapter_numbers(text: str | None) -> list[int] | None:
     """Turn '1-3,7' as people write it into indexes counted from 0."""
     if text is None:
         return None
-    chosen: set[int] = set()
-    for part in text.split(","):
-        first, dash, last = part.strip().partition("-")
-        try:
-            start, end = int(first), int(last if dash else first)
-        except ValueError:
-            start, end = 0, 0
-        if not 1 <= start <= end:
-            raise typer.BadParameter(f"“{text}” is not a list of chapters. Write 3 or 1-3,7.")
-        chosen.update(range(start - 1, end))
-    return sorted(chosen)
+    try:
+        return list(chapters_meant(text))
+    except InvalidChangeError as error:
+        raise typer.BadParameter(str(error)) from error
 
 
 def model_choice(text: str | None) -> tuple[str, str]:

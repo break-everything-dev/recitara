@@ -66,6 +66,11 @@ class Jobs(QObject):
         unfinished = (job for job in self._jobs.values() if not job.finished)
         return sorted(unfinished, key=lambda j: (j.started_at is None, j.created_at))
 
+    @property
+    def all(self) -> list[Job]:
+        """Everything the service remembers, finished or not."""
+        return list(self._jobs.values())
+
     def latest(self, subject: str) -> Job | None:
         """Return the active job of a book or an engine, or else the last one."""
         jobs = [job for job in self._jobs.values() if job.subject == subject]

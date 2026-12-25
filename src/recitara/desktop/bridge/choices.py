@@ -1,12 +1,15 @@
 """The choices for one book: who reads, how, what is heard around it, and which files come out."""
 
+from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.consequences import to_do_again
 from recitara.contract.projects import ProjectDetail
 from recitara.contract.requests import ProjectPatch
+from recitara.contract.settings import as_change, value_of
 from recitara.contract.wording.format import percent
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
@@ -88,21 +91,36 @@ class ChoicesBridge(Bridge):
     @Slot(str, "QVariant")
     def choose(self, name: str, value: object) -> None:
         """Change one setting. ``soundscape.enabled`` is one inside of a group."""
-        group, _, inner = name.partition(".")
-        self._change({group: {inner: value} if inner else value})
+        self.put({name: value})
 
-    def _change(self, changes: dict[str, Any]) -> None:
+    def put(self, values: Mapping[str, Any]) -> None:
+        """Change some settings, by their names.
+
+        Say what has to be made again because of it, and offer a way back. Nothing is recorded
+        before the user asks for it.
+        """
+        before = {name: value_of(self.settings, name) for name in values}
         # Going through the model turns the plain values of QML into ours, and checks them.
-        patch = ProductionSettings.model_validate(changes)
+        patch = ProductionSettings.model_validate(as_change(values))
+        follows: list[str] = []
 
         def expect(project: ProjectDetail) -> ProjectDetail:
             return project.model_copy(update={"settings": merged(project.settings, patch)})
 
+        def settle(known: ProjectDetail, now: ProjectDetail) -> ProjectDetail:
+            follows.append(to_do_again(known.stages, now.stages, values.keys()))
+            return now
+
+        def settled(_: ProjectDetail) -> None:
+            for sentence in filter(None, follows):
+                self.hub.notices.tell(sentence, "Take it back", lambda: self.put(before))
+
         self.book.project.change(
             lambda client, _: client.update_project(self.book.id, ProjectPatch(settings=patch)),
             expect=expect,
-            settle=lambda _, answer: answer,
+            settle=settle,
             refused=self.hub.notices.problem,
+            settled=settled,
         )
 
     @Slot(float, result=str)
@@ -157,4 +175,4 @@ class ChoicesBridge(Bridge):
     def setResolution(self, value: str) -> None:  # noqa: N802
         """Choose another resolution. Rate and depth belong together, so they go as one."""
         rate, _, depth = value.partition("/")
-        self._change({"output": {"sample_rate": int(rate), "bit_depth": int(depth)}})
+        self.put({"output.sample_rate": int(rate), "output.bit_depth": int(depth)})

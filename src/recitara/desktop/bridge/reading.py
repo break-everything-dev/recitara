@@ -6,6 +6,7 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job, JobState, Question
 from recitara.desktop.bridge.base import Bridge
+from recitara.desktop.bridge.chapter_choice import ChapterChoice
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.jobs import now
 from recitara.desktop.bridge.model_choice import ModelChoice
@@ -36,6 +37,7 @@ class ReadingBridge(Bridge):
         self._answered: tuple[str, int, int] | None = None
         self._problem = ""
         self._models = ModelChoice(hub, self._choice, self._choose, self)
+        self._some = ChapterChoice(hub, book, self._read, parent=self)
         book.job_changed.connect(self._update)
         hub.jobs.tick.connect(self._update)
         self._needs(book.project, book.chapters, hub.services.config)
@@ -79,9 +81,17 @@ class ReadingBridge(Bridge):
         project = self._book.project.value
         return says.who_read(project.analysis) if project else ""
 
+    @Property(ChapterChoice, constant=True)
+    def some(self) -> ChapterChoice:
+        """Some chapters instead of all."""
+        return self._some
+
     @Slot()
     def start(self) -> None:
         """Have the book read, or read again."""
+        self._read(None)
+
+    def _read(self, chapters: list[int] | None) -> None:
         provider, model = self._choice()
         self._refused = ""
         self._set_busy("start")
@@ -97,7 +107,9 @@ class ReadingBridge(Bridge):
             self.changed.emit()
 
         self.hub.link.ask(
-            lambda client: client.analyse(self._book.id, provider=provider, model=model),
+            lambda client: client.analyse(
+                self._book.id, provider=provider, model=model, chapters=chapters
+            ),
             begun,
             refused,
         )

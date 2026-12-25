@@ -11,12 +11,14 @@ from recitara.contract.projects import ChapterInfo
 from recitara.contract.wording.format import count
 from recitara.desktop.bridge.audiobook import Recording, chapter_track_id
 from recitara.desktop.bridge.base import Bridge
+from recitara.desktop.bridge.book_settings import BookSettingsBridge
 from recitara.desktop.bridge.choices import ChoicesBridge
 from recitara.desktop.bridge.engine_choice import EngineChoice
 from recitara.desktop.bridge.folders import open_folder
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.model_choice import ModelChoice
 from recitara.desktop.bridge.open_book import OpenBook
+from recitara.desktop.bridge.partly import PartlyBridge
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
 from recitara.desktop.bridge.studio import StudioBridge
@@ -59,6 +61,7 @@ class MakeBridge(Bridge):
         self.book = book
         self._failure = ""
         self._choices = ChoicesBridge(hub, book, self)
+        self._more = BookSettingsBridge(hub, book, self._choices, self)
         self._studio = StudioBridge(hub, book, self)
         self._chapters = Rows(
             ("chapter", "name", "symbol", "note", "done", "live", "track"),
@@ -75,6 +78,7 @@ class MakeBridge(Bridge):
             parent=self,
         )
         self._model = ModelChoice(hub, self._who_reads, self._let_read, self)
+        self._partly = PartlyBridge(hub, book, self._go, self._read_some, self)
         self._needs(book.project, book.chapters)
         self._likes(book.output, hub.services.engines, hub.services.config)
         book.job_changed.connect(self._update)
@@ -100,6 +104,11 @@ class MakeBridge(Bridge):
         """Who reads, how, what is heard around it, and which files come out."""
         return self._choices
 
+    @Property(BookSettingsBridge, constant=True)
+    def more(self) -> QObject:
+        """Every other choice about the book, for those who want it."""
+        return self._more
+
     @Property(EngineChoice, constant=True)
     def engine(self) -> QObject:
         """Where the voices come from."""
@@ -116,8 +125,7 @@ class MakeBridge(Bridge):
         return self._studio
 
     def _language(self) -> str:
-        project = self.book.project.value
-        return project.metadata.language if project else ""
+        return self._settings.language if self.book.project.value else ""
 
     def _who_reads(self) -> tuple[str, str]:
         config = self.hub.services.config.value
@@ -172,6 +180,11 @@ class MakeBridge(Bridge):
     def folder(self) -> str:
         """Where the finished files are."""
         return self.book.project.value.output_folder if self.book.project.value else ""
+
+    @Property(str, notify=changed)
+    def obstacle(self) -> str:
+        """Why nothing can be recorded with these choices, and what to do about it."""
+        return self.book.project.value.obstacle if self.book.project.value else ""
 
     # ---- how it went ----
 
@@ -238,10 +251,32 @@ class MakeBridge(Bridge):
     @Slot()
     def start(self) -> None:
         """Go the whole way, as far as it is still missing."""
+        self._go("make", None, False)
+
+    def _go(self, name: str, chapters: list[int] | None, force: bool) -> None:
         provider, model = self._reader or ("", "")
         self._begin(
-            "make", lambda client: client.make(self.book.id, provider=provider, model=model)
+            name,
+            lambda client: client.make(
+                self.book.id, provider=provider, model=model, chapters=chapters, force=force
+            ),
         )
+
+    def _read_some(self, chapters: list[int]) -> None:
+        provider, model = self._who_reads()
+        self._begin(
+            "some",
+            lambda client: client.analyse(
+                self.book.id, provider=provider, model=model, chapters=chapters
+            ),
+        )
+
+    @Property(PartlyBridge, constant=True)
+    def partly(self) -> QObject:
+        """Some chapters instead of all, or all of them once more."""
+        return self._partly
+
+    # ---- step by step ----
 
     @Property("QVariantList", notify=changed)
     def steps(self) -> list[dict[str, str]]:

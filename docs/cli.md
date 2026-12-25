@@ -52,6 +52,7 @@ decided in the meantime stays.
 | `--footnotes`, `--captions` | read footnotes, or the captions of pictures, aloud as well |
 | `--set NAME=VALUE` | any other setting of the book, such as `pauses.sentence=0.8`; may be repeated |
 | `-y`, `--yes` | download what is missing without asking (below) |
+| `--force` | record everything from scratch, even what is up to date |
 | `-b`, `--background` | start it and return at once |
 
 `--chapter-pattern`, `--footnotes` and `--captions` belong to how the file is read, once, when the book

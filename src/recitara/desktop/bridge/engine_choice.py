@@ -7,8 +7,10 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job, JobKind, JobState
-from recitara.contract.services import EngineEntry
+from recitara.contract.services import EngineEntry, Preferences
+from recitara.contract.settings import list_settings
 from recitara.desktop.bridge.base import Bridge
+from recitara.desktop.bridge.engine_trial import SAMPLE, EngineTrial
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.jobs import now
 from recitara.desktop.bridge.loudspeaker import Loudspeaker, Track
@@ -31,9 +33,6 @@ from recitara.desktop.model.job_progress import describe_job, progress_line
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
-
-SAMPLE = "Once upon a time there was a book that wanted to be heard. This is how it could sound."
-"""What an engine says when somebody wants to hear it. It speaks for no author."""
 
 _FIELDS = (
     "engine", "name", "summary", "bestFor", "needs", "licence", "homepage",
@@ -67,6 +66,7 @@ class EngineChoice(Bridge):
         self._value = value
         self._choose = choose
         self._language = language
+        self._trial = EngineTrial(hub, self)
         self._ended: set[str] = set()
         self._rows = {f.tier: Rows(_FIELDS, key="engine", parent=self) for f in FAMILIES}
         hub.jobs.changed.connect(self._work_changed)
@@ -143,11 +143,38 @@ class EngineChoice(Bridge):
             for family in FAMILIES
         ]
 
+    @Property(EngineTrial, constant=True)
+    def trial(self) -> QObject:
+        """An engine and words of the user's own."""
+        return self._trial
+
+    # ---- a server of the user's own ----
+
     @Property(str, notify=changed)
     def serverAddress(self) -> str:  # noqa: N802
         """Where the user's own speech server is."""
         config = self.hub.services.config.value
         return config.speech_base_url if config else ""
+
+    @Property(str, notify=changed)
+    def serverModel(self) -> str:  # noqa: N802
+        """Which model speaks there; empty for the usual one."""
+        config = self.hub.services.config.value
+        return config.speech_model if config else ""
+
+    @Property(str, constant=True)
+    def aboutServerModel(self) -> str:  # noqa: N802
+        """What choosing another model does."""
+        known = list_settings(Preferences(), Preferences())
+        return next(setting.about for setting in known if setting.name == "speech_model")
+
+    @Slot(str)
+    def saveServerModel(self, model: str) -> None:  # noqa: N802
+        """Let another model speak."""
+        if model.strip() != self.serverModel:
+            self.hub.services.configure(
+                {"speech_model": model.strip()}, refused=self.hub.notices.problem
+            )
 
     def _row(self, engine: EngineEntry) -> dict[str, Any]:
         info, status = engine.info, engine.status

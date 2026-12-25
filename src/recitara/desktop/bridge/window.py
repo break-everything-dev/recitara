@@ -102,7 +102,7 @@ class WindowBridge(QObject):
     @Property(SettingsBridge, constant=True)
     def settings(self) -> QObject:
         """The settings."""
-        self._settings = self._settings or SettingsBridge(self.hub, self)
+        self._settings = self._settings or SettingsBridge(self.hub, self.title_of, self)
         return self._settings
 
     @Property(FrameBridge, notify=changed)
