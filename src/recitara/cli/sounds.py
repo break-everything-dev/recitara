@@ -98,8 +98,8 @@ def try_sound(
 ) -> None:
     """Write the sound that some words lead to into a file, before a book uses it.
 
-    If it is a recording that is not on this computer yet, it is fetched from the internet, unless
-    `allow_sound_download` is off in `recitara config`.
+    A recording that is not on this computer yet is fetched from the internet. If `offline` is on
+    or `allow_sound_download` is off in `recitara config`, Recitara makes a sound of its own.
     """
     run = session(ctx)
     found = run.client.sound(sound, loop=throughout)

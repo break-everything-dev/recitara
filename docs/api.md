@@ -54,6 +54,15 @@ describe a setting: write the words for listeners in `domain/settings.py`, those
 - What a change has put out of date is seen by comparing `stages` before and after;
   `recitara.contract.consequences` puts it in words.
 
+## The trash
+
+`DELETE /api/projects/{id}` moves a project to the trash and answers `204`; the header `Location`
+leads to it there. `GET /api/trash` lists what is in it, with the bytes each book still takes. Books
+are named by `entry`, not by the id of the project, because the same book can be there twice.
+Restoring answers with the summary of the project, whose id differs from the old one if that is taken
+by now. Only the two `DELETE` routes under `/api/trash` delete anything, and nothing does so by
+itself. If a program holds a file open, moving is refused with a `409` and nothing has changed.
+
 ## Two people, two windows
 
 Answers with a cast, a character or a script carry an `ETag`. Send it back as `If-Match` with
