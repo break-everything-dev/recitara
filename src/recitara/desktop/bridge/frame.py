@@ -42,7 +42,8 @@ class FrameBridge(Bridge):
         project = self.book.project.value
         if project is not None:
             self.hub.appearance.bind(project.metadata.title)
-            if project.stages.analysed.done:
+            # There is a cast as soon as one chapter has been read.
+            if any(chapter.has_script for chapter in self.book.chapters.value or []):
                 self._likes_once()
         super()._update()
 
@@ -76,7 +77,7 @@ class FrameBridge(Bridge):
             {
                 "section": section.value,
                 "label": section.label,
-                "status": section_status(section, project.stages, chapters, voices),
+                "status": section_status(section, chapters, voices),
             }
             for section in Section
         ]

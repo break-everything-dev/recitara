@@ -92,6 +92,9 @@ The first version.
   command line can follow and stop it. In the settings of the window, *Work* lists what is being done
   for any book and what is over, with the reason if something stopped, and can end the background
   service while the window stays.
+- *Check-up* in the settings of the window shows what `recitara doctor` shows: whether ffmpeg, voices
+  and the models are there, how much space the disk has, which books cannot be read. A language model
+  on the internet is asked whether it answers only when you press the button for it.
 - A speech engine can be tried with words of your own: you hear it, see how quick it is on this
   computer, and may keep the recording. The window also asks for the context size of a language model
   on a server of your own, and for the model of your own speech server.

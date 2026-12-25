@@ -58,6 +58,16 @@ def passed_over(files: Sequence[str]) -> str:
     )
 
 
+def read_so_far(chapters: Sequence[ChapterInfo]) -> str:
+    """Return "1 of 7 chapters has been read so far.", if it is some but not all."""
+    included = _included(chapters)
+    read = sum(chapter.has_script for chapter in included)
+    if read in {0, len(included)}:
+        return ""
+    verb = "has" if read == 1 else "have"
+    return f"{read} of {count(len(included), 'chapter')} {verb} been read so far."
+
+
 def who_read(analysis: AnalysisRecord | None) -> str:
     """Say who found out who speaks."""
     if analysis is None or not analysis.model:

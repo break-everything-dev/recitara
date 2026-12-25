@@ -80,7 +80,9 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
                 label: "During a scene"
+                hint: choices.bridge.about("soundscape.bed_level")
                 words: choices.bridge.percent(moving)
                 from: 0
                 to: 0.3
@@ -94,7 +96,9 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
                 label: "When the text mentions it"
+                hint: choices.bridge.about("soundscape.cue_level")
                 words: choices.bridge.percent(moving)
                 from: 0
                 to: 1

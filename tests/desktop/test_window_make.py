@@ -171,3 +171,8 @@ def test_a_reading_by_hand_leads_to_its_question(make) -> None:
     assert "Waiting for your answer" in make.words()
     make.click(make.item("Button", text="Answer the question"))
     assert make.hub.navigation.place.section == "text"
+
+
+def test_the_sliders_say_what_they_are_about(make) -> None:
+    assert "How loud the sound behind a whole scene is, compared with the voice." in make.words()
+    assert "How loud a sound gets at the words that mention it" in make.words()

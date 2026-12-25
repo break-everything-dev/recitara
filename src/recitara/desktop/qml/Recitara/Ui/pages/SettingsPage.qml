@@ -129,6 +129,7 @@ FocusScope {
                                 keys: keys,
                                 sounds: sounds,
                                 work: work,
+                                checkup: checkup,
                                 about: about
                             })[page.bridge.group]
                         onLoaded: scroll.toTop()
@@ -194,6 +195,15 @@ FocusScope {
 
         WorkSettings {
             bridge: page.bridge.work
+        }
+    }
+
+    Component {
+        id: checkup
+
+        CheckupSettings {
+            bridge: page.bridge.checkup
+            navigation: page.navigation
         }
     }
 

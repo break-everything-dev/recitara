@@ -93,6 +93,13 @@ ColumnLayout {
         text: "Before anyone speaks, the whole book is read once: who is in it, who says what, in what mood and where. You can correct everything afterwards."
     }
 
+    Paragraph {
+        Layout.fillWidth: true
+        visible: !panel.reading.working && !panel.reading.done && text !== ""
+        text: panel.reading.partly
+        font: Theme.strong
+    }
+
     Problem {
         Layout.fillWidth: true
         visible: !panel.reading.working && panel.reading.failure !== ""

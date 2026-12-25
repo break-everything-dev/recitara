@@ -2,6 +2,7 @@
 
 from recitara.project.casts import Casts
 from recitara.project.checks import Checks
+from recitara.project.checkup import Checkup
 from recitara.project.config import ConfigStore
 from recitara.project.details import Details
 from recitara.project.downloads import Downloads
@@ -55,6 +56,7 @@ class Studio:
             self._workspace, self.reading, self.production, self.publishing, self.downloads
         )
         self.services = Services(self._workspace)
+        self.checkup = Checkup(self.services, self.details)
 
     def release_unused(self) -> None:
         """Free the memory of models nobody needs right now."""

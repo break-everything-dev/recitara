@@ -47,6 +47,7 @@ Loaded {
             Layout.fillWidth: true
             visible: picker.bridge.hasModels
             label: "Model"
+            hint: picker.bridge.aboutModel
             placeholder: picker.bridge.usualModel
             suggestions: picker.bridge.models
             editor.inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase

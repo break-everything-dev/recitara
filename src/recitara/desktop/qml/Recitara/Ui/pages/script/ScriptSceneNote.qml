@@ -34,6 +34,7 @@ ScriptNoteFrame {
 
         Layout.fillWidth: true
         label: "Where it takes place"
+        hint: "Only for you. What can be heard is chosen below."
         onSettled: text => note.sounds.setSetting(text)
 
         FieldValue {

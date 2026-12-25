@@ -76,6 +76,11 @@ class ReadingBridge(Bridge):
         return project is not None and project.stages.analysed.done
 
     @Property(str, notify=changed)
+    def partly(self) -> str:
+        """How many chapters have been read, if it is some but not all."""
+        return says.read_so_far(self._book.chapters.value or [])
+
+    @Property(str, notify=changed)
     def reader(self) -> str:
         """Who has read it."""
         project = self._book.project.value

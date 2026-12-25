@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from recitara import __version__
+from recitara.contract.checkup import Finding
 from recitara.contract.errors import BusyError
 from recitara.contract.events import Farewell
 from recitara.contract.requests import QuitRequest
@@ -28,6 +29,15 @@ def get_health() -> Health:
     """Say which version is running and whether ffmpeg was found."""
     advice = ffmpeg.missing()
     return Health(version=__version__, pid=os.getpid(), ffmpeg=not advice, ffmpeg_help=advice)
+
+
+@router.get("/checkup")
+def get_checkup(studio: StudioDep, ask: bool = False) -> list[Finding]:
+    """Look whether everything is in place, from the engines to the space on the disk.
+
+    A language model on the internet is contacted only with `ask`; one on this computer always is.
+    """
+    return studio.checkup.examine(ask=ask)
 
 
 @router.post("/quit", status_code=202)

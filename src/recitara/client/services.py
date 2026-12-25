@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import unquote
 
 from recitara.client.calls import Calls, Params, at
+from recitara.contract.checkup import Finding
 from recitara.contract.downloads import Download
 from recitara.contract.jobs import Job
 from recitara.contract.requests import QuitRequest, TryRequest
@@ -37,6 +38,13 @@ class ServiceCalls(Calls):
     def health(self) -> Health:
         """Say which service this is, and whether ffmpeg was found."""
         return self._get(Health, at("health"))
+
+    def checkup(self, *, ask: bool = False) -> list[Finding]:
+        """Look whether everything is in place.
+
+        ``ask`` allows to contact a language model on the internet to see whether it answers.
+        """
+        return self._get(list[Finding], at("checkup"), {"ask": ask})
 
     def quit(self, *, stop_work: bool = False) -> None:
         """End the service. Raises ``BusyError`` if there is work, unless that may stop, too."""

@@ -8,6 +8,7 @@ from PySide6.QtQml import QmlElement
 
 from recitara.desktop.bridge.about import AboutBridge
 from recitara.desktop.bridge.base import Bridge
+from recitara.desktop.bridge.checkup import CheckupBridge
 from recitara.desktop.bridge.defaults import DefaultsBridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.navigation import Place
@@ -79,6 +80,7 @@ class SettingsBridge(Bridge):
         super().__init__(hub, parent)
         self._title_of = title_of
         self._work: WorkBridge | None = None
+        self._checkup: CheckupBridge | None = None
         self._defaults: DefaultsBridge | None = None
         self._about: AboutBridge | None = None
         self._open = True
@@ -127,6 +129,12 @@ class SettingsBridge(Bridge):
         """What goes on in the background, and what did."""
         self._work = self._work or WorkBridge(self.hub, self._title_of, self)
         return self._work
+
+    @Property(CheckupBridge, constant=True)
+    def checkup(self) -> Bridge:
+        """Whether everything is in place."""
+        self._checkup = self._checkup or CheckupBridge(self.hub, self)
+        return self._checkup
 
     # ---- the window ----
 

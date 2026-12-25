@@ -97,6 +97,7 @@ CastList 1.0 pages/cast/CastList.qml
 CastPage 1.0 pages/CastPage.qml
 CharacterOptions 1.0 pages/cast/CharacterOptions.qml
 CharacterPanel 1.0 pages/cast/CharacterPanel.qml
+CheckupSettings 1.0 pages/settings/CheckupSettings.qml
 ContentsRow 1.0 pages/text/ContentsRow.qml
 ContentsSheet 1.0 pages/text/ContentsSheet.qml
 CurrentBook 1.0 pages/CurrentBook.qml

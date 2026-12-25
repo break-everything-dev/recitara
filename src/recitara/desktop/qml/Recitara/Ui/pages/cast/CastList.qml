@@ -140,6 +140,7 @@ Scroll {
                             look: "quiet"
                             symbol: "download"
                             text: "Save this cast"
+                            tip: "Into a file, for the next book of the series or another computer"
                             busy: list.bridge.transfer.busy === "save"
                             onClicked: {
                                 // Anew each time: afterwards the dialog holds what was chosen last.

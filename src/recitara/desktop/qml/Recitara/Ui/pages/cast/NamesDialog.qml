@@ -48,6 +48,7 @@ Dialog {
         Layout.fillWidth: true
         visible: !dialog.person.narrator
         label: "Part"
+        hint: "Larger parts choose their voices first, so that the voices you hear most differ most. Whoever has a voice already keeps it."
         options: dialog.person.roles
         value: dialog.part
         onPicked: value => dialog.part = value

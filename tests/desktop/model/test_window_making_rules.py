@@ -4,7 +4,7 @@ from datetime import timedelta
 from pathlib import PurePosixPath
 
 import pytest
-from window_builders import START, book, chapter, clip, engine, job, stages
+from window_builders import START, book, chapter, clip, engine, job
 
 from recitara.contract.jobs import JobKind, JobState, Question, Step
 from recitara.contract.projects import CheckCounts, ProjectSummary
@@ -155,7 +155,6 @@ def test_the_next_step_follows_from_what_is_done(project, section, action):
 
 
 def test_the_spine_says_what_waits_in_every_part():
-    read = stages(analysed=True)
     chapters = [
         chapter(
             0, has_audio=True, duration_s=600, checks=CheckCounts(warnings=2), lines_to_check=1
@@ -163,7 +162,7 @@ def test_the_spine_says_what_waits_in_every_part():
         chapter(1, has_audio=True, duration_s=540),
         chapter(2, excluded=True, lines_to_check=9),
     ]
-    said = {s: section_status(s, read, chapters, 12) for s in Section}
+    said = {s: section_status(s, chapters, 12) for s in Section}
     assert said == {
         "text": "2 chapters",
         "cast": "12 voices",
@@ -172,8 +171,11 @@ def test_the_spine_says_what_waits_in_every_part():
         "listen": "2 lines to hear",
     }
     fine = [chapter(0, has_audio=True, duration_s=600)]
-    assert section_status(Section.LISTEN, read, fine, 1) == "10 min"
-    assert section_status(Section.CAST, stages(), fine, None) == "after the first reading"
+    assert section_status(Section.LISTEN, fine, 1) == "10 min"
+    assert section_status(Section.CAST, fine, None) == "after the first reading"
+    unread = chapter(1, has_script=False)
+    assert section_status(Section.SCRIPT, [unread], None) == "after the first reading"
+    assert section_status(Section.SCRIPT, [*fine, unread], 1) == "1 of 2 read"
 
 
 def test_engines_that_are_ready_come_first_in_their_family():
