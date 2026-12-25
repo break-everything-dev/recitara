@@ -1,6 +1,7 @@
 """What every use case shares: the projects, the configuration and the tools."""
 
 import logging
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -50,8 +51,11 @@ class Workspace:
         self.store = store
         self.config = config
         self.tools = tools
-        self.engines = EnginePool(self.get_engine)
+        # Not through ``get_engine``: the pool asks while it is locked, and handing over new keys
+        # locks it, too. Whoever borrows an engine has seen to the keys before.
+        self.engines = EnginePool(lambda engine_id: self.tools.get_engine(engine_id))
         self._shared: tuple[int, ...] | None = None
+        self._sharing = threading.Lock()
         self._recognisers: dict[str, Recogniser | None] = {}
         self._sounds: tuple[SoundscapeConfig, SoundLibrary] | None = None
 
@@ -151,7 +155,7 @@ class Workspace:
         if not engine_id:
             return False
         try:
-            with self.engines.use(engine_id) as engine:
+            with self.borrow(engine_id) as engine:
                 return engine.status().is_at_hand
         except EngineUnavailableError:
             return False
@@ -248,7 +252,13 @@ class Workspace:
         The command line, another window or an editor may have written it. Keys from the
         environment are not handed over: the engines look there themselves, because the
         environment may differ from job to job.
+
+        Whoever comes while that is going on waits, or they would find an engine without its key.
         """
+        with self._sharing:
+            self._share_if_changed()
+
+    def _share_if_changed(self) -> None:
         version = self.config.version()
         if version == self._shared:
             return

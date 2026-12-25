@@ -21,7 +21,7 @@ _WAYS = {
     Part.INTERNET: ("See the settings", "internet"),
 }
 """What a button says if something is amiss, and the group of the settings it leads to."""
-_IN_ADVANCE = ("Fetch it in advance", "internet")
+_IN_ADVANCE = ("Download it in advance", "internet")
 _FETCHED = {Part.ENGINES, Part.LISTENING}
 _ONLY_IN_A_TERMINAL = {Part.LISTENING, Part.INTERNET}
 """The window has no way of its own to install a library or to change the environment."""
