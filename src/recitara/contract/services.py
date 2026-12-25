@@ -122,6 +122,11 @@ class ConfigView(Preferences):
         description="What keeps the keys, e.g. 'the Keychain of macOS'. Empty if this computer has "
         "no credential store, so that they could only lie in a file",
     )
+    keys_to_move: tuple[str, ...] = Field(
+        default=(),
+        description="Names of keys that still lie in a file, because the credential store has not "
+        "answered yet. They move there when the service starts and the store is open",
+    )
 
 
 class ConfigUpdate(Preferences):
@@ -134,6 +139,9 @@ class ConfigUpdate(Preferences):
     )
     key_store: str = Field(
         default="", description="Has no effect. Taken so that what was read can be sent back"
+    )
+    keys_to_move: tuple[str, ...] = Field(
+        default=(), description="Has no effect. Taken so that what was read can be sent back"
     )
     keys_in_file: bool = Field(
         default=False,

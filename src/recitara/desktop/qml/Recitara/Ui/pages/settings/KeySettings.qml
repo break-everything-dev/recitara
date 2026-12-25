@@ -23,6 +23,12 @@ Loaded {
             color: Theme.soft
         }
 
+        Paragraph {
+            Layout.fillWidth: true
+            visible: group.bridge.keysToMove !== ""
+            text: "Still in a file that only you can read: " + group.bridge.keysToMove + ". When Recitara starts and " + group.bridge.keyStore + " is unlocked, it takes them there."
+        }
+
         Switch {
             Layout.fillWidth: true
             visible: group.bridge.keyStore === ""

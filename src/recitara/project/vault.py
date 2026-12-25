@@ -42,6 +42,10 @@ class KeyVault(Protocol):
     name: str
     """What to call it in a sentence."""
 
+    def wake(self) -> None:
+        """Wait until it answers. A locked one asks its owner to unlock it."""
+        ...
+
     def get(self, key: str) -> str:
         """Return a secret, or ``""``."""
         ...
@@ -62,6 +66,10 @@ class SystemVault:
         self._backend = backend
         self._service = service
         self.name = name
+
+    def wake(self) -> None:
+        """Wait until it answers. A locked one asks its owner to unlock it."""
+        self._ask(lambda: self._backend.get_password(self._service, "nothing"))
 
     def get(self, key: str) -> str:
         """Return a secret, or ``""``."""

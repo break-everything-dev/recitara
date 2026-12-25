@@ -8,6 +8,7 @@ import secrets
 import signal
 import socket
 import sys
+import threading
 from collections.abc import Sequence
 from logging.handlers import RotatingFileHandler
 from types import FrameType
@@ -53,7 +54,6 @@ def serve(*, idle_s: float = IDLE_S) -> None:
     """Serve until somebody says stop, or until nobody has needed anything for ``idle_s``."""
     _log_to_file()
     studio = Studio()
-    _move_keys(studio)
     runner = JobRunner(on_quiet=studio.release_unused, wait_s=_PREDECESSOR_S)
     with _listen() as listener:
         address = Address(
@@ -74,6 +74,8 @@ def serve(*, idle_s: float = IDLE_S) -> None:
         server = _Server(app)
         write_atomically(address_file(), address.model_dump_json().encode(), private=True)
         log.info("version %s, process %s, port %s", __version__, address.pid, address.port)
+        # Not before we can be found: a locked store asks its owner, and that takes its time.
+        threading.Thread(target=_move_keys, args=(studio,), name="keys", daemon=True).start()
         server.run(sockets=[listener])
         log.info("ended: %s", server.life.farewell)
 

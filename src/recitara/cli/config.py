@@ -11,8 +11,10 @@ from recitara.cli.session import session
 from recitara.contract.errors import InvalidChangeError, NoKeyStoreError
 from recitara.contract.services import Preferences
 from recitara.contract.settings import in_words, list_settings, understand
+from recitara.project.vault import KeyStoreError
 
 app = typer.Typer(help="Show or change your defaults and keys.")
+_FILE = "a file that only you can read"
 
 
 @app.callback(invoke_without_command=True)
@@ -34,7 +36,12 @@ def config(ctx: typer.Context, as_json: JsonOption = False) -> None:
     for name, state in current.keys.items():
         run.out.print(f"{'key ' + name:22}{state or 'not set'}")
     if any(current.keys.values()):
-        run.note(f"\nKeys are kept by {current.key_store or 'a file that only you can read'}.")
+        run.note(f"\nKeys are kept by {current.key_store or _FILE}.")
+    if current.keys_to_move:
+        run.note(
+            f"Still in {_FILE}: {', '.join(current.keys_to_move)}. The background service takes "
+            f"them to {current.key_store} when it starts, if that is not locked."
+        )
 
 
 @app.command("set")
@@ -65,7 +72,8 @@ def set_key(
         bool,
         typer.Option(
             "--in-file",
-            help="Agree to a file only you can read, if this computer has no credential store.",
+            help="Agree to a file only you can read, if this computer has no credential store, or "
+            "if that does not answer.",
         ),
     ] = False,
 ) -> None:
@@ -85,8 +93,14 @@ def set_key(
         key = sys.stdin.readline()
         if not key.strip():
             raise typer.BadParameter("No key arrived on standard input.")
-    kept = run.studio.services.update_config({}, {service: key}, keys_in_file=in_file)
-    where = kept.key_store or "a file that only you can read"
+    try:
+        kept = run.studio.services.update_config({}, {service: key}, keys_in_file=in_file)
+    except KeyStoreError as error:
+        if forget:
+            raise
+        advice = f"Or agree to {_FILE}, with --in-file."
+        raise KeyStoreError(f"{error} {advice}") from error
+    where = kept.key_store if kept.key_store and service not in kept.keys_to_move else _FILE
     run.out.print(f"The key for {service} was {'deleted' if forget else f'given to {where}'}.")
 
 

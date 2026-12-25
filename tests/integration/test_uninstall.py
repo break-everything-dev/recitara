@@ -10,6 +10,7 @@ from terminal import Run, ok
 
 from recitara.project import belongings
 from recitara.project.belongings import books, everything_else
+from recitara.project.config import ConfigStore
 
 SOURCE = Path(__file__).parents[2] / "src" / "recitara"
 
@@ -41,11 +42,23 @@ def test_everything_goes_but_the_books(run: Run, home: Path) -> None:
     said = ok(run("uninstall", "--yes"))
     assert "voices and the listening model" in said
     assert "This stays" in said
-    assert "Keys that go: cloud, from the drawer." in said
+    assert "Keys that go from the drawer: cloud." in said
     assert "The program itself is still there" in said
     assert sorted(path.name for path in home.iterdir()) == ["holiday.txt", "projects"]
     assert not belongings.window_cache().exists()
     assert "key cloud             not set" in ok(run("config"))
+
+
+def test_keys_that_cannot_be_reached_are_named(
+    run: Run, home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ok(run("config", "key", "other", stdin="sk-2\n"))
+    monkeypatch.setattr(ConfigStore, "_vault", None)
+    ok(run("config", "key", "cloud", "--in-file", stdin="sk-1\n"))
+    done = run("uninstall", "--yes")
+    assert "Keys that go with the data folder: cloud." in ok(done)
+    assert "stay in the credential store" in done.stderr
+    assert "from here: other. Look there" in done.stderr
 
 
 def test_the_books_go_if_asked_and_an_empty_folder_with_them(run: Run, home: Path) -> None:

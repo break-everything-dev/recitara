@@ -16,6 +16,8 @@ from recitara.paths import home_dir
 from recitara.ports import RecitaraError
 from recitara.project.belongings import Belonging, books, everything_else
 
+_LOOK_THERE = "Look there for entries called “Recitara” and delete them."
+
 
 def uninstall(
     ctx: typer.Context,
@@ -33,20 +35,29 @@ def uninstall(
     _nobody_at_work(ctx, run)
     going = [*everything_else(), *_menu_entry(), *(books() if with_books else [])]
     staying = [] if with_books else books()
-    keys = [name for name, state in run.studio.services.config().keys.items() if state]
-    kept_by = run.studio.services.config().key_store
+    keys = run.studio.config.load()
+    kept_by = run.studio.config.key_store
     if going:
         run.out.print(_listed("This goes", going))
-    stored = sorted(set(keys) & run.studio.config.load().key_names)
-    if stored:
-        run.out.print(f"\nKeys that go: {', '.join(stored)}, from {kept_by or 'the data folder'}.")
+    if keys.keys:
+        run.out.print(f"\nKeys that go with the data folder: {', '.join(sorted(keys.keys))}.")
+    stored = ", ".join(keys.keys_in_store)
+    if stored and kept_by:
+        run.out.print(f"\nKeys that go from {kept_by}: {stored}.")
+    elif stored:
+        run.warn(
+            [
+                f"These keys stay in the credential store of your system, which cannot be reached "
+                f"from here: {stored}. {_LOOK_THERE}"
+            ]
+        )
     if staying:
         run.out.print()
         run.out.print(_listed("This stays, unless you add --with-books", staying))
     if not (going or stored):
         run.out.print("There is nothing of Recitara's to delete.")
     elif yes or _agreed():
-        _delete(run, going, bool(stored))
+        _delete(run, going, bool(stored and kept_by))
     else:
         raise typer.Exit(1)
     run.out.print(f"\nThe program itself is still there. {removal_advice()}", soft_wrap=True)
@@ -63,7 +74,7 @@ def _delete(run: Session, going: Sequence[Belonging], has_keys: bool) -> None:
         try:
             run.studio.config.forget_keys()
         except RecitaraError as error:
-            run.warn([f"{error} Look there for entries called “Recitara” and delete them."])
+            run.warn([f"{error} {_LOOK_THERE}"])
     failed = []
     for one in going:
         try:

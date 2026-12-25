@@ -130,6 +130,29 @@ def test_whoever_got_the_port_of_a_crashed_service_hears_no_secrets(monkeypatch)
     assert not stranger.knows("old-token", to_header({"OPENAI_API_KEY": "sk-secret"}))
 
 
+def test_a_locked_credential_store_does_not_keep_it_from_starting(home: Path, monkeypatch) -> None:
+    config = home / "config.json"
+    home.mkdir()
+    config.write_text('{"keys": {"openai": "sk-secret"}}')
+    # A keyring that never answers, for a service that is a process of its own.
+    library = home.parent / "library"
+    (library / "keyring" / "backends").mkdir(parents=True)
+    (library / "keyring" / "__init__.py").touch()
+    (library / "keyring" / "backends" / "__init__.py").touch()
+    never = "import threading\nclass Keyring:\n    priority = 5\n"
+    never += "    def get_password(self, *_): threading.Event().wait()\n"
+    for name in ("SecretService", "macOS", "Windows"):
+        text = never.replace("Keyring", "WinVaultKeyring") if name == "Windows" else never
+        (library / "keyring" / "backends" / f"{name}.py").write_text(text)
+    monkeypatch.setenv("PYTHONPATH", str(library))
+    monkeypatch.delenv("RECITARA_KEY_STORE", raising=False)
+    client = connect()
+    providers = {provider.id: provider for provider in client.providers()}
+    assert providers["openai"].configured
+    assert client.config().keys_to_move == ("openai",)
+    assert client.update_config({"engine": "auto"}).engine == "auto"
+
+
 def test_no_answer_waits_for_another(home: Path) -> None:
     # What asyncio goes by when it decides whether to send every piece of an answer at once. If it
     # does not, each request takes 40 milliseconds longer.
