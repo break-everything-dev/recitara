@@ -48,7 +48,10 @@ class ChatterboxEngine(CastFromCards, IsolatedEngine):
         tier=EngineTier.LOCAL,
         summary="Expressive copies of real readers, with audible laughs, sighs and gasps. "
         "Adds an inaudible watermark. No longer maintained by its makers.",
-        licence="MIT; reference recordings CC BY 4.0 (VCTK). Finished audio may be sold.",
+        licence="MIT; reference recordings CC BY 4.0 (VCTK). Finished audio may be sold, with the "
+        "credit that credits.txt gives.",
+        credit="Voices modelled on recordings of the CSTR VCTK Corpus (University of Edinburgh), "
+        "under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
         homepage="https://github.com/resemble-ai/chatterbox",
         capabilities=EngineCapabilities(
             voice_cloning=True,

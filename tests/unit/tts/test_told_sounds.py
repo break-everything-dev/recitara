@@ -99,7 +99,9 @@ def test_the_engines_that_say_so_take_phonemes() -> None:
     engines = {info.id: info.capabilities for info in list_engines()}
     able = {engine_id for engine_id, able_to in engines.items() if able_to.phonemes}
     # Pico is not on every system.
-    assert able == engines.keys() & {"espeak", "piper", "flite", "pico", "kokoro", "elevenlabs"}
+    assert able == engines.keys() & (
+        {"espeak", "piper", "piper-libritts", "flite", "pico", "kokoro", "elevenlabs"}
+    )
     for engine_id in able:
         assert type(get_engine(engine_id))._phonemes is not Engine._phonemes
 

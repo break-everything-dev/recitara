@@ -27,7 +27,11 @@ class PocketEngine(CastFromCards, IsolatedEngine):
         tier=EngineTier.LOCAL,
         summary="Natural, slightly spontaneous readers at real time without a graphics card. "
         "A small cast: 19 voices.",
-        licence="Code MIT, model CC BY 4.0 (credit Kyutai). Finished audio may be sold.",
+        licence="Code MIT, model CC BY 4.0 by Kyutai. Finished audio may be sold, with the credit "
+        "that credits.txt gives.",
+        credit="Voices of Pocket TTS by Kyutai, https://huggingface.co/kyutai/pocket-tts, several "
+        "of them modelled on the CSTR VCTK Corpus (University of Edinburgh). Both are under "
+        "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
         homepage="https://github.com/kyutai-labs/pocket-tts",
         capabilities=EngineCapabilities(max_chars=400),
         download_mb=1250,

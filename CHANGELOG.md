@@ -26,7 +26,11 @@ The first version.
 - Somebody the reading missed can be added, right at the line they say.
 - Speech engines for every computer: Kokoro, Piper, eSpeak NG, Flite, Pico, the voices of the
   system, Pocket TTS, Qwen3-TTS, Chatterbox, and as services OpenAI, compatible servers,
-  ElevenLabs and Gemini.
+  ElevenLabs and Gemini. Each says what you may do with the audio. Voices that are for your own
+  ears only are never chosen for you while there are others, and Piper's large American cast has
+  to be asked for by name, because of how it was trained.
+- `credits.txt`, next to the finished files, names whoever has to be named for the voices and the
+  sounds, in words you can pass on as they are.
 - Names and unusual words are found, looked up or worked out, said the same way throughout the
   book and the series, checked by ear, and listed for you to correct. A word is read letter by
   letter only where the book means letters.

@@ -76,7 +76,7 @@ anywhere else. The menu entry remembers the folder that is set when you add it.
 | You have | Use | |
 |---|---|---|
 | An ordinary computer | **Kokoro** | the default; an hour of audio takes one to two hours |
-| An old computer, or no patience | **Piper** | 15 times faster than listening, hundreds of speakers, plainer |
+| An old computer, or no patience | **Piper** | 15 times faster than listening, a hundred speakers, plainer |
 | A recent graphics card | **Qwen3-TTS** | makes a new voice for each character from its description |
 | A budget | **ElevenLabs**, OpenAI, Gemini | text goes to the service; you need a key |
 | Your own server | **OpenAI-compatible** | Kokoro-FastAPI, LocalAI, vLLM and the like |
@@ -109,9 +109,10 @@ More in [docs/language-models.md](docs/language-models.md).
   number reading and the checker are tuned for English.
 - **Time.** Without a graphics card, count on one to two hours for an hour of audio, checks included.
   You can stop at any time and go on later.
-- **Rights.** Make audiobooks of books you may copy. Gutenberg's books are free of copyright in
-  the United States; check your own country. If you publish the result, read
-  [docs/licensing.md](docs/licensing.md) first, and tell listeners that the voices are synthetic.
+- **Rights.** Make audiobooks of books you may copy. Nearly all of Gutenberg's books are free of
+  copyright in the United States; the few that are not say so in their header, and other countries
+  have other rules. If you publish the result, read [docs/licensing.md](docs/licensing.md) first,
+  ship the `credits.txt` that comes with it, and tell listeners that the voices are synthetic.
 
 ## Documentation
 
@@ -122,6 +123,13 @@ More in [docs/language-models.md](docs/language-models.md).
 | [Engines](docs/engines.md) and [language models](docs/language-models.md) | [Casting](docs/casting.md), [rendering](docs/rendering.md), [validation](docs/validation.md) |
 | [Sounds](docs/sounds.md) and [pronunciation](docs/pronunciation.md) | [The window](docs/window.md) and [the service](docs/api.md) |
 | [Licensing](docs/licensing.md) | [Contributing](CONTRIBUTING.md) |
+
+## An independent project
+
+Recitara is an independent project. It is not affiliated with, endorsed by or sponsored by Project
+Gutenberg, Hugging Face, GitHub, Wikimedia, Freesound, Anthropic, OpenAI, Google, ElevenLabs, Ollama
+or anybody else whose books, models, sounds or services it can use. Their names and trademarks
+belong to them.
 
 ## Licence
 

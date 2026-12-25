@@ -45,6 +45,17 @@ $speaker.Dispose()
 """
 
 
+_APPLE = (
+    "Apple allows the voices of macOS for personal, non-commercial use only. Do not publish or "
+    "sell audio made with them."
+)
+_MICROSOFT = (
+    "The terms of Windows do not say that audio made with its voices may be passed on, so keep it "
+    "to yourself unless you know better."
+)
+_TERMS = {"darwin": _APPLE, "win32": _MICROSOFT}.get(sys.platform, f"{_APPLE} {_MICROSOFT}")
+
+
 class SystemEngine(CastFromCards):
     """``say`` on macOS, the speech API on Windows."""
 
@@ -53,7 +64,8 @@ class SystemEngine(CastFromCards):
         name="Built-in voices",
         tier=EngineTier.CLASSIC,
         summary="Whatever your Mac or Windows PC speaks with. Quality varies by system.",
-        licence="Part of the operating system; its terms decide about selling audio.",
+        licence=_TERMS,
+        private_use=True,
         capabilities=EngineCapabilities(pace=True, max_chars=1500),
         automatic=True,
         recommended_for="A first listen on macOS or Windows without installing anything.",

@@ -247,6 +247,8 @@ class ToneEngine:
         *,
         tier: EngineTier = EngineTier.LOCAL,
         languages: tuple[str, ...] = ("en",),
+        credit: str = "",
+        private_use: bool = False,
     ) -> None:
         self._info = EngineInfo(
             id=engine_id,
@@ -254,6 +256,8 @@ class ToneEngine:
             tier=tier,
             summary="Tones instead of words",
             licence="MIT",
+            credit=credit,
+            private_use=private_use,
             capabilities=EngineCapabilities(deterministic=True, languages=languages),
         )
         self.available = True

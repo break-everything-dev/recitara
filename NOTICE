@@ -16,16 +16,19 @@ The window uses Qt for Python (PySide6), an optional extra that is installed sep
 GNU Lesser General Public License, version 3. It is not included here.
 
 The voice table (src/recitara/tts/data/piper.json) contains facts about speakers, such as gender,
-age and accent, selected from two speech corpora and completed with our own measurements. The
+age and accent, selected from three speech corpora and completed with our own measurements. The
 sound catalogue (src/recitara/soundscape/data/catalogue.json) contains descriptions selected and
-edited from a third dataset; the recordings it points to are CC0 or in the public domain. All
-three are published under the Creative Commons Attribution 4.0 licence
+edited from a fourth dataset; the recordings it points to are CC0 or in the public domain. All
+four are published under the Creative Commons Attribution 4.0 licence
 (https://creativecommons.org/licenses/by/4.0/). No recordings of theirs are included here.
 
 - CSTR VCTK Corpus, J. Yamagishi, C. Veaux and K. MacDonald, University of Edinburgh, CSTR.
   https://datashare.ed.ac.uk/handle/10283/3443
-- LibriTTS, H. Zen, V. Dang, R. Clark, Y. Zhang, R. J. Weiss, Y. Jia, Z. Chen and Y. Wu.
-  https://www.openslr.org/60/
+- LibriSpeech, V. Panayotov, G. Chen, D. Povey and S. Khudanpur: which readers are women and men.
+  https://www.openslr.org/12/
+- LibriTTS-R, Y. Koizumi, H. Zen, S. Karita, Y. Ding, K. Yatabe, N. Morioka, M. Bacchiani, Y. Zhang,
+  W. Han and A. Bapna: the same readers, whose voices we measured.
+  https://www.openslr.org/141/
 - FSD50K, E. Fonseca, X. Favory, J. Pons, F. Font and X. Serra, Universitat Pompeu Fabra.
   https://zenodo.org/records/4060432
 
@@ -34,4 +37,7 @@ Pronouncing Dictionary, Copyright 1993-2015 Carnegie Mellon University, under a 
 The licence text is next to it, in LICENSE-CMUdict.txt.
 
 The reference pronunciations of the test set (tests/data/pronunciation, not part of the package)
-are facts looked up in Wiktionary, through the WikiPron project, and in Wikipedia.
+are facts looked up in Wiktionary (https://en.wiktionary.org), through the WikiPron project
+(https://github.com/CUNY-CL/wikipron), and in Wikipedia (https://en.wikipedia.org). Both are published
+under the Creative Commons Attribution-ShareAlike 4.0 licence
+(https://creativecommons.org/licenses/by-sa/4.0/); each line names its source.

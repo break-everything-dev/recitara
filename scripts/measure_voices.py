@@ -5,7 +5,7 @@ pitch, liveliness, brightness, clarity, pace and whether a recogniser understand
 Results are appended to a JSON-lines file, so a long run can be stopped and continued.
 
     python scripts/measure_voices.py kokoro measurements/kokoro.jsonl
-    python scripts/measure_voices.py piper measurements/piper.jsonl --slice 109:1013:4
+    python scripts/measure_voices.py piper measurements/piper.jsonl --slice 112:1016:4
 """
 
 import argparse
@@ -43,6 +43,9 @@ def voices_of(engine: str) -> Iterator[tuple[str, dict[str, Any]]]:
             names = [name for name in styles if name[:2] in {"af", "am", "bf", "bm"}]
         yield from ((name, {"blend": {name: 1.0}}) for name in names)
         return
+    for name in ("norman", "john", "mike"):
+        voice = f"en_US-{name}-medium"
+        yield f"{voice}/{name}", {"voice": voice, "speaker": name}
     for voice in ("en_GB-vctk-medium", "en_US-libritts_r-medium"):
         config = json.loads((models_dir() / f"{voice}.onnx.json").read_text(encoding="utf-8"))
         for speaker in config["speaker_id_map"]:

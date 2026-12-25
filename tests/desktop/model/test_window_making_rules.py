@@ -191,6 +191,11 @@ def test_choose_for_me_never_means_an_engine_the_service_would_not_take():
     assert automatic_engine([paid]) is None
     assert automatic_engine([paid, english]) is english
     assert automatic_engine([paid, english], "de") is None
+    # Audio made with these must not be given away, which nobody expects.
+    own = engine("system", tier=EngineTier.CLASSIC, automatic=True, private_use=True)
+    assert automatic_engine([own, english]) is english
+    assert automatic_engine([own]) is own
+    assert "For private listening" in badges_of(own.info)
 
 
 def test_an_engine_says_what_it_needs_and_what_is_in_the_way():

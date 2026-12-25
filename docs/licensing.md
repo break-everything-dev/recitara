@@ -5,14 +5,17 @@ things. This page is a map, not legal advice.
 
 ## 1. The book
 
-Make audiobooks only of texts you are allowed to copy and perform. Books in Project Gutenberg
-are not protected by copyright in the United States. Elsewhere the rule is often "70 years after
-the author's death", so check your country, and check translators and illustrators too.
+Make audiobooks only of texts you are allowed to copy and perform. Nearly all books in Project
+Gutenberg are free of copyright in the United States. A few thousand are not: their authors only
+allowed Gutenberg to share them, and the header of such a book says what you may do. Outside the
+United States the rule is often "70 years after the author's death", so check your country, and
+check translators and illustrators too.
 
 "Project Gutenberg" is a trademark. Recitara leaves Gutenberg's header and licence out of the
 reading and lists them under *what will not be read*. If you give the audiobook away or sell it,
 do not use the Gutenberg name for it unless you follow
-[their licence](https://www.gutenberg.org/policy/license.html).
+[their licence](https://www.gutenberg.org/policy/license.html). `credits.txt` names the address the
+text came from, for you; take that line out of a copy that you pass on.
 
 Recitara fetches single books that you ask for. It is not made for bulk downloads; for those,
 Gutenberg asks people to use [its mirrors](https://www.gutenberg.org/policy/robot_access.html).
@@ -20,10 +23,22 @@ Gutenberg asks people to use [its mirrors](https://www.gutenberg.org/policy/robo
 ## 2. The voices
 
 Every engine states its licence in `recitara engines` and in [engines.md](engines.md), including
-whether finished audio may be sold. In short: Kokoro, Qwen3-TTS, Pocket TTS (with credit) and
-Chatterbox allow it, ElevenLabs only on paid plans, and Piper's American voice deserves a closer
-look first. Some services require you to tell listeners that a voice is synthetic. We think you
-should do so in any case.
+whether finished audio may be sold. In short:
+
+| Voices | Pass on or sell the audio? | What you have to say |
+|---|---|---|
+| Kokoro, Qwen3-TTS, eSpeak NG, Flite, Pico | yes | nothing |
+| Piper, Pocket TTS, Chatterbox | yes | who made the recordings behind the voices; `credits.txt` does |
+| Piper, large American cast | think first: training began with a voice made of recordings for research only | the same |
+| OpenAI | yes | that the voices are made by AI; `credits.txt` does |
+| ElevenLabs | only on a paid plan | nothing on a paid plan. On the free one, “elevenlabs.io” in the title: add it yourself |
+| Gemini, a server of your own | their terms decide | their terms decide |
+| The voices of macOS | **no**: [Apple's licence](https://www.apple.com/legal/sla/), under "Voices", allows personal, non-commercial use only | |
+| The voices of Windows | Microsoft's terms do not say that you may, so better not | |
+
+`credits.txt` lies next to the finished audio and names the voices as well as the sounds, in words
+that can be passed on as they are. Some services require you to tell listeners that a voice is
+synthetic. We think you should do so in any case.
 
 Recitara has no function for copying the voice of a person of your choice. Engines that work from
 a reference recording use voices they designed themselves or corpora released for this purpose.
@@ -51,8 +66,15 @@ your own folder of sounds, their terms are up to you. See [sounds.md](sounds.md)
 Recitara contains the CMU Pronouncing Dictionary (BSD-style licence), rearranged. The `cmudict`
 package on PyPI, which is GPL-3.0, is not used.
 
-The tables of voices and sounds use facts from the VCTK, LibriTTS and FSD50K datasets, which are
-under CC BY 4.0. [NOTICE](../NOTICE) gives the credit; keep that file if you pass Recitara on.
+The tables of voices and sounds use facts from the VCTK, LibriSpeech, LibriTTS-R and FSD50K
+datasets, which are under CC BY 4.0. [NOTICE](../NOTICE) gives the credit; keep that file if you pass Recitara on.
 
 The GPL parts are not included in Recitara and are not needed to run it. If you *distribute* a
 bundle that contains them, the GPL applies to that bundle. It never applies to your audiobook.
+
+## Who is behind it
+
+Recitara is an independent project. It is not affiliated with, endorsed by or sponsored by Project
+Gutenberg, Hugging Face, GitHub, Wikimedia, Freesound, Anthropic, OpenAI, Google, ElevenLabs, Ollama
+or anybody else whose books, models, sounds or services it can use. Their names and trademarks
+belong to them.

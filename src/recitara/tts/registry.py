@@ -20,7 +20,7 @@ from recitara.tts.kokoro import KokoroEngine
 from recitara.tts.openai import OpenAIEngine
 from recitara.tts.openai_compatible import OpenAICompatibleEngine
 from recitara.tts.pico import PicoEngine
-from recitara.tts.piper import PiperEngine
+from recitara.tts.piper import PiperEngine, PiperLargeCastEngine
 from recitara.tts.pocket import PocketEngine
 from recitara.tts.qwen3 import Qwen3Engine
 from recitara.tts.system import SystemEngine
@@ -31,6 +31,7 @@ _ENGINES: tuple[Callable[[], Engine], ...] = (
     Qwen3Engine,
     PocketEngine,
     ChatterboxEngine,
+    PiperLargeCastEngine,
     ElevenLabsEngine,
     GeminiEngine,
     OpenAIEngine,
@@ -113,6 +114,9 @@ def _best_available(language: str) -> Engine:
         raise EngineUnavailableError(_who_reads(language))
     # A better engine that only lacks its files comes before a worse one that has them, or
     # everybody's first audiobook would be read by the robot that came with their system.
+    # Voices for one's own ears only are for when there is nothing else: most people will not
+    # expect that they may not give their audiobook to anybody.
+    able.sort(key=lambda engine: engine.info.private_use)
     ready = next((engine for engine in able if engine.status().is_at_hand), None)
     if ready is None:
         fix = able[0].status().fix
