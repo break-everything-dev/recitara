@@ -69,6 +69,8 @@ def _dictionary(word: str) -> Phones | None:
 
 
 def _guessed(word: str) -> Suggestion:
+    if re.search(r"(?i)q['’ʼ](?!s?$)", word):  # As in Q'eqchi': a kind of k, not "kyoo".
+        word = re.sub("(?i)q['’ʼ]?", "k", word)
     parts = [part for part in re.split(r"['’ʼ-]", word) if plain_letters(part)] or [word]
     phones: list[Phone] = []
     share = 1.0

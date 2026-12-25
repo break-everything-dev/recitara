@@ -98,38 +98,38 @@ usually know.
 `tests/data/pronunciation` is the permanent test set: 191 words in sentences of our own, and 32
 sentences for words with two readings. 115 words have a published reference (Wiktionary through
 WikiPron, Wikipedia, or what the author said), 48 rest on our own judgement because we found
-none, 16 were made up by a program together with their sounds, and 8 are heaps of letters that
-only have to be sayable. A word is *right* if nobody would call it mispronounced; accents do not
-count (`pronunciation/likeness.py`).
+none, 16 were made up by a program together with their sounds, 4 are initials, and 8 are heaps of
+letters that only have to be sayable. A word is *right* if nobody would call it mispronounced;
+accents do not count (`pronunciation/likeness.py`).
 
     uv run python scripts/measure_pronunciation.py --engines kokoro flite
 
 **What the voice means to say.** "Alone" is the engine as it was before. There was no key for a
 language model, so a large one answered the questions by hand, through the *relay* provider, before
 the references were gathered. Two things flatter the last column: the same model had helped to
-choose the words, and it had seen the references of 20 of them while the source was checked. It
+choose the words, and it had seen the references of 43 of them while the sources were checked. It
 did not know the sounds of the made-up words.
 
 | Kokoro, Piper, eSpeak NG (one phoneme stage) | alone | rules | language model |
 |---|---|---|---|
-| spelt out, of 191 | 25 | **0** | **0** |
-| right, all | 48 % | 63 % | 96 % |
-| right, published references only | 45 % | 53 % | 96 % |
-| sounds wrong, all | 18 % | 11 % | 1 % |
-| names (123) right | 37 % | 49 % | 97 % |
-| noises (16) right | 31 % | 100 % | 94 % |
+| spelt out, of 191 | 24 | **0** | **0** |
+| right, all | 49 % | 63 % | 96 % |
+| right, published references only | 47 % | 54 % | 95 % |
+| sounds wrong, all | 18 % | 12 % | 2 % |
+| names (123) right | 39 % | 50 % | 96 % |
+| noises (16) right | 31 % | 94 % | 94 % |
 | made-up words (16) right | 68 % | 88 % | 100 % |
 | two readings, of 32 | 19 | 27 | 31 |
 
-Since then "Shh" is no longer a bare "ʃ", as in the reference, but "ʃʌʃ": voices swallow a
-consonant that stands alone, and "“Shh!” said Ann" was heard as "She said Ann" from all five
-that were tried.
+The one noise that is not as in its reference is wrong on purpose. "Shh" is no bare "ʃ" but "ʃʌʃ":
+voices swallow a consonant that stands alone, and "“Shh!” said Ann" was heard as "She said Ann"
+from all five that were tried.
 
 | Flite | alone | rules | language model |
 |---|---|---|---|
-| spelt out, of 191 | 31 | **0** | **0** |
-| right, all | 36 % | 56 % | 94 % |
-| sounds wrong, all | 25 % | 12 % | 1 % |
+| spelt out, of 191 | 29 | **0** | **0** |
+| right, all | 36 % | 55 % | 93 % |
+| sounds wrong, all | 26 % | 12 % | 2 % |
 
 **What is heard.** The real recordings, transcribed by the recogniser of the checks and turned
 back into sounds. A recogniser that does not know a name writes something near it, so even a
@@ -138,15 +138,16 @@ Kokoro said all words, the others every third.
 
 | Heard from | alone: letters | wrong | rules: letters | wrong | model: letters | wrong |
 |---|---|---|---|---|---|---|
-| Kokoro, 183 words | 12 | 26 % | **0** | 20 % | **0** | 13 % |
-| Kokoro, the 61 words of the others | 3 | 23 % | 0 | 15 % | 0 | 11 % |
-| Piper, 61 | 2 | 21 % | 1 | 18 % | 0 | 15 % |
-| Flite, 61 | 5 | 36 % | 0 | 28 % | 0 | 21 % |
-| Pico, 61 | 1 | 28 % | 0 | 29 % | 0 | 26 % |
-| eSpeak NG, 61 | 3 | 40 % | 1 | 42 % | 0 | 37 % |
+| Kokoro, 183 words | 12 | 24 % | **0** | 18 % | **0** | 13 % |
+| Kokoro, the 61 words of the others | 5 | 19 % | 0 | 13 % | 0 | 8 % |
+| Piper, 61 | 3 | 28 % | 0 | 24 % | 0 | 21 % |
+| Flite, 61 | 4 | 33 % | 0 | 27 % | 0 | 22 % |
+| Pico, 61 | 0 | 27 % | 0 | 28 % | 0 | 25 % |
+| eSpeak NG, 61 | 4 | 39 % | 1 | 41 % | 0 | 36 % |
 
-"Letters" are transcripts with letters in place of the word. The two that remain with the rules
-were given to the voice as words: "Quantuvez" from eSpeak NG was heard as "C1-2-M", for one. Pico and eSpeak NG gain little that a recogniser can hear.
+"Letters" are transcripts with letters in place of the word. The one that remains with the rules was
+given to the voice as a word: "Quantuvez" from eSpeak NG was heard as "C1-2-M". Pico and eSpeak NG
+gain little that a recogniser can hear.
 
 So without a language model nothing is spelt out any more, but half of the difficult names are
 still only guesses. Nine words of the set are among the 33 names in `data/corrections.txt`; they
@@ -193,7 +194,7 @@ and with what a production adds, and counts those in which everything was heard 
 | Heard from | letters, alone | letters, told | words that look like letters | stammering, told | after a second attempt |
 |---|---|---|---|---|---|
 | Kokoro | 34 of 42 | 41 of 42 | 11 of 11 | 6 of 10 | 10 of 10 |
-| Piper | 28 of 42 | 37 of 42 | 11 of 11 | 7 of 10 | 10 of 10 |
+| Piper | 30 of 42 | 40 of 42 | 11 of 11 | 8 of 10 | 10 of 10 |
 | Pico | 31 of 42 | 35 of 42 | 11 of 11 | 8 of 10 | 10 of 10 |
 | Flite | 26 of 42 | 33 of 42 | 11 of 11 | 6 of 10 | 10 of 10 |
 | eSpeak NG | 22 of 42 | 33 of 42 | 7 of 11 | 9 of 10 | 10 of 10 |
