@@ -138,6 +138,35 @@ OpenPage {
         id: thrownAway
 
         bridge: page.bridge.trashcan
+        onDeletionWanted: (entry, title) => {
+            farewell.entry = entry;
+            farewell.name = title;
+            farewell.open();
+        }
+        onClearingWanted: clearing.open()
+    }
+
+    ConfirmDialog {
+        id: farewell
+
+        property string entry
+        property string name
+
+        title: "Delete “" + name + "” for good?"
+        text: page.bridge.trashcan.beforeDeleting(entry)
+        yes: "Delete it for good"
+        no: "Keep it"
+        onAgreed: page.bridge.trashcan.delete(entry)
+    }
+
+    ConfirmDialog {
+        id: clearing
+
+        title: "Empty the trash?"
+        text: page.bridge.trashcan.beforeEmptying
+        yes: "Empty the trash"
+        no: "Keep everything"
+        onAgreed: page.bridge.trashcan.clear()
     }
 
     BookDrop {

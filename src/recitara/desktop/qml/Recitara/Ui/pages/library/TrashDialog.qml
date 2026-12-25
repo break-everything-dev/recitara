@@ -10,6 +10,10 @@ Dialog {
 
     required property TrashBridge bridge
 
+    // The page asks before either of them.
+    signal deletionWanted(string entry, string title)
+    signal clearingWanted
+
     title: "Trash"
     wide: 640
     onAboutToShow: bridge.look()
@@ -93,11 +97,7 @@ Dialog {
                             look: "quiet"
                             text: "Delete…"
                             Accessible.name: "Delete “" + row.title + "” for good"
-                            onClicked: {
-                                farewell.entry = row.entry;
-                                farewell.name = row.title;
-                                farewell.open();
-                            }
+                            onClicked: dialog.deletionWanted(row.entry, row.title)
                         }
                     }
                 }
@@ -105,35 +105,12 @@ Dialog {
         }
     }
 
-    ConfirmDialog {
-        id: farewell
-
-        property string entry
-        property string name
-
-        title: "Delete “" + name + "” for good?"
-        text: dialog.bridge.beforeDeleting(entry)
-        yes: "Delete it for good"
-        no: "Keep it"
-        onAgreed: dialog.bridge.delete(entry)
-    }
-
-    ConfirmDialog {
-        id: clearing
-
-        title: "Empty the trash?"
-        text: dialog.bridge.beforeEmptying
-        yes: "Empty the trash"
-        no: "Keep everything"
-        onAgreed: dialog.bridge.clear()
-    }
-
     answers: [
         Button {
             visible: !dialog.bridge.empty
             symbol: "trash"
             text: "Empty the trash…"
-            onClicked: clearing.open()
+            onClicked: dialog.clearingWanted()
         },
         Button {
             text: "Close"
