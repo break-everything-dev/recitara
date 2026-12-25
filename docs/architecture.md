@@ -55,7 +55,7 @@ Dependencies point downwards only; `import-linter` fails the build otherwise.
 | `desktop` | The window: Qt, a client of the service; see [window.md](window.md) | `recitara-window` |
 | `cli` | The command line | `recitara …` |
 | `internet` | Every host there is and what for, whether we may go online, and the refusal if not | `allow(address, what)`, `HOSTS`, `is_offline()` |
-| `paths`, `files`, `surroundings`, `fetch`, `extras` | Single modules for everybody: where data is kept, how files are written and locked, whose environment counts, downloads, how to install what is missing | |
+| `paths`, `files`, `surroundings`, `fetch`, `extras`, `licences` | Single modules for everybody: where data is kept, how files are written, moved and locked, whose environment counts, downloads, how to install what is missing, what all of this is made of | |
 
 ## Project folder
 

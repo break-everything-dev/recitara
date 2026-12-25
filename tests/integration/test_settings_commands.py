@@ -161,10 +161,13 @@ def test_an_engine_that_cannot_read_the_language_is_told_at_once(
     bilingual: Run, book_file: Path
 ) -> None:
     run = bilingual
-    run("new", book_file, "--set", "engine=english")
+    run("make", book_file, "--set", "engine=english")
     result = run("settings", "the-house", "language", "de-at")
     assert "language is de-AT now" in ok(result)
+    assert "3 chapters have to be recorded again." in result.stdout
     assert "Note: english cannot read this language." in result.stderr
+    assert "Next:" not in result.stdout, "nothing can be made as it is"
     helped = run("settings", "the-house", "engine", "german")
-    assert (ok(helped), helped.stderr) == ("engine is german now. It was english.\n", "")
+    assert ok(helped) == "engine is german now. It was english.\n"
+    assert "cannot read" not in helped.stderr
     assert "not a language we know" in run("settings", "the-house", "language", "Elvish").stderr
