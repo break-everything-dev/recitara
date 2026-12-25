@@ -20,7 +20,13 @@ from recitara.contract.errors import NotFoundError
 from recitara.domain.engine import EngineInfo, EngineStatus, EngineTier
 from recitara.domain.settings import ProductionSettings
 from recitara.internet import is_offline
-from recitara.ports import EngineUnavailableError, NullProgress, Progress, RecitaraError
+from recitara.ports import (
+    EngineUnavailableError,
+    NullProgress,
+    Progress,
+    RecitaraError,
+    SoundWish,
+)
 from recitara.project.folder import Project
 from recitara.project.production import Production
 from recitara.project.stages import has_voices
@@ -159,6 +165,33 @@ class Downloads:
         if what == VOICES:
             return self._ws.get_engine(self._ws.config.load().engine).info.id
         return what if what in {info.id for info in self._ws.tools.list_engines()} else ""
+
+    def about(self, what: str) -> Download | None:
+        """Say what fetching one thing means. ``None`` if nothing of that name is ever fetched."""
+        if engine_id := self.engine_meant(what):
+            engine = self._ws.get_engine(engine_id)
+            info, status = engine.info, engine.status()
+            if info.tier is EngineTier.REMOTE or not info.hosts:
+                return None
+            if status.still_to_fetch:
+                return _readers_of(info, status)
+            found = _voices_of(info, status)
+            whole = found.model_copy(update={"name": f"the engine {info.name} and its voices"})
+            return found if status.is_at_hand else whole
+        others = {
+            LISTENING: self._ears,
+            SOUNDS: self._all_sounds,
+            CATALOGUE: self._ws.tools.catalogue,
+        }
+        return others[what]() if what in others else None
+
+    def for_sound(self, description: str, *, loop: bool) -> Download | None:
+        """Say what hearing one sound would fetch. ``None`` if nothing."""
+        if is_offline() or not self._ws.config.load().allow_sound_download:
+            return None
+        wish = SoundWish(description, loop=loop)
+        found = self._ws.tools.sounds_to_fetch(self._ws.sounds(), [wish])
+        return None if found is None or found.here else found
 
     def require(self, what: str) -> None:
         """Raise unless there is something of this name that is no engine."""

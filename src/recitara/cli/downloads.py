@@ -1,6 +1,7 @@
 """``recitara download``, and the question that comes before a job that needs the internet."""
 
 import sys
+from collections.abc import Sequence
 from typing import Annotated
 
 import typer
@@ -10,7 +11,14 @@ from rich.text import Text
 from recitara.cli.following import announce, stay_with
 from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
-from recitara.contract.downloads import EVERYTHING, LISTENING, SOUNDS, Announcement, megabytes
+from recitara.contract.downloads import (
+    EVERYTHING,
+    LISTENING,
+    SOUNDS,
+    Announcement,
+    Download,
+    megabytes,
+)
 from recitara.contract.errors import BugError
 from recitara.contract.keys import OFFLINE_VARIABLE
 from recitara.contract.wording.format import capitalise, join
@@ -48,6 +56,7 @@ def download(
     names = {item.id: item.name for item in run.client.downloads()}
     failures = []
     for one in wanted:
+        agree_on_download(run, one, yes=True)  # It was asked for by name. Only say what it means.
         job = run.client.download(one)
         if background:
             announce(run, job, as_json=as_json)
@@ -92,15 +101,32 @@ def agree_on_downloads(run: Session, coming: Announcement, *, yes: bool) -> None
     A script is not: it was told to do the work, and nobody is there to answer.
     """
     run.warn(coming.notes)
-    if not coming.downloads:
+    if coming.downloads and not _is_agreed(run, coming.downloads, yes=yes):
+        raise RecitaraError(_how_to_do_without(run, coming))
+
+
+def agree_on_download(run: Session, what: str, *, yes: bool, without: str = "") -> None:
+    """Do the same for one thing that a command is about, by its name in `recitara download`.
+
+    ``without`` says what somebody can do who does not agree.
+    """
+    item = None if is_offline() else run.studio.downloads.about(what)
+    if item is None or (item.here and not item.state):
         return
+    if item.here:  # The old one still does, so there is nothing to decide.
+        run.note(f"{item.state}: {item.amount}.")
+    elif not _is_agreed(run, [item], yes=yes):
+        raise RecitaraError(f"Nothing was downloaded. {without}".strip())
+
+
+def _is_agreed(run: Session, items: Sequence[Download], *, yes: bool) -> bool:
     run.err.print("Not on this computer yet, so it has to be downloaded:")
-    for item in coming.downloads:
+    for item in items:
         run.err.print(f"  {item.line}", soft_wrap=True)
     if yes or not _somebody_is_there(run):
-        return
-    if not typer.confirm("Download these now?", default=True, err=True):
-        raise RecitaraError(_how_to_do_without(run, coming))
+        return True
+    these = "these" if len(items) > 1 else "it"
+    return typer.confirm(f"Download {these} now?", default=True, err=True)
 
 
 def _somebody_is_there(run: Session) -> bool:

@@ -85,6 +85,7 @@ def set_key(
     run = session(ctx)
     if not (forget or in_file or run.studio.services.config().key_store):
         in_file = _agree_to_file(service)
+    known = service in run.studio.config.load().key_names
     if forget:
         key = ""
     elif sys.stdin.isatty():
@@ -101,6 +102,14 @@ def set_key(
         advice = f"Or agree to {_FILE}, with --in-file."
         raise KeyStoreError(f"{error} {advice}") from error
     where = kept.key_store if kept.key_store and service not in kept.keys_to_move else _FILE
+    if forget and not known:
+        run.out.print(f"There is no key for {service}.")
+        if kept.key_store:
+            run.note(
+                "What a removed Recitara may have left behind is called “Recitara” in "
+                f"{kept.key_store}, and can be deleted there."
+            )
+        return
     run.out.print(f"The key for {service} was {'deleted' if forget else f'given to {where}'}.")
 
 

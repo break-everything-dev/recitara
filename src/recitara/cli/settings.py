@@ -109,6 +109,11 @@ def _changes(
     """Collect what is to change, by the names of the settings."""
     changes: dict[str, JsonValue] = {}
     defaults = _defaults(run, book)
+    if "language" in reset:
+        raise typer.BadParameter(
+            "The language is that of the book, so there is no usual one. Set it by its name, e.g.: "
+            f"recitara settings {book.id} language en"
+        )
     for group in reset:
         changes |= {one: value_of(defaults, one) for one in _named(group)}
     changes |= chosen_settings(put)

@@ -63,6 +63,7 @@ def test_several_change_at_once_and_a_group_goes_back(run: Run, house: str) -> N
     [
         (("pauses.sentence", "long"), "It takes a number from 0 to 5 seconds."),
         (("pause.sentence", "1"), "Did you mean pauses.sentence?"),
+        (("--reset", "language"), "Set it by its name"),
         (("--reset", "pause.sentence"), "Did you mean pauses.sentence?"),
         (("--set", "language"), "not of the form NAME=VALUE"),
     ],

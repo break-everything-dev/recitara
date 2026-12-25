@@ -30,7 +30,10 @@ class _Line(Model):
 
 
 def doctor(ctx: typer.Context, as_json: JsonOption = False) -> None:
-    """Check whether everything needed is in place, and say what to do if not."""
+    """Check whether everything needed is in place, and say what to do if not.
+
+    If a language model on the internet is chosen for new books, it is asked whether it answers.
+    """
     run = session(ctx)
     # Whoever calls the doctor wants to know, so the language model is asked wherever it is.
     findings = run.studio.checkup.examine(ask=True)

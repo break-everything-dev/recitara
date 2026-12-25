@@ -10,8 +10,9 @@ import typer
 from rich.table import Table
 from rich.text import Text
 
+from recitara.cli.downloads import agree_on_download
 from recitara.cli.following import announce, stay_with
-from recitara.cli.options import BackgroundOption, JsonOption
+from recitara.cli.options import BackgroundOption, DownloadOption, JsonOption
 from recitara.cli.session import Session, session
 from recitara.contract.downloads import megabytes
 from recitara.contract.wording.format import join
@@ -79,9 +80,19 @@ def _print(run: Session) -> None:
 
 
 @app.command()
-def install(ctx: typer.Context, engine: EngineArg, background: BackgroundOption = False) -> None:
-    """Install an engine into an environment of its own."""
+def install(
+    ctx: typer.Context,
+    engine: EngineArg,
+    yes: DownloadOption = False,
+    background: BackgroundOption = False,
+) -> None:
+    """Install an engine into an environment of its own.
+
+    Says first how much is downloaded for it, and from whom.
+    """
     run = session(ctx)
+    without = f"`{recitara_command('engines')}` shows which are ready to be used."
+    agree_on_download(run, engine, yes=yes, without=without)
     job = run.client.install_engine(engine)
     if background:
         announce(run, job, as_json=False)
