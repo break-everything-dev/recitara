@@ -13,7 +13,7 @@ from recitara.contract.editing.characters import (
     place_of_phase,
     remove_phase,
 )
-from recitara.contract.editing.phases import chapter_start, later_phase
+from recitara.contract.editing.phases import chapter_start, glide_note, later_phase
 from recitara.contract.wording.format import chapter_name
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
@@ -153,18 +153,8 @@ class TimelineBridge(QObject):
     @Property(str, notify=changed)
     def glideNote(self) -> str:  # noqa: N802
         """What happens if it cannot."""
-        phase = self._phase
-        if self._engine is None or self.canGlide or phase is None:
-            return ""
-        how = (
-            "The voice will switch in one step, about half way."
-            if phase.glide
-            else "The voice switches in one step."
-        )
-        return (
-            f"{self._engine.name} cannot mix its voices, so there is no gradual way from one to "
-            f"the other. {how}"
-        )
+        phase, engine = self._phase, self._engine
+        return glide_note(engine, phase) if engine and phase else ""
 
     # ---- changing it ----
 

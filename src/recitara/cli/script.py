@@ -8,14 +8,16 @@ from rich.table import Table
 from rich.text import Text
 
 from recitara.cli.options import JsonOption, ProjectArg, chapter_of
-from recitara.cli.session import session
+from recitara.cli.session import ShowGroup, session
 from recitara.cli.tables import basis_text
 from recitara.domain.book import Chapter
 from recitara.domain.cast import Cast
 from recitara.domain.delivery import Delivery, Emotion, Loudness
 from recitara.domain.script import Ambience, ChapterScript, Room, Scene, SoundCue
 
-app = typer.Typer(no_args_is_help=True, help="Show the script, and correct its sounds.")
+app = typer.Typer(
+    cls=ShowGroup, no_args_is_help=True, help="Show the script, and correct its sounds."
+)
 
 LevelOption = Annotated[
     float | None,

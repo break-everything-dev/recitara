@@ -1,9 +1,12 @@
 """Handing work to the background service and staying with it, or not."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import TypeVar
 
 from recitara.cli.display import showing
 from recitara.cli.session import Session
+from recitara.contract.consequences import to_do_again
 from recitara.contract.errors import BugError
 from recitara.contract.jobs import Job, JobState
 from recitara.contract.outcomes import Outcome
@@ -34,6 +37,21 @@ def stay_with(run: Session, job: Job) -> Job:
             raise
     raise_failure(job)
     return job
+
+
+@contextmanager
+def telling_what_follows(run: Session, project: str, *, quiet: bool) -> Iterator[None]:
+    """After a change in the block, say which chapters it has put out of date, if any."""
+    if quiet:
+        yield
+        return
+    before = run.studio.details.get(project).stages
+    yield
+    after = run.studio.details.get(project).stages
+    if follows := to_do_again(before, after):
+        only_files = after.rendered == before.rendered
+        command = "export" if only_files else "render"
+        run.out.print(f"{follows} Next: recitara {command} {project}", soft_wrap=True)
 
 
 def raise_failure(job: Job) -> None:

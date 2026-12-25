@@ -83,7 +83,7 @@ def tell_what_follows(
     run: Session, before: ProjectDetail, after: ProjectDetail, names: list[str]
 ) -> None:
     """Say what a change of settings has put out of date."""
-    follows = to_do_again(names, before.stages, after.stages)
+    follows = to_do_again(before.stages, after.stages, names)
     if follows:
         run.out.print(f"{follows} Next: recitara make {after.id}", soft_wrap=True)
 

@@ -6,6 +6,7 @@ from enum import StrEnum
 
 from recitara.contract.projects import ChapterInfo
 from recitara.domain.cast import Character, VoicePhase
+from recitara.domain.engine import EngineInfo
 from recitara.domain.voice import EngineVoice, VoiceDesign
 
 
@@ -103,6 +104,21 @@ def voice_label(character: Character, phase: int | None, engine: str) -> str:
     """Return what a voice is made of on an engine, e.g. "George 70 % + Lewis 30 %"."""
     voice = voice_of(character, phase, engine)
     return voice.label if voice else ""
+
+
+def glide_note(engine: EngineInfo, phase: VoicePhase) -> str:
+    """Say what happens at the beginning of a stretch if an engine cannot mix voices."""
+    if engine.capabilities.voice_blending:
+        return ""
+    how = (
+        "The voice will switch in one step, about half way."
+        if phase.glide
+        else "The voice switches in one step."
+    )
+    return (
+        f"{engine.name} cannot mix its voices, so there is no gradual way from one to the other. "
+        f"{how}"
+    )
 
 
 class Outcome(StrEnum):

@@ -5,14 +5,40 @@ changes in front of it have led to. A character sent with an outdated voice woul
 whose voice was chosen by hand.
 """
 
+import re
 from collections.abc import Callable, Sequence
+from difflib import get_close_matches
 
 from recitara.contract.editing.phases import with_phase
 from recitara.contract.editing.voices import changed_design
+from recitara.contract.errors import NotFoundError
 from recitara.domain.cast import Cast, Character, CharacterRole, VoicePhase
 from recitara.domain.voice import VoiceDesign
+from recitara.ports import RecitaraError
 
 Change = Callable[[Character], Character]
+
+
+def who_is(cast: Cast, name: str) -> Character:
+    """Return the character somebody means: by id, by name, or by one of the other names."""
+    if exact := cast.get(name):
+        return exact
+    said = _bare(name)
+    known = [c for c in cast.characters if _bare(c.name) == said]
+    known = known or [c for c in cast.characters if said in map(_bare, c.aliases)]
+    if len(known) == 1:
+        return known[0]
+    if known:
+        raise RecitaraError(f"Who is meant by “{name}”? {', '.join(c.id for c in known)}.")
+    everybody = {_bare(word): c for c in cast.characters for word in (*c.aliases, c.name, c.id)}
+    close = get_close_matches(said, everybody, n=1)
+    hint = f" Did you mean {everybody[close[0]].id}?" if close else ""
+    raise NotFoundError(f"There is no character “{name}” in the cast.{hint}")
+
+
+def _bare(name: str) -> str:
+    """Return a name without what people leave out when they type it: "mrs umney"."""
+    return " ".join(re.findall(r"\w+", name.casefold()))
 
 
 def in_cast(cast: Cast, character: str, change: Change) -> Cast:

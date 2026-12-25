@@ -120,10 +120,10 @@ def after(pending: tuple[int, ...] = (), remix: tuple[int, ...] = ()) -> Stages:
     ],
 )
 def test_people_are_told_what_no_longer_fits(name: str, stages: Stages, told: str) -> None:
-    assert to_do_again([name], after(), stages).startswith(told)
+    assert to_do_again(after(), stages, [name]).startswith(told)
 
 
 def test_what_was_to_be_done_before_is_no_news() -> None:
     before = after((0, 1), (1,))
-    assert to_do_again(["seed"], before, before) == ""
-    assert to_do_again(["seed"], before, after((0, 1))) == "1 chapter has to be recorded again."
+    assert to_do_again(before, before) == ""
+    assert to_do_again(before, after((0, 1))) == "1 chapter has to be recorded again."

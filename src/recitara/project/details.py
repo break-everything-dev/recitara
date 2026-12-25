@@ -1,6 +1,6 @@
 """Looks at projects and changes what is printed on the cover."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import TypeVar
 
 from pydantic import JsonValue, ValidationError
@@ -13,6 +13,7 @@ from recitara.domain.languages import language_tag, primary
 from recitara.ports import EngineUnavailableError
 from recitara.project import views
 from recitara.project.casts import Casts
+from recitara.project.folder import Changes
 from recitara.project.manifest import Manifest
 from recitara.project.stages import current_stages
 from recitara.project.workspace import Workspace
@@ -129,12 +130,16 @@ class Details:
                 chapters = tuple(renamed if c.index == index else c for c in book.chapters)
                 project.save_book(book.model_copy(update={"chapters": chapters}))
             if excluded is not None:
-                others = set(changes.manifest.excluded) - {index}
-                left_out = sorted({*others, index} if excluded else others)
-                if len(left_out) == len(book.chapters):
-                    raise InvalidChangeError("At least one chapter has to stay in.")
-                changes.set(excluded=tuple(left_out))
+                _include(changes, {index}, wanted=not excluded)
         return next(c for c in self.chapters(project_id) if c.index == index)
+
+    def include(self, project_id: str, indexes: Collection[int], *, wanted: bool) -> None:
+        """Leave several chapters out of the audiobook, or take them back in, all or none."""
+        project = self._ws.store.open(project_id)
+        for index in indexes:
+            project.chapter(index)  # Raises if there is none.
+        with project.changing() as changes:
+            _include(changes, indexes, wanted=wanted)
 
     def omissions(self, project_id: str) -> list[Omission]:
         """Return all text that will not be heard, chapters left out by the user included."""
@@ -166,6 +171,14 @@ class Details:
         with self._ws.store.open(project_id).changing() as changes:
             changes.set(pronunciations=cleaned)
         return cleaned
+
+
+def _include(changes: Changes, indexes: Collection[int], *, wanted: bool) -> None:
+    before = set(changes.manifest.excluded)
+    left_out = before - set(indexes) if wanted else before | set(indexes)
+    if len(left_out) == len(changes.project.book().chapters):
+        raise InvalidChangeError("At least one chapter has to stay in.")
+    changes.set(excluded=tuple(sorted(left_out)))
 
 
 def _tag(language: str) -> str:

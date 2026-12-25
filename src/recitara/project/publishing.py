@@ -69,6 +69,7 @@ class Publishing:
                 fingerprint=fingerprint,
                 chapters=indexes,
                 files=_labelled(files, indexes),
+                whole=chapters is None,
                 finished_at=now(),
             )
             if out_dir is None and manifest.export:

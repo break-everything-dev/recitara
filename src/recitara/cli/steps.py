@@ -10,7 +10,9 @@ from recitara.cli import tables
 from recitara.cli.following import announce, result_of
 from recitara.cli.options import (
     BackgroundOption,
+    CaptionsOption,
     ChaptersOption,
+    FootnotesOption,
     FormatOption,
     JsonOption,
     LlmOption,
@@ -44,12 +46,20 @@ def new(
     chapter_pattern: Annotated[
         str, typer.Option(help="Regular expression for chapter headings, if detection fails.")
     ] = "",
+    footnotes: FootnotesOption = False,
+    captions: CaptionsOption = False,
     put: SetOption = None,
     as_json: JsonOption = False,
 ) -> None:
     """Create a project from a book."""
     run = session(ctx)
-    options = IngestOptions(title=title, author=author, chapter_pattern=chapter_pattern)
+    options = IngestOptions(
+        title=title,
+        author=author,
+        chapter_pattern=chapter_pattern,
+        read_footnotes=footnotes,
+        read_captions=captions,
+    )
     settings = chosen_settings(put)
     details = run.studio.details
     details.require_engine(str(settings.get("engine", "auto")))  # Before there is a project.
@@ -68,7 +78,10 @@ def show_new_project(run: Session, project_id: str, *, as_json: bool) -> None:
     run.out.print(tables.chapters(detail, run.studio.details.chapters(project_id)))
     left_out = len(run.studio.details.omissions(project_id))
     if left_out:
-        run.note(f"{left_out} passages will not be read (licence, page numbers and the like).")
+        run.note(
+            f"{left_out} passages will not be read (licence, page numbers and the like); see: "
+            f"recitara chapters unread {project_id}"
+        )
     run.warn(detail.warnings)
     if detail.passed_over:
         run.warn([f"Not books, so not read: {', '.join(detail.passed_over)}"])

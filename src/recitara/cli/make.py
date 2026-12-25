@@ -12,7 +12,9 @@ from recitara.cli.cast import bring_in, print_merge
 from recitara.cli.following import announce, result_of
 from recitara.cli.options import (
     BackgroundOption,
+    CaptionsOption,
     ChaptersOption,
+    FootnotesOption,
     FormatOption,
     JsonOption,
     LlmOption,
@@ -80,6 +82,8 @@ def make(
     chapter_pattern: Annotated[
         str, typer.Option(help="Regular expression for chapter headings, if detection fails.")
     ] = "",
+    footnotes: FootnotesOption = False,
+    captions: CaptionsOption = False,
     background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
@@ -95,7 +99,10 @@ def make(
     require_ffmpeg()
     folder = existing_folder(out)
 
-    project = _project_for(run, book, IngestOptions(chapter_pattern=chapter_pattern))
+    options = IngestOptions(
+        chapter_pattern=chapter_pattern, read_footnotes=footnotes, read_captions=captions
+    )
+    project = _project_for(run, book, options)
     if settings:
         patch = ProjectPatch.model_validate({"settings": as_change(settings)})
         run.client.update_project(project, patch)
@@ -168,6 +175,13 @@ def _project_for(run: Session, book: list[str], options: IngestOptions) -> str:
     name = book[0] if len(book) == 1 else ""
     if name and not Path(name).exists() and name in {p.id for p in run.client.projects()}:
         run.note(f"Going on with the project {name}.")
+        if options != IngestOptions():
+            run.warn(
+                [
+                    "Chapters, footnotes and captions are decided when a book is added, so these "
+                    "options change nothing here. Name the file to add it once more."
+                ]
+            )
         return name
     number = _GUTENBERG.fullmatch(book[0]) if len(book) == 1 else None
     if number:
