@@ -4,9 +4,13 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from recitara.contract.downloads import Download, listed, megabytes
 from recitara.contract.services import NO_MODEL
 from recitara.domain.engine import EngineTier
-from recitara.internet import is_offline
+from recitara.domain.report import ChapterReport
+from recitara.domain.settings import ProductionSettings
+from recitara.fetch import DownloadError
+from recitara.internet import OfflineError, is_offline
 from recitara.llm import LanguageModelConfig
 from recitara.ports import (
     EngineUnavailableError,
@@ -27,7 +31,10 @@ from recitara.project.toolbox import Toolbox
 from recitara.project.vault import KeyStoreError
 from recitara.soundscape import SoundscapeConfig
 
+log = logging.getLogger(__name__)
+
 _KEEP_LOADED_S = 60.0
+_CONNECTION = "Check your connection and start again: what has arrived is kept."
 _WEEK_S = 7 * 24 * 3600.0
 """How long a person may take to answer by hand."""
 _SERVER_OF_YOUR_OWN = "openai-compatible"
@@ -72,27 +79,67 @@ class Workspace:
         nobody else gets it by surprise. Casting needs an engine that never ``speaks``, and can
         be done without them.
         """
-        manifest = project.manifest()
-        fitting = self.get_engine(self._engine_id(manifest), language=manifest.settings.language)
-        with self.engines.use(fitting.info.id) as engine:
+        with self.engines.use(self.fitting_engine(project).info.id) as engine:
             status = engine.status()
             if status.fetched_when_needed and progress is not None:
-                self.tools.install_engine(engine.info.id, progress=progress)
+                self._fetch_voices(project, engine, progress)
                 status = engine.status()
             if status.fetched_when_needed and speaks:
                 raise EngineUnavailableError(
                     f"The voices of {engine.info.name} are not on this computer yet. The first "
-                    f"recording downloads them ({engine.info.download_mb} MB)."
+                    f"recording downloads them ({megabytes(engine.info.download_mb)} from "
+                    f"{listed(engine.info.hosts)})."
                 )
             if not status.is_at_hand:
-                advice = f" {status.fix}" if status.fix else ""
+                advice = [status.fix, self._voices_here(project) if is_offline() else ""]
                 raise EngineUnavailableError(
-                    f"{engine.info.name} cannot be used: {status.reason}{advice}"
+                    " ".join(
+                        filter(
+                            None, [f"{engine.info.name} cannot be used: {status.reason}", *advice]
+                        )
+                    )
                 )
             if project.manifest().engine != engine.info.id:
                 with project.changing() as changes:
                     changes.set(engine_in_use=engine.info.id)
             yield engine
+
+    def fitting_engine(self, project: Project) -> SpeechEngine:
+        """Return the engine that would speak a book, whether or not it can now."""
+        manifest = project.manifest()
+        return self.get_engine(self._engine_id(manifest), language=manifest.settings.language)
+
+    def _fetch_voices(self, project: Project, engine: SharedEngine, progress: Progress) -> None:
+        try:
+            self.tools.install_engine(engine.info.id, progress=progress)
+        except DownloadError as error:
+            raise EngineUnavailableError(
+                " ".join(filter(None, [f"{error}.", _CONNECTION, self._voices_here(project)]))
+            ) from error
+
+    def _voices_here(self, project: Project) -> str:
+        """Say what else could speak the book right now, for somebody who cannot go online."""
+        language = project.manifest().settings.language
+        ready = [
+            f"{info.name} ({info.id})"
+            for info in self.tools.list_engines()
+            if info.tier is not EngineTier.REMOTE
+            and info.capabilities.speaks(language)
+            and self.get_engine(info.id).status().available
+        ]
+        return f"These voices are on this computer: {listed(ready)}." if ready else ""
+
+    def fetch_readers(self, project: Project, progress: Progress) -> None:
+        """Fetch whom an engine imitates, for one that has them apart from its voices.
+
+        A book that is cast needs none of them, so a failure stops only who does: the casting.
+        """
+        engine = self.fitting_engine(project)
+        if engine.status().still_to_fetch:
+            try:
+                self.tools.install_engine(engine.info.id, progress=progress)
+            except (OfflineError, DownloadError) as error:
+                log.info("Casting has to do with the readers that are here: %s", error)
 
     def _engine_id(self, manifest: Manifest) -> str:
         if manifest.settings.engine != "auto":
@@ -152,6 +199,47 @@ class Workspace:
         if self._recognisers.get(name) is None:
             self._recognisers[name] = self.tools.create_recogniser(name)
         return self._recognisers[name]
+
+    def listening_model(self, settings: ProductionSettings) -> Download | None:
+        """Describe the model that checks a book, or ``None`` if none does, or can."""
+        checks = settings.validation
+        if not checks.enabled:
+            return None
+        return self.tools.listening_model(checks.recogniser, settings.language)
+
+    def fetch_ears(self, settings: ProductionSettings, progress: Progress) -> None:
+        """Fetch that model. Without it a book can be recorded all the same, and checked later."""
+        model = self.listening_model(settings)
+        if model is None or model.here:
+            return
+        try:
+            self.tools.fetch_listening_model(
+                settings.validation.recogniser, settings.language, progress=progress
+            )
+        except (OfflineError, DownloadError) as error:
+            log.warning("Recording without checks: %s", error)
+
+    def ears(self, settings: ProductionSettings) -> tuple[Recogniser | None, bool]:
+        """Return who listens to a recording, and whether somebody will have to do it later."""
+        checks = settings.validation
+        recogniser = self.recogniser(checks.recogniser) if checks.enabled else None
+        if recogniser is None:
+            return None, False
+        model = self.listening_model(settings)
+        missing = model is not None and not model.here
+        return (None, True) if missing else (recogniser, False)
+
+    def can_catch_up(
+        self, settings: ProductionSettings, report: ChapterReport | None, *, at_once: bool = False
+    ) -> bool:
+        """Whether a chapter that nobody listened to can be checked now.
+
+        The listening model has to be here, or, unless it is to be ``at_once``, to be had.
+        """
+        if report is None or not report.waits_for_check:
+            return False
+        model = self.listening_model(settings)
+        return model is not None and (model.here or not (at_once or is_offline()))
 
     def _share_speech_keys(self) -> None:
         """Hand the stored keys to the speech services, again whenever the file changed.

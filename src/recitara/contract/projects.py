@@ -148,6 +148,10 @@ class ChapterInfo(Model):
     excluded: bool
     lines_to_check: int = Field(description="Lines with an uncertain speaker, unconfirmed")
     checks: CheckCounts | None = Field(default=None, description="Unset without audio")
+    waits_for_check: bool = Field(
+        default=False,
+        description="Recorded without the listening model. Recording the book again checks it now",
+    )
 
 
 class TimelineEntry(Model):

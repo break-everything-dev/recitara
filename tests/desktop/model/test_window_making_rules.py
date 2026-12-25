@@ -134,7 +134,7 @@ def test_a_question_is_announced_as_one():
 def test_a_job_of_several_parts_says_what_it_is_doing_now():
     step = Step(kind=JobKind.EXPORT, number=3, of=3, started_at=START)
     assert describe_job(job(kind=JobKind.MAKE, step=step)) == "Writing the files"
-    assert describe_job(job(stage="download")) == "Fetching the voices"
+    assert describe_job(job(stage="download")) == "Downloading what is missing"
 
 
 @pytest.mark.parametrize(

@@ -17,12 +17,23 @@ from recitara.ports import Recogniser, SaidAs
 from recitara.speechtext import to_spoken, to_words
 from recitara.validation.audibility import check_audibility
 from recitara.validation.by_ear import check_words
-from recitara.validation.recogniser import RecogniserError, create_recogniser
+from recitara.validation.model_files import RecogniserError
+from recitara.validation.recogniser import (
+    create_recogniser,
+    fetch_listening_model,
+    listening_model,
+)
 from recitara.validation.rewrites import doubtful_rewrites
 from recitara.validation.timing import Listening, listen
 from recitara.validation.transcript import check_transcript
 
-__all__ = ["RecogniserError", "check_clip", "create_recogniser"]
+__all__ = [
+    "RecogniserError",
+    "check_clip",
+    "create_recogniser",
+    "fetch_listening_model",
+    "listening_model",
+]
 
 
 def check_clip(

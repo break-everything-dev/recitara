@@ -91,6 +91,7 @@ class KokoroEngine(CastFromCards, DownloadedEngine):
             max_chars=400,
         ),
         download_mb=354,
+        hosts=("huggingface.co", "github.com"),
         realtime_factor=0.6,
         tested=True,
         automatic=True,

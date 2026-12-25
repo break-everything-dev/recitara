@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Response
 
+from recitara.contract.downloads import Download
 from recitara.contract.jobs import Job, JobKind
 from recitara.contract.requests import TryRequest
 from recitara.contract.services import (
@@ -43,6 +44,23 @@ def install_engine(studio: StudioDep, runner: RunnerDep, engine: str) -> Job:
         JobKind.INSTALL_ENGINE,
         engine,
         lambda progress: studio.services.install_engine(engine, progress),
+    )
+
+
+@router.get("/downloads")
+def list_downloads(studio: StudioDep) -> list[Download]:
+    """List what can be fetched from the internet in advance, and what of it is here."""
+    return studio.downloads.in_advance()
+
+
+@router.post("/downloads/{what}", status_code=202)
+def start_download(studio: StudioDep, runner: RunnerDep, what: str) -> Job:
+    """Fetch one of these: `listening`, `sounds`, `catalogue`, `voices`, or an engine."""
+    if engine := studio.downloads.engine_meant(what):
+        return install_engine(studio, runner, engine)
+    studio.downloads.require(what)
+    return runner.submit(
+        JobKind.DOWNLOAD, what, lambda progress: studio.downloads.fetch(what, progress)
     )
 
 

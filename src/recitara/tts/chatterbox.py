@@ -9,12 +9,17 @@ from pathlib import Path
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
-from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineTier
+from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign
-from recitara.ports import SpeechRequest
+from recitara.ports import Progress, SpeechRequest
 from recitara.tts.base import CastFromCards
 from recitara.tts.matching import Candidate
-from recitara.tts.references import reference_clip, reference_voices
+from recitara.tts.references import (
+    fetch_references,
+    missing_mb,
+    reference_clip,
+    reference_voices,
+)
 from recitara.tts.residual import shaping_for
 from recitara.tts.worker.engine import IsolatedEngine
 from recitara.tts.worker.environment import PrivateEnvironment
@@ -61,7 +66,8 @@ class ChatterboxEngine(CastFromCards, IsolatedEngine):
             max_chars=300,
         ),
         needs_gpu=True,
-        download_mb=4500,
+        download_mb=4600,
+        hosts=("huggingface.co", "pypi.org", "download.pytorch.org"),
         realtime_factor=10,
         tested=True,
         recommended_for="Dramatic books on a graphics card with 4 GB of memory or more.",
@@ -70,6 +76,19 @@ class ChatterboxEngine(CastFromCards, IsolatedEngine):
     environment = PrivateEnvironment(
         "chatterbox", builds=("cu124",), before=("chatterbox-tts==0.1.7", "setuptools<81")
     )
+
+    def status(self) -> EngineStatus:
+        """Ready without the recordings, too: a book that is cast already does not need them."""
+        status = super().status()
+        if not status.available or not (missing := missing_mb()):
+            return status
+        what = "the recordings of the readers it imitates"
+        return status.model_copy(update={"still_to_fetch": what, "still_to_fetch_mb": missing})
+
+    def install(self, progress: Progress) -> None:
+        """Bring along whom it can imitate, so that casting never has to wait for the network."""
+        super().install(progress)
+        fetch_references(progress)
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The readers whose recordings it can copy."""

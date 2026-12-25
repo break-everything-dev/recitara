@@ -62,6 +62,7 @@ class OpenAIEngine(CastFromCards):
         id="openai",
         name="OpenAI",
         tier=EngineTier.REMOTE,
+        hosts=("api.openai.com",),
         summary="Follows direction for character, accent and mood. Ten voices.",
         licence="Commercial API. You may sell the audio, and must tell listeners that the "
         "voices are AI-generated.",

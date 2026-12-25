@@ -51,7 +51,8 @@ class Entry:
     @property
     def book(self) -> str | None:
         """The book it works on, if it is about a book."""
-        return None if self.job.kind is JobKind.INSTALL_ENGINE else self.job.subject
+        about_no_book = {JobKind.INSTALL_ENGINE, JobKind.DOWNLOAD}
+        return None if self.job.kind in about_no_book else self.job.subject
 
     def answers(self, kind: JobKind, subject: str, request: str) -> bool:
         """Whether this job is what somebody asks for again, so that no other is needed."""

@@ -133,7 +133,8 @@ class ValidationSettings(Model):
         description="Which speech recognition model listens. auto takes the one that finds "
         "mistakes best; others can be slower or overlook more.",
         json_schema_extra={
-            "accepts": "auto, none, or the name of a Whisper model such as small.en"
+            "accepts": "auto, none, or the name of a Whisper model such as small.en; that of a "
+            "repository on huggingface.co or a folder works, too, but nobody has verified those"
         },
     )
     min_match: float = Field(

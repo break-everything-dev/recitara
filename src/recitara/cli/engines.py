@@ -15,6 +15,8 @@ from rich.text import Text
 from recitara.cli.following import announce, stay_with
 from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
+from recitara.contract.downloads import listed, megabytes
+from recitara.extras import recitara_command
 
 app = typer.Typer(help="See, install, remove and try speech engines.")
 
@@ -50,16 +52,24 @@ def list_engines(
 
 def _print(run: Session) -> None:
     table = Table("Engine", "Kind", "Ready", "About", box=None, pad_edge=False)
-    needed = []
+    needed, coming = [], []
     for entry in run.studio.services.engines():
         info, status = entry.info, entry.status
         ready = Text("yes", style="green") if status.available else Text("no", style="yellow")
         if status.fetched_when_needed:
             ready = Text("on first use", style="green")
+            coming.append(
+                f"{info.id}: the first recording downloads {megabytes(info.download_mb)} from "
+                f"{listed(info.hosts)}. In advance: {recitara_command(f'download {info.id}')}"
+            )
         table.add_row(info.id, info.tier.value, ready, info.summary)
         if not status.is_at_hand:
             needed.append(f"{info.id}: {status.reason} {status.fix}".strip())
     run.out.print(table)
+    if coming:
+        run.out.print("\nNot on this computer yet:")
+        for line in coming:
+            run.out.print(f"  {line}", soft_wrap=True)
     if needed:
         # Below the table and not wrapped, so that addresses and commands can be copied.
         run.out.print("\nWhat the others need:")

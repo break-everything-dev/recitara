@@ -1,5 +1,7 @@
 """Puts together what the interfaces show, from the project files."""
 
+from collections.abc import Callable
+
 from recitara.contract.projects import (
     ChapterInfo,
     CheckCounts,
@@ -7,10 +9,14 @@ from recitara.contract.projects import (
     ProjectSummary,
     Stages,
 )
+from recitara.domain.report import ChapterReport
+from recitara.domain.settings import ProductionSettings
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
 from recitara.project.stages import has_current_speech, is_current, lines_to_check
 from recitara.project.store import ListedProject
+
+CanCatchUp = Callable[[ProductionSettings, ChapterReport | None], bool]
 
 
 def summary(listed: ListedProject) -> ProjectSummary:
@@ -57,17 +63,19 @@ def detail(project: Project, stages: Stages, obstacle: str) -> ProjectDetail:
     )
 
 
-def chapters(project: Project) -> list[ChapterInfo]:
-    """Describe every chapter."""
+def chapters(project: Project, can_catch_up: CanCatchUp) -> list[ChapterInfo]:
+    """Describe every chapter. ``can_catch_up`` knows whether a missed check can be made now."""
     manifest = project.manifest()
-    return [_chapter(project, manifest, index) for index in _indexes(project)]
+    return [_chapter(project, manifest, index, can_catch_up) for index in _indexes(project)]
 
 
 def _indexes(project: Project) -> list[int]:
     return [chapter.index for chapter in project.book().chapters]
 
 
-def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
+def _chapter(
+    project: Project, manifest: Manifest, index: int, can_catch_up: CanCatchUp
+) -> ChapterInfo:
     chapter = project.chapter(index)
     record = project.render_record(index)
     cast = project.cast()
@@ -97,4 +105,5 @@ def _chapter(project: Project, manifest: Manifest, index: int) -> ChapterInfo:
         excluded=index in manifest.excluded,
         lines_to_check=lines_to_check(script) if script else 0,
         checks=CheckCounts.of(report) if record and report else None,
+        waits_for_check=current and can_catch_up(manifest.settings, report),
     )

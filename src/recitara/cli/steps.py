@@ -7,11 +7,13 @@ from typing import Annotated
 import typer
 
 from recitara.cli import tables
+from recitara.cli.downloads import agree_on_downloads
 from recitara.cli.following import announce, result_of
 from recitara.cli.options import (
     BackgroundOption,
     CaptionsOption,
     ChaptersOption,
+    DownloadOption,
     FootnotesOption,
     FormatOption,
     JsonOption,
@@ -31,6 +33,7 @@ from recitara.cli.session import (
     session,
 )
 from recitara.contract.errors import NotReadyError
+from recitara.contract.jobs import JobKind
 from recitara.contract.outcomes import AnalyseOutcome, ExportOutcome, Outcome, RenderOutcome
 from recitara.contract.projects import IngestOptions
 from recitara.contract.requests import ProjectPatch
@@ -107,15 +110,17 @@ def analyse(
     project: ProjectArg,
     llm: LlmOption = None,
     chapters: ChaptersOption = None,
+    yes: DownloadOption = False,
     background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Find out who speaks, how, and what is heard."""
     run = session(ctx)
     provider, model = model_choice(llm)
-    job = run.client.analyse(
-        project, provider=provider, model=model, chapters=chapter_numbers(chapters)
-    )
+    wanted = chapter_numbers(chapters)
+    coming = run.client.will_fetch(project, JobKind.ANALYSE, chapters=wanted)
+    agree_on_downloads(run, coming, yes=yes)
+    job = run.client.analyse(project, provider=provider, model=model, chapters=wanted)
     if background:
         announce(run, job, as_json=as_json)
     else:
@@ -130,13 +135,17 @@ def render(
         bool, typer.Option("--force", help="Record from scratch, even what is up to date.")
     ] = False,
     put: SetOption = None,
+    yes: DownloadOption = False,
     background: BackgroundOption = False,
     as_json: JsonOption = False,
 ) -> None:
     """Record every chapter that is missing or out of date."""
     run = session(ctx)
     _apply(run, project, put)
-    job = run.client.render(project, chapters=chapter_numbers(chapters), force=force)
+    wanted = chapter_numbers(chapters)
+    coming = run.client.will_fetch(project, JobKind.RENDER, chapters=wanted, force=force)
+    agree_on_downloads(run, coming, yes=yes)
+    job = run.client.render(project, chapters=wanted, force=force)
     if background:
         announce(run, job, as_json=as_json)
         return

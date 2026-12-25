@@ -246,6 +246,15 @@ class SoundAsset:
     """True if it makes sense only when heard to its end, like a clock striking twelve."""
 
 
+@dataclass(frozen=True, slots=True)
+class SoundWish:
+    """What ``SoundLibrary.find`` is going to be asked."""
+
+    description: str
+    loop: bool
+    seed: int = 0
+
+
 @runtime_checkable
 class SoundLibrary(Protocol):
     """Finds a sound for a plain-words description."""

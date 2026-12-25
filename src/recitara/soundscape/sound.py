@@ -13,6 +13,15 @@ class SoundUnavailableError(RecitaraError):
 
 
 @dataclass(frozen=True, slots=True)
+class RemoteFile:
+    """A file on somebody's server that we keep once we have it."""
+
+    host: str
+    size_mb: float
+    is_here: Callable[[], bool]
+
+
+@dataclass(frozen=True, slots=True)
 class Sound:
     """A sound on offer. Nothing is downloaded, decoded or generated until ``load``."""
 
@@ -37,6 +46,8 @@ class Sound:
     """A single stroke with this set strikes as often as asked, at this interval."""
     has_moments: bool = True
     """A bed with this set also makes an event: a stretch that rises and falls away."""
+    file: "RemoteFile | None" = None
+    """What has to be fetched before it can be heard for the first time, if anything has."""
 
     @property
     def strikes(self) -> bool:

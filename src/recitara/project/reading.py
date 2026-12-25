@@ -7,7 +7,7 @@ from recitara.contract.outcomes import AnalyseOutcome
 from recitara.contract.projects import AnalysisRecord
 from recitara.domain.cast import Cast
 from recitara.domain.script import ChapterScript
-from recitara.ports import EngineUnavailableError, LanguageModel, Progress
+from recitara.ports import EngineUnavailableError, LanguageModel, NullProgress, Progress
 from recitara.project.by_hand import RELAY, Asker, Mailbox
 from recitara.project.casts import Casts
 from recitara.project.decisions import keep_decisions
@@ -56,6 +56,7 @@ class Reading:
         if isinstance(progress, Asker) and self.is_by_hand(provider):
             progress.asks_through(Mailbox(self._ws.model_address(RELAY)))
         reader = self._ws.language_model(provider, model)
+        self._fetch_readers(project, progress)
         with project.working():
             manifest = project.manifest()
             wanted = [project.chapter(n).index for n in chapters or ()] or [
@@ -115,6 +116,12 @@ class Reading:
             name = reader.name if reader else ""
             changes.set(analysis=AnalysisRecord(model=name, finished_at=now()))
         return cast
+
+    def _fetch_readers(self, project: Project, progress: Progress | None) -> None:
+        try:
+            self._ws.fetch_readers(project, progress or NullProgress())
+        except EngineUnavailableError:
+            return  # Then nobody gets a voice, and the outcome says why.
 
     def _voice_everyone(self, project_id: str) -> list[str]:
         try:

@@ -98,6 +98,7 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         homepage="https://github.com/OHF-Voice/piper1-gpl",
         capabilities=EngineCapabilities(pace=True, phonemes=True, max_chars=400),
         download_mb=268,
+        hosts=("huggingface.co",),
         realtime_factor=0.065,
         tested=True,
         automatic=True,

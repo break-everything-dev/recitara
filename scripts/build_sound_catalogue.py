@@ -33,6 +33,7 @@ from urllib.parse import unquote
 import httpx
 
 from recitara.fetch import DownloadError, fetch
+from recitara.internet import PROJECT
 from recitara.soundscape.catalogue import Recording
 
 CATALOGUE = Path(__file__).parents[1] / "src/recitara/soundscape/data/catalogue.json"
@@ -64,6 +65,7 @@ class Origin:
     url: str
     licence: str
     author: str
+    bytes: int
     sha256: str | None = None
     sha1: str | None = None
 
@@ -79,7 +81,7 @@ def main() -> int:
     )
     options = parser.parse_args()
     entries: list[dict[str, Any]] = json.loads(CATALOGUE.read_text("utf-8"))
-    agent = f"RecitaraSoundCatalogue/1.0 ({options.contact or 'open-source audiobook tool'})"
+    agent = f"RecitaraSoundCatalogue/1.0 ({options.contact or PROJECT})"
     with httpx.Client(headers={"User-Agent": agent}, timeout=60, follow_redirects=True) as client:
         try:
             origins = {**commons_origins(client, entries), **fsd50k_origins(client, entries)}
@@ -108,7 +110,12 @@ def completed(entry: Mapping[str, Any], origins: Mapping[str, Origin]) -> dict[s
         raise CatalogueError(f"{entry['id']}: nothing is known about {entry['source']}")
     unchanged = entry.get("url") == origin.url and "sha256" in entry
     checksum = origin.sha256 or (entry["sha256"] if unchanged else downloaded_checksum(origin))
-    facts = {"url": origin.url, "licence": origin.licence, "author": origin.author}
+    facts = {
+        "url": origin.url,
+        "licence": origin.licence,
+        "author": origin.author,
+        "bytes": origin.bytes,
+    }
     recording = Recording.model_validate({**entry, **facts, "sha256": checksum})
     values = recording.model_dump(mode="json", exclude_defaults=True)
     return {name: values[name] for name in ORDER if name in values}
@@ -139,7 +146,7 @@ def commons_origins(
             "maxlag": 5,
             "titles": "|".join(batch),
             "prop": "imageinfo",
-            "iiprop": "url|sha1|extmetadata",
+            "iiprop": "url|sha1|size|extmetadata",
             "iiextmetadatafilter": "LicenseShortName|Artist|Restrictions",
         }
         for page in patient_request(client, "GET", COMMONS_API, params=query)["query"]["pages"]:
@@ -163,6 +170,7 @@ def commons_origin(title: str, info: Mapping[str, Any]) -> Origin:
         url=info["url"].split("?")[0],
         licence=licence,
         author=facts.get("Artist") or "unknown",
+        bytes=info["size"],
         sha1=info["sha1"],
     )
 
@@ -203,13 +211,14 @@ def fsd50k_origins(client: httpx.Client, entries: Iterable[Mapping[str, Any]]) -
     files = patient_request(
         client, "POST", FSD50K_CHECKSUMS, json={"paths": paths, "expand": False}
     )
-    checksums = {file["path"]: file["lfs"]["oid"] for file in files}
+    known = {file["path"]: file for file in files}
     return {
         page: Origin(
             url=f"{FSD50K_FILES}/{clips[number]['path']}",
             licence="CC0-1.0",
             author=clips[number]["uploader"],
-            sha256=checksums[clips[number]["path"]],
+            bytes=known[clips[number]["path"]]["size"],
+            sha256=known[clips[number]["path"]]["lfs"]["oid"],
         )
         for page, number in pages.items()
     }

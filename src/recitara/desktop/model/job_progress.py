@@ -10,6 +10,7 @@ DOING = {
     JobKind.EXPORT: "Writing the files",
     JobKind.MAKE: "Making the audiobook",
     JobKind.INSTALL_ENGINE: "Installing",
+    JobKind.DOWNLOAD: "Downloading",
 }
 
 DONE = {
@@ -18,11 +19,12 @@ DONE = {
     JobKind.EXPORT: "The files are ready.",
     JobKind.MAKE: "The audiobook is ready.",
     JobKind.INSTALL_ENGINE: "Installed and ready to use.",
+    JobKind.DOWNLOAD: "It is on this computer now.",
 }
 
 
-_FETCHING = "Fetching the voices"
-"""An engine that only lacks its files gets them before the first recording."""
+_FETCHING = "Downloading what is missing"
+"""Voices, and what listens to them, are fetched before anything else is done."""
 
 
 def _is_fetching(job: Job) -> bool:
@@ -77,12 +79,15 @@ def progress_line(job: Job, now: datetime) -> str:
     return ", ".join(part for part in known if part)
 
 
+_ABOUT_NO_BOOK = frozenset({JobKind.INSTALL_ENGINE, JobKind.DOWNLOAD})
+
 _ON_A_BOOK = {
     JobKind.ANALYSE: "Reading “{}”",
     JobKind.RENDER: "Recording “{}”",
     JobKind.EXPORT: "Writing the files of “{}”",
     JobKind.MAKE: "Making “{}”",
     JobKind.INSTALL_ENGINE: "Installing {}",
+    JobKind.DOWNLOAD: "Downloading {}",
 }
 
 
@@ -112,10 +117,12 @@ def announcement(job: Job, title: str) -> tuple[str, str]:
         )
     if job.state is JobState.FAILED:
         what = current_kind(job).words
-        name = title if job.kind is JobKind.INSTALL_ENGINE else f"“{title}”"
+        name = title if job.kind in _ABOUT_NO_BOOK else f"“{title}”"
         return f"{what.capitalize()} {name} stopped", describe_job(job)
     if job.kind is JobKind.INSTALL_ENGINE:
         return f"{title} is installed", "You can record with it now."
+    if job.kind is JobKind.DOWNLOAD:
+        return f"{title[:1].upper()}{title[1:]}: downloaded", "It stays on this computer."
     summary = job.result.summary if job.result else ""
     heads = {
         JobKind.ANALYSE: "“{}” has been read",

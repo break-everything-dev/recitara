@@ -52,6 +52,7 @@ class Worker:
         self._process: subprocess.Popen[str] | None = None
         self._replies: queue.Queue[str | None] = queue.Queue()
         self._log: deque[str] = deque(maxlen=_LAST_WORDS)
+        self._reading: threading.Thread | None = None
         self._number = 0
         self._stopped = threading.Event()
 
@@ -124,7 +125,7 @@ class Worker:
         )
         replies, log = self._replies, self._log
         _listen(self._process.stdout, replies.put, at_end=lambda: replies.put(None))
-        _listen(self._process.stderr, log.append)
+        self._reading = _listen(self._process.stderr, log.append)
         return self._process
 
     def _wait(self, timeout_s: float, while_waiting: Callable[[], None] | None) -> dict[str, Any]:
@@ -154,6 +155,8 @@ class Worker:
 
     def _crashed(self) -> WorkerCrashError:
         code = self._process.wait(timeout=5) if self._process else None
+        if self._reading:
+            self._reading.join(timeout=2)  # Its last words may still be on their way.
         self._discard()
         reason = "it ran out of memory" if code in (-9, 137) else f"exit code {code}"
         words = "\n".join(self._log)
@@ -162,7 +165,7 @@ class Worker:
 
 def _listen(
     stream: IO[str] | None, take: Callable[[str], None], at_end: Callable[[], None] | None = None
-) -> None:
+) -> threading.Thread:
     """Drain ``stream`` in the background, so that the process never blocks on a full pipe."""
 
     def drain() -> None:
@@ -171,4 +174,6 @@ def _listen(
         if at_end:
             at_end()
 
-    threading.Thread(target=drain, daemon=True).start()
+    thread = threading.Thread(target=drain, daemon=True)
+    thread.start()
+    return thread

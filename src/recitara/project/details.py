@@ -54,7 +54,7 @@ class Details:
 
     def chapters(self, project_id: str) -> list[ChapterInfo]:
         """Describe every chapter."""
-        return views.chapters(self._ws.store.open(project_id))
+        return views.chapters(self._ws.store.open(project_id), self._ws.can_catch_up)
 
     def update(
         self, project_id: str, *, metadata: Patch | None = None, settings: Patch | None = None

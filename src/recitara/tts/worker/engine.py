@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from recitara.contract.downloads import listed
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineStatus
 from recitara.extras import recitara_command
@@ -61,7 +62,8 @@ class IsolatedEngine(Engine):
         return EngineStatus(
             available=False,
             reason=f"{self.info.name} is not installed. It needs about "
-            f"{self.info.download_mb / 1000:.0f} GB of disk space.",
+            f"{self.info.download_mb / 1000:.0f} GB of disk space. It is downloaded from "
+            f"{listed(self.info.hosts)}.",
             fix=recitara_command(f"engines install {self.info.id}"),
             can_install=True,
         )

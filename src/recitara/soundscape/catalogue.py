@@ -6,6 +6,7 @@ one.
 """
 
 import logging
+from collections.abc import Sequence
 from functools import cache
 from importlib import resources
 from pathlib import Path
@@ -17,12 +18,14 @@ from pydantic import Field, TypeAdapter
 from recitara.domain.base import Model
 from recitara.domain.clip import Samples
 from recitara.fetch import DownloadError, fetch
+from recitara.internet import host_of
+from recitara.ports import Progress
 from recitara.soundscape.decode import decode_stereo
 from recitara.soundscape.looping import seamless_loop
 from recitara.soundscape.matching import Tags
 from recitara.soundscape.prepare import LOW_CUT_HZ, finish_bed, finish_event
 from recitara.soundscape.shelf import Shelf
-from recitara.soundscape.sound import Sound, SoundUnavailableError
+from recitara.soundscape.sound import RemoteFile, Sound, SoundUnavailableError
 
 _LOG = logging.getLogger(__name__)
 
@@ -39,6 +42,7 @@ class Recording(Model):
     source: str = Field(description="The page that describes the file and states its licence")
     url: str = Field(description="The file itself")
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    bytes: int = Field(gt=0, description="How large the file is, to say so before it is fetched")
     licence: Literal["CC0-1.0", "Public domain"]
     author: str
     start_s: float = Field(default=0.0, ge=0)
@@ -101,19 +105,30 @@ class RecordingShop:
             repeats_every_s=recording.repeats_every_s,
             strokes=recording.strokes,
             stroke_every_s=recording.stroke_every_s,
+            file=RemoteFile(
+                host_of(recording.url), recording.bytes / 1e6, lambda: self._is_here(recording)
+            ),
         )
 
+    def _is_here(self, recording: Recording) -> bool:
+        prepared = self._shelf.has(recording.id, _ingredients(recording))
+        return prepared or self._target(recording).exists()
+
+    def fetch(self, recordings: Sequence[Recording], progress: Progress) -> None:
+        """Fetch what is not here yet, so that no recording has to wait for it."""
+        missing = [recording for recording in recordings if not self._is_here(recording)]
+        total = sum(recording.bytes for recording in missing)
+        done = 0
+        for recording in missing:
+            message = f"“{recording.title}”, from {host_of(recording.url)}"
+            progress.update("download", done, total, message)
+            self._fetched(recording)
+            done += recording.bytes
+
     def _load(self, recording: Recording) -> Samples:
-        ingredients = (
-            recording.sha256,
-            recording.start_s,
-            recording.end_s,
-            recording.kind,
-            recording.on_the_beat,
-            recording.low_cut_hz,
-            recording.high_cut_hz,
+        return self._shelf.get(
+            recording.id, _ingredients(recording), lambda: self._prepare(recording)
         )
-        return self._shelf.get(recording.id, ingredients, lambda: self._prepare(recording))
 
     def _prepare(self, recording: Recording) -> Samples:
         original = self._original(recording)
@@ -133,16 +148,36 @@ class RecordingShop:
             part, low_cut_hz=recording.low_cut_hz, high_cut_hz=recording.high_cut_hz
         )
 
-    def _original(self, recording: Recording) -> Path:
+    def _target(self, recording: Recording) -> Path:
         suffix = Path(httpx.URL(recording.url).path).suffix
-        target = self._folder / f"{recording.id}-{recording.sha256[:8]}{suffix}"
-        if not target.exists() and not self._allow_download:
+        return self._folder / f"{recording.id}-{recording.sha256[:8]}{suffix}"
+
+    def _fetched(self, recording: Recording) -> Path:
+        what = f"the sound “{recording.title}”"
+        target = self._target(recording)
+        return fetch(recording.url, target, sha256=recording.sha256, what=what)
+
+    def _original(self, recording: Recording) -> Path:
+        if not self._allow_download and not self._target(recording).exists():
             raise SoundUnavailableError(f"“{recording.title}” is not downloaded yet.")
         try:
-            return fetch(recording.url, target, sha256=recording.sha256)
+            return self._fetched(recording)
         except DownloadError as error:
             if isinstance(error.__cause__, httpx.TransportError):
                 # No connection: do not make the user wait for the same timeout every time.
                 self._allow_download = False
                 _LOG.info("Sound downloads are off for now: %s", error)
             raise SoundUnavailableError(str(error)) from error
+
+
+def _ingredients(recording: Recording) -> tuple[object, ...]:
+    """Return what decides how the prepared sound turns out."""
+    return (
+        recording.sha256,
+        recording.start_s,
+        recording.end_s,
+        recording.kind,
+        recording.on_the_beat,
+        recording.low_cut_hz,
+        recording.high_cut_hz,
+    )

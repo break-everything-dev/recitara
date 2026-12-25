@@ -11,10 +11,12 @@ from rich.text import Text
 
 from recitara.cli.options import JsonOption
 from recitara.cli.session import Exit, session
+from recitara.contract.downloads import listed, megabytes
 from recitara.contract.errors import explain
 from recitara.contract.services import NO_MODEL
 from recitara.domain.base import Model
 from recitara.extras import install_command
+from recitara.internet import how_to_go_online, is_offline
 from recitara.paths import home_dir
 from recitara.project import ffmpeg
 
@@ -81,19 +83,30 @@ def _engines(studio: "Studio") -> Verdict:
     engines = studio.services.engines()
     ready = [e.info.name for e in engines if e.status.available]
     coming = [
-        f"{e.info.name} (the first recording downloads {e.info.download_mb} MB)"
+        f"{e.info.name} ({megabytes(e.info.download_mb)} from {listed(e.info.hosts)})"
         for e in engines
         if e.status.fetched_when_needed
     ]
-    if ready or coming:
-        return Health.OK, f"ready: {', '.join([*coming, *ready])}"
+    told = [f"ready: {', '.join(ready)}."] if ready else []
+    if coming:
+        told.append(
+            f"Installed, but voices not downloaded yet: {', '.join(coming)}. "
+            "The first recording does that, or: recitara download NAME"
+        )
+    if told:
+        return Health.OK, " ".join(told)
     return Health.PROBLEM, "No speech engine is ready. See: recitara engines"
 
 
 def _recogniser(studio: "Studio") -> Verdict:
-    name = studio.services.recogniser_name()
-    if name:
-        return Health.OK, name
+    model = studio.services.listening_model()
+    if model is not None and not model.here:
+        told = f"installed, model not downloaded yet ({model.amount})"
+        if is_offline():
+            return Health.ADVICE, f"{told}. Until then recordings are not compared with the text."
+        return Health.OK, f"{told}; the first recording does it, or: recitara download listening"
+    if name := studio.services.recogniser_name():
+        return Health.OK, f"ready: {name}"
     return (
         Health.ADVICE,
         "None installed, so recordings are not compared with the text. "
@@ -110,9 +123,17 @@ def _language_model(studio: "Studio") -> Verdict:
             "Choose one with: recitara config set llm_provider ollama",
         )
     models = studio.services.models(config.llm_provider)
+    where = studio.services.model_host(config.llm_provider)
+    answers = f"{config.llm_provider} answers{f' ({where})' if where else ''}"
     if config.llm_model and models and config.llm_model not in models:
-        return Health.ADVICE, f"{config.llm_provider} answers, but has no {config.llm_model}."
-    return Health.OK, f"{config.llm_provider} answers"
+        return Health.ADVICE, f"{answers}, but has no {config.llm_model}."
+    return Health.OK, answers
+
+
+def _internet(_: "Studio") -> Verdict:
+    if is_offline():
+        return Health.ADVICE, f"Recitara is set to stay offline. {how_to_go_online()}"
+    return Health.OK, "used only for what you start; to forbid it: recitara config set offline on"
 
 
 def _disk(studio: "Studio") -> Verdict:
@@ -138,6 +159,7 @@ _CHECKS: dict[str, Callable[["Studio"], Verdict]] = {
     "Speech engine": _engines,
     "Recogniser": _recogniser,
     "Language model": _language_model,
+    "Internet": _internet,
     "Disk": _disk,
     "Projects": _projects,
 }

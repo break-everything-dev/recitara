@@ -3,7 +3,20 @@
 import numpy as np
 
 from recitara.audio.loudness import integrated_loudness
-from recitara.ports import SoundAsset, SoundLibrary
+from recitara.domain.script import ChapterScript
+from recitara.domain.settings import ProductionSettings, ReadingStyle
+from recitara.ports import SoundAsset, SoundLibrary, SoundWish
+
+
+def sound_wishes(script: ChapterScript, settings: ProductionSettings) -> list[SoundWish]:
+    """Return every sound that a chapter may ask for. Not all of them find their place."""
+    if not settings.soundscape.enabled:
+        return []
+    seed = settings.seed
+    beds = [SoundWish(b.sound, True, seed) for scene in script.scenes for b in scene.ambience]
+    if settings.reading_style is not ReadingStyle.DRAMATIC:
+        return beds
+    return [*beds, *(SoundWish(cue.sound, False, seed) for cue in script.cues)]
 
 
 class Props:
