@@ -9,14 +9,15 @@ lists them, `recitara engines install <id>` sets one up.
 | Your situation | Engine | Why |
 |---|---|---|
 | An ordinary computer | `kokoro` | The default. Warm, accurate, and a large cast by blending |
-| An old or weak computer, or a quick draft | `piper` | 15 times faster than listening, hundreds of speakers |
+| An old or weak computer, or a quick draft | `piper` | 15 times faster than listening, a hundred speakers |
 | A recent graphics card | `qwen3` | Makes a voice to measure from each character's description |
 | The most expressive reading, and you will pay for it | `elevenlabs` | Whispers, sobs and laughs on direction. Recommended by reputation: we could not try it |
 | Something else you already run | `openai-compatible` | Any server with OpenAI's speech API |
 | Nothing else works | `espeak` | Speaks on everything, sounds like it |
 
-`auto` takes the first available of `kokoro`, `piper`, `pocket`, `system`, `flite` and
-`espeak` that reads the language of the book. It never chooses an engine that costs money or
+`auto` takes the first available of `kokoro`, `piper`, `pocket`, `flite` and `espeak` that reads the
+language of the book, and the voices of the `system` if there is nothing else, because audio made
+with those is not to be passed on. It never chooses an engine that costs money or
 crawls without a graphics card. Kokoro and Piper count as available as soon as their package is
 installed: the first recording downloads their voices (354 MB for Kokoro). Before that they cannot
 be heard, and the window offers to fetch them. To record at once without them, choose another
@@ -44,17 +45,18 @@ needs of `qwen3` and `chatterbox` are estimates.
 |---|---|---|---|---|---|
 | **Local, neural** | | | | | |
 | `kokoro` Kokoro 82M | Voices Apache-2.0, pronunciation GPL-3.0. Yes | 0.4 GB disk, 0.8 GB memory | 0.6 | Warm and accurate. No acting: mood comes from pace and signal processing | yes |
-| `piper` Piper | GPL-3.0, voices CC BY 4.0. Check first: the American model started from one trained on research-only recordings | 0.2 GB disk, 0.4 GB memory | 0.07 | Huge cast, very fast. Flatter: its pitch moves half as much as Kokoro's | yes |
+| `piper` Piper | GPL-3.0, voices CC BY 4.0, CC0 and public domain. Yes, with the credit in `credits.txt` | 0.3 GB disk, 0.4 GB memory | 0.07 | Large cast, very fast. Flatter: its pitch moves half as much as Kokoro's | yes |
+| `piper-libritts` Piper, large American cast | GPL-3.0, voices CC BY 4.0. Think first: training of the American voices began with one made of recordings for research only | 0.2 GB disk, 0.4 GB memory | 0.07 | The same with 140 more Americans. Never chosen by itself | yes |
 | `qwen3` Qwen3-TTS 0.6B and 1.7B | Apache-2.0. Yes | a graphics card is advised, large download | 7 without a graphics card | Invents a voice from a description and keeps to it | yes, on a CPU only |
-| `pocket` Pocket TTS | MIT, model CC BY 4.0. Yes, crediting Kyutai | 1.3 GB disk | 0.5 | Natural and a little spontaneous. 19 voices, one speed | yes |
-| `chatterbox` Chatterbox Turbo | MIT, reference voices CC BY 4.0. Yes | 4 GB graphics memory, 5 GB disk | 10 without a graphics card | Really laughs, sighs, gasps and whispers, but does not shout. Abandoned by its makers, watermarked | yes, on a CPU only |
+| `pocket` Pocket TTS | MIT, model CC BY 4.0. Yes, with the credit in `credits.txt` | 1.3 GB disk | 0.5 | Natural and a little spontaneous. 19 voices, one speed | yes |
+| `chatterbox` Chatterbox Turbo | MIT, reference voices CC BY 4.0. Yes, with the credit in `credits.txt` | 4 GB graphics memory, 5 GB disk | 10 without a graphics card | Really laughs, sighs, gasps and whispers, but does not shout. Abandoned by its makers, watermarked | yes, on a CPU only |
 | **Remote** | | | | | |
 | `elevenlabs` ElevenLabs v4 | Commercial. Yes on paid plans, no on the free one | key | network | Voices that act on direction, and thousands of them | no |
 | `gemini` Gemini 3.8 Flash TTS | Commercial. Google claims no rights; check its terms | key | network | 30 voices that take direction | no |
 | `openai` gpt-audio-1.5 | Commercial. Yes, and listeners must be told that it is AI | key | network | 10 voices that take direction | no |
 | `openai-compatible` | Depends on the server | an address | depends | Doorway to anything else | no |
 | **Classic** | | | | | |
-| `system` macOS and Windows voices | The system's terms | nothing | not measured | Nothing to install | no |
+| `system` macOS and Windows voices | The system's terms. For your own ears only: Apple forbids passing the audio on, and Microsoft does not say that you may | nothing | not measured | Nothing to install | no |
 | `pico` SVOX Pico | Apache-2.0. Yes | 5 MB, Linux | 0.01 | One pleasant woman: for a single reader | yes |
 | `flite` Flite | BSD-style. Yes | 15 MB | 0.02 | Two men and a woman, recorded long ago | yes |
 | `espeak` eSpeak NG | GPL-3.0 program. Yes | 5 MB | 0.005 | A voice for everyone, all of them robots | yes |
@@ -114,8 +116,9 @@ roughness ends at 0.2, the limits up to which a listening model saw no loss of q
 The numbers on the cards of Kokoro, Piper and Pocket are measured, not guessed:
 `scripts/measure_voices.py` lets every voice read the same passage and notes pitch, pace,
 brightness, clarity and intelligibility; `scripts/build_voice_tables.py` adds what the
-corpora say about their speakers and keeps those that pass. Of Piper's 1013 speakers, 248 are
-offered: 108 of VCTK and the best 140 of a spread sample of 235 from LibriTTS. Ages are
+corpora say about their speakers and keeps those that pass. `piper` offers 111 voices: 108 of VCTK
+and three American men with a model each, because VCTK has few. `piper-libritts` offers the same
+108 and the best 140 of a spread sample of 235 from LibriTTS-R. Ages are
 known for VCTK only, whose speakers are 18 to 38. All others are guesses and tagged
 `age guessed` on the card, so an elderly character may get a voice that merely sounds rough
 and slow.

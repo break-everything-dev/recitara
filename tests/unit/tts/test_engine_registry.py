@@ -81,6 +81,18 @@ def test_auto_takes_the_best_of_what_is_there() -> None:
     assert registry.get_engine("auto").info.id == "flite"
 
 
+@pytest.mark.usefixtures("no_packages")
+def test_auto_takes_voices_for_private_listening_only_when_there_is_nothing_else(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    monkeypatch.setattr("sys.platform", "darwin")
+    alone = registry.get_engine("auto")
+    assert (alone.info.id, alone.info.private_use) == ("system", True)
+    registry._all.cache_clear()
+    request.getfixturevalue("robots")
+    assert registry.get_engine("auto").info.id == "flite"
+
+
 @pytest.mark.usefixtures("robots")
 def test_auto_prefers_voices_that_only_have_to_be_downloaded_to_a_robot(
     monkeypatch: pytest.MonkeyPatch,

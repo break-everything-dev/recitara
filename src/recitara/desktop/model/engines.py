@@ -65,7 +65,8 @@ def engines_of(engines: Sequence[EngineEntry], tier: EngineTier) -> list[EngineE
 
 def automatic_engine(engines: Sequence[EngineEntry], language: str = "") -> EngineEntry | None:
     """Return the engine "auto" stands for: the first that is ready and reads the language."""
-    able = (e for e in engines if e.info.automatic and reads(e.info, language))
+    able = [e for e in engines if e.info.automatic and reads(e.info, language)]
+    able.sort(key=lambda e: e.info.private_use)
     return next((e for e in able if e.status.is_at_hand), None)
 
 
@@ -77,7 +78,8 @@ def reads(info: EngineInfo, language: str) -> bool:
 def badges_of(info: EngineInfo) -> list[str]:
     """Return what to know at a glance."""
     speed = "Needs a graphics card" if info.needs_gpu else speed_of(info)
-    return [badge for badge in ("Tested" if info.tested else "", speed) if badge]
+    private = "For private listening" if info.private_use else ""
+    return [badge for badge in ("Tested" if info.tested else "", speed, private) if badge]
 
 
 def needs_of(info: EngineInfo) -> str:

@@ -6,6 +6,7 @@ from PySide6.QtCore import QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara import __version__
+from recitara.about import INDEPENDENCE
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
@@ -36,6 +37,11 @@ class AboutBridge(Bridge):
     def version(self) -> str:
         """Which version this is."""
         return __version__
+
+    @Property(str, constant=True)
+    def independence(self) -> str:
+        """That nobody whose name appears in the window is behind this program."""
+        return INDEPENDENCE
 
     @Property(str, notify=changed)
     def missing(self) -> str:

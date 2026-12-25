@@ -70,6 +70,30 @@ def test_a_book_goes_all_the_way_to_files(studio: Studio, book_file: Path) -> No
         assert (stage.done, stage.stale, stage.message) == (True, False, "")
 
 
+def credits_of(studio: Studio, book_file: Path) -> str:
+    project = studio.intake.from_paths([book_file])
+    studio.reading.analyse(project.id)
+    studio.production.render(project.id)
+    studio.publishing.export(project.id)
+    return (project.output_dir / "credits.txt").read_text(encoding="utf-8")
+
+
+def test_the_credits_say_what_the_terms_of_the_voices_ask_for(make_studio, book_file: Path) -> None:
+    asked = "Voices from the Tone Corpus, under CC BY 4.0."
+    assert f"Voices: {asked}\n" in credits_of(make_studio(ToneEngine(credit=asked)), book_file)
+
+
+def test_the_credits_warn_of_voices_that_are_for_oneself(make_studio, book_file: Path) -> None:
+    text = credits_of(make_studio(ToneEngine(private_use=True)), book_file)
+    assert "For private listening. MIT" in text
+
+
+def test_voices_that_ask_for_nothing_get_no_line(studio: Studio, book_file: Path) -> None:
+    text = credits_of(studio, book_file)
+    assert "Voices:" not in text
+    assert "private" not in text
+
+
 def test_steps_out_of_order_say_what_is_missing(studio: Studio, book_file: Path) -> None:
     project_id = studio.intake.from_paths([book_file]).id
     with pytest.raises(NotReadyError, match="Analyse the book first"):

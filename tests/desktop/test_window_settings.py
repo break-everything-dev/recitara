@@ -189,6 +189,7 @@ def test_recitara_gets_into_the_menu_and_out_of_it(window, monkeypatch, tmp_path
 
 def test_the_licence_of_everything_can_be_read(window) -> None:
     settings(window, "about")
+    assert "not affiliated with" in window.words()
     window.click(window.item("Button", text="Read all licences"))
     wait_until(lambda: window.items("ListRow"), "the list")
     window.settle()

@@ -33,6 +33,10 @@ class DownloadedEngine(Engine):
     package: str
     """Import name, e.g. ``kokoro_onnx``."""
     files: tuple[ModelFile, ...]
+    essential: tuple[ModelFile, ...] = ()
+    """The files it can speak with. Empty: all of them."""
+    extra = ""
+    """The extra that brings the package, if it is not called like the engine."""
 
     def status(self) -> EngineStatus:
         """Check for the package and the files without loading either."""
@@ -40,9 +44,9 @@ class DownloadedEngine(Engine):
             return EngineStatus(
                 available=False,
                 reason=f"The {self.info.name} package is not installed.",
-                fix=f"{install_command(self.info.id)} && {self._download_command}",
+                fix=f"{install_command(self.extra or self.info.id)} && {self._download_command}",
             )
-        if not all(file.path.exists() for file in self.files):
+        if not all(file.path.exists() for file in self.essential or self.files):
             return EngineStatus(
                 available=False,
                 reason=f"The {self.info.name} voices have not been downloaded "
@@ -58,7 +62,7 @@ class DownloadedEngine(Engine):
         if find_spec(self.package) is None:
             raise EngineUnavailableError(
                 f"{self.info.name} needs a Python package first. "
-                f"Run: {install_command(self.info.id)}"
+                f"Run: {install_command(self.extra or self.info.id)}"
             )
         for file in self.files:
             fetch(file.url, file.path, sha256=file.sha256, progress=progress)

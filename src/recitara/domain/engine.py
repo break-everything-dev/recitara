@@ -64,6 +64,15 @@ class EngineInfo(Model):
     tier: EngineTier
     summary: str
     licence: str
+    credit: str = Field(
+        default="",
+        description="What a finished audiobook has to say about its voices, word for word; empty "
+        "if their terms ask for nothing",
+    )
+    private_use: bool = Field(
+        default=False,
+        description="The terms of its voices allow listening yourself but not passing audio on",
+    )
     homepage: str = ""
     capabilities: EngineCapabilities
     needs_gpu: bool = False

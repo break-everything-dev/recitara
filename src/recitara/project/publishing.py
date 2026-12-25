@@ -7,6 +7,7 @@ from recitara.contract.errors import NotReadyError
 from recitara.contract.outcomes import ExportOutcome
 from recitara.contract.projects import OutputFile
 from recitara.domain.book import Chapter
+from recitara.domain.engine import EngineInfo
 from recitara.domain.settings import AudioFormat, OutputSettings
 from recitara.export import FinishedChapter
 from recitara.ports import Progress
@@ -61,7 +62,7 @@ class Publishing:
                 manifest.settings.output,
                 target,
                 cover=project.cover,
-                credits=_credits(project, indexes, self._engine_name(manifest.engine)),
+                credits=self._credits(project, indexes, manifest.engine),
                 progress=progress,
             )
             record = ExportRecord(
@@ -108,9 +109,10 @@ class Publishing:
             if path.is_file() and path.suffix.lower() in _FORMATS and not path.name.startswith(".")
         ]
 
-    def _engine_name(self, engine_id: str) -> str:
+    def _credits(self, project: Project, chapters: Iterable[int], engine_id: str) -> str:
         infos = self._ws.tools.list_engines()
-        return next((info.name for info in infos if info.id == engine_id), engine_id)
+        engine = next((info for info in infos if info.id == engine_id), None)
+        return _credits(project, chapters, engine_id, engine)
 
 
 def _by_name(path: Path) -> list[tuple[int, int | str]]:
@@ -170,12 +172,19 @@ def _remove_replaced(folder: Path, before: ExportRecord, after: ExportRecord) ->
             (folder / file.name).unlink(missing_ok=True)
 
 
-def _credits(project: Project, chapters: Iterable[int], engine: str) -> str:
+def _credits(
+    project: Project, chapters: Iterable[int], engine_id: str, engine: EngineInfo | None
+) -> str:
     metadata = project.book().metadata
     author = f" by {metadata.author}" if metadata.author else ""
-    lines = [f"{metadata.title}{author}", f"Read by {engine}, produced with Recitara."]
+    reader = engine.name if engine else engine_id
+    lines = [f"{metadata.title}{author}", f"Read by {reader}, produced with Recitara."]
     if metadata.source_url:
         lines.append(f"Text: {metadata.source_url}")
+    if engine and engine.credit:
+        lines += ["", f"Voices: {engine.credit}"]
+    if engine and engine.private_use:
+        lines += ["", f"For private listening. {engine.licence}"]
     records = [r for index in chapters if (r := project.render_record(index))]
     sounds = dict.fromkeys(credit for record in records for credit in record.credits)
     if sounds:

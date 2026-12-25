@@ -24,6 +24,13 @@ ColumnLayout {
         text: "Version " + group.bridge.version + ". Free software under the MIT licence. The name comes from the Latin “recitare”, to read aloud."
     }
 
+    Paragraph {
+        Layout.fillWidth: true
+        objectName: "independence"
+        text: group.bridge.independence
+        color: Theme.soft
+    }
+
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.gap2

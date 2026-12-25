@@ -150,7 +150,7 @@ layers = [
   "recitara.fetch | recitara.files",
   "recitara.contract",
   "recitara.ports",
-  "recitara.extras | recitara.paths | recitara.surroundings | recitara.domain",
+  "recitara.about | recitara.extras | recitara.paths | recitara.surroundings | recitara.domain",
 ]
 
 # Whatever the window imports delays its appearance, and its process must not hold what only

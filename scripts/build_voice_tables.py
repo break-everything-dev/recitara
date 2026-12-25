@@ -180,6 +180,18 @@ def vctk(rows: list[dict[str, Any]], people: dict[str, dict[str, Any]]) -> list[
     return voices
 
 
+def readers(rows: list[dict[str, Any]]) -> list[Voice]:
+    """The American men who have a model each. How old they sound is our guess."""
+    ages = {"norman": 60, "john": 45, "mike": 32}
+    voices = []
+    for raw in rows:
+        name = raw["id"].split("/")[1]
+        facts = {"id": raw["id"], "name": name.title(), "gender": "male", "age": ages[name]}
+        facts |= {"accent": "en-US", "timbre": [], "tags": GUESSED}
+        voices.append(measured(raw, **facts, quality=heard_quality(raw, 0.6)))
+    return voices
+
+
 def pocket(rows: list[dict[str, Any]], people: dict[str, dict[str, Any]]) -> list[Voice]:
     """The presets, most of whom are VCTK speakers too."""
     voices = []
@@ -286,7 +298,8 @@ def main() -> None:
     if found := rows("piper"):
         british = [row for row in found if "vctk" in row["id"]]
         american = [row for row in found if "libritts" in row["id"]]
-        voices = vctk(british, people)
+        single = [row for row in found if row["id"].split("/")[1].isalpha()]
+        voices = vctk(british, people) + readers(single)
         if american:
             voices += libritts(american, folder / "SPEAKERS.TXT")
         write("piper", voices)
