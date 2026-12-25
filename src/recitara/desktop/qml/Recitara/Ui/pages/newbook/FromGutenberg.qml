@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Recitara.Bridge
 import Recitara.Ui
 
-// The way in for books that are free of copyright.
+// The way in for books of Project Gutenberg. Nothing is asked of anybody before the button or Enter.
 Rectangle {
     id: way
 
@@ -31,18 +31,42 @@ Rectangle {
 
         Paragraph {
             Layout.fillWidth: true
-            text: "More than 75,000 books that are free of copyright in the United States. Laws differ elsewhere."
+            text: "More than 75,000 books, nearly all of them free of copyright in the United States. Laws differ elsewhere."
             color: Theme.soft
         }
 
-        SearchField {
-            id: search
-
+        Paragraph {
             Layout.fillWidth: true
-            label: "Title or author"
-            onEdited: text => way.bridge.search(text)
-            // What was searched for is still there after a look at another page.
-            Component.onCompleted: text = way.bridge.query
+            visible: text !== ""
+            text: way.bridge.announcement
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: width < 380 ? 1 : 2
+            columnSpacing: Theme.gap2
+            rowSpacing: Theme.gap2
+
+            SearchField {
+                id: search
+
+                Layout.fillWidth: true
+                label: "Title or author"
+                onEdited: text => way.bridge.write(text)
+                onAccepted: way.bridge.search()
+                // What was searched for is still there after a look at another page.
+                Component.onCompleted: text = way.bridge.query
+            }
+
+            Button {
+                Layout.alignment: Qt.AlignTop
+                Layout.topMargin: parent.columns > 1 ? search.editor.y : 0
+                symbol: way.bridge.fetchesFirst ? "download" : ""
+                text: way.bridge.fetchesFirst ? "Download and search" : "Search"
+                enabled: way.bridge.canSearch
+                busy: way.bridge.searching
+                onClicked: way.bridge.search()
+            }
         }
 
         Problem {

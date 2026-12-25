@@ -4,6 +4,13 @@ A language model reads the book: who is in it, who speaks each line and how, and
 heard. It never writes a word of what is spoken. Recitara also works
 [without one](analysis.md#reading-by-rule-rules), less perceptively.
 
+**Who gets the text.** A language model has to read the book, so the text goes to wherever the model
+is. With Anthropic or OpenAI it is sent to that company, passage by passage. With another server
+it is sent to the address you enter, which may be your own computer or anybody else's. By hand, you
+carry it to a chat yourself. Only Ollama and other servers on this computer keep it here, and even
+Ollama has models that run elsewhere: their names end in `cloud`, and the text goes to ollama.com. The
+window says so where you choose, and `recitara make --help` does.
+
 ## Which one?
 
 | You have | Choose | Notes |
@@ -47,6 +54,10 @@ graphics card):
 
 **Anthropic, OpenAI.** Create a key in the vendor's console and enter it in the settings,
 or in the terminal with `recitara config key anthropic`. Keys are never written to logs or error messages.
+
+Nobody on the internet is asked anything because you look at a page. The window suggests models it
+knows, and any other name can be typed in; the button *Ask … which models it has* gets the list of
+today. A server on this computer is asked by itself.
 
 **Ollama.** Install it from <https://ollama.com/download>, then `ollama pull qwen3.5:9b`.
 Recitara asks for a context window of 16,384 tokens, because Ollama's own default is small

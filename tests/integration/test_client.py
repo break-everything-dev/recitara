@@ -200,6 +200,7 @@ def test_services_and_settings(client: Client) -> None:
     assert client.create_project_from_gutenberg(found.id, reuse=True).project.id == known
     wind = client.sound("wind", loop=True)
     assert (wind.title, wind.licence, wind.synthetic) == ("Wind – très léger", "CC0", False)
+    assert wind.server == "files.test"
 
 
 # --- Versions and errors --------------------------------------------------------------------

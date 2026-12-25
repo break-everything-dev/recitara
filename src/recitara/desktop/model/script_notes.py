@@ -4,6 +4,7 @@ from collections.abc import Callable, Container
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
+from urllib.parse import urlsplit
 
 from recitara.contract.editing.lines import TextRange, needs_check
 from recitara.contract.wording.format import capitalise, chapter_name, count, number
@@ -143,10 +144,21 @@ def checks_words(lines: int) -> str:
     return f"{count(lines, 'line')} to check" if lines else "Nothing to check in this chapter"
 
 
-def found_words(*, title: str, author: str, licence: str, synthetic: bool) -> str:
-    """Return "Rain on glass, by A. Recordist, CC0.": the recording that words led to."""
+def found_words(
+    *, title: str, author: str, licence: str, page: str, server: str, synthetic: bool
+) -> str:
+    """Return "Rain on glass, by A. Recordist, CC0.": the recording that words led to.
+
+    With it comes who says that it may be used, and who we have it from.
+    """
     if not title:
         return ""
     if synthetic:
         return f"{title}, made by Recitara itself."
-    return ", ".join(p for p in (title, author and f"by {author}", licence) if p) + "."
+    recording = ", ".join(p for p in (title, author and f"by {author}", licence) if p)
+    places = " and ".join(dict.fromkeys(urlsplit(one).hostname or one for one in page.split("; ")))
+    if server and places:
+        return (
+            f"{recording}. Licence stated at {places}, file from {server.replace('; ', ' and ')}."
+        )
+    return f"{recording}."

@@ -52,6 +52,22 @@ def readers(providers: Sequence[ProviderEntry], chosen: str) -> list[Reader]:
     return [*(Reader(p.id, *describe_provider(p)) for p in ready), WITHOUT_MODEL]
 
 
+def where_the_text_goes(provider: ProviderEntry | None, model: str) -> str:
+    """Say whether the book leaves this computer, and to whom, for the choice that was made."""
+    if provider is None:
+        return ""
+    if provider.text_goes_to:
+        return f"The text of the book is sent to {provider.text_goes_to}, passage by passage."
+    if provider.id == "ollama" and model.endswith(("-cloud", ":cloud")):
+        return "This model runs elsewhere: the text of the book is sent to ollama.com."
+    return ""
+
+
+def tells_its_models(provider: ProviderEntry) -> bool:
+    """Whether it may be asked for its models by itself: only somebody on this very computer."""
+    return provider.configured and has_models(provider) and not provider.text_goes_to
+
+
 def without_key(providers: Sequence[ProviderEntry]) -> str:
     """Return "OpenAI and Gemini can be used after you add a key.", or nothing."""
     names = [p.name for p in providers if not p.configured]

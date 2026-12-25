@@ -104,7 +104,13 @@ def render_chapter(
             remarks=_remarks(takes, stage),
         ),
         credits=tuple(
-            SoundCredit(title=a.title, author=a.author, licence=a.licence, source_url=a.source_url)
+            SoundCredit(
+                title=a.title,
+                author=a.author,
+                licence=a.licence,
+                source_url=a.source_url,
+                server=a.server,
+            )
             for a in stage.assets
         ),
     )

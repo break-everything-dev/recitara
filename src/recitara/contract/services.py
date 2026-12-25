@@ -36,6 +36,10 @@ class ProviderEntry(Model):
     needs_key: bool
     base_url: str
     note: str = ""
+    text_goes_to: str = Field(
+        default="",
+        description="The host that gets the text of the book; empty if it stays on this computer",
+    )
 
 
 class Preferences(Model):

@@ -10,15 +10,10 @@ from rich.text import Text
 from recitara.cli.following import announce, stay_with
 from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
-from recitara.contract.downloads import (
-    EVERYTHING,
-    LISTENING,
-    SOUNDS,
-    Announcement,
-    listed,
-    megabytes,
-)
+from recitara.contract.downloads import EVERYTHING, LISTENING, SOUNDS, Announcement, megabytes
+from recitara.contract.errors import BugError
 from recitara.contract.keys import OFFLINE_VARIABLE
+from recitara.contract.wording.format import capitalise, join
 from recitara.domain.engine import EngineTier
 from recitara.extras import recitara_command
 from recitara.internet import how_to_go_online, is_offline
@@ -51,13 +46,22 @@ def download(
         if not wanted:
             run.out.print("Everything is on this computer already.")
     names = {item.id: item.name for item in run.client.downloads()}
+    failures = []
     for one in wanted:
         job = run.client.download(one)
         if background:
             announce(run, job, as_json=as_json)
-        else:
+            continue
+        try:
             stay_with(run, job)
+        except BugError:
+            raise
+        except RecitaraError as error:
+            failures.append(str(error))  # The others may come from somebody who answers.
+        else:
             run.out.print(f"On this computer now: {names.get(job.subject, one)}.")
+    if failures:
+        raise RecitaraError("\n".join(failures))
 
 
 def _show(run: Session, *, as_json: bool) -> None:
@@ -70,8 +74,8 @@ def _show(run: Session, *, as_json: bool) -> None:
         state = Text("here", style="green") if item.here else Text("not here", style="yellow")
         if item.state:
             state = Text(item.state, style=state.style)
-        about = f"{item.name[:1].upper()}{item.name[1:]}. {item.about}"
-        table.add_row(item.id, about, state, megabytes(item.size_mb), listed(item.hosts))
+        about = f"{capitalise(item.name)}. {item.about}"
+        table.add_row(item.id, about, state, megabytes(item.size_mb), join(item.hosts))
     run.out.print(table)
     if is_offline():
         run.warn([f"Recitara is set to stay offline. {how_to_go_online()}"])

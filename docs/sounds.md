@@ -10,7 +10,9 @@ the sounds come from, how to add one, and why the synthetic ones are built as th
    name is its description. See [Your own sounds](#your-own-sounds).
 2. **The catalogue**: `src/recitara/soundscape/data/catalogue.json` lists real recordings.
    Only the list is in the repository. A recording is downloaded the first time a book
-   needs it, checked against its SHA-256, and kept in `sounds_dir()/recordings`.
+   needs it, checked against its SHA-256, and kept in `sounds_dir()/recordings`. *Fetch sounds*
+   in the settings, `allow_sound_download`, switches that off: then nobody is contacted, and what
+   is not here yet is made by synthesis. `recitara download sounds` fetches all of them at once.
 3. **Synthesis**: `soundscape/synth` generates the common sounds from nothing but
    arithmetic. It needs no internet and raises no licence question.
 
@@ -23,7 +25,10 @@ sound.
 ## Licence policy
 
 Only **CC0** and **public domain** recordings get in, although every one of them is still
-credited: `SoundAsset` carries title, author, licence and source page. "Free to use",
+credited: `SoundAsset` carries title, author, licence, the page that states the licence (`source_url`)
+and the server the file comes from (`server`). The two differ: the page of a sound is at Freesound or
+Wikimedia Commons, the file comes from a copy at huggingface.co or from upload.wikimedia.org.
+`credits.txt` and the script page of the window name both. "Free to use",
 CC BY, CC BY-SA and CC BY-NC are all refused, because a listener's or publisher's
 obligations should never depend on which rain was playing.
 
@@ -59,7 +64,7 @@ need an account).
    ```
 
 2. Run `uv run python scripts/build_sound_catalogue.py`. It refuses the file if it is not
-   free, and otherwise fills in `url`, `sha256`, `licence` and `author`. Adding
+   free, and otherwise fills in `url`, `bytes`, `sha256`, `licence` and `author`. Adding
    `--contact you@example.org` tells Wikimedia how to reach you, for which they allow more
    requests per minute.
 3. Listen to it, and set `start_s` and `end_s` to the useful part.

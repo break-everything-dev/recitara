@@ -127,7 +127,8 @@ does not end by itself.
 
 `…/audition`, `…/words/hear`, `…/preview` and `/api/sounds/preview` answer with WAV. Text in
 headers is percent-encoded UTF-8: `X-Recitara-Text` is what an audition says, and `X-Sound-Title`,
-`X-Sound-Author`, `X-Sound-Licence`, `X-Sound-Source` tell where a sound comes from.
+`X-Sound-Author`, `X-Sound-Licence`, `X-Sound-Source` tell who made a sound and which page states
+its licence, `X-Sound-Server` the computer it was fetched from; empty if it was not.
 
 ## Keys
 

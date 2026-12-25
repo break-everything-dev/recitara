@@ -117,8 +117,9 @@ def preview_sound(
 ) -> Response:
     """Return the sound a description leads to.
 
-    Where it comes from is in the headers `X-Sound-Title`, `-Author`, `-Licence`, `-Source`
-    (percent-encoded) and `-Synthetic` (`true` or `false`).
+    Where it comes from is in the headers `X-Sound-Title`, `-Author`, `-Licence`, `-Source`, the
+    page that states the licence, and `-Server`, where the file was downloaded from, all
+    percent-encoded, and `-Synthetic` (`true` or `false`).
     """
     asset = studio.services.sound(description, loop=loop)
     rate = asset.clip.sample_rate
@@ -130,6 +131,7 @@ def preview_sound(
             "X-Sound-Author": quote(asset.author),
             "X-Sound-Licence": quote(asset.licence),
             "X-Sound-Source": quote(asset.source_url, safe=":/?&=%"),
+            "X-Sound-Server": quote(asset.server),
             "X-Sound-Synthetic": str(asset.synthetic).lower(),
         }
     )

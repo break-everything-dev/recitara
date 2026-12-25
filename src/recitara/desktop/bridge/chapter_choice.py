@@ -14,6 +14,7 @@ from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
 from recitara.desktop.model import chapter_choice as says
+from recitara.desktop.model.making import fetched_in_short
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -47,6 +48,7 @@ class ChapterChoice(Bridge):
         self._again = False
         self._rows = Rows(("chapter", "name", "note", "on"), key="chapter", parent=self)
         self._needs(book.chapters)
+        book.coming_again.changed.connect(self._update)
 
     def _update(self) -> None:
         self._rows.show(
@@ -95,7 +97,9 @@ class ChapterChoice(Bridge):
     @Property(str, notify=changed)
     def summary(self) -> str:
         """What will happen to them."""
-        return says.summary(self._those, reading=self.onlyReads, again=self.again)
+        told = says.summary(self._those, reading=self.onlyReads, again=self.again)
+        fetched = fetched_in_short(self.book.coming_again.value) if self.again else ""
+        return f"{told} {fetched}".strip()
 
     @Property(str, notify=changed)
     def button(self) -> str:
@@ -177,6 +181,8 @@ class ChapterChoice(Bridge):
     def setAgain(self, again: bool) -> None:  # noqa: N802
         """Record afresh what is finished, or leave it as it is."""
         self._again = again
+        if again:
+            self.book.coming_again.want()
         self._update()
 
     # ---- doing it ----

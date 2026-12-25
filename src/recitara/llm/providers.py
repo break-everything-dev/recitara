@@ -92,7 +92,8 @@ PROVIDERS: dict[str, _Provider] = {
                 default_model="claude-sonnet-5-6",
                 suggested_models=("claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6"),
                 base_url=ANTHROPIC_URL,
-                note="Sonnet reads a novel for a few dollars, Haiku for well under one.",
+                note="The text of the book is sent to Anthropic. Sonnet reads a novel for a few "
+                "dollars, Haiku for well under one.",
             ),
             context_tokens=1_000_000,
             connect=_anthropic,
@@ -105,7 +106,8 @@ PROVIDERS: dict[str, _Provider] = {
                 default_model="gpt-6.2-sol",
                 suggested_models=("gpt-6.2-sol", "gpt-6-luna", "gpt-6.3-astra"),
                 base_url=OPENAI_URL,
-                note="Sol reads a novel for a few dollars, Luna for well under one.",
+                note="The text of the book is sent to OpenAI. Sol reads a novel for a few "
+                "dollars, Luna for well under one.",
             ),
             context_tokens=1_000_000,
             connect=_openai,
@@ -118,7 +120,8 @@ PROVIDERS: dict[str, _Provider] = {
                 default_model="qwen3.5:9b",
                 suggested_models=("qwen3.5:9b", "gemma4:12b", "qwen3.8:27b", "qwen3.5:4b"),
                 base_url=OLLAMA_URL,
-                note="Free and private. Slow without a graphics card.",
+                note="Free and private, as long as the model runs here: one whose name ends in "
+                "“cloud” sends the text to ollama.com. Slow without a graphics card.",
             ),
             context_tokens=16_384,
             connect=_ollama,
@@ -130,8 +133,9 @@ PROVIDERS: dict[str, _Provider] = {
                 needs_key=False,
                 default_model="",
                 base_url="http://localhost:1234/v1",
-                note="LM Studio, llama.cpp, vLLM, OpenRouter and others. Give the address, "
-                "including /v1, and the model's name.",
+                note="LM Studio, llama.cpp, vLLM, OpenRouter and others. The text of the book is "
+                "sent to the address you enter, wherever that is. Give it with /v1, and the "
+                "model's name.",
             ),
             context_tokens=16_384,
             connect=_openai,

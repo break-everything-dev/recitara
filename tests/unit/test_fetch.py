@@ -23,6 +23,8 @@ class Shelf:
         self.breaks_after: int | None = None
         self.asked: list[dict[str, str]] = []
         self.knows_ranges = True
+        self.pauses: list[dict[str, str]] = []
+        """Headers with which it asks to be left alone, before it answers."""
         shelf = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -38,6 +40,12 @@ class Shelf:
 
     def answer(self, request: BaseHTTPRequestHandler) -> None:
         self.asked.append(dict(request.headers))
+        if self.pauses:
+            request.send_response(429)
+            for name, value in {**self.pauses.pop(0), "Content-Length": "0"}.items():
+                request.send_header(name, value)
+            request.end_headers()
+            return
         size, start = len(self.content), 0
         wanted = re.fullmatch(r"bytes=(\d+)-", request.headers.get("Range", ""))
         current = request.headers.get("If-Range") in {None, *self.version.values()}
@@ -155,3 +163,47 @@ def test_a_wrong_checksum_leaves_nothing_behind(shelf: Shelf, target: Path) -> N
     with pytest.raises(DownloadError, match="arrived damaged"):
         fetch(shelf.url, target, sha256="0" * 64)
     assert list(target.parent.iterdir()) == []
+
+
+class Told:
+    """Somebody who watches."""
+
+    def __init__(self) -> None:
+        self.words: list[str] = []
+
+    def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+        self.words.append(message)
+
+
+@pytest.fixture
+def slept(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """How long we would have waited."""
+    naps: list[float] = []
+    monkeypatch.setattr("recitara.fetch.time.sleep", naps.append)
+    return naps
+
+
+def test_a_server_that_asks_for_a_pause_gets_it(
+    shelf: Shelf, target: Path, slept: list[float]
+) -> None:
+    shelf.pauses = [{"Retry-After": "3"}, {"RateLimit": '"resolvers";r=0;t=48'}, {}]
+    told = Told()
+    assert fetch(shelf.url, target, progress=told).read_bytes() == OLD
+    assert sum(slept) == 3 + 48 + 30
+    assert told.words[0] == "127.0.0.1 asks for a pause. Going on in 3 s"
+
+
+def test_nobody_waits_without_knowing_why(shelf: Shelf, target: Path, slept: list[float]) -> None:
+    shelf.pauses = [{"Retry-After": "48"}]
+    with pytest.raises(DownloadError, match=r"asks for a pause of 48 sec\. Try again after that"):
+        fetch(shelf.url, target)
+    assert slept == []
+
+
+def test_a_pause_of_an_hour_is_left_to_the_person(
+    shelf: Shelf, target: Path, slept: list[float]
+) -> None:
+    shelf.pauses = [{"Retry-After": "3600"}]
+    with pytest.raises(DownloadError, match="asks for a pause of 1 h 00 min"):
+        fetch(shelf.url, target, progress=Told())
+    assert slept == []

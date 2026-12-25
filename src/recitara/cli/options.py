@@ -20,7 +20,8 @@ LlmOption = Annotated[
     str | None,
     typer.Option(
         "--llm",
-        help="Language model as provider:model, e.g. ollama:qwen3:8b. 'none' reads by rules.",
+        help="Language model as provider:model, e.g. ollama:qwen3:8b. 'none' reads by rules. "
+        "With anthropic, openai or a server elsewhere, the text of the book is sent there.",
     ),
 ]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]

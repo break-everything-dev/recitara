@@ -6,11 +6,13 @@ be set. Ollama's default is small and it cuts longer prompts without saying so.
 
 from typing import Any
 
+from recitara.internet import allow
 from recitara.llm.http import RejectedRequestError, Service
 from recitara.llm.structured import ChatModel, Message
 from recitara.ports import LanguageModelError, UnusableAnswerError
 
 OLLAMA_URL = "http://localhost:11434"
+_CLOUD = "https://ollama.com"
 START_HINT = (
     "Start it with `ollama serve` (or open the Ollama app). If you do not have it yet, get "
     "it from https://ollama.com/download."
@@ -22,6 +24,7 @@ class OllamaModel(ChatModel):
 
     def __init__(self, service: Service, model: str, context_tokens: int) -> None:
         super().__init__(f"ollama:{model}", context_tokens)
+        self._elsewhere = model.endswith(("-cloud", ":cloud"))
         self._service = service
         self._model = model
 
@@ -32,6 +35,8 @@ class OllamaModel(ChatModel):
         shape: dict[str, Any],
         max_output_tokens: int,
     ) -> str:
+        if self._elsewhere:  # Ollama is here, but this model is not.
+            allow(_CLOUD, "have a cloud model of Ollama read the book")
         payload = {
             "model": self._model,
             "messages": [

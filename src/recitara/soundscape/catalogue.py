@@ -15,6 +15,7 @@ from typing import Literal
 import httpx
 from pydantic import Field, TypeAdapter
 
+from recitara.contract.wording.format import count
 from recitara.domain.base import Model
 from recitara.domain.clip import Samples
 from recitara.fetch import DownloadError, fetch
@@ -115,15 +116,32 @@ class RecordingShop:
         return prepared or self._target(recording).exists()
 
     def fetch(self, recordings: Sequence[Recording], progress: Progress) -> None:
-        """Fetch what is not here yet, so that no recording has to wait for it."""
+        """Fetch what is not here yet, so that no recording has to wait for it.
+
+        A file that is not to be had stops nobody from getting the others, and a server that is
+        out is not asked for more. What is missing in the end is said.
+        """
         missing = [recording for recording in recordings if not self._is_here(recording)]
         total = sum(recording.bytes for recording in missing)
         done = 0
+        out: set[str] = set()
+        reasons: list[str] = []
         for recording in missing:
-            message = f"“{recording.title}”, from {host_of(recording.url)}"
-            progress.update("download", done, total, message)
-            self._fetched(recording)
+            host = host_of(recording.url)
+            if host not in out:
+                try:
+                    self._fetched(recording, _OneOfMany(progress, done, total))
+                except DownloadError as error:
+                    reasons.append(f"{str(error).rstrip('.')}.")
+                    if error.server_is_out:
+                        out.add(host)
             done += recording.bytes
+        lacking = sum(not self._is_here(recording) for recording in missing)
+        if lacking:
+            raise DownloadError(
+                f"{lacking} of {count(len(recordings), 'sound')} are still missing. "
+                f"{' '.join(reasons[:3])}"
+            )
 
     def _load(self, recording: Recording) -> Samples:
         return self._shelf.get(
@@ -152,10 +170,10 @@ class RecordingShop:
         suffix = Path(httpx.URL(recording.url).path).suffix
         return self._folder / f"{recording.id}-{recording.sha256[:8]}{suffix}"
 
-    def _fetched(self, recording: Recording) -> Path:
+    def _fetched(self, recording: Recording, progress: Progress | None = None) -> Path:
         what = f"the sound “{recording.title}”"
         target = self._target(recording)
-        return fetch(recording.url, target, sha256=recording.sha256, what=what)
+        return fetch(recording.url, target, sha256=recording.sha256, progress=progress, what=what)
 
     def _original(self, recording: Recording) -> Path:
         if not self._allow_download and not self._target(recording).exists():
@@ -163,11 +181,24 @@ class RecordingShop:
         try:
             return self._fetched(recording)
         except DownloadError as error:
-            if isinstance(error.__cause__, httpx.TransportError):
-                # No connection: do not make the user wait for the same timeout every time.
+            if error.server_is_out:
+                # Do not make the user wait for the same timeout every time.
                 self._allow_download = False
                 _LOG.info("Sound downloads are off for now: %s", error)
             raise SoundUnavailableError(str(error)) from error
+
+
+class _OneOfMany:
+    """Progress of one file, told as a part of all of them."""
+
+    def __init__(self, whole: Progress, before: int, total: int) -> None:
+        self._whole = whole
+        self._before = before
+        self._total = total
+
+    def update(self, stage: str, done: int, total: int, message: str = "") -> None:
+        """Pass it on."""
+        self._whole.update(stage, min(self._before + done, self._total), self._total, message)
 
 
 def _ingredients(recording: Recording) -> tuple[object, ...]:

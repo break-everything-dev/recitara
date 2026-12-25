@@ -11,7 +11,7 @@ from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model.chapter_choice import before_starting_over, can_start_over, trial
-from recitara.desktop.model.making import Plan, chosen_engine, plan_of
+from recitara.desktop.model.making import Plan, chosen_engine, fetched_in_short, plan_of
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -45,6 +45,12 @@ class PartlyBridge(Bridge):
         )
         self._needs(book.project, book.chapters)
         self._likes(hub.services.engines)
+        book.coming_again.changed.connect(self._update)
+
+    def _update(self) -> None:
+        if self._plan and can_start_over(self._plan):
+            self.book.coming_again.want()
+        super()._update()
 
     @property
     def _plan(self) -> Plan | None:
@@ -85,7 +91,8 @@ class PartlyBridge(Bridge):
             return ""
         settings, engines = project.settings, self.hub.services.engines.value or []
         engine = chosen_engine(settings, engines, settings.language)
-        return before_starting_over(plan, engine.info if engine else None)
+        costs = before_starting_over(plan, engine.info if engine else None)
+        return f"{costs} {fetched_in_short(self.book.coming_again.value)}".strip()
 
     @Slot()
     def startOver(self) -> None:  # noqa: N802

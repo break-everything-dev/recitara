@@ -95,6 +95,7 @@ class Services:
                 needs_key=info.needs_key,
                 base_url=_address(info, config),
                 note=info.note,
+                text_goes_to=_who_gets_the_text(_address(info, config)),
             )
             for info in self._ws.tools.list_providers()
         ]
@@ -118,8 +119,7 @@ class Services:
         """Return who gets the text if this provider reads; empty if it stays on this computer."""
         config = self._ws.config.load()
         found = next((p for p in self._ws.tools.list_providers() if p.id == provider_id), None)
-        address = _address(found, config) if found else ""
-        return "" if not address or is_here(address) else host_of(address)
+        return _who_gets_the_text(_address(found, config)) if found else ""
 
     # --- Configuration -----------------------------------------------------------------
 
@@ -168,6 +168,11 @@ class Services:
         if found is None:
             raise NotFoundError(f"No sound fits “{description}”.")
         return found
+
+
+def _who_gets_the_text(address: str) -> str:
+    # What goes by hand has a folder for an address, or none.
+    return "" if not address or is_here(address) else host_of(address)
 
 
 def _address(info: ProviderInfo, config: UserConfig) -> str:

@@ -23,6 +23,7 @@ class Internet:
     def __init__(self) -> None:
         self.fetched: list[str] = []
         self.problem: Exception | None = None
+        self.refuses: set[str] = set()
         self.heard = 0
         self.engine = ToneEngine()
         self.engine.available, self.engine.is_only_a_download_away = False, True
@@ -45,6 +46,8 @@ class Internet:
     def _get(self, what: str) -> None:
         if self.problem:
             raise self.problem
+        if what in self.refuses:
+            raise DownloadError(f"Could not download {what}: the server asks for a pause.")
         self.fetched.append(what)
 
     def _install(self, engine: str, progress: object = None) -> None:
@@ -257,6 +260,14 @@ def test_everything_can_be_fetched_in_advance(run: Run, internet: Internet) -> N
     unknown = run("download", "everything")
     assert unknown.exit_code == 1
     assert "nothing called “everything” to download" in unknown.stderr
+
+
+def test_one_server_that_refuses_does_not_keep_the_rest_away(run: Run, internet: Internet) -> None:
+    internet.refuses = {"listening"}
+    partly = run("download", "all")
+    assert partly.exit_code == 1
+    assert internet.fetched == ["tones", "sounds"]
+    assert "Could not download listening: the server asks for a pause." in partly.stderr
 
 
 def test_the_doctor_tells_installed_from_ready(

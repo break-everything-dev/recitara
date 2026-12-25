@@ -28,6 +28,25 @@ Loaded {
             onPicked: value => picker.bridge.chooseReader(value)
         }
 
+        // The first thing to know about somebody else's computer.
+        RowLayout {
+            Layout.fillWidth: true
+            visible: picker.bridge.textGoesTo !== ""
+            spacing: Theme.gap2
+
+            Icon {
+                Layout.alignment: Qt.AlignTop
+                name: "globe"
+                color: Theme.wait
+            }
+
+            Words {
+                Layout.fillWidth: true
+                text: picker.bridge.textGoesTo
+                font: Theme.strong
+            }
+        }
+
         Loader {
             Layout.fillWidth: true
             active: picker.bridge.hasAddress
@@ -59,6 +78,25 @@ Loaded {
                 into: model
                 value: picker.bridge.model
             }
+        }
+
+        // Asking tells the service that we are here, so it is left to a button.
+        Button {
+            visible: picker.bridge.canBeAsked !== ""
+            size: "small"
+            look: "quiet"
+            symbol: "refresh-cw"
+            text: "Ask " + picker.bridge.canBeAsked + " which models it has"
+            busy: picker.bridge.asking
+            onClicked: picker.bridge.askForModels()
+        }
+
+        Words {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: picker.bridge.modelsProblem
+            font: Theme.small
+            color: Theme.stop
         }
 
         // Only a server of one's own has to be told: the services know what their models can do.

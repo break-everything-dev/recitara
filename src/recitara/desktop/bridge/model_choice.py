@@ -17,6 +17,8 @@ from recitara.desktop.model.providers import (
     has_own_address,
     model_names,
     readers,
+    tells_its_models,
+    where_the_text_goes,
     without_key,
 )
 
@@ -50,6 +52,8 @@ class ModelChoice(Bridge):
         self._choose = choose
         self._offered: Document[list[str]] | None = None
         self._wrong = ""
+        self._asked = ""
+        """The provider on the internet whose models somebody wanted to see."""
         self._needs(hub.services.providers)
         self._likes(hub.services.config)
 
@@ -63,9 +67,13 @@ class ModelChoice(Bridge):
         super()._update()
 
     def _ask_for_models(self) -> None:
-        """Find out what the chosen provider has. If it does not say, any name will do."""
+        """Find out what the chosen provider has. If it does not say, any name will do.
+
+        Only somebody on this very computer is asked without being told to. Whoever is on the
+        internet hears of us when a button is pressed, and not because a page was opened.
+        """
         chosen = self._provider
-        asks = chosen is not None and chosen.configured and has_models(chosen)
+        asks = chosen is not None and (tells_its_models(chosen) or self._asked == chosen.id)
         offered = self.hub.services.models(chosen.id) if chosen and asks else None
         if offered is not self._offered:
             before, self._offered = self._offered, offered
@@ -73,6 +81,12 @@ class ModelChoice(Bridge):
                 self._drop(before)
             if offered:
                 self._likes(offered)
+        elif offered is not None and not offered.wanted and chosen is not None:
+            # Forgotten, because a key or an address has changed.
+            if tells_its_models(chosen):
+                offered.want()
+            else:
+                self._asked = ""
 
     @property
     def _provider(self) -> ProviderEntry | None:
@@ -117,6 +131,41 @@ class ModelChoice(Bridge):
         """Names to suggest."""
         offered = self._offered.value if self._offered else None
         return model_names(self._provider, offered or []) if self._provider else []
+
+    @Property(str, notify=changed)
+    def textGoesTo(self) -> str:  # noqa: N802
+        """Who gets the text of the book, as a sentence; empty if it stays on this computer."""
+        return where_the_text_goes(self._provider, self._value()[1])
+
+    @Property(str, notify=changed)
+    def canBeAsked(self) -> str:  # noqa: N802
+        """Whom a button may ask for the models it has; empty if there is nobody to ask."""
+        chosen = self._provider
+        if chosen is None or not chosen.configured or not has_models(chosen):
+            return ""
+        return "" if self._offered and self._offered.value else chosen.text_goes_to
+
+    @Property(bool, notify=changed)
+    def asking(self) -> bool:
+        """Whether an answer to that is on its way."""
+        offered = self._offered
+        return offered is not None and offered.value is None and offered.problem is None
+
+    @Property(str, notify=changed)
+    def modelsProblem(self) -> str:  # noqa: N802
+        """Why a provider on the internet did not tell its models, if it was asked."""
+        silent = not self.hasAddress and self._offered is not None and self._offered.problem
+        return str(self._offered.problem) if silent and self._offered else ""
+
+    @Slot()
+    def askForModels(self) -> None:  # noqa: N802
+        """Ask a provider on the internet which models it has."""
+        if self._provider is None:
+            return
+        if self._asked == self._provider.id and self._offered:
+            self._offered.refresh()
+        self._asked = self._provider.id
+        self._update()
 
     @Property(str, notify=changed)
     def usualModel(self) -> str:  # noqa: N802

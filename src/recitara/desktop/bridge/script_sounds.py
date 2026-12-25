@@ -8,11 +8,13 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.downloads import SOUNDS
 from recitara.contract.editing.lines import TextRange, words_of
 from recitara.contract.requests import BackgroundRequest, CuePatch, CueRequest, ScenePatch
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.script_note import ScriptNote
 from recitara.desktop.bridge.tracks import sound_track
+from recitara.desktop.model.internet import about_hearing
 from recitara.desktop.model.script_notes import NoteKind
 from recitara.desktop.model.sounds import (
     ROOMS,
@@ -22,6 +24,7 @@ from recitara.desktop.model.sounds import (
     usual_level,
 )
 from recitara.domain.script import Ambience, Room, SoundCue
+from recitara.internet import said_by_variable
 
 if TYPE_CHECKING:
     from recitara.desktop.bridge.script import ScriptBridge
@@ -50,6 +53,10 @@ class ScriptSounds(QObject):
         self._key = ""
         note.changed.connect(self._follow)
         self._heard.connect(self._remember)
+        services = page.hub.services
+        for document in (services.downloads, services.config):
+            document.changed.connect(self.changed)
+            document.want()
 
     @Property("QVariantMap", notify=changed)
     def cue(self) -> dict[str, Any]:
@@ -250,6 +257,15 @@ class ScriptSounds(QObject):
             description, loop=loop, found=lambda words: self._heard.emit(description, words)
         )
         self._page.hub.loudspeaker.toggle(track)
+
+    @Property(str, notify=changed)
+    def mayFetch(self) -> str:  # noqa: N802
+        """What hearing a sound may download, as a sentence; empty if everything is here."""
+        services = self._page.hub.services
+        config = services.config.value
+        sounds = next((d for d in services.downloads.value or [] if d.id == SOUNDS), None)
+        allowed = config is not None and config.allow_sound_download and not config.offline
+        return about_hearing(sounds, allowed=allowed and not said_by_variable())
 
     def _follow(self) -> None:
         self.changed.emit()

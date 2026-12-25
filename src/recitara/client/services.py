@@ -28,6 +28,8 @@ class SoundSample:
     author: str
     licence: str
     source_url: str
+    server: str
+    """Where the file was downloaded from; empty if it was made here or is the user's own."""
     synthetic: bool
     wav: bytes
 
@@ -118,6 +120,7 @@ class ServiceCalls(Calls):
             author=told["x-sound-author"],
             licence=told["x-sound-licence"],
             source_url=told["x-sound-source"],
+            server=told.get("x-sound-server", ""),
             synthetic=told["x-sound-synthetic"] == "true",
             wav=answer.content,
         )

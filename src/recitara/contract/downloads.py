@@ -4,10 +4,9 @@ Both interfaces show this before anything is fetched. The words are made here, s
 same.
 """
 
-from collections.abc import Sequence
-
 from pydantic import Field
 
+from recitara.contract.wording.format import capitalise, join, size
 from recitara.domain.base import Model
 
 LISTENING = "listening"
@@ -40,7 +39,7 @@ class Download(Model):
     @property
     def amount(self) -> str:
         """The size and whom it comes from: '354 MB from huggingface.co and github.com'."""
-        source = f"from {listed(self.hosts)}"
+        source = f"from {join(self.hosts)}"
         if not self.size_mb:
             return source
         return f"{'up to ' if self.at_most else ''}{megabytes(self.size_mb)} {source}"
@@ -48,7 +47,7 @@ class Download(Model):
     @property
     def line(self) -> str:
         """All that has to be known before agreeing, for a list."""
-        return f"{self.name[:1].upper()}{self.name[1:]}, {self.amount}"
+        return f"{capitalise(self.name)}, {self.amount}"
 
 
 class Announcement(Model):
@@ -67,12 +66,4 @@ class Announcement(Model):
 
 def megabytes(amount: float) -> str:
     """Return "354 MB" or "1.3 GB"."""
-    if amount >= 1000:
-        return f"{amount / 1000:.1f} GB".replace(".0 GB", " GB")
-    return f"{amount:.0f} MB" if amount >= 1 else "less than 1 MB"
-
-
-def listed(names: Sequence[str]) -> str:
-    """Return "a, b and c"."""
-    *others, last = names or ("",)
-    return f"{', '.join(others)} and {last}" if others else last
+    return size(round(amount * 1_000_000))

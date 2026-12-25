@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from PySide6.QtCore import QObject, Signal
 
+from recitara.contract.downloads import Announcement
 from recitara.contract.events import News
 from recitara.contract.jobs import Job
 from recitara.contract.projects import ChapterInfo, OutputFile, ProjectDetail, TimelineEntry
@@ -51,6 +52,12 @@ class OpenBook(QObject):
             "omissions", lambda c: c.omissions(book)
         )
         self.words: Document[list[WordInfo]] = self._document("words", lambda c: c.words(book))
+        self.coming: Document[Announcement] = self._document(
+            "downloads", lambda c: c.will_fetch(book)
+        )
+        self.coming_again: Document[Announcement] = self._document(
+            "downloads again", lambda c: c.will_fetch(book, force=True)
+        )
         self.output: Document[list[OutputFile]] = self._document("output", lambda c: c.output(book))
         jobs.changed.connect(self._job_changed)
         link.news.connect(self._hear)

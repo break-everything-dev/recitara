@@ -129,6 +129,7 @@ class MatchingLibrary:
             licence=_joined(part.licence for part in parts),
             author=_joined(part.author for part in parts),
             source_url=_joined(part.source_url for part in parts),
+            server=_joined(part.file.host for part in parts if part.file),
             synthetic=all(part.synthetic for part in parts),
             whole=whole,
         )

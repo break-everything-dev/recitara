@@ -3,6 +3,7 @@
 import pytest
 from window_builders import START, chapter, engine, stages
 
+from recitara.contract.downloads import Announcement, Download
 from recitara.contract.projects import (
     AnalysisRecord,
     OutputFile,
@@ -16,6 +17,8 @@ from recitara.desktop.model.making import (
     button,
     chapter_state,
     doubts,
+    fetched_first,
+    fetched_in_short,
     plan_of,
     single_steps,
     summary,
@@ -68,7 +71,7 @@ def test_a_book_nobody_has_read_is_read_recorded_and_written() -> None:
     )
 
 
-def test_voices_that_are_downloaded_first_are_announced() -> None:
+def test_voices_that_are_downloaded_first_do_not_stand_in_the_way() -> None:
     good = engine(
         "kokoro", available=False, fetched_when_needed=True, automatic=True, download_mb=354
     )
@@ -76,9 +79,43 @@ def test_voices_that_are_downloaded_first_are_announced() -> None:
     plan = plan_of(project(), [chapter(0)])
     assert "spoken by Kokoro" in summary(plan, ProductionSettings(), engines)
     assert obstacle(good) == ""
-    assert way(plan, (AudioFormat.MP3,), good) == (
-        "The voices of Kokoro are downloaded before the recording, 354 MB. After that it is "
-        "written as MP3 files."
+    assert way(plan, (AudioFormat.MP3,)) == "After that it is written as MP3 files."
+
+
+def test_everything_that_is_fetched_first_is_named_with_its_size_and_its_origin() -> None:
+    ears = Download(
+        id="listening", name="the listening model", size_mb=148, hosts=("huggingface.co",)
+    )
+    sounds = Download(
+        id="sounds",
+        name="background sounds",
+        size_mb=12,
+        hosts=("huggingface.co", "upload.wikimedia.org"),
+        at_most=True,
+    )
+    coming = Announcement(downloads=(ears, sounds))
+    assert fetched_first(coming) == [
+        "The listening model, 148 MB from huggingface.co",
+        "Background sounds, up to 12 MB from huggingface.co and upload.wikimedia.org",
+    ]
+    assert fetched_in_short(coming) == (
+        "Downloads first: the listening model (148 MB from huggingface.co) and background sounds "
+        "(up to 12 MB from huggingface.co and upload.wikimedia.org)."
+    )
+    assert fetched_first(None) == []
+    assert fetched_in_short(Announcement()) == ""
+
+
+def test_a_recording_nobody_could_check_can_be_checked_later() -> None:
+    plan = plan_of(project(), [recorded(0, waits_for_check=True), recorded(1)])
+    assert (plan.need, button(plan)) == (Need.CHECKING, "Check the recording")
+    assert summary(plan, ProductionSettings(), ENGINES) == (
+        "1 chapter recorded, but not compared with the text yet. Now that can be done. Only "
+        "lines that are not right are spoken again."
+    )
+    # As long as something has to be recorded, that comes first and listens as well.
+    assert plan_of(project(), [recorded(0, waits_for_check=True), chapter(1)]).need is (
+        Need.RECORDING
     )
 
 

@@ -48,6 +48,16 @@ class Host:
     also: tuple[str, ...] = ()
     """Where it sends us on to, or has its files. A name that begins with a dot is a family."""
 
+    @property
+    def names(self) -> str:
+        """All its names, for a list or for the rules of a firewall."""
+        others = [
+            f"*{other}" if other.startswith(".") else other
+            for other in self.also
+            if other != f".{self.name}"
+        ]
+        return ", ".join([self.name, *others])
+
     def covers(self, name: str) -> bool:
         """Whether a request to ``name`` is a request to this host."""
         return name == self.name or any(
@@ -55,27 +65,28 @@ class Host:
         )
 
 
-YOUR_ADDRESS = "an address of yours"
+YOUR_ADDRESS = "An address of yours"
 """Stands for whatever server somebody enters by hand."""
 
 HOSTS = (
     Host(
         "huggingface.co",
         "Voices, the listening model that checks recordings, and most background sounds",
-        "A recording that needs one of them, `recitara download`, or a button that says Download "
-        "or Install",
+        "A recording that needs one of them, trying out a sound or a voice, fetching them in "
+        "advance, or installing an engine",
         also=(".huggingface.co", ".hf.co"),
     ),
     Host(
         "github.com",
-        "A part of the Kokoro voices",
-        "The first recording with Kokoro, or fetching its voices in advance",
+        "A part of the Kokoro voices. Python for the large engines, if releases.astral.sh fails",
+        "The first recording with Kokoro, fetching its voices in advance, or installing a large "
+        "engine",
         also=(".githubusercontent.com",),
     ),
     Host(
         "upload.wikimedia.org",
         "A few of the background sounds",
-        "A recording that needs one of them, or fetching the sounds in advance",
+        "A recording that needs one of them, trying out a sound, or fetching them in advance",
     ),
     Host(
         "www.gutenberg.org",
@@ -102,37 +113,39 @@ HOSTS = (
     Host(
         "api.anthropic.com",
         "Claude reads the book first",
-        "Choosing Anthropic for the first reading",
+        "With Anthropic chosen: the first reading, asking for its models, and checking whether it "
+        "answers",
         gets_text=True,
     ),
     Host(
         "api.openai.com",
         "GPT reads the book first, or OpenAI speaks it",
-        "Choosing OpenAI for the first reading or for the voices",
+        "With OpenAI chosen: the first reading or the recording, trying out a voice, asking for "
+        "its models, and checking whether it answers",
         gets_text=True,
     ),
     Host(
         "api.elevenlabs.io",
         "ElevenLabs speaks the book",
-        "Choosing ElevenLabs for the voices",
+        "With ElevenLabs chosen: casting, trying out a voice, and recording",
         gets_text=True,
     ),
     Host(
         "generativelanguage.googleapis.com",
         "Gemini speaks the book",
-        "Choosing Gemini for the voices",
+        "With Gemini chosen: trying out a voice, and recording",
         gets_text=True,
     ),
     Host(
         "ollama.com",
         "A model of Ollama that does not run on this computer",
-        "Choosing a model whose name ends in “cloud”: Ollama passes the text on",
+        "Reading with a model whose name ends in “cloud”: Ollama passes the text on",
         gets_text=True,
     ),
     Host(
         YOUR_ADDRESS,
         "A server of your choice reads or speaks the book",
-        "Entering its address",
+        "The same as with a service, once you have entered its address",
         gets_text=True,
     ),
 )
@@ -182,10 +195,16 @@ def offline_by() -> Wish:
     A command brings the variable along to the service, as it does with keys; so it holds for
     what that command starts and for nothing else.
     """
-    said = environment().get(OFFLINE_VARIABLE, "").strip().lower()
-    if said:
-        return Wish.NOBODY if said in _NO else Wish.VARIABLE
+    said = said_by_variable()
+    if said is not None:
+        return Wish.VARIABLE if said else Wish.NOBODY
     return Wish.SETTING if _is_set() else Wish.NOBODY
+
+
+def said_by_variable() -> bool | None:
+    """Return whether the environment wants us offline, or ``None`` if it says nothing."""
+    said = environment().get(OFFLINE_VARIABLE, "").strip().lower()
+    return said not in _NO if said else None
 
 
 def is_offline() -> bool:

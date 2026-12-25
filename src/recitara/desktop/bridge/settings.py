@@ -11,6 +11,7 @@ from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.checkup import CheckupBridge
 from recitara.desktop.bridge.defaults import DefaultsBridge
 from recitara.desktop.bridge.hub import Hub
+from recitara.desktop.bridge.internet import InternetBridge
 from recitara.desktop.bridge.navigation import Place
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.work import WorkBridge
@@ -82,6 +83,7 @@ class SettingsBridge(Bridge):
         self._work: WorkBridge | None = None
         self._checkup: CheckupBridge | None = None
         self._defaults: DefaultsBridge | None = None
+        self._internet: InternetBridge | None = None
         self._about: AboutBridge | None = None
         self._open = True
         hub.preferences.watch(self._update)
@@ -117,6 +119,12 @@ class SettingsBridge(Bridge):
         """What the service remembers: engine, model, keys, sounds."""
         self._defaults = self._defaults or DefaultsBridge(self.hub, self)
         return self._defaults
+
+    @Property(InternetBridge, constant=True)
+    def internet(self) -> Bridge:
+        """What goes over the internet."""
+        self._internet = self._internet or InternetBridge(self.hub, self)
+        return self._internet
 
     @Property(AboutBridge, constant=True)
     def about(self) -> Bridge:
