@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,10 +24,22 @@ _LISTS = Path(__file__).with_name("lists")
 _LIST_FILES = ("pyproject.toml", "uv.lock")
 _ONLY_FOR_INSTALLING = ("cache", "uv")
 _PACKAGES = "https://pypi.org"
+_OLDEST_UV = (0, 8)
+"""An older installer refuses our lists, which say so themselves."""
 
 
 class InstallError(RecitaraError):
     """An engine could not be installed."""
+
+
+def _version_of(uv: str) -> tuple[int, ...]:
+    """Return the version of an installer, or ``()`` if it does not say."""
+    try:
+        said = subprocess.run([uv, "--version"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return ()
+    found = re.match(r"uv (\d+)\.(\d+)", said.stdout)
+    return (int(found[1]), int(found[2])) if found else ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,7 +115,7 @@ class PrivateEnvironment:
 
     def _uv(self, progress: Progress) -> str:
         """Return the installer: the one that is there, or one in a corner of its own."""
-        if uv := shutil.which("uv"):
+        if (uv := shutil.which("uv")) and _version_of(uv) >= _OLDEST_UV:
             return uv
         corner = self.folder / "uv"
         self._run([sys.executable, "-m", "venv", str(corner)], progress)

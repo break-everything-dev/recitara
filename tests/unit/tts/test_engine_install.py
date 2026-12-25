@@ -15,13 +15,14 @@ from recitara.tts.pocket import PocketEngine
 from recitara.tts.qwen3 import Qwen3Engine
 from recitara.tts.worker.cards import suitable_build
 from recitara.tts.worker.engine import IsolatedEngine
-from recitara.tts.worker.environment import InstallError, PrivateEnvironment
+from recitara.tts.worker.environment import _OLDEST_UV, InstallError, PrivateEnvironment
 
 LISTS = Path(worker.__file__).with_name("lists")
 
 pytestmark = pytest.mark.skipif(os.name == "nt", reason="the stand-in is a shell script")
 
 UV = """#!/bin/sh
+if [ "$1" = --version ]; then echo "uv {version} (some build)"; exit; fi
 echo "$@" >> "{log}"
 echo "cache $UV_CACHE_DIR" >> "{log}"
 mkdir -p "$UV_CACHE_DIR" "$UV_PROJECT_ENVIRONMENT/bin"
@@ -46,9 +47,9 @@ def write_list(folder: Path, content: str) -> None:
     (toy / "uv.lock").write_text(content)
 
 
-def fake_uv(folder: Path, on_install: str) -> None:
+def fake_uv(folder: Path, on_install: str, version: str = "0.8.0") -> None:
     uv = folder / "uv"
-    uv.write_text(UV.format(log=folder / "log", on_install=on_install))
+    uv.write_text(UV.format(log=folder / "log", on_install=on_install, version=version))
     uv.chmod(0o755)
 
 
@@ -78,6 +79,30 @@ def test_installs_what_is_on_the_list_once_and_again_when_that_changes(log: Path
     assert not environment.ready
     environment.create(Watcher())
     assert environment.ready
+
+
+@pytest.mark.parametrize("version", ["0.7.22", "0.4.30", "unknown"])
+def test_an_installer_that_is_too_old_is_not_used(
+    log: Path, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    fake_uv(log.parent, "echo Installed 40 packages", version)
+    commands: list[list[str]] = []
+    monkeypatch.setattr(PrivateEnvironment, "_run", lambda _, command, __: commands.append(command))
+    environment = PrivateEnvironment("toy")
+    (environment.folder / "env").mkdir(parents=True)
+    monkeypatch.setattr("shutil.rmtree", lambda *_, **__: None)
+    environment.create(Watcher())
+    own = environment.folder / "uv"
+    assert commands[0] == [sys.executable, "-m", "venv", str(own)]
+    assert "--require-hashes" in commands[1]
+    assert commands[2][0].startswith(str(own))
+
+
+def test_the_lists_ask_for_the_installer_that_we_take() -> None:
+    oldest = ">=" + ".".join(str(part) for part in _OLDEST_UV)
+    for engine in ("chatterbox", "pocket", "qwen3"):
+        wanted = tomllib.loads((LISTS / engine / "pyproject.toml").read_text(encoding="utf-8"))
+        assert wanted["tool"]["uv"]["required-version"] == oldest
 
 
 def test_what_the_installer_keeps_for_itself_goes_when_it_is_done(log: Path) -> None:

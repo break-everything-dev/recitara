@@ -83,7 +83,8 @@ def empty(
         run.out.print("The trash is empty.")
         return
     found = contents.find(book) if book is not None else None
-    what = f"“{found.title}”" if found else count(len(contents.books), "book")
+    books = count(len(contents.books), "book") if contents.books else "what is left over there"
+    what = f"“{found.title}”" if found else books
     freed = found.size if found else contents.size
     if not yes:
         _ask(run, f"Delete {what} for good and free {size(freed)}? This cannot be undone.")

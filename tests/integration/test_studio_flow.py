@@ -141,8 +141,20 @@ def test_the_credits_warn_of_voices_that_are_for_oneself(make_studio, book_file:
 
 def test_voices_that_ask_for_nothing_get_no_line(studio: Studio, book_file: Path) -> None:
     text = credits_of(studio, book_file)
-    assert "Voices:" not in text
+    assert "Corpus" not in text
     assert "private" not in text
+
+
+@pytest.mark.parametrize(("before", "after"), [(-1, 2**32 - 1), (2**40 + 7, 7), (7, 7)])
+def test_a_book_with_a_seed_of_any_size_opens(
+    studio: Studio, book_file: Path, before: int, after: int
+) -> None:
+    project = studio.intake.from_paths([book_file])
+    file = project.root / "project.json"
+    kept = json.loads(file.read_text(encoding="utf-8"))
+    kept["settings"]["seed"] = before
+    file.write_text(json.dumps(kept), encoding="utf-8")
+    assert studio.details.get(project.id).settings.seed == after
 
 
 def test_steps_out_of_order_say_what_is_missing(studio: Studio, book_file: Path) -> None:
