@@ -85,7 +85,7 @@ class Services:
                 name=info.name,
                 models=info.suggested_models,
                 default_model=info.default_model,
-                configured=not info.needs_key or bool(self._ws.config.key(info.id)),
+                configured=not info.needs_key or self._ws.config.has_key(info.id),
                 needs_key=info.needs_key,
                 base_url=_address(info, config),
                 note=info.note,
@@ -117,12 +117,23 @@ class Services:
             *(p.id for p in self._ws.tools.list_providers() if p.needs_key),
             *(e.id for e in self._ws.tools.list_engines() if e.tier is EngineTier.REMOTE),
         ]
-        return ConfigView(**chosen, keys=self._ws.config.known_keys(services))
+        return ConfigView(
+            **chosen,
+            keys=self._ws.config.known_keys(services),
+            key_store=self._ws.config.key_store,
+        )
 
     def update_config(
-        self, changes: Mapping[str, object], keys: Mapping[str, str] | None = None
+        self,
+        changes: Mapping[str, object],
+        keys: Mapping[str, str] | None = None,
+        *,
+        keys_in_file: bool = False,
     ) -> ConfigView:
-        """Change some of the defaults and store or forget keys."""
+        """Change some of the defaults and store or forget keys.
+
+        ``keys_in_file`` agrees to a file where there is no credential store.
+        """
         current = self._ws.config.load().model_dump(include=set(Preferences.model_fields))
         chosen = Preferences.model_validate({**current, **changes})
         providers = {NO_MODEL, *(p.id for p in self._ws.tools.list_providers())}
@@ -133,7 +144,7 @@ class Services:
             )
         if chosen.engine != "auto":
             self._require_engine(chosen.engine)
-        self._ws.config.update(chosen, keys)
+        self._ws.config.update(chosen, keys, keys_in_file=keys_in_file)
         return self.config()
 
     # --- Sounds ------------------------------------------------------------------------

@@ -79,6 +79,11 @@ def has_menu_entry() -> bool:
     return menu_entry_possible() and _places()[0].exists()
 
 
+def menu_entry_files() -> list[Path]:
+    """Return the files that make the entry, as far as they are there."""
+    return [path for path in _places() if path.exists()] if menu_entry_possible() else []
+
+
 def _only_on_linux() -> None:
     if not menu_entry_possible():
         raise RecitaraError(

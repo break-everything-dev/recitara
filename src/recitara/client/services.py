@@ -74,10 +74,17 @@ class ServiceCalls(Calls):
         return self._get(ConfigView, at("config"))
 
     def update_config(
-        self, changes: Mapping[str, object], keys: Mapping[str, str] | None = None
+        self,
+        changes: Mapping[str, object],
+        keys: Mapping[str, str] | None = None,
+        *,
+        keys_in_file: bool = False,
     ) -> ConfigView:
-        """Change some defaults and keys. An empty key forgets it."""
-        given = {**changes, "keys": dict(keys)} if keys else changes
+        """Change some defaults and keys. An empty key forgets it.
+
+        ``keys_in_file`` agrees to a file where there is no credential store.
+        """
+        given = {**changes, "keys": dict(keys), "keys_in_file": keys_in_file} if keys else changes
         return self._send("PATCH", ConfigView, at("config"), ConfigUpdate.model_validate(given))
 
     def search_gutenberg(self, words: str) -> list[CatalogueEntry]:

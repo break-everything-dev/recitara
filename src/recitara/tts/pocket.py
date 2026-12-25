@@ -41,7 +41,9 @@ class PocketEngine(CastFromCards, IsolatedEngine):
         recommended_for="A lighter, more conversational sound than Kokoro on a good processor.",
     )
     # Version 4.0.1 allows tokenizers 1.0 but does not work with it.
-    environment = PrivateEnvironment("pocket", ("pocket-tts==4.0.1", "tokenizers<1"))
+    environment = PrivateEnvironment(
+        "pocket", builds=("cu130", "cu126"), before=("pocket-tts==4.0.1", "tokenizers<1")
+    )
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """The English presets whose recordings may be used commercially."""

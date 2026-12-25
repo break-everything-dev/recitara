@@ -52,7 +52,9 @@ class Qwen3Engine(IsolatedEngine):
         recommended_for="Best local quality, on a recent graphics card.",
     )
     reads_every_script = True
-    environment = PrivateEnvironment("qwen3", ("qwen-tts==0.1.1",))
+    environment = PrivateEnvironment(
+        "qwen3", builds=("cu130", "cu126"), before=("qwen-tts==0.1.1",)
+    )
 
     def voices(self, language: str = "en") -> Sequence[VoiceCard]:
         """None: every voice is made to measure."""

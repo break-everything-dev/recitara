@@ -30,6 +30,10 @@ class BrokenProjectError(RecitaraError):
     """The project folder cannot be read."""
 
 
+class NoKeyStoreError(RecitaraError):
+    """The system has no credential store, so a key could only be kept in a file."""
+
+
 class BugError(RecitaraError):
     """A mistake in Recitara itself. The message says where the log has details."""
 
@@ -41,6 +45,7 @@ _KINDS: dict[str, type[RecitaraError]] = {
     "changed_meanwhile": ChangedMeanwhileError,
     "not_ready": NotReadyError,
     "broken_project": BrokenProjectError,
+    "no_key_store": NoKeyStoreError,
     "engine_unavailable": EngineUnavailableError,
     "language_model": LanguageModelError,
     "bug": BugError,

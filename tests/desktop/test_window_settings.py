@@ -99,13 +99,37 @@ def test_a_key_goes_in_and_never_comes_out(window, monkeypatch) -> None:
     assert SECRET not in window.words()
     assert SECRET not in config(window).model_dump_json()
 
+    assert window.drawer.secrets == {"elevenlabs": SECRET}
+    assert SECRET not in (window.home / "config.json").read_text(encoding="utf-8")
+
     settings(window, "voices")
     wait_until(lambda: row(window, "elevenlabs").property("usable"), "the engine")
 
     settings(window, "keys")
+    assert "kept by the drawer" in window.words()
     window.click(window.item("Button", text="Forget…"))
     window.click(window.item("Button", text="Forget the key"))
     wait_until(lambda: config(window).keys["elevenlabs"] == "", "its end")
+
+
+def test_without_a_credential_store_a_key_needs_a_yes_to_a_file(open_window, monkeypatch) -> None:
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    window = open_window(key_store=False)
+    settings(window, "keys")
+    field = window.item("TextField", label="ElevenLabs")
+    key = window.item("KeyField", key="elevenlabs")
+    window.click(field)
+    window.type(SECRET)
+    save = window.item("Button", inside=key, text="Save key")
+    assert not save.property("enabled")
+    window.press(Qt.Key.Key_Return)
+    window.settle()
+    assert config(window).keys["elevenlabs"] == ""
+    agree = window.item("Switch", label="Keep keys in a file that only you can read")
+    window.click(window.item("QQuickSwitch", inside=agree))
+    window.click(save)
+    wait_until(lambda: config(window).keys["elevenlabs"] == "set", "the answer")
+    assert SECRET in (window.home / "config.json").read_text(encoding="utf-8")
 
 
 def test_a_key_that_could_not_be_saved_stays_for_another_try(window, monkeypatch) -> None:

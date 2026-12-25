@@ -49,6 +49,7 @@ class Services(QObject):
         changes: Mapping[str, object],
         *,
         keys: Mapping[str, str] | None = None,
+        keys_in_file: bool = False,
         refused: Callable[[str], None],
         settled: Callable[[], None] | None = None,
     ) -> None:
@@ -63,7 +64,7 @@ class Services(QObject):
                 settled()
 
         self.config.change(
-            lambda client, _: client.update_config(changes, keys),
+            lambda client, _: client.update_config(changes, keys, keys_in_file=keys_in_file),
             expect=lambda config: config.model_copy(update=dict(changes)),
             settle=lambda _, answer: answer,
             refused=refused,

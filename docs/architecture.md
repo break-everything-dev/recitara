@@ -142,7 +142,7 @@ named by their path, because both sides are on the same computer. `docs/api.md` 
 | `POST /api/engines/{engine}/try` | `{text}`; returns `audio/wav` |
 | `GET /api/llm/providers` | providers with `{id, name, models, configured, needs_key, base_url}` |
 | `GET /api/llm/providers/{provider}/models` | what the service offers right now |
-| `GET /api/config`, `PATCH /api/config` | user defaults; keys are write-only (returned as `"set"`/`""`) |
+| `GET /api/config`, `PATCH /api/config` | user defaults; keys are write-only (returned as `"set"`/`""`) and go to the [credential store](decisions/0007-keys-in-the-credential-store.md) |
 | `GET /api/gutenberg/search?q=` | catalogue entries |
 | `GET /api/projects` | summaries: `{id, title, author, words, chapters, stages, updated_at, has_cover}` |
 | `POST /api/projects` | `{paths, options?, reuse?}`: files or folders to copy; returns `{project, known}` |

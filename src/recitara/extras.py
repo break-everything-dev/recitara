@@ -28,6 +28,19 @@ def install_command(extra: str) -> str:
     return f"pip install {_requirement(extra)}"
 
 
+def removal_advice() -> str:
+    """Return how to delete the program itself, right for the way it was installed."""
+    if _from_source():
+        return (
+            f"Delete the folder {_SOURCE}. Then `uv cache prune` frees what uv keeps of packages."
+        )
+    if (Path(sys.prefix) / "uv-receipt.toml").is_file():
+        return "Run: uv tool uninstall recitara"
+    if (Path(sys.prefix) / "pipx_metadata.json").is_file():
+        return "Run: pipx uninstall recitara"
+    return "Run: pip uninstall recitara"
+
+
 def recitara_command(arguments: str) -> str:
     """Return how to call Recitara's own command line, e.g. with ``engines install piper``."""
     return f"uv run recitara {arguments}" if _from_source() else f"recitara {arguments}"

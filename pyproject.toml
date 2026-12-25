@@ -27,6 +27,7 @@ dependencies = [
   "filelock>=3.16",
   "httpcore>=1.0",
   "httpx>=0.27",
+  "keyring>=25.6",
   "lxml>=5.2",
   "numpy>=1.26",
   "platformdirs>=4.2",
@@ -112,6 +113,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-ra --strict-markers"
 # What passed leaves nothing behind.
 tmp_path_retention_policy = "failed"

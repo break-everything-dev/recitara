@@ -113,6 +113,11 @@ class ConfigView(Preferences):
     """The configuration as it may be shown: for keys only whether they are set."""
 
     keys: dict[str, str]
+    key_store: str = Field(
+        default="",
+        description="What keeps the keys, e.g. 'the Keychain of macOS'. Empty if this computer has "
+        "no credential store, so that they could only lie in a file",
+    )
 
 
 class ConfigUpdate(Preferences):
@@ -122,6 +127,14 @@ class ConfigUpdate(Preferences):
         default_factory=dict,
         description="By service. 'set' leaves a key alone, an empty text forgets it",
         repr=False,
+    )
+    key_store: str = Field(
+        default="", description="Has no effect. Taken so that what was read can be sent back"
+    )
+    keys_in_file: bool = Field(
+        default=False,
+        description="Agree that keys are kept in a file that only the user can read, where there "
+        "is no credential store. Without it they are refused there",
     )
 
 

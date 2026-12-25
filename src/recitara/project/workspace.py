@@ -1,5 +1,6 @@
 """What every use case shares: the projects, the configuration and the tools."""
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -23,12 +24,15 @@ from recitara.project.manifest import Manifest
 from recitara.project.memory import give_back
 from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
+from recitara.project.vault import KeyStoreError
 from recitara.soundscape import SoundscapeConfig
 
 _KEEP_LOADED_S = 60.0
 _WEEK_S = 7 * 24 * 3600.0
 """How long a person may take to answer by hand."""
 _SERVER_OF_YOUR_OWN = "openai-compatible"
+
+log = logging.getLogger(__name__)
 
 
 class Workspace:
@@ -163,7 +167,7 @@ class Workspace:
         for info in self.tools.list_engines():
             if info.tier is not EngineTier.REMOTE:
                 continue
-            values = self.config.stored_keys_of(info.id)
+            values = self._speech_keys(info.id)
             if info.id == _SERVER_OF_YOUR_OWN:
                 config = self.config.load()
                 own = {"base_url": config.speech_base_url, "model": config.speech_model}
@@ -171,6 +175,19 @@ class Workspace:
             self.tools.set_speech_keys(info.id, values)
             if not first:
                 self.engines.forget(info.id)
+
+    def _speech_keys(self, engine_id: str) -> dict[str, str]:
+        """Return the stored keys of a service, or none if the credential store stays shut.
+
+        That must not keep anybody from an engine that needs no key. The service itself then says
+        that it has none, and the log why.
+        """
+        try:
+            return self.config.stored_keys_of(engine_id)
+        except KeyStoreError as error:
+            log.warning("no key for %s: %s", engine_id, error)
+            self._shared = None  # Ask again next time.
+            return {}
 
     def release_unused(self) -> None:
         """Take models out of memory that have not been used for a minute.

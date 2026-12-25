@@ -70,7 +70,8 @@ On a computer without a screen, `uv sync --extra kokoro --extra asr` leaves the 
 Models are downloaded the first time they are needed (about 0.5 GB for the recommended set).
 Books, models and sounds are kept in your user data folder; set `RECITARA_HOME` to keep them
 anywhere else. Books you remove go to the folder `trash` in it, and take up space until you empty it
-(`recitara trash empty`). The menu entry remembers the folder that is set when you add it.
+(`recitara trash empty`). The menu entry remembers the folder that is set when you add it. Keys for
+paid services go to the credential store of your system.
 
 ## Which voices?
 
@@ -114,6 +115,29 @@ More in [docs/language-models.md](docs/language-models.md).
   copyright in the United States; the few that are not say so in their header, and other countries
   have other rules. If you publish the result, read [docs/licensing.md](docs/licensing.md) first,
   ship the `credits.txt` that comes with it, and tell listeners that the voices are synthetic.
+
+## Removing Recitara
+
+```bash
+uv run recitara uninstall    # shows what goes and what stays, and asks
+```
+
+It ends the background service and deletes voices, engines, sounds, settings, logs, your stored keys,
+the menu entry and the cache of the window. **Your books stay**: texts, casts, recordings and finished
+audio. `--with-books` deletes them as well. Then delete the folder you cloned, and `uv cache prune`
+frees what uv keeps of its packages. That is all; Recitara changes nothing else on your system.
+
+If the program is gone already, delete these by hand:
+
+| What | Where |
+|---|---|
+| Everything Recitara keeps; your books are in `projects`, those you threw away in `trash` | Linux: `~/.local/share/recitara`, macOS: `~/Library/Application Support/recitara`, Windows: `%LOCALAPPDATA%\recitara`, or the folder in `RECITARA_HOME` |
+| Keys for paid services | entries called “Recitara” in the keyring of your desktop, the Keychain or the Credential Manager. Without such a store they are in `config.json` in the data folder |
+| The menu entry, on Linux | `~/.local/share/applications/recitara.desktop` and `~/.local/share/icons/hicolor/scalable/apps/recitara.svg` |
+| The cache of the window | Linux: `~/.cache/Recitara`, macOS: `~/Library/Caches/Recitara` |
+
+A cast that you exported and a recording from `engines test` or `words --hear` lie where you put them,
+or where the command said.
 
 ## Documentation
 
