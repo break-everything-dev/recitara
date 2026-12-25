@@ -137,6 +137,7 @@ def _load(name: str, device: str) -> "WhisperModel":
         return WhisperModel(folder, device=device, compute_type=compute)
     except Exception as error:
         raise RecogniserError(
-            f"The recognition model '{name}' could not be loaded: {error}. Check the name and "
-            "your internet connection, or switch checking off in the settings."
+            f"The recognition model '{name}' could not be loaded: {error}. Check the name "
+            "(validation.recogniser) and your internet connection, or go without checking: set "
+            "validation.enabled to off in the settings of the book."
         ) from error

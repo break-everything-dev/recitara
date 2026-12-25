@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from recitara.domain.clip import AudioClip
 from recitara.domain.delivery import Loudness
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineStatus, EngineTier
+from recitara.domain.languages import primary
 from recitara.domain.voice import EngineVoice, Gender, Timbre, VoiceCard, VoiceDesign
 from recitara.ports import SpeechRequest
 from recitara.pronunciation.notations import espeak_input
@@ -18,7 +19,6 @@ from recitara.pronunciation.sounds import parse
 from recitara.tts.base import CastFromCards, number
 from recitara.tts.clips import SpeechError
 from recitara.tts.foretelling import from_espeak
-from recitara.tts.languages import primary
 from recitara.tts.marked import MarkedText
 from recitara.tts.matching import Candidate, HeardVoice
 from recitara.tts.programs import Command, print_about, program_status, speak_to_file

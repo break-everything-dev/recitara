@@ -10,6 +10,7 @@ from recitara.cli import cast, config, engines, gutenberg, jobs, menu_entry, scr
 from recitara.cli.doctor import doctor
 from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
+from recitara.cli.settings import settings
 from recitara.cli.window import open_window, show_window
 from recitara.cli.words import words
 
@@ -46,25 +47,30 @@ def main(
         show_window([])
 
 
-_COMMANDS: tuple[Callable[..., None], ...] = (
-    make,
-    steps.new,
-    steps.analyse,
-    steps.render,
-    steps.check,
-    steps.export,
-    steps.projects,
-    words,
-    doctor,
-)
-for _command in _COMMANDS:
-    app.command()(_command)
-app.command("open")(open_window)
-app.add_typer(jobs.app, name="jobs")
-app.add_typer(cast.app, name="cast")
-app.add_typer(script.app, name="script")
-app.add_typer(gutenberg.app, name="gutenberg")
-app.add_typer(engines.app, name="engines")
-app.add_typer(config.app, name="config")
-app.add_typer(service.app, name="service")
-app.add_typer(menu_entry.app, name="menu-entry")
+_MAKE, _CORRECT, _BOOKS, _PROGRAM = "Make a book", "Correct it", "Books and files", "The program"
+
+_COMMANDS: dict[str, tuple[Callable[..., None] | tuple[str, typer.Typer], ...]] = {
+    _MAKE: (make, steps.new, steps.analyse, steps.render, steps.check, steps.export),
+    _CORRECT: (("cast", cast.app), ("script", script.app), words, settings),
+    _BOOKS: (steps.projects, ("gutenberg", gutenberg.app)),
+    _PROGRAM: (
+        open_window,
+        ("jobs", jobs.app),
+        ("engines", engines.app),
+        ("config", config.app),
+        doctor,
+        ("service", service.app),
+        ("menu-entry", menu_entry.app),
+    ),
+}
+"""By what somebody wants to do, in the order `recitara --help` shows them."""
+
+for _panel, _commands in _COMMANDS.items():
+    for _command in _commands:
+        if isinstance(_command, tuple):
+            app.add_typer(_command[1], name=_command[0], rich_help_panel=_panel)
+        else:
+            _name = "open" if _command is open_window else _command.__name__
+            # A value may begin with a minus, and must not be taken for an option.
+            _lenient = {"ignore_unknown_options": _command is settings}
+            app.command(_name, rich_help_panel=_panel, context_settings=_lenient)(_command)

@@ -41,6 +41,13 @@ The first version.
 ### Working with it
 
 - A window for Linux, Windows and macOS, and a command line that can do the same work.
+- Every choice about a book has a name and a description, and can be changed at any time: the
+  length of pauses, how much the voices vary, how strictly the recording is checked, or not at all,
+  the loudness of the finished files, the language of a book whose file names none or the wrong one.
+  `recitara settings` shows them, `--set NAME=VALUE` changes them on the way, and you are told which
+  chapters have to be made again.
+- `recitara config` says what each default does and what it takes. The model of your own speech
+  server is one of them (`speech_model`).
 - Recording goes on in the background when the window is closed, and both the window and the
   command line can follow and stop it.
 

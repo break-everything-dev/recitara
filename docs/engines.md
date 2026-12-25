@@ -67,8 +67,9 @@ Things to know before you choose:
   rejected. Until that date the old models can be reached through `openai-compatible` with
   the address `https://api.openai.com/v1`.
 - **Compatible servers**: a voice remembers its server and model, because the same name
-  sounds different elsewhere. Another model in the settings applies to voices cast from then
-  on; after another address, characters have to be cast again.
+  sounds different elsewhere. Another model (`speech_model` among the
+  [defaults](cli.md#defaults)) applies to voices cast from then on; after another address,
+  characters have to be cast again.
 - **ElevenLabs** gets stage directions in square brackets only if the model acts on them
   (v3 and v4). Older models would read them aloud.
 - **Chatterbox** was retired by its makers in August 2026 and marks everything it says with

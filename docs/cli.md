@@ -44,6 +44,7 @@ decided in the meantime stays.
 | `--format mp3,m4b` | any of mp3, m4b, m4a, opus, flac, wav |
 | `--out DIR` | write the files there instead of the project's `output` folder |
 | `--chapter-pattern REGEX` | how chapter headings look, if they are not found |
+| `--set NAME=VALUE` | any other setting of the book, such as `pauses.sentence=0.8`; may be repeated |
 | `-b`, `--background` | start it and return at once |
 
 ## Step by step
@@ -51,6 +52,7 @@ decided in the meantime stays.
 | Command | What it does |
 |---|---|
 | `recitara new FILES…` | create a project; shows the chapters that were found |
+| `recitara settings PROJECT` | every choice about the book, what it does, and changing it (below) |
 | `recitara analyse PROJECT` | find out who speaks, how, and what is heard |
 | `recitara cast show PROJECT` | the characters, with the source of every claim (below) |
 | `recitara cast add PROJECT NAME --voice KIND` | add somebody the reading missed (below) |
@@ -70,6 +72,70 @@ decided in the meantime stays.
 
 A complete book is exported or none: if chapters are missing, `export` says so. To export a
 part on purpose, name the chapters with `--chapters`.
+
+### The settings of a book
+
+```
+$ recitara settings emma soundscape
+Name                       Value           What it does
+soundscape.enabled         on              Background sounds and effects, such as rain or a …
+                                           Takes on or off.
+soundscape.bed_level       0.1             How loud the sound behind a whole scene is, …
+                           default: 0.05   Takes 0 to 1, or 0% to 100%.
+…
+$ recitara settings emma pauses.sentence 0.8
+pauses.sentence is 0.8 now. It was 0.6.
+12 chapters have to be put together again, which takes seconds; nothing is spoken anew.
+Next: recitara make emma
+```
+
+After a change you are told which chapters no longer fit. Nothing is recorded before you ask for it.
+
+| Command | What it does |
+|---|---|
+| `recitara settings PROJECT` | all of them, with what they do; a value that differs from the default is marked |
+| `recitara settings PROJECT NAME` | one, or a group such as `pauses` |
+| `recitara settings PROJECT NAME VALUE` | change one |
+| `recitara settings PROJECT --set NAME=VALUE` | the same; repeat it to change several at once |
+| `recitara settings PROJECT --reset NAME` | back to the default; also for a group |
+
+`make`, `new`, `render` and `export` take `--set NAME=VALUE`, too.
+
+| Name | What it does | Takes |
+|---|---|---|
+| `cast_mode` | Who reads. With full_cast every character has a voice of their own, like a radio play; with single_reader the narrator reads everything. | full_cast or single_reader |
+| `reading_style` | How they read. dramatic: they whisper, shout and tremble where the book says so. plain: calm and even throughout. | dramatic or plain |
+| `engine` | The speech engine the voices come from. auto takes the best one that is ready and can read the language. | auto, or the id of an engine such as kokoro |
+| `language` | The language the book is written in. It decides which speech engines can read it, and how the words sound. | a language or its code, such as German, de or en-GB |
+| `seed` | The number that chance begins with. The same number gives the same reading again; another one varies each line in another way. | a whole number from 0 to 4294967295 |
+| `variation` | How much pitch, speed, loudness and pauses vary from line to line, as they do when people read. More is livelier, then restless; 0 leaves every line as the engine says it. | a number from 0 to 1.5 |
+| `soundscape.enabled` | Background sounds and effects, such as rain or a closing door. Off leaves only the voices. | on or off |
+| `soundscape.bed_level` | How loud the sound behind a whole scene is, compared with the voice. Low values stay at the edge of attention, 0 is silence. | 0 to 1, or 0% to 100% |
+| `soundscape.cue_level` | How loud a sound gets at the words that mention it, compared with the voice. | 0 to 1, or 0% to 100% |
+| `soundscape.room_acoustics` | Characters sound as if they were in the room of their scene: a church echoes, a bedroom does not. The narrator never does. | on or off |
+| `pauses.sentence` | Silence between two sentences. More makes the reading calmer, less makes it hurry. Commas and “she said” get a part of it. | a number from 0 to 5 seconds |
+| `pauses.paragraph` | Silence between two paragraphs. | a number from 0 to 5 seconds |
+| `pauses.speaker_change` | Silence before somebody else answers in a conversation. Quick exchanges get less. | a number from 0 to 5 seconds |
+| `pauses.scene_break` | Silence where the book leaves a gap or prints `* * *` between two scenes. | a number from 0 to 10 seconds |
+| `pauses.after_heading` | Silence after the title of a chapter has been read. | a number from 0 to 10 seconds |
+| `pauses.chapter_end` | Silence after the last word of a chapter, before the next one begins. | a number from 0 to 10 seconds |
+| `validation.enabled` | Every recorded line is listened to and compared with the text, and recorded again if it does not match. Off is quicker, but nobody notices a wrong or missing word. | on or off |
+| `validation.recogniser` | Which speech recognition model listens. auto takes the one that finds mistakes best; others can be slower or overlook more. | auto, none, or the name of a Whisper model such as small.en |
+| `validation.min_match` | How much of a line has to be understood for it to count as right. Higher finds more slips of the tongue, and doubts more lines that are fine. | 0 to 1, or 0% to 100% |
+| `validation.max_retries` | How often a line that failed is recorded again before it is shown to you. | a whole number from 0 to 10 times |
+| `output.formats` | Which kinds of audio file are written. mp3 plays everywhere, m4b is one file with chapter marks, opus is the smallest, flac and wav lose nothing. | one or more of mp3, m4b, m4a, opus, flac, wav, with commas between them |
+| `output.one_file_per_chapter` | One file for each chapter; off writes the whole book into one. M4B is always one file with chapter marks. | on or off |
+| `output.sample_rate` | Resolution of the sound in time. 44100 is that of a CD, and more is hardly ever heard. Only FLAC and WAV keep more than 48000. | a whole number from 16000 to 192000 Hz |
+| `output.bit_depth` | Resolution of the loudness in FLAC and WAV files. 16 is that of a CD; 24 is for people who go on working with the sound. | 16 or 24 bit |
+| `output.bitrate_kbps` | Quality of MP3, M4B, M4A and Opus files, and their size. 64 is small, 128 good, 320 the best. | a whole number from 32 to 320 kbit/s |
+| `output.loudness_lufs` | How loud the finished chapters are as a whole. -19 is usual for audiobooks; -16 is louder, like most podcasts. | a number from -31 to -9 LUFS |
+| `output.peak_dbtp` | How loud the loudest moment may be. Closer to 0, some players crackle. | a number from -9 to 0 dBTP |
+
+Two of them are worth knowing when something does not work. Without the recognition model, which is
+downloaded for the first check, `validation.enabled off` makes the book without comparing it with
+the text. And a file that names no language, or the wrong one, is put right with
+`recitara settings PROJECT language German`; if the chosen engine cannot read it, you are told which
+ones can.
 
 ### Names and unusual words
 
@@ -135,7 +201,7 @@ and their line.
 | `recitara engines list --licences` | what you may do with the finished audio |
 | `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
 | `recitara engines test ID` | say a sentence and measure the speed on this computer. Without `--out` the recording goes to a new temporary file, which is yours to delete |
-| `recitara config` | show the defaults for new projects |
+| `recitara config` | show the defaults for new projects and what each one does (below) |
 | `recitara config set NAME VALUE` | change one, e.g. `llm_provider ollama` |
 | `recitara config key SERVICE` | store a key; `--forget` deletes it |
 
@@ -143,10 +209,55 @@ A key is asked for, or read from a pipe (`pass show openai | recitara config key
 never given as an argument, because arguments end up in the shell's history. Keys are kept in
 `config.json` in the data folder, readable only by you, and are never printed.
 
-Keys may also come from the environment: `RECITARA_OPENAI_API_KEY` beats the stored key, which
-beats `OPENAI_API_KEY`. The same goes for every service.
+### Defaults
 
-`RECITARA_HOME` moves all data (projects, models, settings) to another folder.
+New books start with these. Those you have already keep what they have.
+
+| Name | What it does | Takes |
+|---|---|---|
+| `engine` | The speech engine new books start with. auto takes the best one that is ready and can read the language. | auto, or an id from `recitara engines` |
+| `llm_provider` | Who finds out which character says what: a language model on this computer or a service, or nobody. none goes by simple rules. | none, ollama, anthropic, openai, openai-compatible or relay |
+| `llm_model` | Which model of that provider reads the book. | a name such as qwen3.5:9b, or nothing for the usual one |
+| `llm_base_url` | Where the language model is, if not at its usual address. openai-compatible needs it; for relay it is the folder the questions are written to. | an address such as http://localhost:1234/v1, or nothing for the usual one |
+| `llm_context_tokens` | How much text the language model can take in at once, in tokens of about four letters. Set it to what your own server was started with; more means fewer questions. | a whole number from 1024 upwards, or nothing |
+| `speech_base_url` | Where your own speech server is. Only the engine openai-compatible uses it. | an address such as http://localhost:8880/v1, or nothing |
+| `speech_model` | Which model your own speech server uses for new voices. Only the engine openai-compatible uses it. | a name the server knows, or nothing for tts-1 |
+| `allow_sound_download` | Whether recordings of background sounds are fetched from the internet (huggingface.co, upload.wikimedia.org) when a book needs them. Off, Recitara makes its own sounds. | on or off |
+| `sound_folder` | A folder with sounds of your own. It is searched first; name the files after what they are, such as “church bells.wav”. | the path of a folder, or nothing |
+
+### Environment variables
+
+Those with `API_KEY`, `BASE_URL` or `MODEL` in their name may begin with `RECITARA_`, like
+`RECITARA_OPENAI_API_KEY`. Then they are meant for Recitara only and beat what is stored; without
+it, what is stored beats them.
+
+| Name | What it is for |
+|---|---|
+| `RECITARA_HOME` | the folder for all data: projects, models, settings |
+| `ANTHROPIC_API_KEY` | key for reading books with Claude |
+| `OPENAI_API_KEY` | key for OpenAI, for reading books and for voices |
+| `ELEVENLABS_API_KEY` | key for the voices of ElevenLabs |
+| `GEMINI_API_KEY` | key for the voices of Google |
+| `GOOGLE_API_KEY` | the same, if there is no `GEMINI_API_KEY` |
+| `OPENAI_COMPATIBLE_API_KEY` | key for a server of your own, if it asks for one |
+| `OPENAI_COMPATIBLE_BASE_URL` | address of your own speech server; `speech_base_url` does the same |
+| `OPENAI_COMPATIBLE_MODEL` | model of your own speech server; `speech_model` does the same |
+
+The rest belongs to the desktop. Recitara goes by what it finds there, and you will hardly ever set
+one yourself.
+
+| Name | What it is for |
+|---|---|
+| `DISPLAY` | with one of these three there is a screen, and the window can open (Linux) |
+| `WAYLAND_DISPLAY` | the same |
+| `QT_QPA_PLATFORM` | the same; it tells Qt how to draw |
+| `QT_QPA_PLATFORMTHEME` | which dialogs for files Qt uses; without it those of your desktop |
+| `QV4_GC_TIMELIMIT` | how Qt tidies up its memory; without it in one go |
+| `XDG_CURRENT_DESKTOP` | whether KDE Plasma is asked if the session is ending |
+| `XDG_DATA_DIRS` | where to look for the file dialogs of the desktop |
+| `XDG_DATA_HOME` | where the menu entry is written |
+| `XDG_ACTIVATION_TOKEN` | lets a window that is open already come to the front |
+| `DESKTOP_STARTUP_ID` | the same on older desktops |
 
 ## The window
 

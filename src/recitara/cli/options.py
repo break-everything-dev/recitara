@@ -1,12 +1,16 @@
 """Options that several commands share, so they read the same everywhere."""
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from pydantic import JsonValue
 
-from recitara.domain.settings import AudioFormat
+from recitara.contract.errors import InvalidChangeError
+from recitara.contract.settings import understand_all
+from recitara.domain.settings import AudioFormat, ProductionSettings
 
 ProjectArg = Annotated[str, typer.Argument(help="Project id, as shown by `recitara projects`.")]
 ChaptersOption = Annotated[
@@ -30,6 +34,23 @@ BackgroundOption = Annotated[
 FormatOption = Annotated[
     str | None, typer.Option("--format", help="Comma-separated: mp3, m4b, m4a, opus, flac, wav.")
 ]
+SetOption = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--set",
+        metavar="NAME=VALUE",
+        help="Change any setting of the book, e.g. pauses.sentence=0.8. May be repeated; "
+        "`recitara settings BOOK` shows them all.",
+    ),
+]
+
+
+def chosen_settings(entries: Sequence[str] | None) -> dict[str, JsonValue]:
+    """Read the values of ``--set``, by the names of the settings."""
+    try:
+        return understand_all(ProductionSettings, entries or ())
+    except InvalidChangeError as error:
+        raise typer.BadParameter(str(error), param_hint="--set") from error
 
 
 def chapter_of(part: str) -> int:

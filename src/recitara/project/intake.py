@@ -7,7 +7,7 @@ from pathlib import Path
 from recitara.contract.errors import InvalidChangeError
 from recitara.contract.projects import IngestOptions
 from recitara.contract.services import CatalogueEntry
-from recitara.domain.settings import ProductionSettings
+from recitara.contract.settings import book_defaults
 from recitara.project.folder import Project
 from recitara.project.manifest import Manifest
 from recitara.project.naming import common_title, natural_order
@@ -82,9 +82,7 @@ class Intake:
                 title=book.metadata.title,
                 origin=origin_of(ebook_id or top, options),
                 passed_over=tuple(passed_over),
-                settings=ProductionSettings(
-                    engine=self._ws.config.load().engine, language=book.metadata.language or "en"
-                ),
+                settings=book_defaults(book.metadata, self._ws.config.load()),
             )
 
         return self._ws.store.create(fill)

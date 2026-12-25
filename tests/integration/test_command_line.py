@@ -6,64 +6,21 @@ import re
 import sys
 import threading
 import types
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 import typer
-from served import Served
 from studio_fakes import ToneEngine, render_chapter
-from typer.testing import CliRunner
+from terminal import Run, ok
 
 from recitara.cli import window
 from recitara.cli.main import app
-from recitara.cli.session import Session
-from recitara.client import Client, ServiceGoneError
+from recitara.client import Client
 from recitara.contract.jobs import Job
 from recitara.domain.engine import EngineTier
 from recitara.project import ffmpeg
-
-Run = Callable[..., Any]
-
-
-@pytest.fixture
-def make_run(make_studio, make_service, tmp_path: Path, monkeypatch) -> Callable[..., Run]:
-    """Run commands next to a service on the same data folder, started when first needed."""
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("RECITARA_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("COLUMNS", "200")
-    monkeypatch.setattr(ffmpeg, "missing", lambda: "")
-
-    def make(*engines: ToneEngine, **replaced: object) -> Run:
-        served: list[Served] = []
-
-        def reach(start: bool) -> Client:
-            if served and served[-1].ended(0):
-                served.pop()
-            if not served:
-                if not start:
-                    raise ServiceGoneError("The background service is not running.")
-                served.append(make_service(*engines, **replaced))
-            return Client(served[-1].line())
-
-        def run(*args: object, stdin: str | None = None) -> Any:
-            session = Session(lambda: make_studio(*engines, **replaced), reach)
-            return CliRunner().invoke(app, [str(a) for a in args], obj=session, input=stdin)
-
-        return run
-
-    return make
-
-
-@pytest.fixture
-def run(make_run) -> Run:
-    return make_run(ToneEngine("tones"), ToneEngine("beeps"))
-
-
-def ok(result: Any) -> str:
-    assert result.exit_code == 0, result.output + result.stderr
-    return result.stdout
 
 
 def _audio(result: Any) -> list[str]:
@@ -333,8 +290,8 @@ def test_configuration_never_shows_a_key(run: Run) -> None:
     ok(run("config", "key", "cloud", stdin="sk-secret\n"))
     shown = ok(run("config"))
     assert "sk-secret" not in shown
-    assert [line.split() for line in shown.splitlines() if "cloud" in line] == [
-        ["llm_provider", "cloud"],
+    assert [line.split()[:3] for line in shown.splitlines() if "cloud" in line] == [
+        ["llm_provider", "cloud", "Who"],
         ["key", "cloud", "set"],
     ]
     assert json.loads(ok(run("config", "--json")))["llm_context_tokens"] == 16000

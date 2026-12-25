@@ -39,20 +39,68 @@ class ProviderEntry(Model):
 
 
 class Preferences(Model):
-    """What a new project or a new analysis starts with."""
+    """What a new project or a new analysis starts with.
 
-    engine: str = Field(default="auto", description="Speech engine id, or 'auto'")
+    The descriptions are what people read in `recitara config` (``contract.settings``).
+    """
+
+    engine: str = Field(
+        default="auto",
+        description="The speech engine new books start with. auto takes the best one that is "
+        "ready and can read the language.",
+        json_schema_extra={"accepts": "auto, or an id from `recitara engines`"},
+    )
     llm_provider: str = Field(
-        default=NO_MODEL, description="Language model provider; 'none' reads by rules only"
+        default=NO_MODEL,
+        description="Who finds out which character says what: a language model on this "
+        "computer or a service, or nobody. none goes by simple rules.",
+        json_schema_extra={
+            "accepts": "none, ollama, anthropic, openai, openai-compatible or relay"
+        },
     )
-    llm_model: str = Field(default="", description="Empty: the provider's default")
-    llm_base_url: str = ""
-    llm_context_tokens: int | None = Field(default=None, ge=1024)
+    llm_model: str = Field(
+        default="",
+        description="Which model of that provider reads the book.",
+        json_schema_extra={"accepts": "a name such as qwen3.5:9b, or nothing for the usual one"},
+    )
+    llm_base_url: str = Field(
+        default="",
+        description="Where the language model is, if not at its usual address. "
+        "openai-compatible needs it; for relay it is the folder the questions are written to.",
+        json_schema_extra={
+            "accepts": "an address such as http://localhost:1234/v1, or nothing for the usual one"
+        },
+    )
+    llm_context_tokens: int | None = Field(
+        default=None,
+        ge=1024,
+        description="How much text the language model can take in at once, in tokens of about "
+        "four letters. Set it to what your own server was started with; more means fewer "
+        "questions.",
+    )
     speech_base_url: str = Field(
-        default="", description="Address of the 'openai-compatible' speech server, with /v1"
+        default="",
+        description="Where your own speech server is. Only the engine openai-compatible uses it.",
+        json_schema_extra={"accepts": "an address such as http://localhost:8880/v1, or nothing"},
     )
-    allow_sound_download: bool = True
-    sound_folder: str = Field(default="", description="A folder of your own sounds")
+    speech_model: str = Field(
+        default="",
+        description="Which model your own speech server uses for new voices. Only the engine "
+        "openai-compatible uses it.",
+        json_schema_extra={"accepts": "a name the server knows, or nothing for tts-1"},
+    )
+    allow_sound_download: bool = Field(
+        default=True,
+        description="Whether recordings of background sounds are fetched from the internet "
+        "(huggingface.co, upload.wikimedia.org) when a book needs them. Off, Recitara makes its "
+        "own sounds.",
+    )
+    sound_folder: str = Field(
+        default="",
+        description="A folder with sounds of your own. It is searched first; name the files "
+        "after what they are, such as “church bells.wav”.",
+        json_schema_extra={"accepts": "the path of a folder, or nothing"},
+    )
 
 
 class ConfigView(Preferences):

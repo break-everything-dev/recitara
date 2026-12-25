@@ -8,6 +8,7 @@ from rich.table import Table
 from rich.text import Text
 
 from recitara.contract.projects import ChapterInfo, CheckCounts, ProjectDetail, ProjectSummary
+from recitara.contract.settings import Setting, in_words
 from recitara.contract.words import WordInfo
 from recitara.domain.cast import Cast, Character
 from recitara.domain.evidence import Attributed, Basis
@@ -64,6 +65,18 @@ def chapters(detail: ProjectDetail, listed: Sequence[ChapterInfo]) -> Table:
     table = _table("No.>", "Chapter", "Words>", title=f"{detail.metadata.title}{by}")
     for chapter in listed:
         table.add_row(str(chapter.index + 1), chapter.title, f"{chapter.words:,}")
+    return table
+
+
+def settings(listed: Sequence[Setting]) -> Table:
+    """List settings with their values, what they do and what they take."""
+    table = _table("Name", "Value", "What it does")
+    for setting in listed:
+        value = Text(in_words(setting.value) or "–", style="cyan" if setting.changed else "")
+        if setting.changed:
+            value.append(f"\ndefault: {in_words(setting.default) or 'empty'}", style="dim")
+        about = Text(setting.about).append(f"\nTakes {setting.accepts}.", style="dim")
+        table.add_row(setting.name, value, about)
     return table
 
 

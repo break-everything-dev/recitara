@@ -2,14 +2,21 @@
 
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from http_helpers import TOKEN, finish
 from served import Served, give_back, take_app
 from studio_fakes import BOOK, ToneEngine, toolbox
+from terminal import Run
+from typer.testing import CliRunner
 
+from recitara.cli.main import app as commands
+from recitara.cli.session import Session
+from recitara.client import Client, ServiceGoneError
 from recitara.domain.engine import EngineTier
+from recitara.project import ffmpeg
 from recitara.project.config import ConfigStore
 from recitara.project.jobs import JobRunner
 from recitara.project.store import ProjectStore
@@ -122,3 +129,40 @@ def project(client: TestClient, book: dict) -> str:
 def rendered(client: TestClient, project: str) -> str:
     assert finish(client, f"{project}/render")["state"] == "succeeded"
     return project
+
+
+# --- The command line ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def make_run(make_studio, make_service, tmp_path: Path, monkeypatch) -> Callable[..., Run]:
+    """Run commands next to a service on the same data folder, started when first needed."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RECITARA_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("COLUMNS", "200")
+    monkeypatch.setattr(ffmpeg, "missing", lambda: "")
+
+    def make(*engines: ToneEngine, **replaced: object) -> Run:
+        served: list[Served] = []
+
+        def reach(start: bool) -> Client:
+            if served and served[-1].ended(0):
+                served.pop()
+            if not served:
+                if not start:
+                    raise ServiceGoneError("The background service is not running.")
+                served.append(make_service(*engines, **replaced))
+            return Client(served[-1].line())
+
+        def run(*args: object, stdin: str | None = None) -> Any:
+            session = Session(lambda: make_studio(*engines, **replaced), reach)
+            return CliRunner().invoke(commands, [str(a) for a in args], obj=session, input=stdin)
+
+        return run
+
+    return make
+
+
+@pytest.fixture
+def run(make_run) -> Run:
+    return make_run(ToneEngine("tones"), ToneEngine("beeps"))

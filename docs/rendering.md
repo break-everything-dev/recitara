@@ -169,13 +169,15 @@ line itself asks for less.
 
 ## Tuning
 
+Settings of a book are changed with `recitara settings BOOK NAME VALUE`; see [cli.md](cli.md).
+
 | It sounds … | Try |
 |---|---|
-| rushed or slow between lines | `PauseSettings`, or the factors at the top of `pauses.py` |
-| as if the background were missing | `bed_level` 0.07 to 0.1 |
+| rushed or slow between lines | the settings `pauses.*` of the book, or the factors at the top of `pauses.py` |
+| as if the background were missing | `soundscape.bed_level` 0.07 to 0.1 |
 | as if cues did not come through | check that a pause follows the phrase; lower `CLEARANCE_DB` with care |
 | busy | `_APART_S` and `_PER_MINUTE` in `cues.py` |
 | too theatrical | the tables at the top of `audio/effects.py`, or plain style |
 | choppy narration | raise `_SHORT` in `utterances.py` |
-| monotonous, or restless | `variation` up or down; the values at the top of `nuance.py` and `melody.py` |
+| monotonous, or restless | the setting `variation` up or down; the values at the top of `nuance.py` and `melody.py` |
 | as if words were skipped | lower the engine's `max_chars` or `_COMFORTABLE` |

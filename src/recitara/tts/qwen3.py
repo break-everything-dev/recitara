@@ -13,12 +13,12 @@ import soundfile as sf
 
 from recitara.domain.clip import AudioClip
 from recitara.domain.engine import EngineCapabilities, EngineInfo, EngineTier
+from recitara.domain.languages import language_name
 from recitara.domain.voice import EngineVoice, VoiceCard, VoiceDesign, VoiceShaping
 from recitara.paths import models_dir
 from recitara.ports import SpeechRequest
 from recitara.tts.clips import SpeechError, trim_silence
 from recitara.tts.direction import describe_voice
-from recitara.tts.languages import language_name
 from recitara.tts.worker.engine import IsolatedEngine
 from recitara.tts.worker.environment import PrivateEnvironment
 

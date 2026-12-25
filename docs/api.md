@@ -39,6 +39,21 @@ The exact shapes are in `recitara.contract`, and as an OpenAPI document at `/ope
   analysis leaves all scenes and sounds of that chapter alone.
 - `POST …/export` without `chapters` needs a complete book.
 
+## Settings
+
+`settings` of a project holds every choice about it, and `PATCH /api/projects/{id}` changes some of
+them. What each one does, its limits and its unit are part of the OpenAPI document, and in Python
+`recitara.contract.settings.list_settings` returns them ready to be shown. There is nowhere else to
+describe a setting: write the words for listeners in `domain/settings.py`, those for the defaults in
+`contract/services.py`, and the window, the command line and the manual have them.
+
+- The language of the book (`metadata.language`) and that of the reading (`settings.language`) are
+  one thing. Changing either changes both, and `auto` chooses the speech engine again.
+- `obstacle` says why no line can be recorded as things are: the engine that was chosen does not
+  read the language. An engine that is only not installed yet is no obstacle.
+- What a change has put out of date is seen by comparing `stages` before and after;
+  `recitara.contract.consequences` puts it in words.
+
 ## Two people, two windows
 
 Answers with a cast, a character or a script carry an `ETag`. Send it back as `If-Match` with
