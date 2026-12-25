@@ -136,7 +136,7 @@ class GalleryBridge(QObject):
         if problem:
             self._notices.problem("The disk is full. Free some space and start again.")
         else:
-            self._notices.tell("“Emma” is in the trash folder.", "Take it back", lambda: None)
+            self._notices.tell("“Emma” is in the trash.", "Take it back", lambda: None)
 
 
 def show_in(window: QQuickWindow, engine: QQmlEngine) -> None:

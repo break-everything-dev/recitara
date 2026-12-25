@@ -15,6 +15,7 @@ from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.jobs import now
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
+from recitara.desktop.bridge.trash import TrashBridge
 from recitara.desktop.model.cast_list import simplify
 from recitara.desktop.model.job_progress import describe_job, progress_line
 from recitara.desktop.model.next_step import next_step, section_of_work
@@ -46,6 +47,7 @@ class LibraryBridge(Bridge):
         self._books: Document[list[ProjectSummary]] = Document(
             hub.link, "books", lambda client: client.projects(), self
         )
+        self._trash = TrashBridge(hub, self._books.refresh, self)
         self._needs(self._books)
         hub.link.news.connect(self._hear)
         hub.jobs.changed.connect(self._update)
@@ -91,6 +93,11 @@ class LibraryBridge(Bridge):
     def others(self) -> QObject:
         """Every book but the current one, or those that match the search."""
         return self._others
+
+    @Property(TrashBridge, constant=True)
+    def trashcan(self) -> QObject:
+        """The books that were let go."""
+        return self._trash
 
     @Property("QVariantMap", notify=changed)
     def current(self) -> dict[str, Any]:
@@ -162,15 +169,15 @@ class LibraryBridge(Bridge):
         self._query = query.strip()
         self._update()
 
-    @Slot(str, str)
-    def trash(self, book: str, title: str) -> None:
+    @Slot(str)
+    def trash(self, book: str) -> None:
         """Let go of a book. The page has asked before."""
         self._books.change(
             lambda client, _: client.discard_project(book),
             expect=lambda books: [b for b in books if b.id != book],
             settle=lambda books, _: [b for b in books if b.id != book],
             refused=self.hub.notices.problem,
-            settled=lambda _: self.hub.notices.tell(f"“{title}” is in the trash folder."),
+            settled=self._trash.receive,
         )
         self.hub.navigation.forget(book)
 

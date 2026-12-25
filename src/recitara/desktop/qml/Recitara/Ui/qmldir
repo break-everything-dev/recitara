@@ -153,6 +153,7 @@ Studio 1.0 pages/make/Studio.qml
 TakeAway 1.0 pages/listen/TakeAway.qml
 TextPage 1.0 pages/TextPage.qml
 TraitList 1.0 pages/cast/TraitList.qml
+TrashDialog 1.0 pages/library/TrashDialog.qml
 UnusualWord 1.0 pages/script/UnusualWord.qml
 UnusualWordForm 1.0 pages/script/UnusualWordForm.qml
 UnusualWords 1.0 pages/script/UnusualWords.qml

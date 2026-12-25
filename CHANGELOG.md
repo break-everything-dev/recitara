@@ -67,7 +67,8 @@ The first version.
   `recitara settings` shows them, `--set NAME=VALUE` changes them on the way, and you are told which
   chapters have to be made again.
 - A removed book can be put back from the trash, and the trash can be emptied, for one book or for
-  all: `recitara remove`, `recitara trash`. You see how much space it takes.
+  all: in the library of the window, or with `recitara remove` and `recitara trash`. You see how
+  much space it takes.
 - The command line corrects what the window corrects: title, author and cover of a book, names of
   chapters and which are left out, names and parts of characters, two entries that are the same
   person, who tells the story, how somebody sounds and where in the book that changes; who says a

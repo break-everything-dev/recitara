@@ -55,7 +55,7 @@ OpenPage {
 
     ColumnLayout {
         width: parent.width
-        visible: page.bridge.count > 1
+        visible: page.bridge.ready && (page.bridge.count > 1 || page.bridge.trashcan.label !== "")
         spacing: Theme.gap4
 
         RowLayout {
@@ -65,6 +65,7 @@ OpenPage {
 
             Heading {
                 Layout.fillWidth: true
+                visible: page.bridge.count > 1
                 text: page.bridge.query === "" ? "Your other books" : "Books you searched for"
                 font: Theme.heading
             }
@@ -77,10 +78,19 @@ OpenPage {
                 placeholder: "Find a book"
                 onEdited: text => page.bridge.search(text)
             }
+
+            // Only there while there is something in it.
+            Button {
+                visible: page.bridge.trashcan.label !== ""
+                look: "quiet"
+                symbol: "trash"
+                text: page.bridge.trashcan.label
+                onClicked: thrownAway.open()
+            }
         }
 
         Words {
-            visible: shelf.count === 0
+            visible: page.bridge.count > 1 && shelf.count === 0
             text: "No title or author has these words in it."
             color: Theme.soft
         }
@@ -118,10 +128,45 @@ OpenPage {
         property var book: ({})
 
         title: "Move to the trash?"
-        text: "“" + (book.title ?? "") + "”, its cast and its recordings go to Recitara’s trash folder. Files you saved elsewhere stay where they are."
+        text: page.bridge.trashcan.beforeTrashing(book.title ?? "")
         yes: "Move to the trash"
         no: "Keep it"
-        onAgreed: page.bridge.trash(book.book, book.title)
+        onAgreed: page.bridge.trash(book.book)
+    }
+
+    TrashDialog {
+        id: thrownAway
+
+        bridge: page.bridge.trashcan
+        onDeletionWanted: (entry, title) => {
+            farewell.entry = entry;
+            farewell.name = title;
+            farewell.open();
+        }
+        onClearingWanted: clearing.open()
+    }
+
+    ConfirmDialog {
+        id: farewell
+
+        property string entry
+        property string name
+
+        title: "Delete “" + name + "” for good?"
+        text: page.bridge.trashcan.beforeDeleting(entry)
+        yes: "Delete it for good"
+        no: "Keep it"
+        onAgreed: page.bridge.trashcan.delete(entry)
+    }
+
+    ConfirmDialog {
+        id: clearing
+
+        title: "Empty the trash?"
+        text: page.bridge.trashcan.beforeEmptying
+        yes: "Empty the trash"
+        no: "Keep everything"
+        onAgreed: page.bridge.trashcan.clear()
     }
 
     BookDrop {
