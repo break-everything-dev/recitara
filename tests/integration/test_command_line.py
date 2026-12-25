@@ -1,6 +1,7 @@
 """The command line as a person and as a script would use it."""
 
 import json
+import os
 import re
 import sys
 import threading
@@ -312,6 +313,18 @@ def test_engines_can_be_listed_and_tried(run: Run, tmp_path: Path) -> None:
     unknown = run("engines", "install", "ghost")
     # Whoever looks early enough sees it start first.
     assert unknown.stderr.endswith("Error: There is no speech engine “ghost”.\n")
+
+
+def test_a_trial_without_a_place_goes_to_a_new_private_file(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    files = [Path(ok(run("engines", "test", "tones")).splitlines()[-1]) for _ in range(2)]
+    assert files[0] != files[1]
+    for file in files:
+        assert file.parent == tmp_path
+        assert file.read_bytes()[:4] == b"RIFF"
+        assert os.name == "nt" or file.stat().st_mode & 0o077 == 0
 
 
 def test_configuration_never_shows_a_key(run: Run) -> None:
