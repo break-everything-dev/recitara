@@ -7,6 +7,9 @@ from recitara.contract.wording.format import chapter_name, count, estimated_leng
 from recitara.desktop.model.making import Plan
 from recitara.domain.engine import EngineInfo, EngineTier
 
+_FILES = (
+    "The finished files then have only what is chosen here; recordings of other chapters are kept."
+)
 HOW_TO_CHOOSE = "Tick some below, or write them like this: 1-3, 7."
 
 
@@ -52,7 +55,7 @@ def summary(chosen: Sequence[ChapterInfo], *, reading: bool, again: bool) -> str
     many = count(len(todo or chosen), "chapter")
     verb = "is" if len(todo or chosen) == 1 else "are"
     if not todo:
-        return f"{many} {verb} recorded already. Only the files are written."
+        return f"{many} {verb} recorded already. Only the files are written. {_FILES}"
     long = _about(sum(c.words for c in todo))
     if reading:
         return (
@@ -60,10 +63,7 @@ def summary(chosen: Sequence[ChapterInfo], *, reading: bool, again: bool) -> str
         )
     unread = any(not c.has_script for c in todo)
     how = "read and recorded" if unread else "recorded"
-    return (
-        f"{many} {verb} {how}, {long} of audio, and written as files. The rest of the book stays "
-        "as it is."
-    )
+    return f"{many} {verb} {how}, {long} of audio. {_FILES}"
 
 
 def button(chosen: Sequence[ChapterInfo], *, reading: bool, again: bool) -> str:

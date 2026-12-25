@@ -3,11 +3,12 @@
 from collections.abc import Callable, Iterator
 
 import pytest
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QAccessible, QImage, QPalette
 from PySide6.QtWidgets import QApplication
 from sampled import SampledWindow, wait_until
 
+from recitara.desktop.model.book_settings import GROUPS
 from recitara.desktop.model.settings import Group
 
 PAGES = ("library", "new", "settings", "text", "cast", "script", "make", "listen", "gallery")
@@ -133,6 +134,35 @@ def test_a_page_works_in_a_small_window_and_for_everybody(
 @pytest.mark.parametrize("group", list(Group))
 def test_so_does_every_group_of_the_settings(small_window, qt_messages, group: Group) -> None:
     small_window.show("settings", part=group)
+    assert not nameless(small_window)
+    assert not sticking_out(small_window)
+    assert not qt_messages
+
+
+@pytest.mark.parametrize(
+    ("page", "part", "button"),
+    [
+        ("make", "", "Choose chapters…"),
+        ("make", "", "Record it all again…"),
+        ("settings", "voices", "Try your own words…"),
+    ],
+)
+def test_so_does_what_opens_on_top_of_a_page(
+    small_window, qt_messages, page: str, part: str, button: str
+) -> None:
+    small_window.show(page, "the-canterville-ghost", part)
+    small_window.click(small_window.items("Button", text=button)[0])
+    assert not nameless(small_window)
+    assert not sticking_out(small_window)
+    small_window.press(Qt.Key.Key_Escape)
+    assert not qt_messages
+
+
+def test_so_do_the_settings_most_people_never_open(small_window, qt_messages) -> None:
+    small_window.show("make", "the-canterville-ghost")
+    for group in GROUPS:
+        small_window.click(small_window.item("Words", text=group.title))
+    assert len(small_window.items("SettingField")) == sum(len(g.settings) for g in GROUPS)
     assert not nameless(small_window)
     assert not sticking_out(small_window)
     assert not qt_messages

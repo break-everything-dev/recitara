@@ -15,7 +15,7 @@ from recitara.domain.clip import AudioClip, Samples
 from recitara.fetch import DownloadError
 from recitara.internet import OfflineError
 from recitara.ports import HeardWord, NullProgress, Progress, Recogniser
-from recitara.validation.model_files import RecogniserError, describe, fetch_model
+from recitara.validation.model_files import WHAT_ELSE, RecogniserError, describe, fetch_model
 
 if TYPE_CHECKING:
     from faster_whisper import WhisperModel
@@ -161,7 +161,5 @@ def _load(name: str, device: str) -> "WhisperModel":
         raise
     except Exception as error:
         raise RecogniserError(
-            f"The listening model “{name}” could not be loaded: {error}. Check the name "
-            "(validation.recogniser), or go without checking: set validation.enabled to off in "
-            "the settings of the book."
+            f"The listening model “{name}” could not be loaded: {error}. {WHAT_ELSE}"
         ) from error

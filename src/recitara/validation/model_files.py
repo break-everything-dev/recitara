@@ -19,6 +19,11 @@ from recitara.ports import Progress, RecitaraError
 
 _HUB = "https://huggingface.co"
 _WHAT = "the listening model"
+WHAT_ELSE = (
+    "Name another one, or go without checking: in the window under “More settings”, Checking, or "
+    "with: recitara settings BOOK validation.recogniser auto, or validation.enabled off"
+)
+"""What can be done if a model cannot be had."""
 _ABOUT = "It listens to every line and compares it with the page."
 
 
@@ -157,9 +162,7 @@ def _through_the_library(name: str, model: _Model | None, progress: Progress) ->
         )
     except (ValueError, RepositoryNotFoundError) as error:
         raise RecogniserError(
-            f"There is no listening model called “{name}”. Correct the name "
-            "(validation.recogniser), or go without checking: set validation.enabled to off in "
-            "the settings of the book."
+            f"There is no listening model called “{name}”. {WHAT_ELSE}"
         ) from error
     except (OSError, httpx.HTTPError) as error:
         raise DownloadError(

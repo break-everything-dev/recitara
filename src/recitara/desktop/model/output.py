@@ -18,7 +18,7 @@ class Format(NamedTuple):
 
 
 FORMATS = (
-    Format(AudioFormat.MP3, "MP3", "Plays everywhere. One file per chapter.", common=True),
+    Format(AudioFormat.MP3, "MP3", "Plays everywhere.", common=True),
     Format(AudioFormat.M4B, "M4B audiobook", "One file with chapter marks.", common=True),
     Format(AudioFormat.OPUS, "Opus", "Smallest files, for newer players."),
     Format(AudioFormat.M4A, "M4A", "For Apple devices."),
@@ -41,13 +41,21 @@ def format_choices(output: OutputSettings, *, common: bool) -> list[dict[str, An
         {
             "format": kind.format.value,
             "label": kind.label,
-            "about": kind.about,
+            "about": _about(kind, output),
             "on": kind.format in output.formats,
             "fixed": output.formats == (kind.format,),
         }
         for kind in FORMATS
         if kind.common is common
     ]
+
+
+def _about(kind: Format, output: OutputSettings) -> str:
+    """Say how many files the usual kind leads to: that is what people wonder about first."""
+    if kind.format is not AudioFormat.MP3:
+        return kind.about
+    many = "One file per chapter." if output.one_file_per_chapter else "One file for the book."
+    return f"{kind.about} {many}"
 
 
 def with_format(output: OutputSettings, kind: AudioFormat, *, on: bool) -> tuple[AudioFormat, ...]:

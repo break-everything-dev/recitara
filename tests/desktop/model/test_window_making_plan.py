@@ -213,3 +213,11 @@ def test_a_change_leaves_alone_what_it_does_not_name() -> None:
     after = merged(before, patch)
     assert (after.soundscape.bed_level, after.soundscape.cue_level) == (0.1, 0.9)
     assert after.model_copy(update={"soundscape": before.soundscape}) == before
+
+
+def test_the_usual_format_says_how_many_files_there_will_be() -> None:
+    def about(**output) -> str:
+        return format_choices(OutputSettings(**output), common=True)[0]["about"]
+
+    assert about() == "Plays everywhere. One file per chapter."
+    assert about(one_file_per_chapter=False) == "Plays everywhere. One file for the book."
