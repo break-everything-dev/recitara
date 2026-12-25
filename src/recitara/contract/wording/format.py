@@ -3,8 +3,11 @@
 import math
 import re
 from collections.abc import Sequence
+from datetime import datetime
 
 WORDS_PER_MINUTE = 155
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+"""Our own, because those of the system follow its language, and everything else is English."""
 _ONLY_A_NUMBER = re.compile(r"(?:[ivxlcdm]+|\d+)\.?", re.IGNORECASE)
 
 
@@ -37,6 +40,12 @@ def clock(seconds: float) -> str:
     total = max(0, math.floor(seconds))
     hours, minutes, rest = total // 3600, total % 3600 // 60, total % 60
     return f"{hours}:{minutes:02}:{rest:02}" if hours else f"{minutes}:{rest:02}"
+
+
+def moment(when: datetime) -> str:
+    """Return a time as the clock on this computer shows it: "24 Dec 2026, 18:45"."""
+    here = when.astimezone()
+    return f"{here.day} {_MONTHS[here.month - 1]} {here.year}, {here:%H:%M}"
 
 
 def size(amount: int) -> str:

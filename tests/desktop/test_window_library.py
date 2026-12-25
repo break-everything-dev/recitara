@@ -54,10 +54,63 @@ def test_a_book_goes_to_the_trash_after_a_question(window) -> None:
     window.click(window.items("IconButton", symbol="ellipsis")[1])
     window.click(window.item("MenuItem", text="Move to the trash…"))
     assert "“Middlemarch”, its cast" in window.words()
+    assert f"the folder {window.home / 'trash'}" in window.words()
     window.click(window.item("Button", text="Move to the trash"))
     assert "Middlemarch" not in titles(window)
-    wait_until(lambda: "is in the trash folder" in window.words(), "the notice")
+    wait_until(lambda: "“Middlemarch” is in the trash." in window.words(), "the notice")
     assert "middlemarch" not in [p.id for p in window.served.client.projects()]
+
+
+def trashed(sample: SampledWindow, title: str) -> int:
+    """Return which row of the trash is about a book."""
+    rows = sample.recitara.bridge.library_bridge.trashcan.books.rows
+    return next(n for n, row in enumerate(rows) if row["title"] == title)
+
+
+def test_a_removed_book_can_be_taken_back_at_once(window) -> None:
+    window.recitara.bridge.library_bridge.trash("middlemarch")
+    window.click(window.item("Link", text="Take it back"))
+    wait_until(lambda: "“Middlemarch” is back on the shelf." in window.words(), "the notice")
+    wait_until(lambda: "Middlemarch" in titles(window), "the book")
+    assert not window.served.client.trash().books
+
+
+def test_the_trash_shows_what_it_holds_and_gives_it_back(window) -> None:
+    client = window.served.client
+    assert not window.items("Button", symbol="trash")
+    client.discard_project("frankenstein-or-the-modern-prometheus")
+    client.discard_project("middlemarch")
+    window.click(window.item("Button", text="Trash, 2 books"))
+    assert "Mary Wollstonecraft Shelley" in window.words()
+    assert "2 books" in window.recitara.bridge.library_bridge.trashcan.about
+    window.click(window.items("Button", text="Put it back")[trashed(window, "Middlemarch")])
+    wait_until(lambda: "Middlemarch" in titles(window), "the book")
+    assert window.item("Button", text="Trash, 1 book")
+
+
+def test_the_trash_is_emptied_only_after_a_question(window) -> None:
+    client = window.served.client
+    client.discard_project("the-yellow-wallpaper")
+    client.discard_project("middlemarch")
+    window.click(window.item("Button", text="Trash, 2 books"))
+    window.click(window.items("Button", text="Delete…")[trashed(window, "Middlemarch")])
+    assert "“Middlemarch” in the trash are deleted" in window.words()
+    window.click(window.item("Button", text="Delete it for good"))
+    wait_until(lambda: len(client.trash().books) == 1, "its end")
+    window.click(window.item("Button", text="Empty the trash…"))
+    window.click(window.item("Button", text="Empty the trash"))
+    wait_until(lambda: not client.trash().books, "the end of everything")
+    wait_until(lambda: "The trash is empty." in window.words(), "the news of it")
+    window.click(window.item("Button", text="Close"))
+    assert not window.items("Button", symbol="trash")
+
+
+def test_an_empty_shelf_still_leads_to_the_trash(window) -> None:
+    for book in window.served.client.projects():
+        window.served.client.discard_project(book.id)
+    wait_until(lambda: "Which book would you like to hear?" in window.words(), "the empty shelf")
+    window.click(window.item("Button", text="Trash, 7 books"))
+    assert len(window.items("Button", text="Put it back")) == 7
 
 
 def test_a_book_that_cannot_be_moved_comes_back_with_the_reason(window, monkeypatch) -> None:
@@ -66,7 +119,7 @@ def test_a_book_that_cannot_be_moved_comes_back_with_the_reason(window, monkeypa
 
     monkeypatch.setattr("recitara.client.Client.discard_project", refuse)
     library = window.recitara.bridge.library_bridge
-    library.trash("middlemarch", "Middlemarch")
+    library.trash("middlemarch")
     assert "Middlemarch" not in titles(window)
     wait_until(lambda: "Middlemarch" in titles(window), "the book")
     wait_until(lambda: "A recording of this book is running." in window.words(), "the reason")

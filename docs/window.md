@@ -199,6 +199,13 @@ Qt for Python would draw them itself; `portal.py` has it use those of the deskto
 while with files, such as looking into a folder, runs in a worker: `hub.link.ask` serves for that,
 too.
 
+### The trash
+
+A book that is let go moves to the folder `trash` in the data folder. The message that says so has
+*Take it back* on it, and *Trash, 2 books* above the shelf leads to all of them (`bridge/trash.py`):
+each can be put back or deleted for good, and only that frees space. Its size is worked out by
+looking at every file, so it is asked for when somebody looks, and not whenever a book changes.
+
 ### Sound
 
 `hub.loudspeaker` plays one `Track` at a time: a file, or sound that has to be made first.
