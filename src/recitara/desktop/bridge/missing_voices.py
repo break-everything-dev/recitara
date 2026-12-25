@@ -9,7 +9,6 @@ from PySide6.QtCore import QObject, Slot
 
 from recitara.contract.jobs import Job, JobState
 from recitara.contract.services import EngineEntry
-from recitara.contract.wording.format import join, size
 from recitara.desktop.bridge.jobs import Jobs
 from recitara.desktop.bridge.link import Link
 from recitara.desktop.bridge.notices import Notices
@@ -50,11 +49,8 @@ class MissingVoices(QObject):
         elif engine.id in self._fetching.values():
             self._notices.tell(f"The voices of {engine.name} are still being downloaded.")
         else:
-            amount = f"{size(engine.download_mb * 1_000_000)} from {join(engine.hosts)}"
             self._notices.tell(
-                f"{reason} They are {amount}.",
-                "Download them now",
-                lambda: self._fetch(engine.id, engine.name),
+                reason, "Download them now", lambda: self._fetch(engine.id, engine.name)
             )
 
     def _fetch(self, engine: str, name: str) -> None:

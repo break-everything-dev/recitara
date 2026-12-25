@@ -11,6 +11,7 @@ from recitara.cli.following import announce, stay_with
 from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
 from recitara.contract.downloads import EVERYTHING, LISTENING, SOUNDS, Announcement, megabytes
+from recitara.contract.errors import BugError
 from recitara.contract.keys import OFFLINE_VARIABLE
 from recitara.contract.wording.format import capitalise, join
 from recitara.domain.engine import EngineTier
@@ -45,13 +46,22 @@ def download(
         if not wanted:
             run.out.print("Everything is on this computer already.")
     names = {item.id: item.name for item in run.client.downloads()}
+    failures = []
     for one in wanted:
         job = run.client.download(one)
         if background:
             announce(run, job, as_json=as_json)
-        else:
+            continue
+        try:
             stay_with(run, job)
+        except BugError:
+            raise
+        except RecitaraError as error:
+            failures.append(str(error))  # The others may come from somebody who answers.
+        else:
             run.out.print(f"On this computer now: {names.get(job.subject, one)}.")
+    if failures:
+        raise RecitaraError("\n".join(failures))
 
 
 def _show(run: Session, *, as_json: bool) -> None:

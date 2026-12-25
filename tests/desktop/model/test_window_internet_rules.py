@@ -38,11 +38,11 @@ def provider(name: str, **changes) -> ProviderEntry:
 
 def test_everybody_who_can_be_contacted_is_listed_with_reason_and_occasion() -> None:
     listed = contacts()
-    assert [contact.host for contact in listed] == [host.name for host in HOSTS]
+    assert [contact.host for contact in listed] == [host.names for host in HOSTS]
     assert all(contact.purpose and contact.trigger for contact in listed)
     readers = {contact.host for contact in listed if contact.note}
     assert {"api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com"} <= readers
-    assert not readers & {"huggingface.co", "www.gutenberg.org", "github.com"}
+    assert not any(host.startswith(("huggingface.co", "www.gutenberg.org")) for host in readers)
 
 
 def test_a_search_says_beforehand_what_it_fetches_and_what_stays_here() -> None:

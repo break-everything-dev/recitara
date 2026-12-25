@@ -48,6 +48,16 @@ class Host:
     also: tuple[str, ...] = ()
     """Where it sends us on to, or has its files. A name that begins with a dot is a family."""
 
+    @property
+    def names(self) -> str:
+        """All its names, for a list or for the rules of a firewall."""
+        others = [
+            f"*{other}" if other.startswith(".") else other
+            for other in self.also
+            if other != f".{self.name}"
+        ]
+        return ", ".join([self.name, *others])
+
     def covers(self, name: str) -> bool:
         """Whether a request to ``name`` is a request to this host."""
         return name == self.name or any(
@@ -68,8 +78,9 @@ HOSTS = (
     ),
     Host(
         "github.com",
-        "A part of the Kokoro voices",
-        "The first recording with Kokoro, or fetching its voices in advance",
+        "A part of the Kokoro voices. Python for the large engines, if releases.astral.sh fails",
+        "The first recording with Kokoro, fetching its voices in advance, or installing a large "
+        "engine",
         also=(".githubusercontent.com",),
     ),
     Host(
@@ -102,37 +113,38 @@ HOSTS = (
     Host(
         "api.anthropic.com",
         "Claude reads the book first",
-        "Choosing Anthropic for the first reading",
+        "With Anthropic chosen: the first reading, asking for its models, and recitara doctor",
         gets_text=True,
     ),
     Host(
         "api.openai.com",
         "GPT reads the book first, or OpenAI speaks it",
-        "Choosing OpenAI for the first reading or for the voices",
+        "With OpenAI chosen: the first reading or the recording, trying out a voice, asking for "
+        "its models, and recitara doctor",
         gets_text=True,
     ),
     Host(
         "api.elevenlabs.io",
         "ElevenLabs speaks the book",
-        "Choosing ElevenLabs for the voices",
+        "With ElevenLabs chosen: casting, trying out a voice, and recording",
         gets_text=True,
     ),
     Host(
         "generativelanguage.googleapis.com",
         "Gemini speaks the book",
-        "Choosing Gemini for the voices",
+        "With Gemini chosen: trying out a voice, and recording",
         gets_text=True,
     ),
     Host(
         "ollama.com",
         "A model of Ollama that does not run on this computer",
-        "Choosing a model whose name ends in “cloud”: Ollama passes the text on",
+        "Reading with a model whose name ends in “cloud”: Ollama passes the text on",
         gets_text=True,
     ),
     Host(
         YOUR_ADDRESS,
         "A server of your choice reads or speaks the book",
-        "Entering its address",
+        "The same as with a service, once you have entered its address",
         gets_text=True,
     ),
 )

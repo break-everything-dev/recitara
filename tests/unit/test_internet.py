@@ -146,6 +146,26 @@ def test_every_address_that_recitara_uses_is_on_the_list() -> None:
     assert [address for address in used if internet.known_host(address) is None] == []
 
 
+def test_the_readme_lists_everybody_with_reason_and_occasion() -> None:
+    page = (SOURCE.parents[1] / "README.md").read_text(encoding="utf-8")
+    section = page.split("## Recitara and the internet")[1].split("\n## ")[0]
+    rows = [line.strip("| ").split(" | ") for line in section.splitlines() if line.startswith("|")]
+    told = [(names.replace("`", ""), purpose, trigger) for names, purpose, trigger in rows[2:]]
+    gets_text = ". **It gets the text of the book**"
+    assert told == [
+        (host.names, f"{host.purpose}{gets_text if host.gets_text else ''}", host.trigger)
+        for host in internet.HOSTS
+    ]
+
+
+def test_the_packages_of_the_large_engines_come_from_nobody_else() -> None:
+    lists = list((SOURCE / "tts" / "worker" / "lists").glob("*/uv.lock"))
+    assert lists
+    for file in lists:
+        for address in set(re.findall(r'https?://[^/"]+', file.read_text(encoding="utf-8"))):
+            assert internet.known_host(address), f"{address} in {file.parent.name}"
+
+
 def test_an_engine_names_everybody_its_files_come_from() -> None:
     for kind in (kokoro.KokoroEngine, piper.PiperEngine):
         assert {internet.host_of(file.url) for file in kind.files} == set(kind.info.hosts)

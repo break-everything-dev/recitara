@@ -92,7 +92,8 @@ sell the result.
 
 Finding out who speaks is a job for a language model. Any of these will do:
 
-- **Claude, GPT or another hosted model**: best results, about $0.20 to $8 per novel.
+- **Claude, GPT or another hosted model**: best results, about $0.20 to $8 per novel. The text of
+  the book is sent to that company, or to whatever address you enter.
 - **Ollama** or another local server: free and private; 8 billion parameters or more.
 - **By hand**: Recitara shows you each question, you paste it into any chat you have and bring
   the answer back. About 2 questions per chapter, no key needed.
@@ -102,6 +103,53 @@ Finding out who speaks is a job for a language model. Any of these will do:
 More in [docs/language-models.md](docs/language-models.md).
 
 ![Listening along, with the lines that deserve attention](docs/images/listen.png)
+
+## Recitara and the internet
+
+Recitara collects nothing, needs no account and has no server of its own. It goes online only for
+something you have started, and says beforehand what is fetched, how much, and from whom. These are
+all it can contact. Each of them learns the internet address of your connection and what is asked for.
+
+| Host | What for | When |
+|---|---|---|
+| `huggingface.co`, `*.hf.co` | Voices, the listening model that checks recordings, and most background sounds | A recording that needs one of them, trying out a sound or a voice, fetching them in advance, or installing an engine |
+| `github.com`, `*.githubusercontent.com` | A part of the Kokoro voices. Python for the large engines, if releases.astral.sh fails | The first recording with Kokoro, fetching its voices in advance, or installing a large engine |
+| `upload.wikimedia.org` | A few of the background sounds | A recording that needs one of them, trying out a sound, or fetching them in advance |
+| `www.gutenberg.org` | The catalogue and the books of Project Gutenberg | Searching there, or adding a book from there |
+| `pypi.org`, `files.pythonhosted.org` | Program parts of the large engines: Pocket TTS, Qwen3-TTS and Chatterbox | Installing one of them |
+| `download.pytorch.org`, `download-r2.pytorch.org` | PyTorch, which the large engines are built on | Installing one of them |
+| `releases.astral.sh` | Python for the large engines, if this computer does not have the version they need | Installing one of them |
+| `api.anthropic.com` | Claude reads the book first. **It gets the text of the book** | With Anthropic chosen: the first reading, asking for its models, and recitara doctor |
+| `api.openai.com` | GPT reads the book first, or OpenAI speaks it. **It gets the text of the book** | With OpenAI chosen: the first reading or the recording, trying out a voice, asking for its models, and recitara doctor |
+| `api.elevenlabs.io` | ElevenLabs speaks the book. **It gets the text of the book** | With ElevenLabs chosen: casting, trying out a voice, and recording |
+| `generativelanguage.googleapis.com` | Gemini speaks the book. **It gets the text of the book** | With Gemini chosen: trying out a voice, and recording |
+| `ollama.com` | A model of Ollama that does not run on this computer. **It gets the text of the book** | Reading with a model whose name ends in “cloud”: Ollama passes the text on |
+| An address of yours | A server of your choice reads or speaks the book. **It gets the text of the book** | The same as with a service, once you have entered its address |
+
+Installing Recitara with `uv sync`, before it runs for the first time, takes its parts from pypi.org.
+
+## Using Recitara offline
+
+Once everything is here, books can be made without any connection, and just as well with Kokoro:
+
+```bash
+uv sync --extra recommended              # voices, the checker, the window
+uv run recitara download                 # what is missing, how much, and from whom
+uv run recitara download all             # fetch it: about 0.7 GB
+uv run recitara config set offline on    # from now on, contact nobody
+```
+
+- **The first reading** stays here without a model (`--llm none`), or with one that you have fetched
+  for [Ollama](docs/language-models.md). By rules alone, about nine lines in ten of ordinary dialogue
+  get the right speaker; moods and sounds are found less often than by a large model.
+- **Larger voices** work offline, too, after `uv run recitara engines install qwen3` or the like.
+- **Books** come from your own files. Those of Project Gutenberg have to be added beforehand.
+- **With nothing fetched at all**, the voices of your system read, such as eSpeak NG: every word is
+  there, but it sounds like a machine, sounds are made by calculation, and nobody checks the
+  recording. `recitara make` says so, and checks it once the listening model is there.
+
+The switch is also in the settings of the window, under *Internet*. `RECITARA_OFFLINE=1` does the
+same for one command.
 
 ## Good to know
 

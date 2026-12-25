@@ -1,18 +1,29 @@
-"""Downloads that can be trusted: atomic, resumable, verified."""
+"""Downloads that can be trusted: atomic, resumable, verified, and polite to the server."""
 
 import hashlib
+import re
+import time
 from pathlib import Path
 
 import httpx
 
+from recitara.contract.wording.format import length
 from recitara.internet import USER_AGENT, allow, host_of
 from recitara.ports import NullProgress, Progress, RecitaraError
 
 _CHUNK = 1 << 18
+_USUAL_PAUSE_S = 30
+"""For a server that is too busy and does not say for how long."""
+_PATIENCE_S = 300
+"""How long to wait for one file, all pauses together."""
 
 
 class DownloadError(RecitaraError):
     """A file could not be downloaded or did not match its checksum."""
+
+    server_is_out = False
+    """Whether the next file from there would fare no better now: there is no connection, or the
+    server has too much to do and is not helped by another question."""
 
 
 def fetch(
@@ -27,7 +38,9 @@ def fetch(
 
     A partial download is resumed next time, unless the file has changed on the server. The file
     appears under its final name only once it is complete and, if ``sha256`` is given, verified.
-    ``what`` names it for people. Raises ``OfflineError`` if Recitara is to stay offline.
+    ``what`` names it for people. A server that asks for a pause gets it if there is a ``progress``
+    to say so; without one, nobody would know why nothing happens. Raises ``OfflineError`` if
+    Recitara is to stay offline.
     """
     if target.exists():
         return target
@@ -38,12 +51,14 @@ def fetch(
     partial = _Partial(target)
     report = progress or NullProgress()
     try:
-        # A second time only if what we had turned out to be the beginning of something else.
-        if not _receive(url, partial, report, message):
-            partial.forget()
-            _receive(url, partial, report, message)
+        patience = _PATIENCE_S if progress else 0
+        while pause := _receive_all(url, partial, report, message, patience):
+            patience -= pause
+            _wait(pause, report, host_of(url))
     except httpx.HTTPError as error:
-        raise DownloadError(f"Could not download {what} from {host_of(url)}: {error}") from error
+        failure = DownloadError(f"Could not download {what} from {host_of(url)}: {_reason(error)}")
+        failure.server_is_out = _is_out(error)
+        raise failure from error
     if sha256 is not None and _digest(partial.path) != sha256:
         partial.forget()
         raise DownloadError(f"{what} arrived damaged. Please try again.")
@@ -89,6 +104,57 @@ class _Partial:
         """Delete it."""
         self.path.unlink(missing_ok=True)
         self._version.unlink(missing_ok=True)
+
+
+def _receive_all(url: str, partial: _Partial, report: Progress, name: str, patience: int) -> int:
+    """Receive a file, or return for how many seconds the server wants to be left alone."""
+    try:
+        # A second time only if what we had turned out to be the beginning of something else.
+        if not _receive(url, partial, report, name):
+            partial.forget()
+            _receive(url, partial, report, name)
+    except httpx.HTTPStatusError as error:
+        pause = _pause_asked_for(error.response)
+        if not pause or pause > patience:
+            raise
+        return pause
+    return 0
+
+
+def _pause_asked_for(response: httpx.Response) -> int:
+    """Return the seconds after which a busy server may be asked again; 0 if it is not busy."""
+    if response.status_code not in {429, 503}:
+        return 0
+    asked = response.headers.get("retry-after", "").strip()
+    if not asked.isdecimal():
+        # Hugging Face says it like this: "resolvers";r=0;t=48
+        found = re.search(r";\s*t=(\d+)", response.headers.get("ratelimit", ""))
+        asked = found[1] if found else str(_USUAL_PAUSE_S)
+    return max(int(asked), 1)
+
+
+def _wait(seconds: int, report: Progress, host: str) -> None:
+    """Leave the server alone. Whoever watches is told every second, and can stop it."""
+    for left in range(seconds, 0, -1):
+        report.update("download", 0, 0, f"{host} asks for a pause. Going on in {left} s")
+        time.sleep(1)
+
+
+def _is_out(error: httpx.HTTPError) -> bool:
+    if isinstance(error, httpx.HTTPStatusError):
+        return _pause_asked_for(error.response) > 0
+    return isinstance(error, httpx.TransportError)
+
+
+def _reason(error: httpx.HTTPError) -> str:
+    if not isinstance(error, httpx.HTTPStatusError):
+        return str(error) or type(error).__name__
+    if pause := _pause_asked_for(error.response):
+        return (
+            f"the server has too much to do and asks for a pause of {length(pause)}. "
+            "Try again after that. What has arrived is kept."
+        )
+    return f"the server answered {error.response.status_code} {error.response.reason_phrase}"
 
 
 def _receive(url: str, partial: _Partial, report: Progress, name: str) -> bool:

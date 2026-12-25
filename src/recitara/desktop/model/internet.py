@@ -25,7 +25,7 @@ def contacts() -> list[Contact]:
     """Return everybody Recitara can contact."""
     return [
         Contact(
-            host.name,
+            host.names,
             f"{host.purpose}.",
             f"{host.trigger}.",
             "Gets the text of the book" if host.gets_text else "",

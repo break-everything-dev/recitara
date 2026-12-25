@@ -15,7 +15,8 @@ import soundfile
 
 from recitara.audio.loudness import event_loudness, integrated_loudness
 from recitara.audio.resample import WORKING_RATE as RATE
-from recitara.ports import SoundAsset
+from recitara.fetch import DownloadError
+from recitara.ports import NullProgress, SoundAsset
 from recitara.soundscape import REFERENCE_LUFS, SoundscapeConfig, create_library
 from recitara.soundscape.catalogue import Recording, RecordingShop
 from recitara.soundscape.library import MatchingLibrary
@@ -97,6 +98,33 @@ def test_only_the_useful_part_of_a_recording_is_used(
     entry = recording(content, start_s=2, end_s=3.5)
     asset = found(library(tmp_path, entry).find("creaking gate", loop=False))
     assert asset.clip.duration_s == pytest.approx(1.5, abs=0.001)
+
+
+@respx.mock
+def test_all_sounds_are_fetched_except_from_a_server_that_is_out(tmp_path: Path) -> None:
+    content = wav(1)
+    busy = "https://busy.example"
+    refused = respx.get(url__startswith=busy).respond(429, headers={"Retry-After": "3600"})
+    respx.get(f"{HOST}/gone.wav").respond(404)
+    respx.get(f"{HOST}/gate.wav").respond(content=content)
+    wanted = [
+        recording(content, id="one", url=f"{busy}/one.wav"),
+        recording(content, id="two", url=f"{busy}/two.wav"),
+        recording(content, id="gone", title="Lost bell", url=f"{HOST}/gone.wav"),
+        recording(content),
+    ]
+    shop = RecordingShop(tmp_path / "recordings", Shelf(tmp_path / "prepared"), allow_download=True)
+    with pytest.raises(DownloadError) as failure:
+        shop.fetch(wanted, NullProgress())
+    assert refused.call_count == 1
+    assert str(failure.value) == (
+        "3 of 4 sounds are still missing. Could not download the sound “Garden gate” from "
+        "busy.example: the server has too much to do and asks for a pause of 1 h 00 min. Try again "
+        "after that. What has arrived is kept. Could not download the sound “Lost bell” from "
+        "sounds.example: the server answered 404 Not Found."
+    )
+    with pytest.raises(DownloadError, match="3 of 4 sounds are still missing"):
+        shop.fetch(wanted, NullProgress())
 
 
 @pytest.mark.parametrize(

@@ -57,7 +57,8 @@ The first version.
 - Before a book is read or recorded, `make`, `analyse` and `render` say what has to be downloaded, how
   much it is and from whom. In a terminal they ask once; `--yes` answers beforehand.
 - `recitara download` lists what can be fetched in advance and fetches it: voices, the listening
-  model, background sounds, the catalogue of Project Gutenberg.
+  model, background sounds, the catalogue of Project Gutenberg. A server that asks for a pause gets
+  it, and one that refuses does not keep the rest away.
 - A recording fetches what it lacks before the book is read, and not in the middle. Without the
   listening model it is made all the same; the next run checks it.
 - The window says the same above the button that makes the audiobook. Its settings have a page
