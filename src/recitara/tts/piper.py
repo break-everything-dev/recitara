@@ -184,10 +184,10 @@ class PiperEngine(CastFromCards, DownloadedEngine):
         return f"[[ {espeak_ipa(parse(ipa), british=british)} ]]"
 
     def _speak(self, text: str, request: SpeechRequest) -> AudioClip:
-        from piper_tts import SynthesisConfig
-
         params = request.voice.params
         model = self._load(str(params.get("voice")))
+        from piper_tts import SynthesisConfig
+
         speaker = model.config.speaker_id_map.get(str(params.get("speaker")))
         if speaker is None and model.config.num_speakers > 1:
             raise SpeechError(f"Piper has no speaker called {params.get('speaker')!r}.")
