@@ -10,10 +10,10 @@ from PySide6.QtTest import QTest
 from sampled import wait_until
 from window_builders import canterville_cast, canterville_chapters, canterville_scripts
 
+from recitara.contract.editing.lines import TextRange
 from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.bridge.prose import Pictures, ProseText
 from recitara.desktop.engine import load, make_engine
-from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.voice_colour import assign_colours
 from recitara.desktop.preferences import PreferenceStore
 from recitara.desktop.press.layout import SetChapter

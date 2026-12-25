@@ -5,6 +5,7 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.editing.lines import needs_check
 from recitara.contract.projects import ChapterInfo
 from recitara.contract.requests import SegmentPatch
 from recitara.desktop.bridge.base import Bridge
@@ -22,7 +23,7 @@ from recitara.desktop.bridge.script_sounds import ScriptSounds
 from recitara.desktop.bridge.script_view import ScriptInView
 from recitara.desktop.bridge.tracks import line_track
 from recitara.desktop.bridge.unusual_words import UnusualWordsBridge
-from recitara.desktop.model.attribution import needs_check, neighbour_to_check
+from recitara.desktop.model.attribution import neighbour_to_check
 from recitara.desktop.model.next_step import Section
 from recitara.desktop.model.script_notes import (
     NoteKind,

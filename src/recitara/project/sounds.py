@@ -99,7 +99,7 @@ class Sounds:
         """
 
         def change(_: Chapter, script: ChapterScript) -> ChapterScript:
-            before = _require_scene(script, scene_id)
+            before = require_scene(script, scene_id)
             wanted = Scene.model_validate({**before.model_dump(), **changes})
             for background in wanted.ambience:
                 _named(background.sound)
@@ -108,7 +108,7 @@ class Sounds:
             return script.model_copy(update={"scenes": scenes, "sounds_edited": True})
 
         script = self._edit(project_id, chapter, change, expected)
-        return Edited(_require_scene(script, scene_id), script)
+        return Edited(require_scene(script, scene_id), script)
 
     def _edit(
         self, project_id: str, chapter: int, change: Change, expected: Expected
@@ -134,7 +134,8 @@ def _require_cue(script: ChapterScript, cue_id: str) -> SoundCue:
     return found
 
 
-def _require_scene(script: ChapterScript, scene_id: str) -> Scene:
+def require_scene(script: ChapterScript, scene_id: str) -> Scene:
+    """Return a scene or say that there is none."""
     found = next((scene for scene in script.scenes if scene.id == scene_id), None)
     if found is None:
         raise NotFoundError(f"There is no scene “{scene_id}” in chapter {script.chapter + 1}.")

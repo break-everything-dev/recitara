@@ -11,7 +11,7 @@ from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
-from recitara.desktop.licences import Component, components
+from recitara.licences import Component, components
 from recitara.paths import home_dir, logs_dir
 
 QML_IMPORT_NAME = "Recitara.Bridge"

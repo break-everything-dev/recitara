@@ -6,6 +6,7 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.editing.lines import TextRange
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.hub import Hub
@@ -14,7 +15,6 @@ from recitara.desktop.bridge.prose import ProseText
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model.delivery import describe_delivery
 from recitara.desktop.model.following import Passage, heard_at, moment_of, passages
-from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.voice_colour import assign_colours
 from recitara.domain.script import Segment
 

@@ -147,36 +147,6 @@ def render(
         raise typer.Exit(Exit.CHECKS_FAILED)
 
 
-def check(
-    ctx: typer.Context,
-    project: ProjectArg,
-    chapters: ChaptersOption = None,
-    as_json: JsonOption = False,
-) -> None:
-    """Show how the recording compares with the text, line by line where it differs."""
-    run = session(ctx)
-    wanted = chapter_numbers(chapters)
-    folder = run.studio.store.open(project)
-    titles = {
-        c.index: c.title for c in folder.book().chapters if wanted is None or c.index in wanted
-    }
-    reports = [found for index in titles if (found := folder.report(index))]
-    if not reports:
-        raise NotReadyError(f"Nothing has been recorded yet. Next: recitara render {project}")
-    if as_json:
-        run.print_json(reports)
-    else:
-        for chapter in reports:
-            tables.print_report(run.out, titles[chapter.chapter], chapter)
-        if not folder.manifest().settings.validation.enabled:
-            run.note(
-                "Checking is switched off for this book, so new recordings are not compared with "
-                f"the text. Switch it on: recitara settings {project} validation.enabled on"
-            )
-    if any(chapter.failed for chapter in reports):
-        raise typer.Exit(Exit.CHECKS_FAILED)
-
-
 def export(
     ctx: typer.Context,
     project: ProjectArg,

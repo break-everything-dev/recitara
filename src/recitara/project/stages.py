@@ -13,10 +13,10 @@ from typing import TYPE_CHECKING, Any
 from pydantic import JsonValue
 
 from recitara.casting import needs_voice
+from recitara.contract.editing.lines import needs_check
 from recitara.contract.projects import Stages, StageState
 from recitara.domain.book import Chapter
 from recitara.domain.cast import NARRATOR_ID, Cast, Character
-from recitara.domain.evidence import Basis
 from recitara.domain.pronunciation import WordList
 from recitara.domain.script import ChapterScript
 from recitara.domain.settings import CastMode, OutputSettings, ProductionSettings
@@ -28,8 +28,6 @@ from recitara.render import SOUND_VERSION
 if TYPE_CHECKING:
     from recitara.project.folder import Project
 
-_SURE_ENOUGH = 0.6
-
 
 def included(project: "Project", manifest: Manifest) -> list[Chapter]:
     """Return the chapters that belong in the audiobook."""
@@ -38,10 +36,7 @@ def included(project: "Project", manifest: Manifest) -> list[Chapter]:
 
 def lines_to_check(script: ChapterScript) -> int:
     """Count the lines whose speaker is little more than a guess and was not confirmed."""
-    return sum(
-        s.speaker_confidence < _SURE_ENOUGH and s.speaker_basis is not Basis.USER
-        for s in script.segments
-    )
+    return sum(map(needs_check, script.segments))
 
 
 def current_stages(project: "Project", manifest: Manifest) -> Stages:

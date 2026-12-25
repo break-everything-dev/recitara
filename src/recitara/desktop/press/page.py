@@ -10,8 +10,7 @@ from typing import Any
 from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QImage
 
-from recitara.desktop.model.attribution import needs_check
-from recitara.desktop.model.prose import TextRange
+from recitara.contract.editing.lines import TextRange, needs_check
 from recitara.desktop.model.typeset import typeset
 from recitara.desktop.press.layout import SetChapter
 from recitara.desktop.press.painter import MARGIN, Line, Look, Pen, paint

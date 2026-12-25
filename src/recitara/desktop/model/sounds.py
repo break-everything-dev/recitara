@@ -1,11 +1,10 @@
 """Words for rooms, sounds and how loud they are."""
 
-import re
 from enum import StrEnum
 from typing import NamedTuple
 
+from recitara.contract.editing.lines import TextRange, words_of
 from recitara.contract.wording.format import capitalise, percent
-from recitara.desktop.model.prose import TextRange
 from recitara.domain.script import Room, Scene
 from recitara.domain.settings import ProductionSettings
 
@@ -68,14 +67,6 @@ def level_note(level: float | None) -> str:
     if level is None:
         return ""
     return "Silent" if level == 0 else f"{percent(level)} here"
-
-
-_WORD = re.compile(r"[^\W_](?:(?:[^\W_]|['’-])*[^\W_])?")
-
-
-def words_of(text: str, where: TextRange) -> list[TextRange]:
-    """Return the words of a stretch of text, as offsets into the whole."""
-    return [TextRange(m.start(), m.end()) for m in _WORD.finditer(text, where.start, where.end)]
 
 
 def whole_words(text: str, chosen: TextRange) -> TextRange | None:

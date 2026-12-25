@@ -2,16 +2,8 @@
 
 from collections.abc import Sequence
 
-from recitara.domain.evidence import Basis
+from recitara.contract.editing.lines import needs_check
 from recitara.domain.script import Segment
-
-SURE_ENOUGH = 0.6
-"""Below this the scan was closer to guessing than to knowing."""
-
-
-def needs_check(segment: Segment) -> bool:
-    """Whether somebody should look at who says this line."""
-    return segment.speaker_basis is not Basis.USER and segment.speaker_confidence < SURE_ENOUGH
 
 
 def goes_on(segment: Segment, spoken_before: Segment | None) -> bool:

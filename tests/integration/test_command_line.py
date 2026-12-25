@@ -549,3 +549,14 @@ def test_every_command_is_documented() -> None:
         assert f"recitara {name}" in manual
         for inner in getattr(command, "commands", {}):
             assert f"recitara {name} {inner}" in manual or f"… {inner}" in manual or inner == "list"
+
+
+def test_every_command_and_every_option_says_what_it_does() -> None:
+    def check(name: str, command: Any) -> None:
+        assert command.help, name
+        for option in command.params:
+            assert getattr(option, "help", "") or option.name == "help", f"{name}: {option.name}"
+        for inner, below in getattr(command, "commands", {}).items():
+            check(f"{name} {inner}", below)
+
+    check("recitara", typer.main.get_command(app))

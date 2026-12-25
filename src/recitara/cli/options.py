@@ -60,6 +60,11 @@ def chosen_settings(entries: Sequence[str] | None) -> dict[str, JsonValue]:
         raise typer.BadParameter(str(error), param_hint="--set") from error
 
 
+def whole_line(part: str) -> str:
+    """Return the line that a recording belongs to: `c0-p1-s0` for `c0-p1-s0-u1`."""
+    return re.sub(r"-u\d+$", "", part)
+
+
 def chapter_of(part: str) -> int:
     """Return the index of the chapter that a line, a sound or a scene is in."""
     found = re.match(r"c(\d+)-", part)

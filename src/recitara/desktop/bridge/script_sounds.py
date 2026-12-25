@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.editing.lines import TextRange, words_of
 from recitara.contract.requests import BackgroundRequest, CuePatch, CueRequest, ScenePatch
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.script_note import ScriptNote
 from recitara.desktop.bridge.tracks import sound_track
-from recitara.desktop.model.prose import TextRange
 from recitara.desktop.model.script_notes import NoteKind
 from recitara.desktop.model.sounds import (
     ROOMS,
@@ -20,7 +20,6 @@ from recitara.desktop.model.sounds import (
     describe_level,
     level_range,
     usual_level,
-    words_of,
 )
 from recitara.domain.script import Ambience, Room, SoundCue
 

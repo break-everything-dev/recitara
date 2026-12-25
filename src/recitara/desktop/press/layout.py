@@ -12,7 +12,7 @@ from typing import NamedTuple, cast
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QFont, QFontMetricsF, QTextCharFormat, QTextLayout, QTextLine, QTextOption
 
-from recitara.desktop.model.prose import TextRange
+from recitara.contract.editing.lines import TextRange
 from recitara.desktop.model.typeset import Dressed, dress
 from recitara.domain.book import Chapter, Paragraph, ParagraphKind
 
