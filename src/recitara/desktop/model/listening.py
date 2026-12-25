@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from recitara.contract.projects import ChapterInfo
-from recitara.desktop.model.format import clock, count, length
+from recitara.contract.wording.format import clock, count, length
 from recitara.desktop.model.report import lines_to_hear, was_checked
 from recitara.domain.report import ChapterReport
 

@@ -4,7 +4,7 @@ import re
 from enum import StrEnum
 from typing import NamedTuple
 
-from recitara.desktop.model.format import capitalise, percent
+from recitara.contract.wording.format import capitalise, percent
 from recitara.desktop.model.prose import TextRange
 from recitara.domain.script import Room, Scene
 from recitara.domain.settings import ProductionSettings

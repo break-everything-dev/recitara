@@ -1,6 +1,6 @@
 """What the check of a recording found, in human words."""
 
-from recitara.desktop.model.format import join
+from recitara.contract.wording.format import join
 from recitara.desktop.model.typeset import typeset
 from recitara.domain.report import ChapterReport, ClipReport, Verdict, WordIssueKind
 

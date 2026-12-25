@@ -14,7 +14,7 @@ uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 
 | Place | Holds | May use |
 |---|---|---|
-| `model/` | every rule and every wording, as plain functions | `domain`, `contract` |
+| `model/` | the rules and the wording of the window, as plain functions | `domain`, `contract` |
 | `bridge/` | one `QObject` for each page, and what they share | `model`, `client` |
 | `press/` | sets a chapter as the page of a book, and paints it | `model` |
 | `qml/Recitara/Ui/controls` | buttons, fields, dialogs, covers | `Theme`, `Icons` |
@@ -24,7 +24,10 @@ uv run recitara menu-entry add         # into the menu of the desktop, on Linux
 | `portal.py`, `media_panel.py` | file dialogs, media keys and media panel of the desktop | `bridge` |
 | `window.py`, `tray.py`, `notifications.py`, `single.py`, `session.py` | closing, tray, coming back, logging out | `model`, `bridge` |
 
-If you want to change a sentence or a rule, look in `model/` first. **QML decides nothing about
+What the command line needs as well is in `recitara.contract`: `wording/` says what things are called,
+`editing/` what a person can change about a cast.
+
+If you want to change a sentence or a rule, look in `model/` and there first. **QML decides nothing about
 books**: no wording, no sorting, no sums. The window's process stays light: no numpy, no parser,
 no web framework, and even `httpx` is only loaded by the worker that connects.
 `tests/unit/test_light_clients.py` and the import contract keep watch.
@@ -253,7 +256,7 @@ A change that is sent as a whole, such as a character, must be built when its tu
 
 `CastBridge` has the list and one bridge each for what can be opened: `person` with its
 `audition`, `timeline` and `voice`, and `transfer` for the dialog that brings voices from another
-book. What a user can do to a character is in `model/character_changes.py`, each a function from
+book. What a user can do to a character is in `contract/editing/characters.py`, each a function from
 the character before to the one after, so that it can be worked out for the screen and again when
 it is sent.
 

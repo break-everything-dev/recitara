@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.projects import IngestOptions, NewProject
+from recitara.contract.wording.format import number, size
 from recitara.desktop.bridge.arrivals import ArrivalBridge
 from recitara.desktop.bridge.catalogue import CatalogueBridge
 from recitara.desktop.bridge.hub import Hub
@@ -21,7 +22,6 @@ from recitara.desktop.model.chapter_pattern import (
     preview_pattern,
 )
 from recitara.desktop.model.files import ACCEPTED, ignored_line
-from recitara.desktop.model.format import number, size
 from recitara.ports import RecitaraError
 
 if TYPE_CHECKING:

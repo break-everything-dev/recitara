@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from recitara.contract.jobs import Job, JobKind
 from recitara.contract.projects import ChapterInfo, ProjectSummary, Stages
-from recitara.desktop.model.format import count, length
+from recitara.contract.wording.format import count, length
 
 
 class Section(StrEnum):

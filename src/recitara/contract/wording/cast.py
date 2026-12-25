@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from recitara.contract.casts import MergeAction, MergeEntry, MergeReport
 from recitara.contract.projects import ChapterInfo
-from recitara.desktop.model.format import capitalise, chapter_name, count, join, number
+from recitara.contract.wording.format import capitalise, chapter_name, count, join, number
 from recitara.domain.cast import Character, CharacterRole
 from recitara.domain.delivery import Delivery, Emotion, Loudness
 from recitara.domain.evidence import Evidence

@@ -3,9 +3,9 @@
 from collections.abc import Callable
 from typing import NamedTuple
 
-from recitara.desktop.model.basis import chosen
-from recitara.desktop.model.format import capitalise
-from recitara.desktop.model.voice_words import (
+from recitara.contract.wording.basis import chosen
+from recitara.contract.wording.format import capitalise
+from recitara.contract.wording.voices import (
     ATTRIBUTE_WORDS,
     ATTRIBUTES,
     VoiceAttribute,

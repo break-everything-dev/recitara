@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from recitara.contract.projects import ChapterInfo, OutputFile, StageState
-from recitara.desktop.model.format import count
+from recitara.contract.wording.format import count
 from recitara.desktop.model.making import describe_files
 from recitara.desktop.model.output import in_words
 from recitara.domain.settings import OutputSettings

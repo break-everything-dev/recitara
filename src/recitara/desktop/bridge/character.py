@@ -6,7 +6,11 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.editing.characters import Change, in_cast, lock, rename, reuse
+from recitara.contract.editing.phases import VoiceStretch, first_heard, voice_stretches
 from recitara.contract.errors import NotFoundError
+from recitara.contract.wording.cast import PARTS, part_line, place_of
+from recitara.contract.wording.format import capitalise
 from recitara.desktop.bridge.audition import AuditionBridge
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.hub import Hub
@@ -14,10 +18,6 @@ from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.timeline import TimelineBridge
 from recitara.desktop.bridge.voice import VoiceBridge
-from recitara.desktop.model.cast_words import PARTS, part_line, place_of
-from recitara.desktop.model.character_changes import Change, in_cast, lock, rename, reuse
-from recitara.desktop.model.format import capitalise
-from recitara.desktop.model.phases import VoiceStretch, first_heard, voice_stretches
 from recitara.desktop.model.typeset import typeset
 from recitara.domain.cast import Cast, Character, CharacterRole
 from recitara.domain.evidence import Evidence

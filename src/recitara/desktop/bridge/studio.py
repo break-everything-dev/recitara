@@ -6,6 +6,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job, JobKind, JobState
+from recitara.contract.wording.format import capitalise, chapter_name
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.hub import Hub
@@ -13,7 +14,6 @@ from recitara.desktop.bridge.jobs import now
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.model.delivery import describe_delivery
-from recitara.desktop.model.format import capitalise, chapter_name
 from recitara.desktop.model.job_progress import current_kind, describe_job, progress_line
 from recitara.desktop.model.live_line import LiveLine, live_line
 from recitara.desktop.model.typeset import typeset

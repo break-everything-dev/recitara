@@ -9,13 +9,13 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.casts import MergeReport
 from recitara.contract.projects import LocalFile, ProjectSummary
+from recitara.contract.wording.cast import merge_headline, merge_line
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.books import binding_of
 from recitara.desktop.bridge.document import Document
 from recitara.desktop.bridge.hub import Hub
 from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
-from recitara.desktop.model.cast_words import merge_headline, merge_line
 from recitara.ports import RecitaraError
 
 QML_IMPORT_NAME = "Recitara.Bridge"

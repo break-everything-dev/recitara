@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.editing.phases import voice_label
+from recitara.contract.wording.cast import MANNERS
 from recitara.desktop.bridge.loudspeaker import Loudspeaker, Track
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
-from recitara.desktop.model.cast_words import MANNERS
-from recitara.desktop.model.phases import voice_label
 from recitara.desktop.model.typeset import typeset
 
 if TYPE_CHECKING:

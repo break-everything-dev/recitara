@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable
 from typing import Literal, NamedTuple
 
-from recitara.desktop.model.format import join
+from recitara.contract.wording.format import join
 from recitara.domain.evidence import Basis
 from recitara.domain.languages import NAMES
 from recitara.domain.voice import Gender, VoiceDesign

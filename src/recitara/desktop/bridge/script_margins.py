@@ -7,11 +7,11 @@ from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from PySide6.QtGui import QFont
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.wording.format import capitalise
 from recitara.desktop.bridge.appearance import Appearance
 from recitara.desktop.bridge.prose import ProseText
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
-from recitara.desktop.model.format import capitalise
 from recitara.desktop.model.margin import MarginNote, stack_notes
 from recitara.desktop.model.script_notes import NameNote, NoteKind, names_beside, scene_anchor
 from recitara.desktop.model.sounds import describe_atmosphere, level_note

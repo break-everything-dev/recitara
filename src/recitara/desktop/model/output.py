@@ -2,7 +2,7 @@
 
 from typing import Any, NamedTuple
 
-from recitara.desktop.model.format import join
+from recitara.contract.wording.format import join
 from recitara.domain.settings import AudioFormat, OutputSettings
 
 

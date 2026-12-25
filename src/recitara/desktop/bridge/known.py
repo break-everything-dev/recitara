@@ -3,8 +3,8 @@
 from PySide6.QtCore import QObject
 from PySide6.QtQml import QmlElement, QmlSingleton, QQmlEngine
 
+from recitara.contract.wording.basis import BASIS_WORDS
 from recitara.desktop.bridge.qt import Property
-from recitara.desktop.model.basis import BASIS_WORDS
 
 QML_IMPORT_NAME = "Recitara.Bridge"
 QML_IMPORT_MAJOR_VERSION = 1

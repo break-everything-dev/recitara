@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from recitara.contract.services import NO_MODEL, ProviderEntry
-from recitara.desktop.model.format import join
+from recitara.contract.wording.format import join
 
 BY_HAND = "relay"
 """The provider with which a person carries questions to a chat window."""

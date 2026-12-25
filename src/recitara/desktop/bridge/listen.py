@@ -6,6 +6,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
 from recitara.contract.projects import ChapterInfo
+from recitara.contract.wording.format import chapter_name
 from recitara.desktop.bridge.audiobook import Recording, chapter_track_id
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.checks import ChecksBridge
@@ -16,7 +17,6 @@ from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
 from recitara.desktop.bridge.take_away import TakeAwayBridge
-from recitara.desktop.model.format import chapter_name
 from recitara.desktop.model.listening import (
     SKIP_S,
     beside_rate,

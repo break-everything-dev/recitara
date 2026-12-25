@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from recitara.contract.services import EngineEntry
-from recitara.desktop.model.format import join, size
+from recitara.contract.wording.format import join, size
 from recitara.domain.engine import EngineInfo, EngineTier
 
 AUTOMATIC = "auto"

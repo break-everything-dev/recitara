@@ -1,6 +1,6 @@
 """Words for how a line is spoken."""
 
-from recitara.desktop.model.format import join
+from recitara.contract.wording.format import join
 from recitara.domain.delivery import Delivery, Emotion, Loudness, Vocalisation
 
 EMOTIONS = {

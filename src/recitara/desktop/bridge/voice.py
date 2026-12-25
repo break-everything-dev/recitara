@@ -9,11 +9,9 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
-from recitara.desktop.bridge.qt import Property, QmlUncreatable
-from recitara.desktop.bridge.rows import Rows
-from recitara.desktop.model.character_changes import Change, describe, set_attribute
-from recitara.desktop.model.phases import Outcome, outcome, voice_of
-from recitara.desktop.model.voice_editing import (
+from recitara.contract.editing.characters import Change, describe, set_attribute
+from recitara.contract.editing.phases import Outcome, outcome, voice_of
+from recitara.contract.editing.voices import (
     GENDERS,
     LABELS,
     MAX_TIMBRES,
@@ -23,6 +21,8 @@ from recitara.desktop.model.voice_editing import (
     summary_of,
     toggled,
 )
+from recitara.desktop.bridge.qt import Property, QmlUncreatable
+from recitara.desktop.bridge.rows import Rows
 from recitara.domain.voice import EngineVoice, Timbre, VoiceDesign
 
 if TYPE_CHECKING:

@@ -8,6 +8,7 @@ from PySide6.QtQml import QmlElement
 
 from recitara.contract.jobs import Job, JobKind, JobState
 from recitara.contract.projects import ChapterInfo
+from recitara.contract.wording.format import count
 from recitara.desktop.bridge.audiobook import Recording, chapter_track_id
 from recitara.desktop.bridge.base import Bridge
 from recitara.desktop.bridge.choices import ChoicesBridge
@@ -19,7 +20,6 @@ from recitara.desktop.bridge.open_book import OpenBook
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.rows import Rows
 from recitara.desktop.bridge.studio import StudioBridge
-from recitara.desktop.model.format import count
 from recitara.desktop.model.making import (
     Need,
     Plan,
