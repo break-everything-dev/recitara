@@ -134,7 +134,7 @@ and their line.
 | `recitara engines` | every engine, whether it is ready, and if not, what to do |
 | `recitara engines list --licences` | what you may do with the finished audio |
 | `recitara engines install ID`, `… remove ID` | engines that live in their own environment |
-| `recitara engines test ID` | say a sentence and measure the speed on this computer |
+| `recitara engines test ID` | say a sentence and measure the speed on this computer. Without `--out` the recording goes to a new temporary file, which is yours to delete |
 | `recitara config` | show the defaults for new projects |
 | `recitara config set NAME VALUE` | change one, e.g. `llm_provider ollama` |
 | `recitara config key SERVICE` | store a key; `--forget` deletes it |

@@ -1,6 +1,7 @@
 """``recitara engines``: see, install, remove and try speech engines."""
 
 import io
+import os
 import tempfile
 import time
 import wave
@@ -93,7 +94,8 @@ def try_engine(
     engine: EngineArg,
     text: Annotated[str, typer.Option(help="What to say.")] = _SENTENCE,
     out: Annotated[
-        Path | None, typer.Option(help="Where to write the WAV file. Default: a temporary folder.")
+        Path | None,
+        typer.Option(help="Where to write the WAV file. Default: a new file among temporary ones."),
     ] = None,
 ) -> None:
     """Let an engine say a sentence and measure how fast it is here."""
@@ -102,7 +104,7 @@ def try_engine(
     began = time.perf_counter()
     recording = client.try_engine(engine, text)
     took = time.perf_counter() - began
-    file = out or Path(tempfile.gettempdir()) / f"recitara-{engine}.wav"
+    file = out or _new_file(engine)
     file.write_bytes(recording)
     with wave.open(io.BytesIO(recording)) as sound:
         length = sound.getnframes() / sound.getframerate()
@@ -111,3 +113,12 @@ def try_engine(
         f"({length / took:.1f} times as fast as speaking)."
     )
     run.out.print(str(file), soft_wrap=True)
+    if out is None:
+        run.note("Keep it or delete it: Recitara does not need it.")
+
+
+def _new_file(engine: str) -> Path:
+    """Create a file that nobody else could have put there or can read."""
+    handle, name = tempfile.mkstemp(prefix=f"recitara-{engine}-", suffix=".wav")
+    os.close(handle)
+    return Path(name)

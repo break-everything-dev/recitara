@@ -28,4 +28,6 @@ All of the above must pass. CI runs everything except the `models` and `network`
   stay with the code wherever it goes. `main` is only ever added to: a mistake is corrected with
   a new commit, never by rewriting.
 - What users notice goes into `CHANGELOG.md`, under *Unreleased*.
+- What runs in CI is pinned: actions to a commit, with the version beside it, packages by `uv.lock`.
+  Dependabot proposes newer ones once a month.
 - No personal data, host names, local paths or keys in code, tests, docs or commits.

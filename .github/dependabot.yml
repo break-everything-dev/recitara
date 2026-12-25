@@ -1,0 +1,13 @@
+# Actions are pinned to a commit, because a tag can be moved. This keeps the pins and uv.lock current.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: uv
+    directory: "/"
+    schedule: { interval: monthly }
+    groups:
+      packages: { patterns: ["*"] }
