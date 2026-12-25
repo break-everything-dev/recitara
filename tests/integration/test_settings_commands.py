@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from studio_fakes import ToneEngine
-from terminal import Run, ok
+from terminal import Run, complaint, ok
 
 from recitara.domain.engine import EngineTier
 
@@ -71,9 +71,7 @@ def test_what_does_not_fit_changes_nothing(
     run: Run, house: str, args: tuple[str, ...], message: str
 ) -> None:
     before = values(run, house)
-    result = run("settings", house, *args)
-    assert result.exit_code == 2
-    assert message in " ".join(result.stderr.replace("│", " ").split())
+    assert message in complaint(run("settings", house, *args))
     assert values(run, house) == before
 
 
@@ -120,8 +118,7 @@ def test_the_defaults_say_what_they_do_and_take(run: Run) -> None:
     ok(run("config", "set", "allow_sound_download", "no"))
     assert re.search(r"allow_sound_download +off +Whether recordings", ok(run("config")))
     refused = run("config", "set", "allow_sound_download", "maybe")
-    assert refused.exit_code == 2
-    assert "It takes on or off." in refused.stderr
+    assert "It takes on or off." in complaint(refused)
 
 
 def test_the_model_of_a_speech_server_of_ones_own_is_a_default(make_run) -> None:

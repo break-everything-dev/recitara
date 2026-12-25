@@ -6,11 +6,23 @@ from typing import Annotated
 import typer
 
 from recitara import __version__
-from recitara.cli import cast, config, engines, gutenberg, jobs, menu_entry, script, service, steps
+from recitara.cli import (
+    cast,
+    config,
+    engines,
+    gutenberg,
+    jobs,
+    menu_entry,
+    script,
+    service,
+    steps,
+    trash,
+)
 from recitara.cli.doctor import doctor
 from recitara.cli.make import make
 from recitara.cli.session import PoliteGroup, session
 from recitara.cli.settings import settings
+from recitara.cli.trash import remove
 from recitara.cli.window import open_window, show_window
 from recitara.cli.words import words
 
@@ -52,7 +64,7 @@ _MAKE, _CORRECT, _BOOKS, _PROGRAM = "Make a book", "Correct it", "Books and file
 _COMMANDS: dict[str, tuple[Callable[..., None] | tuple[str, typer.Typer], ...]] = {
     _MAKE: (make, steps.new, steps.analyse, steps.render, steps.check, steps.export),
     _CORRECT: (("cast", cast.app), ("script", script.app), words, settings),
-    _BOOKS: (steps.projects, ("gutenberg", gutenberg.app)),
+    _BOOKS: (steps.projects, remove, ("trash", trash.app), ("gutenberg", gutenberg.app)),
     _PROGRAM: (
         open_window,
         ("jobs", jobs.app),

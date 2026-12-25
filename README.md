@@ -69,7 +69,8 @@ On a computer without a screen, `uv sync --extra kokoro --extra asr` leaves the 
 
 Models are downloaded the first time they are needed (about 0.5 GB for the recommended set).
 Books, models and sounds are kept in your user data folder; set `RECITARA_HOME` to keep them
-anywhere else. The menu entry remembers the folder that is set when you add it.
+anywhere else. Books you remove go to the folder `trash` in it, and take up space until you empty it
+(`recitara trash empty`). The menu entry remembers the folder that is set when you add it.
 
 ## Which voices?
 

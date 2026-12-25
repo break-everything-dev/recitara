@@ -46,6 +46,8 @@ The first version.
   the loudness of the finished files, the language of a book whose file names none or the wrong one.
   `recitara settings` shows them, `--set NAME=VALUE` changes them on the way, and you are told which
   chapters have to be made again.
+- A removed book can be put back from the trash, and the trash can be emptied, for one book or for
+  all: `recitara remove`, `recitara trash`. You see how much space it takes.
 - `recitara config` says what each default does and what it takes. The model of your own speech
   server is one of them (`speech_model`).
 - Recording goes on in the background when the window is closed, and both the window and the

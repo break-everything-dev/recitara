@@ -67,6 +67,7 @@ decided in the meantime stays.
 | `recitara check PROJECT` | show every line that did not simply pass its check |
 | `recitara export PROJECT` | write the audio files |
 | `recitara projects` | list all projects and what each one needs next |
+| `recitara remove PROJECT` | move a book to the trash (below) |
 | `recitara gutenberg search WORDS…` | search the Project Gutenberg catalogue |
 | `recitara gutenberg get NUMBER` | fetch a book and create a project |
 
@@ -136,6 +137,27 @@ downloaded for the first check, `validation.enabled off` makes the book without 
 the text. And a file that names no language, or the wrong one, is put right with
 `recitara settings PROJECT language German`; if the chosen engine cannot read it, you are told which
 ones can.
+
+### Removing a book
+
+```
+$ recitara remove emma
+“Emma” is in the trash now: /…/recitara/trash/emma-20260131-184500
+Put it back: recitara trash restore emma
+It still takes 1.4 GB. To free them, delete it for good: recitara trash empty emma
+```
+
+| Command | What it does |
+|---|---|
+| `recitara trash` | the books in the trash, when they were removed, and the space they take |
+| `recitara trash restore BOOK` | put one back; if its name is taken by now, it gets the next free one |
+| `recitara trash empty` | delete all of them for good, after asking; `--yes` does not ask |
+| `recitara trash empty BOOK` | delete only this one |
+
+This is Recitara's own trash and not that of the system: the folder `trash` next to `projects` in the
+data folder. **Space becomes free only when you empty it.** Nothing in it is ever deleted by itself,
+and it holds the text and the recordings of a book as before. Files that you saved elsewhere with
+`--out` are not touched. A book that is being recorded cannot be removed; stop the job first.
 
 ### Names and unusual words
 

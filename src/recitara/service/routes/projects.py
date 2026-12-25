@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Response
 
@@ -86,9 +87,9 @@ def update_project(studio: StudioDep, project_id: str, patch: ProjectPatch) -> P
 
 
 @router.delete("/{project_id}", status_code=204)
-def discard_project(studio: StudioDep, project_id: str) -> None:
-    """Move a project to the trash folder. Nothing is deleted."""
-    studio.details.discard(project_id)
+def discard_project(studio: StudioDep, response: Response, project_id: str) -> None:
+    """Move a project to the trash. Nothing is deleted; `Location` leads to it there."""
+    response.headers["Location"] = f"/api/trash/{quote(studio.trash.discard(project_id).entry)}"
 
 
 @router.put("/{project_id}/cover", status_code=204)

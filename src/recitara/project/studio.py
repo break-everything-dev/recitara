@@ -16,6 +16,7 @@ from recitara.project.services import Services
 from recitara.project.sounds import Sounds
 from recitara.project.store import ProjectStore
 from recitara.project.toolbox import Toolbox
+from recitara.project.trash import Trashcan
 from recitara.project.words import Words
 from recitara.project.workspace import Workspace
 
@@ -38,6 +39,7 @@ class Studio:
         self.casts = Casts(self._workspace)
         self.intake = Intake(self._workspace)
         self.details = Details(self._workspace, self.casts)
+        self.trash = Trashcan(self._workspace)
         self.words = Words(self._workspace)
         self.reading = Reading(self._workspace, self.casts, self.words)
         self.scripts = Scripts(self._workspace)
