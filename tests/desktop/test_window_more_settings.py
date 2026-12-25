@@ -22,6 +22,15 @@ def field(sample: SampledWindow, name: str):
     return sample.item("SettingField", name=name)
 
 
+def write(sample: SampledWindow, name: str, text: str) -> None:
+    """Replace what is in the field of a setting. Below it is a long line of help."""
+    sample.click(sample.item("QQuickTextField", inside=field(sample, name)))
+    sample.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    sample.press(Qt.Key.Key_Delete)
+    sample.type(text)
+    sample.press(Qt.Key.Key_Return)
+
+
 def test_a_longer_pause_says_what_it_leads_to_and_can_be_taken_back(make) -> None:
     make.click(make.item("Words", text="Pauses"))
     slider = make.item("Slider", inside=field(make, "pauses.sentence"))
@@ -58,11 +67,7 @@ def test_checking_is_easy_to_find_and_to_switch_off(make) -> None:
 
 def test_a_number_that_does_not_fit_says_what_would(make) -> None:
     make.click(make.item("Words", text="Language and variation"))
-    typed = make.item("TextField", inside=field(make, "seed"))
-    make.click(typed)
-    make.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
-    make.type("many")
-    make.press(Qt.Key.Key_Return)
+    write(make, "seed", "many")
     assert "“many” does not fit. It takes a whole number from 0" in make.words()
     assert settings(make).seed == 7
     make.click(make.item("Button", text="Take another number"))
@@ -75,15 +80,9 @@ def test_any_listening_model_can_be_named(make) -> None:
     make.click(make.item("Words", text="Checking"))
     typed = make.item("SuggestField", inside=field(make, "validation.recogniser"))
     assert typed.property("text") == ""
-    make.click(typed)
-    make.type("distil-large-v3")
-    make.press(Qt.Key.Key_Return)
-    make.settle()
+    write(make, "validation.recogniser", "distil-large-v3")
     assert settings(make).validation.recogniser == "distil-large-v3"
-    make.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
-    make.press(Qt.Key.Key_Delete)
-    make.press(Qt.Key.Key_Return)
-    make.settle()
+    write(make, "validation.recogniser", "")
     assert settings(make).validation.recogniser == "auto"
 
 

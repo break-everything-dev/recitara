@@ -44,7 +44,7 @@ def test_chapters_are_ticked_or_written_as_ranges(make) -> None:
     assert make.item("Button", text="Make this chapter")
     typed = make.item("TextField", label="Chapters")
     assert typed.property("text") == "3"
-    make.click(typed)
+    make.click(make.item("QQuickTextField", inside=typed))
     make.press(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
     make.type("4-5, ")
     ticks = [box.property("on") for box in make.items("CheckBox") if box.property("label")]
