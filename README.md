@@ -119,8 +119,8 @@ all it can contact. Each of them learns the internet address of your connection 
 | `pypi.org`, `files.pythonhosted.org` | Program parts of the large engines: Pocket TTS, Qwen3-TTS and Chatterbox | Installing one of them |
 | `download.pytorch.org`, `download-r2.pytorch.org` | PyTorch, which the large engines are built on | Installing one of them |
 | `releases.astral.sh` | Python for the large engines, if this computer does not have the version they need | Installing one of them |
-| `api.anthropic.com` | Claude reads the book first. **It gets the text of the book** | With Anthropic chosen: the first reading, asking for its models, and recitara doctor |
-| `api.openai.com` | GPT reads the book first, or OpenAI speaks it. **It gets the text of the book** | With OpenAI chosen: the first reading or the recording, trying out a voice, asking for its models, and recitara doctor |
+| `api.anthropic.com` | Claude reads the book first. **It gets the text of the book** | With Anthropic chosen: the first reading, asking for its models, and checking whether it answers |
+| `api.openai.com` | GPT reads the book first, or OpenAI speaks it. **It gets the text of the book** | With OpenAI chosen: the first reading or the recording, trying out a voice, asking for its models, and checking whether it answers |
 | `api.elevenlabs.io` | ElevenLabs speaks the book. **It gets the text of the book** | With ElevenLabs chosen: casting, trying out a voice, and recording |
 | `generativelanguage.googleapis.com` | Gemini speaks the book. **It gets the text of the book** | With Gemini chosen: trying out a voice, and recording |
 | `ollama.com` | A model of Ollama that does not run on this computer. **It gets the text of the book** | Reading with a model whose name ends in “cloud”: Ollama passes the text on |

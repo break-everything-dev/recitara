@@ -113,14 +113,15 @@ HOSTS = (
     Host(
         "api.anthropic.com",
         "Claude reads the book first",
-        "With Anthropic chosen: the first reading, asking for its models, and recitara doctor",
+        "With Anthropic chosen: the first reading, asking for its models, and checking whether it "
+        "answers",
         gets_text=True,
     ),
     Host(
         "api.openai.com",
         "GPT reads the book first, or OpenAI speaks it",
         "With OpenAI chosen: the first reading or the recording, trying out a voice, asking for "
-        "its models, and recitara doctor",
+        "its models, and checking whether it answers",
         gets_text=True,
     ),
     Host(
