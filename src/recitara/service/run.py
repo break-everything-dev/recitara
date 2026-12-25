@@ -16,7 +16,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from recitara import __version__
-from recitara.contract.address import Address
+from recitara.contract.address import Address, language
 from recitara.contract.errors import explain
 from recitara.files import write_atomically
 from recitara.paths import address_file, logs_dir
@@ -61,6 +61,7 @@ def serve(*, idle_s: float = IDLE_S) -> None:
             port=listener.getsockname()[1],
             token=secrets.token_urlsafe(32),
             version=__version__,
+            language=language(),
         )
 
         def end() -> None:

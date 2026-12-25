@@ -137,14 +137,18 @@ def test_no_answer_waits_for_another(home: Path) -> None:
         assert listener.proto == socket.IPPROTO_TCP
 
 
-def test_another_version_makes_room_unless_it_is_at_work(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("what", ["__version__", "language"])
+def test_one_from_before_an_update_makes_room_unless_it_is_at_work(
+    tmp_path: Path, monkeypatch, what: str
+) -> None:
     old = connect()
     address = Address.model_validate_json(address_file().read_bytes())
     _, job = at_work(old, tmp_path)
-    monkeypatch.setattr("recitara.client.starting.__version__", "99.0")
-    # There is no version 99 to start, but this is where it would happen.
+    new = "99.0" if what == "__version__" else lambda: "another one"
+    monkeypatch.setattr(f"recitara.client.starting.{what}", new)
+    # There is no other one to start, but this is where it would happen.
     monkeypatch.setattr("recitara.client.starting._start", lambda: address)
-    with pytest.raises(BusyError, match=r"still version .* reading “book”.* recitara service stop"):
+    with pytest.raises(BusyError, match=r"was updated.* reading “book”.* recitara service stop"):
         connect()
     old.cancel(job)
     assert old.finish(job).state == "cancelled"
