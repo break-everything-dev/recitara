@@ -134,11 +134,11 @@ def test_the_button_says_what_it_will_do() -> None:
     assert said(0) == ("Write the files", "1 chapter is recorded already")
     assert said(0, again=True) == (
         "Record this chapter again",
-        "1 chapter is recorded, about 6 min of audio, and written as files",
+        "1 chapter is recorded, about 6 min of audio",
     )
     assert said(2, 3) == (
         "Make these 2 chapters",
-        "2 chapters are read and recorded, about 16 min of audio, and written as files",
+        "2 chapters are read and recorded, about 16 min of audio",
     )
     assert said(3, reading=True) == (
         "Read this chapter",
