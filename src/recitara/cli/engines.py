@@ -13,7 +13,8 @@ from rich.text import Text
 from recitara.cli.following import announce, stay_with
 from recitara.cli.options import BackgroundOption, JsonOption
 from recitara.cli.session import Session, session
-from recitara.contract.downloads import listed, megabytes
+from recitara.contract.downloads import megabytes
+from recitara.contract.wording.format import join
 from recitara.contract.wording.trying import how_fast
 from recitara.extras import recitara_command
 
@@ -59,7 +60,7 @@ def _print(run: Session) -> None:
             ready = Text("on first use", style="green")
             coming.append(
                 f"{info.id}: the first recording downloads {megabytes(info.download_mb)} from "
-                f"{listed(info.hosts)}. In advance: {recitara_command(f'download {info.id}')}"
+                f"{join(info.hosts)}. In advance: {recitara_command(f'download {info.id}')}"
             )
         table.add_row(info.id, info.tier.value, ready, info.summary)
         if not status.is_at_hand:

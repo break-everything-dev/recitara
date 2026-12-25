@@ -370,7 +370,13 @@ def render_chapter(
         recogniser=recogniser.name if recogniser else "",
         duration_s=position,
     )
-    credit = SoundCredit(title="Wind", author="Ann", licence="CC0", source_url="https://x.test/w")
+    credit = SoundCredit(
+        title="Wind",
+        author="Ann",
+        licence="CC0",
+        source_url="https://x.test/w",
+        server="files.test",
+    )
     return RenderedChapter(
         chapter=chapter.index,
         path=target,
@@ -436,7 +442,8 @@ class Sounds:
             return None
         clip = AudioClip(np.zeros((RATE * 60, 2), dtype=np.float32), RATE)
         return SoundAsset(
-            id="wind", title="Wind – très léger", clip=clip, loopable=loop, licence="CC0"
+            id="wind", title="Wind – très léger", clip=clip, loopable=loop, licence="CC0",
+            server="files.test",
         )
 
 

@@ -37,6 +37,8 @@ def sound_track(
                     title=sample.title,
                     author=sample.author,
                     licence=sample.licence,
+                    page=sample.source_url,
+                    server=sample.server,
                     synthetic=sample.synthetic,
                 )
             )

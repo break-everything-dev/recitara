@@ -128,6 +128,7 @@ FocusScope {
                                 reading: reading,
                                 keys: keys,
                                 sounds: sounds,
+                                internet: internet,
                                 work: work,
                                 checkup: checkup,
                                 about: about
@@ -187,6 +188,14 @@ FocusScope {
 
         SoundSettings {
             bridge: page.bridge.defaults
+        }
+    }
+
+    Component {
+        id: internet
+
+        InternetSettings {
+            bridge: page.bridge.internet
         }
     }
 

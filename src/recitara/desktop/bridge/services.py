@@ -10,6 +10,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject
 
+from recitara.contract.downloads import Download
 from recitara.contract.events import News
 from recitara.contract.jobs import Job, JobKind
 from recitara.contract.services import ConfigView, EngineEntry, Health, ProviderEntry
@@ -32,6 +33,9 @@ class Services(QObject):
             link, "providers", lambda c: c.providers(), self
         )
         self.config: Document[ConfigView] = Document(link, "config", lambda c: c.config(), self)
+        self.downloads: Document[list[Download]] = Document(
+            link, "downloads", lambda c: c.downloads(), self
+        )
         self.health: Document[Health] = Document(link, "health", lambda c: c.health(), self)
         jobs.ended.connect(self._work_ended)
         link.news.connect(self._hear)
@@ -59,7 +63,9 @@ class Services(QObject):
             # A key or an address makes engines and models usable, or takes them away.
             self.engines.refresh_if_wanted()
             self.providers.refresh_if_wanted()
-            self._forget_models()
+            self.downloads.refresh_if_wanted()
+            for models in self._models.values():
+                models.forget()  # Whoever is on this computer is asked again by itself.
             if settled:
                 settled()
 
@@ -74,17 +80,15 @@ class Services(QObject):
     def refresh(self) -> None:
         """Read afresh what somebody looks at: a command elsewhere may have changed it."""
         documents: tuple[Document[Any], ...]
-        documents = (self.engines, self.providers, self.config, self.health)
+        documents = (self.engines, self.providers, self.config, self.downloads, self.health)
         for document in documents:
             document.refresh_if_wanted()
 
-    def _forget_models(self) -> None:
-        for document in self._models.values():
-            document.refresh_if_wanted()
-
     def _work_ended(self, job: Job) -> None:
-        if job.kind is JobKind.INSTALL_ENGINE:
+        # Recording fetches what is missing, too.
+        if job.kind in {JobKind.INSTALL_ENGINE, JobKind.DOWNLOAD, JobKind.RENDER, JobKind.MAKE}:
             self.engines.refresh_if_wanted()
+            self.downloads.refresh_if_wanted()
 
     def _hear(self, news: News) -> None:
         if news.complete:  # Another service than before, perhaps with other programs in reach.

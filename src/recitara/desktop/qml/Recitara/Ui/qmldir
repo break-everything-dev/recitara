@@ -101,10 +101,12 @@ CheckupSettings 1.0 pages/settings/CheckupSettings.qml
 ContentsRow 1.0 pages/text/ContentsRow.qml
 ContentsSheet 1.0 pages/text/ContentsSheet.qml
 CurrentBook 1.0 pages/CurrentBook.qml
+DownloadRow 1.0 pages/settings/DownloadRow.qml
 Finding 1.0 pages/listen/Finding.qml
 FromFiles 1.0 pages/newbook/FromFiles.qml
 FromGutenberg 1.0 pages/newbook/FromGutenberg.qml
 GalleryPage 1.0 pages/GalleryPage.qml
+InternetSettings 1.0 pages/settings/InternetSettings.qml
 KeyField 1.0 pages/settings/KeyField.qml
 KeySettings 1.0 pages/settings/KeySettings.qml
 LevelField 1.0 pages/script/LevelField.qml

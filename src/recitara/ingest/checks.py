@@ -1,5 +1,6 @@
 """Saying so when the chapters may be wrong."""
 
+import re
 from collections.abc import Sequence
 from itertools import pairwise
 from statistics import median
@@ -18,6 +19,21 @@ def skipped_warnings(omissions: Sequence[tuple[int, Omission]]) -> list[str]:
         return []
     listed = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
     return [f"Not read: {listed}. If a chapter is among them, convert it and add the book again."]
+
+
+_COPYRIGHTED = re.compile(r"This is a _?COPYRIGHTED_? Project Gutenberg", re.I)
+"""What Gutenberg writes above the few thousand books that are not free, in all its versions."""
+
+
+def rights_warnings(omissions: Sequence[tuple[int, Omission]]) -> list[str]:
+    """A sentence about a book of Gutenberg that is under copyright. Most people expect none."""
+    headers = (o.text for _, o in omissions if o.reason is OmissionReason.LICENCE_BOILERPLATE)
+    if not any(_COPYRIGHTED.search(header) for header in headers):
+        return []
+    return [
+        "This book is under copyright, unlike most of Project Gutenberg. The notice at its "
+        "beginning says what is allowed: read it before you pass an audiobook on."
+    ]
 
 
 def doubts(chapters: Sequence[Chapter], entries: Sequence[str]) -> list[str]:

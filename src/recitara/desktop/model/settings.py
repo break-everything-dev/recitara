@@ -18,6 +18,8 @@ class Group(StrEnum):
     READING = "reading"
     KEYS = "keys"
     SOUNDS = "sounds"
+    INTERNET = "internet"
+    ),
     WORK = "work"
     CHECKUP = "checkup"
     ABOUT = "about"
@@ -55,6 +57,13 @@ GROUPS = {
         "a key is not shown again.",
     ),
     Group.SOUNDS: GroupWords("Sounds", "trees", "Background sounds", ""),
+    Group.INTERNET: GroupWords(
+        "Internet",
+        "globe",
+        "What goes over the internet",
+        "Recitara collects nothing about you. It goes online only for what you start, and here is "
+        "everything it can contact.",
+    ),
     Group.WORK: GroupWords(
         "Work",
         "clock",

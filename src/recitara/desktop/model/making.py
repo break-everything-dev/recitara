@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
 
+from recitara.contract.downloads import Announcement
 from recitara.contract.jobs import JobKind
 from recitara.contract.projects import ChapterInfo, OutputFile, ProjectDetail
 from recitara.contract.services import EngineEntry
@@ -27,6 +28,8 @@ class Need(StrEnum):
 
     READING = "reading"
     RECORDING = "recording"
+    CHECKING = "checking"
+    """Everything is recorded, but nobody has listened to it yet."""
     MIXING = "mixing"
     """The voices are fine; chapters are only put together again."""
     FILES = "files"
@@ -57,6 +60,8 @@ def plan_of(project: ProjectDetail, chapters: Sequence[ChapterInfo]) -> Plan:
         need = Need.READING
     elif pending:
         need = Need.MIXING if all(c.remix_only for c in pending) else Need.RECORDING
+    elif any(c.waits_for_check for c in included):
+        need = Need.CHECKING
     elif not exported.done or exported.stale or exported.pending:
         need = Need.FILES
     else:
@@ -68,6 +73,8 @@ def button(plan: Plan) -> str:
     """Return what the one button says. Nothing is left to press once all is done."""
     if plan.need is Need.MIXING:
         return "Put it together again"
+    if plan.need is Need.CHECKING:
+        return "Check the recording"
     if plan.need is Need.FILES:
         return "Write the files"
     if plan.need is Need.NOTHING:
@@ -85,6 +92,12 @@ def summary(
             return f"{_EVERYTHING} The files are ready."
         case Need.FILES:
             return f"{_EVERYTHING} Only the files are missing."
+        case Need.CHECKING:
+            unchecked = count(sum(c.waits_for_check for c in plan.included), "chapter")
+            return (
+                f"{unchecked} recorded, but not compared with the text yet. Now that can be done. "
+                "Only lines that are not right are spoken again."
+            )
         case Need.MIXING:
             return (
                 f"{chapters} will be put together again. Nothing is spoken anew, so it takes a "
@@ -117,27 +130,31 @@ def choices_in_words(
     return ", ".join(part for part in parts if part)
 
 
-def way(plan: Plan, formats: Sequence[AudioFormat], engine: EngineEntry | None = None) -> str:
+def way(plan: Plan, formats: Sequence[AudioFormat]) -> str:
     """Say which steps the button takes, so that nobody is surprised by the first or the last."""
-    fetching = ""
-    if engine and engine.status.fetched_when_needed:
-        info = engine.info
-        fetching = (
-            f"The voices of {info.name} are downloaded before the recording, "
-            f"{size(info.download_mb * 1_000_000)}. "
-        )
     files = f"{join([f.value.upper() for f in formats])} files"
     match plan.need:
         case Need.READING:
             return (
                 "First the book is read, to find out who speaks and how. Then it is recorded, "
-                f"and written as {files}. {fetching}"
-            ).strip()
-        case Need.RECORDING:
-            return f"{fetching}After that it is written as {files}."
-        case Need.MIXING:
+                f"and written as {files}."
+            )
+        case Need.RECORDING | Need.MIXING | Need.CHECKING:
             return f"After that it is written as {files}."
     return ""
+
+
+def fetched_first(coming: Announcement | None) -> list[str]:
+    """Return what is downloaded before anything else, one line for each."""
+    return [download.line for download in coming.downloads] if coming else []
+
+
+def fetched_in_short(coming: Announcement | None) -> str:
+    """Return the same as one sentence, for where there is little room."""
+    if coming is None or not coming.downloads:
+        return ""
+    parts = [f"{item.name} ({item.amount})" for item in coming.downloads]
+    return f"Downloads first: {join(parts)}."
 
 
 def doubts(plan: Plan) -> int:
@@ -193,6 +210,7 @@ def single_steps(
     written = f"{describe_files(files)}{', but something changed since' if stale else ''}"
     record = {
         Need.MIXING: "Only put it together again",
+        Need.CHECKING: "Only check it",
         Need.FILES: "",
         Need.NOTHING: "",
         Need.READING: "",

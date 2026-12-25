@@ -11,6 +11,7 @@ import pytest
 import respx
 from pydantic import BaseModel
 
+from recitara.internet import OfflineError
 from recitara.llm import (
     LanguageModelConfig,
     create_language_model,
@@ -50,6 +51,24 @@ def ask(client: LanguageModel, what: str = "Who?") -> str:
 def sent(route: respx.Route, call: int = -1) -> dict[str, Any]:
     body: dict[str, Any] = json.loads(route.calls[call].request.content)
     return body
+
+
+# --- Everybody ---------------------------------------------------------------------
+
+
+def test_whoever_is_elsewhere_says_that_it_gets_the_text_of_the_book() -> None:
+    known = {provider.id: provider for provider in list_providers()}
+    elsewhere = {"anthropic", "openai", "openai-compatible"}
+    assert elsewhere <= known.keys()
+    for provider in known.values():
+        assert ("text of the book is sent" in provider.note) == (provider.id in elsewhere)
+
+
+def test_a_cloud_model_of_ollama_is_not_asked_offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ollama itself is on this computer, and passes the text on."""
+    monkeypatch.setenv("RECITARA_OFFLINE", "1")
+    with pytest.raises(OfflineError, match="have a cloud model of Ollama read the book"):
+        ask(model("ollama", model="large:cloud"))
 
 
 # --- Anthropic ---------------------------------------------------------------------

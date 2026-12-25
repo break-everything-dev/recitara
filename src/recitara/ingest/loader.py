@@ -9,7 +9,7 @@ from recitara.contract.projects import IngestOptions
 from recitara.domain.book import Book, BookMetadata, OmissionReason, SourceRef
 from recitara.ingest.assemble import build_chapter, split, split_by_unit
 from recitara.ingest.chapters import find_starts
-from recitara.ingest.checks import doubts, skipped_warnings
+from recitara.ingest.checks import doubts, rights_warnings, skipped_warnings
 from recitara.ingest.document import Document
 from recitara.ingest.frontmatter import (
     remove_contents,
@@ -98,7 +98,11 @@ def load_book(
         metadata=metadata,
         chapters=chapters,
         omissions=tuple(o for _, o in omissions),
-        warnings=(*skipped_warnings(omissions), *doubts(chapters, entries)),
+        warnings=(
+            *rights_warnings(omissions),
+            *skipped_warnings(omissions),
+            *doubts(chapters, entries),
+        ),
     )
 
 

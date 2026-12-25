@@ -53,7 +53,9 @@ def recorded_length(chapters: Sequence[ChapterInfo]) -> str:
 def check_summary(report: ChapterReport) -> str:
     """Say what came of comparing a chapter with the book."""
     if not was_checked(report):
-        return "This recording was not compared with the text."
+        later = " Once the listening model can be fetched, the page “Make” offers to do it."
+        told = "This recording was not compared with the text."
+        return told + later if report.waits_for_check else told
     lines = len(report.clips)
     listened = f"We listened to {'its only line' if lines == 1 else f'all {lines:,} lines'}."
     doubtful = len(lines_to_hear(report))

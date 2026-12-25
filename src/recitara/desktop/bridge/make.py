@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtQml import QmlElement
 
+from recitara.contract.downloads import Announcement
 from recitara.contract.jobs import Job, JobKind, JobState
 from recitara.contract.projects import ChapterInfo
 from recitara.contract.wording.format import count
@@ -27,8 +28,9 @@ from recitara.desktop.model.making import (
     Plan,
     button,
     chapter_state,
-    chosen_engine,
     doubts,
+    fetched_first,
+    fetched_in_short,
     plan_of,
     single_steps,
     summary,
@@ -80,7 +82,10 @@ class MakeBridge(Bridge):
         self._model = ModelChoice(hub, self._who_reads, self._let_read, self)
         self._partly = PartlyBridge(hub, book, self._go, self._read_some, self)
         self._needs(book.project, book.chapters)
-        self._likes(book.output, hub.services.engines, hub.services.config)
+        self._likes(book.output, book.coming, hub.services.engines, hub.services.config)
+        # What is installed or allowed decides what has to be fetched.
+        hub.services.engines.changed.connect(book.coming.refresh_if_wanted)
+        hub.services.config.changed.connect(book.coming.refresh_if_wanted)
         book.job_changed.connect(self._update)
         self._studio.changed.connect(self._show_chapters)
 
@@ -159,9 +164,26 @@ class MakeBridge(Bridge):
         plan = self._plan
         if plan is None:
             return ""
-        engines = self.hub.services.engines.value or []
-        engine = chosen_engine(self._settings, engines, self._language())
-        return way(plan, self._settings.output.formats, engine)
+        return way(plan, self._settings.output.formats)
+
+    @Property("QVariantList", notify=changed)
+    def downloads(self) -> list[str]:
+        """What the button fetches from the internet first: what it is, how much, from whom."""
+        return fetched_first(self._coming)
+
+    @Property(str, notify=changed)
+    def downloadsInShort(self) -> str:  # noqa: N802
+        """The same in one sentence."""
+        return fetched_in_short(self._coming)
+
+    @Property("QVariantList", notify=changed)
+    def missing(self) -> list[str]:
+        """What the recording has to do without, because nothing may be fetched."""
+        return list(self._coming.notes) if self._coming else []
+
+    @property
+    def _coming(self) -> Announcement | None:
+        return self.book.coming.value
 
     @Property(str, notify=changed)
     def button(self) -> str:

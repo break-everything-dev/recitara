@@ -4,8 +4,9 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from recitara.contract.downloads import Download, listed, megabytes
+from recitara.contract.downloads import Download, megabytes
 from recitara.contract.services import NO_MODEL
+from recitara.contract.wording.format import join
 from recitara.domain.engine import EngineTier
 from recitara.domain.report import ChapterReport
 from recitara.domain.settings import ProductionSettings
@@ -88,7 +89,7 @@ class Workspace:
                 raise EngineUnavailableError(
                     f"The voices of {engine.info.name} are not on this computer yet. The first "
                     f"recording downloads them ({megabytes(engine.info.download_mb)} from "
-                    f"{listed(engine.info.hosts)})."
+                    f"{join(engine.info.hosts)})."
                 )
             if not status.is_at_hand:
                 advice = [status.fix, self._voices_here(project) if is_offline() else ""]
@@ -127,7 +128,7 @@ class Workspace:
             and info.capabilities.speaks(language)
             and self.get_engine(info.id).status().available
         ]
-        return f"These voices are on this computer: {listed(ready)}." if ready else ""
+        return f"These voices are on this computer: {join(ready)}." if ready else ""
 
     def fetch_readers(self, project: Project, progress: Progress) -> None:
         """Fetch whom an engine imitates, for one that has them apart from its voices.

@@ -13,6 +13,7 @@ from recitara.desktop.bridge.new_book import NewBookBridge
 from recitara.desktop.bridge.notices import Notices
 from recitara.desktop.bridge.qt import Property, QmlUncreatable
 from recitara.desktop.bridge.settings import SettingsBridge
+from recitara.desktop.model.internet import name_of
 from recitara.desktop.model.job_progress import headline
 
 QML_IMPORT_NAME = "Recitara.Bridge"
@@ -171,5 +172,5 @@ class WindowBridge(QObject):
         return [headline(job, self.title_of(job.subject)) for job in jobs]
 
     def title_of(self, subject: str) -> str:
-        """Return the title of a book, or the name of an engine as it is."""
-        return self.library_bridge.title_of(subject)
+        """Return the title of a book, or the name of an engine or a download."""
+        return name_of(self.library_bridge.title_of(subject))

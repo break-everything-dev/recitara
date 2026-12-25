@@ -69,6 +69,28 @@ Loaded {
             onToggled: on => group.bridge.setFetchSounds(on)
         }
 
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.gap2
+
+            Heading {
+                Layout.fillWidth: true
+                text: "Where the recordings come from"
+            }
+
+            Paragraph {
+                Layout.fillWidth: true
+                text: "They are fetched when a book needs them, and nobody is contacted before. Most are downloaded from huggingface.co, which keeps a copy of the FSD50K collection. They were first published at freesound.org, and the page there states the licence of each. A few are downloaded from upload.wikimedia.org; their pages are at commons.wikimedia.org. Whoever runs these servers sees which file is wanted, and nothing about you or your book."
+                color: Theme.soft
+            }
+
+            Paragraph {
+                Layout.fillWidth: true
+                text: "Every recording is checked before it is used, and kept. The file “credits.txt” beside a finished audiobook names the page and the server of each sound."
+                color: Theme.soft
+            }
+        }
+
         FolderDialog {
             id: chooser
 

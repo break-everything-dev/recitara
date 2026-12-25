@@ -14,6 +14,8 @@ class SoundCredit(Model):
     author: str
     licence: str
     source_url: str
+    server: str = ""
+    """Where the file was downloaded from, which need not be where its page is."""
 
 
 class RenderedChapter(Model):

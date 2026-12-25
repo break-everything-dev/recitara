@@ -111,11 +111,18 @@ class Document(QObject, Generic[T]):
         if self._wanted:
             self.refresh()
 
+    def forget(self) -> None:
+        """Know nothing any more, and ask nobody until somebody wants it again."""
+        self._wanted = self._again = False
+        self._steps += 1  # An answer that is still on its way no longer counts.
+        self._known = self.problem = None
+        self._show()
+
     def _seen(self, answer: T | Versioned[T], steps: int) -> None:
         self._reading = False
         if steps != self._steps:
             # It crossed a change of ours on its way, and may show the state before it.
-            self.refresh()
+            self.refresh_if_wanted()
             return
         self._known, version = _apart(answer)
         self._version = version

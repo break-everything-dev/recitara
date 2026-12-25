@@ -102,7 +102,7 @@ class SampledWindow:
         studio = Studio(
             ProjectStore(self.home / "projects"),
             ConfigStore(self.home / "config.json", environ={}, find_vault=lambda _: self.drawer),
-            sample_tools(pace_s),
+            sample_tools(pace_s, new=self.state == "new"),
         )
         return Served(studio, JobRunner(self.home / "jobs.json", wait_s=10), idle_s=1e9)
 

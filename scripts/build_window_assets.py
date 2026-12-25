@@ -44,7 +44,7 @@ FONTS = [
 ICONS = """
 arrow-left audio-waveform book-open book-plus check chevron-down chevron-left chevron-right
 circle-check circle-dashed clock copy download ellipsis equal-approximately external-link eye
-file-text files folder-open headphones image info key-round keyboard library-big loader-circle
+file-text files folder-open globe headphones image info key-round keyboard library-big loader-circle
 lock lock-open mic mic-vocal minus monitor palette pause pencil pencil-line play plus refresh-cw
 rotate-ccw rotate-cw save search settings skip-back skip-forward square trash trees
 triangle-exclamation-point unplug upload user users volume-2 volume-x x

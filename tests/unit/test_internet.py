@@ -21,6 +21,7 @@ from recitara.project.config import ConfigStore
 from recitara.soundscape.catalogue import load_catalogue
 from recitara.surroundings import lending
 from recitara.tts import elevenlabs, gemini, kokoro, openai, piper, references, web
+from recitara.tts.registry import list_engines
 from recitara.tts.worker import engine, environment
 from recitara.validation import model_files
 
@@ -140,8 +141,14 @@ def test_every_address_that_recitara_uses_is_on_the_list() -> None:
         *(address for address in providers if address and not internet.is_here(address)),
         *(catalogue.SITE, elevenlabs._API, gemini._URL, openai._URL, references._HOST),
         *(engine._WEIGHTS, environment._PACKAGES, model_files._HUB),
+        *(f"https://{host}" for info in list_engines() for host in info.hosts),
     ]
     assert [address for address in used if internet.known_host(address) is None] == []
+
+
+def test_an_engine_names_everybody_its_files_come_from() -> None:
+    for kind in (kokoro.KokoroEngine, piper.PiperEngine):
+        assert {internet.host_of(file.url) for file in kind.files} == set(kind.info.hosts)
 
 
 def test_whoever_can_send_requests_asks_first() -> None:

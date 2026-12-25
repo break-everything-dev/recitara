@@ -52,6 +52,61 @@ GridLayout {
             color: Theme.wait
             Accessible.role: Accessible.AlertMessage
         }
+
+        // What pressing the button fetches from the internet stands right above it.
+        Words {
+            Layout.fillWidth: true
+            visible: next.flat && text !== ""
+            text: next.bridge.downloadsInShort
+            font: Theme.small
+        }
+
+        Words {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.gap2
+            visible: !next.flat && next.bridge.downloads.length > 0
+            text: "Downloaded first, because it is not on this computer yet:"
+            font: Theme.smallStrong
+        }
+
+        Repeater {
+            model: next.flat ? [] : next.bridge.downloads
+
+            RowLayout {
+                id: coming
+
+                required property string modelData
+
+                Layout.fillWidth: true
+                spacing: Theme.gap2
+
+                Icon {
+                    Layout.alignment: Qt.AlignTop
+                    name: "download"
+                    size: 16
+                    color: Theme.soft
+                }
+
+                Words {
+                    Layout.fillWidth: true
+                    text: coming.modelData
+                    font: Theme.small
+                }
+            }
+        }
+
+        Repeater {
+            model: next.bridge.missing
+
+            Words {
+                required property string modelData
+
+                Layout.fillWidth: true
+                text: modelData
+                font: Theme.small
+                color: Theme.wait
+            }
+        }
     }
 
     Button {

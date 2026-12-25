@@ -195,4 +195,6 @@ def _credits(
 
 def _credit(sound: SoundCredit) -> str:
     details = (sound.title, sound.author and f"by {sound.author}", sound.licence, sound.source_url)
-    return "- " + ", ".join(part for part in details if part)
+    # The page states the licence, and the file need not have come from there.
+    origin = f" (file downloaded from {sound.server})" if sound.server else ""
+    return "- " + ", ".join(part for part in details if part) + origin

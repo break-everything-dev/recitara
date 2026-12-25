@@ -55,15 +55,14 @@ class Host:
         )
 
 
-YOUR_ADDRESS = "an address of yours"
+YOUR_ADDRESS = "An address of yours"
 """Stands for whatever server somebody enters by hand."""
 
 HOSTS = (
     Host(
         "huggingface.co",
         "Voices, the listening model that checks recordings, and most background sounds",
-        "A recording that needs one of them, `recitara download`, or a button that says Download "
-        "or Install",
+        "A recording that needs one of them, fetching them in advance, or installing an engine",
         also=(".huggingface.co", ".hf.co"),
     ),
     Host(
@@ -182,10 +181,16 @@ def offline_by() -> Wish:
     A command brings the variable along to the service, as it does with keys; so it holds for
     what that command starts and for nothing else.
     """
-    said = environment().get(OFFLINE_VARIABLE, "").strip().lower()
-    if said:
-        return Wish.NOBODY if said in _NO else Wish.VARIABLE
+    said = said_by_variable()
+    if said is not None:
+        return Wish.VARIABLE if said else Wish.NOBODY
     return Wish.SETTING if _is_set() else Wish.NOBODY
+
+
+def said_by_variable() -> bool | None:
+    """Return whether the environment wants us offline, or ``None`` if it says nothing."""
+    said = environment().get(OFFLINE_VARIABLE, "").strip().lower()
+    return said not in _NO if said else None
 
 
 def is_offline() -> bool:

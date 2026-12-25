@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "tests" / "desktop"))
 
 BOOK_PAGES = ("text", "cast", "script", "make", "listen")
 PAGES = ("library", "new", "settings", "gallery", *BOOK_PAGES)
-STATES = ("shelf", "empty", "damaged", "recording", "reading", "lost")
+STATES = ("shelf", "empty", "new", "damaged", "recording", "reading", "lost")
 
 
 def options_from(arguments: list[str] | None = None) -> argparse.Namespace:

@@ -38,6 +38,7 @@ from recitara import casting, ingest, llm
 from recitara.analysis import Analysis
 from recitara.analysis.waiting import RepeatedProgress
 from recitara.analysis.words import list_words
+from recitara.contract.downloads import CATALOGUE, LISTENING, SOUNDS, Download
 from recitara.contract.projects import AnalysisRecord, TimelineEntry
 from recitara.contract.services import CatalogueEntry
 from recitara.domain.book import (
@@ -323,12 +324,67 @@ def _status(info: EngineInfo, *, ready: bool) -> EngineStatus:
     return EngineStatus(available=False, reason=reason, fix=fix)
 
 
-def sample_tools(pace_s: float = 0.0) -> Toolbox:
-    """Fakes that behave like the real thing; every line takes ``pace_s`` seconds."""
+class SampleInternet:
+    """What can be fetched, and has been unless the computer is ``new``."""
+
+    def __init__(self, pace_s: float, *, new: bool) -> None:
+        self._pace_s = pace_s
+        self._here = set() if new else {LISTENING, SOUNDS, CATALOGUE}
+
+    def describe(self, what: str) -> Download:
+        name, about, size_mb, *hosts = {
+            LISTENING: (
+                "the listening model",
+                "It listens to every line and compares it with the page.",
+                148,
+                "huggingface.co",
+            ),
+            SOUNDS: (
+                "all background sounds",
+                "Rain, wind, clocks and the like, recorded and free of copyright.",
+                190,
+                "huggingface.co",
+                "upload.wikimedia.org",
+            ),
+            CATALOGUE: (
+                "the catalogue of Project Gutenberg",
+                "With it, books are found without asking anybody.",
+                5.6,
+                "www.gutenberg.org",
+            ),
+        }[what]
+        return Download(
+            id=what, name=name, about=about, size_mb=size_mb, hosts=hosts, here=what in self._here
+        )
+
+    def fetch(self, what: str, progress=None) -> None:
+        if what in self._here:
+            return
+        for done in range(0, 101, 5):
+            if progress:
+                progress.update("download", done, 100, f"{self.describe(what).name}")
+            time.sleep(self._pace_s)
+        self._here.add(what)
+
+
+def sample_tools(pace_s: float = 0.0, *, new: bool = False) -> Toolbox:
+    """Fakes that behave like the real thing; every line takes ``pace_s`` seconds.
+
+    On a ``new`` computer nothing has been fetched from the internet yet.
+    """
+    internet = SampleInternet(pace_s, new=new)
     engines = {
         info.id: SampleEngine(info, _status(info, ready=info.id in _READY))
         for info in registry.list_engines()
     }
+    if new:
+        voices = EngineStatus(
+            available=False,
+            reason="Its voices are missing.",
+            can_install=True,
+            fetched_when_needed=True,
+        )
+        engines["kokoro"].become(voices)
 
     def set_up(engine: str, *, ready: bool) -> None:
         engines[engine].become(_status(engines[engine].info, ready=ready))
@@ -390,6 +446,11 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
             (161, "Sense and Sensibility", "Jane Austen"),
         )
     ]
+
+    def search(_: str) -> list[CatalogueEntry]:
+        internet.fetch(CATALOGUE)
+        return found
+
     return toolbox(
         *engines.values(),
         install_engine=install,
@@ -398,7 +459,19 @@ def sample_tools(pace_s: float = 0.0) -> Toolbox:
         load_book=ingest.load_book,
         extract_cover=ingest.extract_cover,
         list_providers=llm.list_providers,
-        search_gutenberg=lambda _: found,
+        search_gutenberg=search,
+        listening_model=lambda name="auto", language="en": internet.describe(LISTENING),
+        fetch_listening_model=lambda name="auto", language="en", progress=None: internet.fetch(
+            LISTENING, progress
+        ),
+        sounds_to_fetch=lambda library, wishes: internet.describe(SOUNDS)
+        if wishes is None
+        else internet.describe(SOUNDS).model_copy(
+            update={"name": "background sounds for this book", "size_mb": 12, "at_most": True}
+        ),
+        fetch_all_sounds=lambda progress: internet.fetch(SOUNDS, progress),
+        catalogue=lambda: internet.describe(CATALOGUE),
+        fetch_catalogue=lambda progress: internet.fetch(CATALOGUE, progress),
         create_language_model=create_model,
         analyse_book=read,
         # Found by rule: nobody here could answer questions about them.

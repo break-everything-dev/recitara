@@ -140,6 +140,11 @@ def test_the_comparison_is_summed_up_honestly() -> None:
         audibility=fine.audibility.model_copy(update={"verdict": Verdict.SKIPPED}),
     )
     assert summary(unheard) == "This recording was not compared with the text."
+    later = ChapterReport(chapter=0, clips=(unheard,), waits_for_check=True)
+    assert check_summary(later) == (
+        "This recording was not compared with the text. Once the listening model can be fetched, "
+        "the page “Make” offers to do it."
+    )
 
 
 def output(*names: str) -> list[OutputFile]:

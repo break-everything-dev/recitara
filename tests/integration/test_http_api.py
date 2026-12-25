@@ -199,6 +199,7 @@ def test_services(client: TestClient) -> None:
     sound = client.get("/api/sounds/preview", params={"description": "wind", "loop": True})
     assert sound.content[:4] == b"RIFF"
     assert sound.headers["x-sound-licence"] == "CC0"
+    assert sound.headers["x-sound-server"] == "files.test"
     assert sound.headers["x-sound-title"] == "Wind%20%E2%80%93%20tr%C3%A8s%20l%C3%A9ger"
     nothing = client.get("/api/sounds/preview", params={"description": "nothing"})
     assert nothing.status_code == 404

@@ -87,10 +87,11 @@ def needs_of(info: EngineInfo) -> str:
     if info.id == OWN_SERVER:
         return "the address of a server, on this computer or elsewhere"
     if info.tier is EngineTier.REMOTE:
-        return "a key of the service, and the internet while recording"
+        return f"a key of the service. The text of the book is sent to {join(info.hosts)}"
     space = f"{size(info.download_mb * 1_000_000)} on the disk" if info.download_mb else ""
     card = "a graphics card to be quick enough" if info.needs_gpu else ""
-    return join([need for need in (space, card) if need]) or "nothing more"
+    needs = join([need for need in (space, card) if need]) or "nothing more"
+    return f"{needs}. Downloaded from {join(info.hosts)}" if space and info.hosts else needs
 
 
 def install_label(info: EngineInfo) -> str:

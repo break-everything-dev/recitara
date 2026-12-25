@@ -64,6 +64,8 @@ def test_a_book_goes_all_the_way_to_files(studio: Studio, book_file: Path) -> No
     credits = (project.output_dir / "credits.txt").read_text(encoding="utf-8")
     assert "Read by Tones" in credits
     assert credits.count("Wind") == 1
+    # The page that states the licence, and the server the file came from, are not the same.
+    assert "- Wind, by Ann, CC0, https://x.test/w (file downloaded from files.test)" in credits
 
     stages = studio.details.get(project.id).stages
     for stage in (stages.ingested, stages.analysed, stages.cast, stages.rendered, stages.exported):
