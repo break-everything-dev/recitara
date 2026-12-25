@@ -70,15 +70,18 @@ def everything_else() -> list[Belonging]:
     return [*_those(_REST), *_window_cache()]
 
 
-def _window_cache() -> list[Belonging]:
-    """Return what Qt keeps of the window, in the place it has for such things."""
+def window_cache() -> Path:
+    """Return where Qt keeps what it has made of the window, in the place it has for such things."""
     if sys.platform == "win32":
-        cache = user_data_path("recitara") / "cache"
-        if cache.parent == home_dir():
-            return []  # Listed already: Windows has both in one folder.
-    else:
-        cache = user_cache_path() / "Recitara"
-    return [Belonging(cache, "files the window made to start faster")] if cache.exists() else []
+        return user_data_path("recitara") / "cache"
+    return user_cache_path() / "Recitara"
+
+
+def _window_cache() -> list[Belonging]:
+    cache = window_cache()
+    # On Windows it is in the data folder, unless that was moved, and so listed already.
+    known = not cache.exists() or cache == home_dir() / "cache"
+    return [] if known else [Belonging(cache, "files the window made to start faster")]
 
 
 def _those(named: dict[str, str]) -> list[Belonging]:

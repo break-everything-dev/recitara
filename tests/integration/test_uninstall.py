@@ -8,6 +8,7 @@ import pytest
 from filelock import FileLock
 from terminal import Run, ok
 
+from recitara.project import belongings
 from recitara.project.belongings import books, everything_else
 
 SOURCE = Path(__file__).parents[2] / "src" / "recitara"
@@ -18,7 +19,8 @@ def _own_places(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Menu and cache of a person who does not exist."""
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    monkeypatch.setattr("recitara.project.belongings.user_cache_path", lambda: tmp_path / "cache")
+    monkeypatch.setattr(belongings, "user_cache_path", lambda: tmp_path / "cache")
+    monkeypatch.setattr(belongings, "user_data_path", lambda _: tmp_path / "local")
 
 
 @pytest.fixture
@@ -31,18 +33,18 @@ def home(run: Run, tmp_path: Path, book_file: Path) -> Path:
         (folder / name).mkdir(exist_ok=True)
         (folder / name / "file.bin").write_bytes(bytes(2_000_000))
     (folder / "holiday.txt").write_text("not ours")
-    (tmp_path / "cache" / "Recitara" / "recitara").mkdir(parents=True)
+    (belongings.window_cache() / "recitara").mkdir(parents=True)
     return folder
 
 
-def test_everything_goes_but_the_books(run: Run, home: Path, tmp_path: Path) -> None:
+def test_everything_goes_but_the_books(run: Run, home: Path) -> None:
     said = ok(run("uninstall", "--yes"))
     assert "voices and the listening model" in said
     assert "This stays" in said
     assert "Keys that go: cloud, from the drawer." in said
     assert "The program itself is still there" in said
     assert sorted(path.name for path in home.iterdir()) == ["holiday.txt", "projects"]
-    assert not (tmp_path / "cache" / "Recitara").exists()
+    assert not belongings.window_cache().exists()
     assert "key cloud             not set" in ok(run("config"))
 
 
